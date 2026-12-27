@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "Forbici robuste. Impugnale e premi F davanti a ciò che vuoi tagliare.",
+  "glance": "Un paio di forbici robuste, coi manici di legno consumati.",
   "context": "vicino ai cespugli, nei borghi",
   "logic": "logic.lua",
   "appearance": {

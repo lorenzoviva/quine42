@@ -24,6 +24,8 @@ export interface Region {
   id: string;
   name: string;
   description: string;
+  /** What one sees arriving there (T838, ADR-0458; `glance.ts`): the text under the name of its places. Unsaid, what the local rule takes from the description. */
+  glance?: string;
   /** Layout (environment) id. */
   environment: string;
   center: [number, number];

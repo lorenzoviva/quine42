@@ -184,14 +184,15 @@ export async function npcSheet(c: Council, who: SheetSubject, focus?: string[], 
 }
 
 /**
- * "Esamina": the Narrator describes what the player looks at (cached by the kernel). `use`: what one does with a thing (T489, the kernel's
- * words), which the description agrees with; the kernel says it after.
+ * "Esamina": the Narrator describes what the player looks at (cached by the kernel). `glance` is what they read on it already (T838), `description`
+ * what it is, `lore` its story, which looking closely finds out a little of; its look, the Sculptor's, never comes here. `use`: what one does with a
+ * thing (T489, the kernel's words), which the description agrees with; the kernel says it after.
  */
-export async function examine(c: Council, what: { name: string; description: string; lore?: string; use?: string }, facts: Record<string, unknown>, focus?: string[]): Promise<string> {
+export async function examine(c: Council, what: { name: string; glance: string; description?: string; lore?: string; use?: string }, facts: Record<string, unknown>, focus?: string[]): Promise<string> {
   const r = await c.ask<{ text: string }>(
     'narrator',
     'text.examine',
-    `The wanderer looks closely at «${what.name}» (${what.description}${what.lore ? `; ${what.lore}` : ''}). Describe in 2-3 sentences what they notice: concrete details, materials, smells, a small narrative clue.${what.use ? ` What one does with it in the world: ${what.use} Let what they notice agree with it (a sign of its use), without repeating it.` : ''} Context: ${JSON.stringify(facts)}.`,
+    `The wanderer looks closely at «${what.name}». At a glance, as they have read already: ${what.glance || what.description || what.name}${what.description && what.description !== what.glance ? ` What it is: ${what.description}` : ''}${what.lore ? ` Its story, which they do not know: ${what.lore}` : ''} Describe in 2-3 sentences what they notice beyond the glance: concrete details, materials, smells, one small clue of the story, as somebody of the world would see it.${what.use ? ` What one does with it in the world: ${what.use} Let what they notice agree with it (a sign of its use), without repeating it.` : ''} Context: ${JSON.stringify(facts)}.`,
     READ_SCHEMA,
     { data: { what, facts }, temperature: 0.9, focus },
   );

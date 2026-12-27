@@ -214,6 +214,8 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
   { compito: 'library.renameItems', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nella rinomina degli oggetti (`--rigenera oggetti`): porta i nomi terrestri della libreria di un mondo non terrestre nel lessico del mondo', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 16_000 },
+  // T838 (ADR-0458): only in `--rigenera testi`, what one sees of the people, the things and the places of a universe born before it was written.
+  { compito: 'library.glance', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nel giro dei testi (`--rigenera testi`): ciò che si vede delle persone, delle cose e dei luoghi nati prima, venti alla volta', shape: 'json', writes: [PEOPLE, ATLAS, PACKS, WORLD_MODULES, 'modules/npc.*/manifest.json', 'modules/item.*/manifest.json', 'modules/obj.*/manifest.json'], maxOutputTokens: 8_192 },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona', shape: 'json', writes: [WORLD_MODULES, ATLAS], maxOutputTokens: 64_000 },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.
   { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
@@ -586,6 +588,8 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.delve': { prompt: 9900, prefix: 8300, output: 3000 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
+  /** T838 (ADR-0458), measured on a copy of neapolis with the round of the texts (`--rigenera testi`, Haiku 5.5 through the queue): twenty glances a call. */
+  'library.glance': { prompt: 8600, prefix: 5900, output: 1500 },
   /**
    * T786 (ADR-0426), measured with real calls of Flash-Lite straight to Google on the seed's world (`lab/scripts/domande-lua-prova.ts`,
    * 24/12, `lab/banco/domande-lua/prova.md`): 6 lines and 4 texts made of references. The Narrator's role, the principles, the head of the

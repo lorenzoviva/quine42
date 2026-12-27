@@ -4,6 +4,7 @@
   "kind": "entity",
   "version": "0.1.0",
   "description": "Un animale di casa o di cortile, di una specie che il mondo non ha ancora di suo.",
+  "glance": "Un piccolo animale di casa che annusa l'aria.",
   "context": "accanto alla sua gente",
   "tags": [
     "stock-animal"

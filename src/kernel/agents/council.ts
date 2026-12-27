@@ -10,6 +10,7 @@ import { keepsNothing, ruleDecisions, settleDecisions, type DecisionCall, type D
 import { decisionKnob, freeTextDecision, maxOutputTokensFor } from '../coefficients';
 import { COMUNE } from '../cards';
 import { COUNCIL_PRINCIPLES, FOURTH_WALL_QUESTIONS, FOURTH_WALL_REASONS, FOURTH_WALL_RULE, GUARD_HAZARDS, GUARD_QUESTIONS, guardNote, guardRoute, guardRule, lexiconWords, metaBreak, quoteWanderer, type FourthWallBreak, type GuardDoor, type GuardHazard, type GuardRoute } from '../fourthwall';
+import { glanceFault, mendGlance } from '../glance';
 import type { FileMap, MagicRune, Spell, TerrainDef } from '../types';
 import type { WorldGraph } from '../graph';
 import { engineerReference } from '../contract';
@@ -667,6 +668,19 @@ export class Council {
     const d = await this.decide('arbiter', 'text.fourthwall', { state: { world, text: text.slice(0, 4000) }, questions: FOURTH_WALL_QUESTIONS, rule: FOURTH_WALL_RULE, ...(chi ? { chi } : {}) });
     const broken = (Object.keys(FOURTH_WALL_QUESTIONS) as FourthWallBreak[]).filter((k) => d[k] === true);
     return broken.length ? broken.map((k) => FOURTH_WALL_REASONS[k]).join(', ') : undefined;
+  }
+
+  /** Why what one sees of something goes back to who wrote it (T838, `glanceFault`), in the lexicon and the language of this world; undefined where it holds. */
+  glanceFault(text: unknown): string | undefined {
+    const files = this.files;
+    return glanceFault(text, wordsOf(files), languageOf(files));
+  }
+
+  /** The glance an answer gives, to write in the world (T838): as it is, else what the local rule keeps of it; no field when nothing is left. */
+  glance(text: unknown): { glance?: string } {
+    const files = this.files;
+    const kept = mendGlance(text, wordsOf(files), languageOf(files));
+    return kept ? { glance: kept } : {};
   }
 
   /**

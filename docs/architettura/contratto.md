@@ -156,7 +156,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `inventory.count(id, item)` | how many there are | Ingegnere | 0.1 | — |
 | `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
-| `items.def(id)` | `{id=, name=, description=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
+| `items.def(id)` | `{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
 
 **Le cose che restano, e le loro forme**
 
@@ -184,7 +184,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=}` | Ingegnere | 0.10 | — |
 | `world.day()` | `{day=, phase=, seconds=, length=}` | Ingegnere | 0.14 | — |
 | `world.daylight(x, y)` | a number, 0 (deep night) to 1 (full day) | Ingegnere | 0.14 | — |
-| `world.region_at(x, y)` | `{name=, description=, island=}` or `nil` | Ingegnere | 0.10 | — |
+| `world.region_at(x, y)` | `{name=, description=, glance=, island=}` or `nil` | Ingegnere | 0.10 | — |
 | `world.places(x, y, r)` | a list of `{key=, cx=, cy=, name=, region=, environment=, loaded=}` | Ingegnere | 0.14 | r at most 5 places, so 121 places; 8 readings of the registries a tick for a module |
 | `world.precincts()` | a list of `{id=, name=, x=, y=, width=, height=, ring=, lane=, runs=, count=, speed=, laps=}` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
 | `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
@@ -906,7 +906,8 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `name` | tutti | `parseManifest` | `forge.concept`, `mechanic.design`, `genesis.nets`, `library.net`, `net.design`, kernel | Its name, in the language of the world. |
 | `kind` | tutti | `parseManifest` | kernel | `system \| entity \| item \| player \| generator \| data \| library`; a `library` is Lua without the world, functions other modules call. |
 | `version` | tutti | — | kernel | A text nobody reads yet. |
-| `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
+| `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world, for the Council: of a thing or somebody nobody reads it in the world (`glance`). |
+| `glance` | entity, item, player | `glanceFault`, `mendGlance` | `forge.concept`, `mechanic.design`, `library.glance`, autore | What one sees of it in passing: one or two short sentences, at most 240 characters, the text of the label and of the bag. Not its past nor how it is used, no word of how it is drawn. Unsaid, the first sentence of the description. |
 | `logic` | tutti | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
 | `uses` | system, entity, item, player, generator, data | `usesErrors`, `validateForged` | kernel, autore | The libraries its code calls, at most 8 ids (`["lib.text"]`): each is `lib.<name>` in its code, read only and a copy of its own. The kernel writes it when the code of the Council calls one; a library that came in a bundle is for the modules of that bundle. |
 | `exports` | library | `libraryErrors`, `validateForged` | `mechanic.design`, autore | The functions a library gives, at most 24: `name`, `args`, `returns`, `doc` (English), the same its code has; the Engineer reads them beside the request. |
@@ -980,7 +981,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-77 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+78 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -1003,6 +1004,38 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `delvePremises`: the premises are the author's: the Council writes within them (ADR-0454)
 - `society`: the base module of the seed gives the tables of the society per language (ADR-0425); the Council writes the people and their trades, not the tables
 <!-- /contratto:manifest -->
+
+### I testi, e chi li legge
+
+Di una persona, di una cosa, di una regione il mondo ha più testi, e ognuno ha il suo lettore (ADR-0458). A schermo ci va solo **ciò che si vede**
+(`glance`): una o due frasi, ciò che coglierebbe un passante, al più 240 caratteri, senza il passato, senza istruzioni, senza le parole di chi lo
+disegna (stile, figura, modello, voxel). Lo scrive chi scrive il resto, nella stessa risposta: nessuna chiamata in più. Il controllo è
+`glanceFault` (`src/kernel/glance.ts`): ciò che è lungo, che rompe la quarta parete o che parla il gergo della scultura (`craftBreak`,
+`fourthwall.ts`) torna una volta a chi l'ha scritto col motivo; la seconda `mendGlance` ne tiene ciò che si può leggere. In una risposta che ne porta
+molti (un pacchetto, i nuclei di una terra) torna solo insieme ad altro: una famiglia non si riscrive per una parola. **Chi non ce l'ha** (i mondi di
+prima, il seme, un modulo scritto a mano) si legge con la regola locale (`glanceOf`): della descrizione la prima frase senza gergo; di un individuo
+il suo `look`, che è suo e non quello per lo Scultore del suo tipo; di un luogo la riga della sua regione o del suo ambiente
+(`Kernel.placeGlance`, mai scritta nel piano). Un giro li chiede una volta: `npm run genera -- <universo> --rigenera testi`. Da Lua sono in `items.def` e
+`world.region_at`. A un client escono solo questi (`files.ts`, `ChunkView.glance`, `PersonShown`).
+
+<!-- contratto:texts -->
+| Testo | Chi lo legge | A schermo | Che cos'è |
+|---|---|---|---|
+| `look` | the Sculptor and the Artist | never | How it is made: shape, proportions, materials, colours. |
+| `story` | whoever speaks, and «Esamina» | when one finds it out | What happened to it, what is told of it. |
+| `description` | the Council | never | What it is and what it is for. |
+| `glance` | whoever passes by | the label, the bag, the line under the name of a place | What the eye catches: one or two short sentences. |
+
+| Di che cosa | File | `look` | `story` | `description` | `glance` | Chi scrive ciò che si vede |
+|---|---|---|---|---|---|---|
+| an individual | `world/people.json` | `look` | `story` | `persona` | `glance` | `npc.individuate`, `genesis.people`, `library.people`, `library.glance` |
+| a kind of inhabitant | `modules/npc.*/manifest.json` | `appearance.look` | `lore` | `description` | `glance` | `forge.concept`, `library.glance`, autore |
+| a thing | `modules/obj.*/manifest.json` | `appearance.look` | `lore` | `description` | `glance` | `forge.concept`, `mechanic.design`, `library.glance`, autore |
+| an item | `modules/items.*/manifest.json` | `look` | — | `description` | `glance` | `content.items`, `content.define`, `library.renameItems`, `library.glance`, autore |
+| a region | `world/atlas.json` | — | — | `description` | `glance` | `genesis.atlas`, `library.region`, `cartographer.environment`, `library.glance` |
+| an environment | `modules/world.layouts/manifest.json` | — | — | `description` | `glance` | `genesis.layouts`, `cartographer.environment`, `library.glance` |
+| an outdoor thing | `world/props.json` | `look` | — | — | `description` | `genesis.style`, `library.props`, autore |
+<!-- /contratto:texts -->
 
 ## 3. I tag di MarkovJunior
 
@@ -1105,6 +1138,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `models/index.json` |
 | `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `library.glance` | Narratore | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `world/people.json`, `world/atlas.json`, `modules/items.*/manifest.json`, `modules/world.*/manifest.json`, `modules/npc.*/manifest.json`, `modules/item.*/manifest.json`, `modules/obj.*/manifest.json` |
 | `cartographer.environment` | Cartografo | Richieste nello studio (`studio`) | — | 64000 | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
 | `environment.recut` | Cartografo | Modelli nuovi (`models`) | — | 64000 | JSON | `modules/world.*/manifest.json` |
 | `forge.concept` | Narratore | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `world/bible.json` |
@@ -1165,7 +1199,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-90 compiti: 80 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 69 scrivono nell'universo.
+91 compiti: 81 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 70 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto

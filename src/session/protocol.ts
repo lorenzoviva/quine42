@@ -73,7 +73,8 @@ export interface ChunkView {
   tiles: string;
   stage: 'draft' | 'planned';
   name?: string;
-  description?: string;
+  /** What one sees arriving there (T838, ADR-0458): never the description, which is the Council's. */
+  glance?: string;
   /** The lots of its structures (`x0 y0 x1 y1` in the place's cells): the ground is flat on them (ADR-0048). */
   lots?: number[][];
   /** The lot of its block (T370, ADR-0206): `x0 y0 x1 y1` in the place's cells (it goes past the place) and the level it lies flat at. */
@@ -181,7 +182,8 @@ export interface EntityView extends OnDeck {
 
 /**
  * The components of an entity a client gets (T39): what the renderer and the menus read. Its mind, its memories and
- * what it carries stay on the server; of `identity` only the name, of `mind` only that it has one. `placed` (T291): the height of
+ * what it carries stay on the server; of `identity` the name, the trade, what one sees of them and the sentence of what they are doing (T838,
+ * `PersonShown`: never their look, their story nor where they are going), of `mind` only that it has one. `placed` (T291): the height of
  * the shelf a thing lies on, from which the mirror rests it on the furniture it has too. `below` (T417): the height of the cellar's floor a
  * thing stands on, from which the mirror keeps it down there. `fitted` (T514): a piece of a building's interior, what it is and where
  * (`shownFitted`: never who it is), which the mirror finds by its box on its storey and does not draw. `wreck` (T444): a wreck going down,

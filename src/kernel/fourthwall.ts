@@ -160,6 +160,38 @@ export function metaBreak(text: string, words: string[] = [], world: WorldLangua
   return glossaryBreak(text, words, world);
 }
 
+/**
+ * The words of the sculptor's bench (T838, ADR-0458): a text that describes a thing to whoever models it says them, a text one reads in the world
+ * never does. `CRAFT_ANY`: no world says them, in any language. By language, `trade`: whoever sees a thing would not say it so; `twofold`: words the world
+ * has too (a villa of a style, a ship's model), refused in a text written to be read and forgiven in one written before (`craftBreak`).
+ */
+const CRAFT_ANY = String.raw`voxel\w*|vóxel\w*|chibi\w*|low[- ]?poly\w*|pixel\w*`;
+const CRAFT_WORDS: Partial<Record<WorldLanguage, { trade: string; twofold: string }>> = {
+  it: {
+    trade: String.raw`mesh|sprite|texture\w*|poligonal\w*|stilizzat\w*|cartoon\w*|campitur\w*|test[ae] (?:molto |un po' )?(?:grand[ei]|sproporzionat\w*|ingrandit\w*)|proporzioni (?:da|di) (?:giocattolo|pupazzo|bambola)|tutt[oa] d['’]un pezzo con`,
+    twofold: String.raw`stil[ei]|figur[ae]|modell[oi]`,
+  },
+  en: { trade: String.raw`polygon\w*|styli[sz]ed|cartoon\w*|(?:big|oversized|large)[- ]head(?:ed)?|3d models?`, twofold: String.raw`styles?|figures?|models?` },
+  fr: { trade: String.raw`polygon\w*|stylis\w*|cartoon\w*|grosse tête`, twofold: String.raw`styles?|figures?|modèles?` },
+  es: { trade: String.raw`poligonal\w*|estiliz\w*|cartoon\w*|cabeza (?:grande|enorme)`, twofold: String.raw`estilos?|figuras?|modelos?` },
+};
+
+const craftRes = new Map<string, RegExp>();
+/**
+ * The first word of the sculptor's bench a text says, or undefined, in the language of the world. `strict` (a text written now to be read in the
+ * world) refuses the words the world has too; without, only those it never says.
+ */
+export function craftBreak(text: string, world: WorldLanguage = DEFAULT_LANGUAGE, strict = true): string | undefined {
+  const key = `${world}:${strict}`;
+  let re = craftRes.get(key);
+  if (!re) {
+    const own = CRAFT_WORDS[world];
+    re = new RegExp(String.raw`(?<![p{L}])(?:${[CRAFT_ANY, own?.trade, strict ? own?.twofold : undefined].filter(Boolean).join('|')})(?![p{L}])`, 'iu');
+    craftRes.set(key, re);
+  }
+  return re.exec(text)?.[0];
+}
+
 /** The bible's lines that break the fourth wall (as «line» → what breaks it). */
 export function bibleBreaks(b: Bible, words: string[] = [], world: WorldLanguage = DEFAULT_LANGUAGE): string[] {
   return [b.tone, b.summary, b.history ?? '', ...(b.characters ?? []), ...(b.facts ?? []), ...(b.mysteries ?? []), ...(b.customs ?? [])]

@@ -90,6 +90,7 @@ import { terrainRepairSteps } from '../../src/kernel/terrainrepair';
 import { libraryRoundSteps } from '../../src/kernel/libraryround';
 import { LIBRARY_GENRES, type LibraryGenre } from '../../src/kernel/library';
 import { itemRenameSteps } from '../../src/kernel/itemrename';
+import { GLANCE_EFFORT, GLANCE_MODEL, glanceSteps } from '../../src/kernel/glanceround';
 import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, netRegenSteps, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
 import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
@@ -418,8 +419,9 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
   return withUniverse(o, async (client) => {
     const snap = await client.load();
     if (!snap.exists) return failed(`«${o.name}» non esiste: si rigenera un universo che c'è (per farne uno: npm run genera -- ${o.name})`);
-    const model = o.modello ?? REGEN_MODEL;
-    const effort = o.sforzo ?? REGEN_EFFORT;
+    // A sentence each (T838): a light model is enough.
+    const model = o.modello ?? (mode === 'testi' ? GLANCE_MODEL : REGEN_MODEL);
+    const effort = o.sforzo ?? (mode === 'testi' ? GLANCE_EFFORT : REGEN_EFFORT);
     const via = o.queue ? 'coda' : viaOf(o);
     if (via === 'coda' && !cliModelOf(model)) return failed(`modello della CLI non ammesso: ${model} (${CLI_MODELS.join(', ')})`);
     if (!cliEffortOf(effort)) return failed(`sforzo della CLI non ammesso: ${effort} (${CLI_EFFORTS.join(', ')})`);
@@ -450,7 +452,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : mode === 'testi' ? glanceSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
@@ -503,6 +505,7 @@ const USAGE = [
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera reti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera testi [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 

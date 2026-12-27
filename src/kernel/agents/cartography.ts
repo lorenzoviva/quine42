@@ -8,6 +8,7 @@ import type { CardStamp } from '../cards';
 import type { EnvironmentDef, ChunkInfo, TerrainDef } from '../types';
 import type { MjNode } from '../mj';
 import { sizeOf, type SizeTier } from '../../mj/classes';
+import { GLANCE_ASK } from '../glance';
 import { internalName, internalValues } from '../internalNames';
 import { paletteSummary, type Council } from './council';
 import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Geography, type Planet } from '../nature';
@@ -397,7 +398,8 @@ const layoutsSchema = (planets: number, works: readonly string[] = []): Schema =
         properties: {
           id: { type: 'STRING' },
           name: { type: 'STRING' },
-          description: { type: 'STRING' },
+          description: { type: 'STRING', description: 'what it is, for the Council' },
+          glance: PLACE_GLANCE,
           type: { type: 'STRING', enum: ENVIRONMENT_TYPES },
           program_json: { type: 'STRING', description: 'the MarkovJunior program as JSON' },
           air: { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, a toxic cavern, the open rock of an airless body); leave it out otherwise' },
@@ -406,7 +408,7 @@ const layoutsSchema = (planets: number, works: readonly string[] = []): Schema =
           ...(planets > 0 ? { band: { type: 'INTEGER', description: `where its places are: 0 the orbit (stations, asteroids), 1-${planets} the surface of that planet; it is drawn only there` } } : {}),
           ...roleField(works),
         },
-        required: ['id', 'name', 'description', 'type', 'program_json', 'biome', ...(planets > 0 ? ['band'] : [])],
+        required: ['id', 'name', 'description', 'glance', 'type', 'program_json', 'biome', ...(planets > 0 ? ['band'] : [])],
       },
     },
   },
@@ -444,7 +446,7 @@ export async function designEnvironments(
       ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}. Say the band of each environment: 0 for the orbit's stations and asteroids, the planet's number for its surface; every planet needs some of its own, and the orbit never has a planet's.`
       : '';
   const availableStamps = knownStampShapes(stamps);
-  const raw = await c.ask<{ new_stamps?: unknown; environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown; role?: unknown }> }>(
+  const raw = await c.ask<{ new_stamps?: unknown; environments: Array<{ id: string; name: string; description: string; glance?: unknown; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown; role?: unknown }> }>(
     'cartographer',
     'genesis.layouts',
     [
@@ -476,7 +478,7 @@ export async function designEnvironments(
       const band = environmentBand(a.band, planets.length);
       // What it is for, where it is a great work the world can build (T837); anything else is left.
       const role = works.includes(String(a.role ?? '')) ? readRole(a.role) : undefined;
-      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}), ...(band !== undefined ? { band } : {}), ...(role ? { role } : {}) } };
+      return { id, def: { name: String(a.name), description: String(a.description), ...c.glance(a.glance), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}), ...(band !== undefined ? { band } : {}), ...(role ? { role } : {}) } };
     } catch (e) {
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
     }
@@ -487,22 +489,28 @@ export async function designEnvironments(
 /** The directions of the compass as the Cartographer writes them (T310b, `direzioni`): never `here`. */
 const DIRECTIONS = internalValues('direzioni').filter((d) => d !== 'here');
 
+/** What one sees arriving in a place (T838, ADR-0458): the line under its name. */
+const PLACE_GLANCE: Schema = { type: 'STRING', description: `${GLANCE_ASK}: here, what one sees arriving in one of its places` };
+
 const REGION_SCHEMA: Schema = {
   type: 'OBJECT',
   properties: {
     name: { type: 'STRING', description: 'proper name of the region, in the language of the world (e.g. «Rocca di Montenero», «Dune del Sale», «Darsena Vecchia»)' },
-    description: { type: 'STRING' },
+    description: { type: 'STRING', description: 'what the region is, for the Council' },
+    glance: PLACE_GLANCE,
     environment: { type: 'STRING' },
     direction: { type: 'STRING', enum: DIRECTIONS },
     distance: { type: 'INTEGER', description: 'in places from the starting point (2-12)' },
     radius: { type: 'INTEGER', description: '1 = a place and its neighbours, 2-3 = a wide zone (deserts, jungles, seas)' },
   },
-  required: ['name', 'description', 'environment', 'direction', 'distance', 'radius'],
+  required: ['name', 'description', 'glance', 'environment', 'direction', 'distance', 'radius'],
 };
 
 export interface RegionDraft {
   name: string;
   description: string;
+  /** What one sees arriving there (T838). */
+  glance?: string;
   environment: string;
   /** A direction of the compass, as an id (`north-east`); one in the Italian of before is read as the same (`directionVector`). */
   direction: string;
@@ -569,7 +577,7 @@ export async function drawAtlas(
   const namedPlanets: PlanetDraft[] = (Array.isArray(raw.planets) ? raw.planets : [])
     .filter((p) => p && typeof p.name === 'string' && p.name.trim() && typeof p.band === 'number' && Number.isInteger(p.band) && p.band >= 1 && p.band <= planets.length)
     .map((p) => ({ band: p.band as number, name: String(p.name).trim(), ...(typeof p.description === 'string' && p.description.trim() ? { description: p.description.trim().slice(0, 200) } : {}) }));
-  return { regions: (raw.regions ?? []).filter((r) => ids.includes(r.environment)).slice(0, 16), planets: namedPlanets };
+  return { regions: (raw.regions ?? []).filter((r) => ids.includes(r.environment)).slice(0, 16).map(({ glance, ...r }) => ({ ...r, ...c.glance(glance) })), planets: namedPlanets };
 }
 
 /** A list of weights as the schemas write a map (Gemini takes no free keys): a key of `keys` and its weight. */
@@ -911,6 +919,8 @@ export async function weighLand(
 export interface NewRegionDraft {
   name: string;
   description: string;
+  /** What one sees arriving there (T838), as the Cartographer wrote it: the kernel says whether it holds. */
+  glance?: string;
   environment: string;
   radius: number;
   distribution?: string;
@@ -940,11 +950,12 @@ export async function drawRegion(
     properties: {
       name: REGION_SCHEMA.properties!.name,
       description: { type: 'STRING', description: 'one line of what one finds there, in the language of the world' },
+      glance: PLACE_GLANCE,
       environment: { type: 'STRING', enum: ids },
       radius: { type: 'INTEGER', description: '1 = a place and its neighbours, 2 = a wide zone' },
       ...(input.distributions.length ? { distribution: { type: 'STRING', enum: input.distributions.map((d) => d.id), description: 'the distribution of the world its places are weighed by' } } : {}),
     },
-    required: ['name', 'description', 'environment', 'radius', ...(input.distributions.length ? ['distribution'] : [])],
+    required: ['name', 'description', 'glance', 'environment', 'radius', ...(input.distributions.length ? ['distribution'] : [])],
   };
   const raw = await c.ask<Record<string, unknown>>(
     'cartographer',
@@ -964,7 +975,7 @@ export async function drawRegion(
   );
   if (!raw || typeof raw !== 'object' || typeof raw.environment !== 'string' || !ids.includes(raw.environment)) return undefined;
   const distribution = typeof raw.distribution === 'string' && input.distributions.some((d) => d.id === raw.distribution) ? raw.distribution : undefined;
-  return { name: String(raw.name ?? ''), description: String(raw.description ?? ''), environment: raw.environment, radius: Math.max(1, Math.min(2, Math.round(Number(raw.radius)) || 1)), ...(distribution ? { distribution } : {}) };
+  return { name: String(raw.name ?? ''), description: String(raw.description ?? ''), ...(typeof raw.glance === 'string' && raw.glance.trim() ? { glance: raw.glance.trim() } : {}), environment: raw.environment, radius: Math.max(1, Math.min(2, Math.round(Number(raw.radius)) || 1)), ...(distribution ? { distribution } : {}) };
 }
 
 /** A structure of a role as the Cartographer writes it for the library (T666): a common name, how it looks, its size, unique or not, a cellar. */
@@ -1091,6 +1102,7 @@ const ENV_SCHEMA: Schema = {
     id: { type: 'STRING' },
     name: { type: 'STRING' },
     description: { type: 'STRING' },
+    glance: PLACE_GLANCE,
     type: { type: 'STRING', enum: ENVIRONMENT_TYPES },
     program_json: { type: 'STRING', description: 'the MarkovJunior program as JSON (it may use the stamps)' },
     new_stamps: {
@@ -1130,6 +1142,8 @@ export interface EnvironmentDraft {
   id: string;
   name: string;
   description: string;
+  /** What one sees arriving in one of its places (T838). */
+  glance?: string;
   environment: EnvironmentDef['environment'];
   program?: unknown;
   /** False only when the environment has no breathable air (T446, T450). */
@@ -1191,13 +1205,14 @@ export async function designEnvironment(
     id: String(raw.id ?? raw.name ?? 'ambiente').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'ambiente',
     name: String(raw.name ?? request).slice(0, 40),
     description: String(raw.description ?? '').slice(0, 200),
+    ...c.glance(raw.glance),
     environment: environmentTypeOf(raw.type),
     program,
     ...(raw.air === false ? { air: false as const } : {}),
     ...(ctx.works?.includes(String(raw.role ?? '')) ? { role: readRole(raw.role)! } : {}),
     terrains,
     stamps: readNewStamps(raw.new_stamps, 2),
-    region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },
+    region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), ...c.glance(r.glance ?? raw.glance), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },
   };
 }
 

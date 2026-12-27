@@ -80,7 +80,9 @@ import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES
 import { Archive } from './archive';
 import { bibleBreaks, cleanBible, metaBreak } from './fourthwall';
 import { CAMPAIGN_FILE, directiveDay, directiveText, sectionOf, sectionTitle, withDirective, type CampaignSection } from './campaign';
-import { languageOf } from './language';
+import { languageOf, type WorldLanguage } from './language';
+import { glanceOf, glanceOfPerson, readable, type PersonShown } from './glance';
+import { glanceTargets, withGlances } from './glanceround';
 import { societyOf, type SocietyData } from './societydata';
 import { cleanText } from './cleantext';
 import { biblePages, touchingNodes, type BibleShown } from './bible';
@@ -135,7 +137,7 @@ import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, b
 import { AGENTS, bibleHead, Council, CouncilAbsent, KeptRoute, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { COMMONS_LAKES, COMMONS_LINES, COMMONS_NAMES, COMMONS_RIVERS, COMMONS_ROADS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
-import { composePlace, drawnEnvironments, takesWard, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
+import { clipText, COMPOSE_LIMITS, composePlace, drawnEnvironments, takesWard, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawHydroName, drawName, fitRegion, givenLand, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, leadingRole, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, WARD_SPACING, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
@@ -156,7 +158,7 @@ import { designMechanic, mechanicDraft, type CaseScene, type MechanicContext, ty
 import { knownLibrary, libraryLines } from './libraries';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_GLANCE_TASK, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeGlances, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, WAYS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
@@ -649,7 +651,10 @@ export interface PlinthSculpture {
 export interface ItemInfo {
   id: string;
   name: string;
+  /** What it is, for the Council; what one reads of it is `glance`. */
   description: string;
+  /** What one sees of it (T838, ADR-0458): the text of the bag and of the label. */
+  glance: string;
   glyph: string;
   color: string;
   sprite?: string;
@@ -1761,7 +1766,7 @@ export class Kernel {
       item_find: (name) => this.content.byName(name)?.id,
       item_def: (id) => {
         const d = this.content.get(id);
-        return d ? flat({ id: d.id, name: d.name, description: d.description ?? '', category: d.category, weight: d.weight, tags: d.tags.join(','), slot: d.slot ?? '', effects: { ...(d.effects ?? {}) } }) : undefined;
+        return d ? flat({ id: d.id, name: d.name, description: d.description ?? '', glance: this.glanceText(d), category: d.category, weight: d.weight, tags: d.tags.join(','), slot: d.slot ?? '', effects: { ...(d.effects ?? {}) } }) : undefined;
       },
       item_bonus: (id, name) => {
         // A bonus asked by its name of before T310b (`difesa`) is the one it means (`defense`); a pack not yet ported answers to the name of today too.
@@ -3113,12 +3118,35 @@ export class Kernel {
     return out;
   }
 
+  /** The language of the world (T838), read again only when `universe.json` changes: the label asks it at every frame. */
+  private language(): WorldLanguage {
+    const raw = this.files['universe.json'];
+    if (this.spoken?.raw !== raw) this.spoken = { raw, lang: languageOf(this.files) };
+    return this.spoken!.lang;
+  }
+  private spoken?: { raw: string | undefined; lang: WorldLanguage };
+
+  /** What one sees of what the world says so of (T838, `glanceOf`): a module, an item, a region, an environment. The only text of them the game shows. */
+  private glanceText(o: { glance?: unknown; description?: unknown } | undefined): string {
+    return glanceOf(o, this.language());
+  }
+
+  /**
+   * What one sees of an outdoor thing of the universe (T834): its description is written for whoever passes by, and its look, which is the
+   * Sculptor's, apart; the kernel holds it to what may be read all the same.
+   */
+  private seenOfProp(t: { description: string }): string {
+    return this.glanceText({ glance: t.description });
+  }
+
   itemInfo(id: string): ItemInfo {
     const d = this.content.get(id);
     return {
       id,
       name: d?.name ?? id,
-      description: d?.description ?? 'Qualcosa che non esiste più nel codice del mondo.',
+      description: d ? (d.description ?? '') : 'Qualcosa che nessuno sa più dire che cosa sia.',
+      // A rune is what the kernel says of it, whole: its element, its word, what carving it does.
+      glance: !d ? 'Qualcosa che nessuno sa più dire che cosa sia.' : id.startsWith('rune:') ? d.description : this.glanceText(d),
       glyph: d?.glyph ?? '?',
       color: d?.color ?? '#888',
       category: d?.category ?? 'misc',
@@ -5778,7 +5806,7 @@ export class Kernel {
       const p = kerbPoint(S, r.tiles, r, foot ?? guessedFoot(t.tiles), t.tiles[0] >= 1.5 && t.tiles[2] >= 2);
       const form: FormComp = { model, seed, yaw: p.yaw, ...(has ? {} : { wanted: this.propModel(t), classe: t.class }) };
       Object.assign(r, { shown: model, measured: !!foot, own: !!has });
-      if (id === undefined) id = this.ecs.spawn({ pos: { x: X + p.x, y: Y + p.y }, glyph: { ch: '¦', color: '#9a9a9a' }, body: { r: SPOT_PROP_R, solid: true }, form, origin: { key: r.origin }, chunk: { key: ch.key }, spot: { name: t.name, about: t.description } satisfies SpotComp });
+      if (id === undefined) id = this.ecs.spawn({ pos: { x: X + p.x, y: Y + p.y }, glyph: { ch: '¦', color: '#9a9a9a' }, body: { r: SPOT_PROP_R, solid: true }, form, origin: { key: r.origin }, chunk: { key: ch.key }, spot: { name: t.name, about: this.seenOfProp(t) } satisfies SpotComp });
       else (Object.assign(this.ecs.get(id, 'pos'), { x: X + p.x, y: Y + p.y }), this.ecs.set(id, 'form', form), this.instanceFeet.delete(id));
       r.id = id;
       return;
@@ -5796,7 +5824,8 @@ export class Kernel {
       // What points somewhere, or says something to every side, is never turned.
       if (fc) fc.yaw = sign !== undefined && r.name !== 'metro.sign' && (!r.post || plain) ? p.yaw : 0;
       // Whatever the world has of its own, it is one of the things of the streets: its actions are not of the menu.
-      this.ecs.set(id, 'spot', { name: m.manifest.name, ...(m.manifest.description ? { about: m.manifest.description } : {}) } satisfies SpotComp);
+      const about = this.glanceText(m.manifest);
+      this.ecs.set(id, 'spot', { name: m.manifest.name, ...(about ? { about } : {}) } satisfies SpotComp);
       if (own) this.wearOwn(id, own.spot!, own);
       r.id = id;
     }
@@ -5808,7 +5837,7 @@ export class Kernel {
   private wearOwn(id: Id, spot: PropSpot, own = propForSpot(this.streetList(), spot)): void {
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (!own) return;
-    this.ecs.set(id, 'spot', { name: own.name, about: own.description } satisfies SpotComp);
+    this.ecs.set(id, 'spot', { name: own.name, about: this.seenOfProp(own) } satisfies SpotComp);
     const model = this.propModel(own);
     if (!fc) return;
     if (this.forms.usable(model)) Object.assign(fc, { model, seed: this.forms.seedFor(model, this.ecs.get(id, 'origin')?.key ?? String(id)) });
@@ -11073,7 +11102,7 @@ export class Kernel {
         this.council.say('kernel', 'scarta', `regione «${String(d.name).slice(0, 40)}»: verso ${directionWord(d.direction)} nessuna terra che si cammini`, 'cartographer', 'genesis.atlas');
         continue;
       }
-      atlas.regions.push({ id: `${d.environment}-${atlas.regions.length}`, name: String(d.name).slice(0, 40), description: String(d.description).slice(0, 200), environment: d.environment, center: centro, radius: raggio });
+      atlas.regions.push({ id: `${d.environment}-${atlas.regions.length}`, name: String(d.name).slice(0, 40), description: String(d.description).slice(0, 200), ...(d.glance ? { glance: d.glance } : {}), environment: d.environment, center: centro, radius: raggio });
     }
     const final = atlas.regions.length >= 3 ? atlas : defaultAtlas(this.layoutsOfBand(0), new Set(), this.config.seed);
     this.repo.write(ATLAS_FILE, writeAtlas(final), 'genesis.atlas');
@@ -11261,7 +11290,7 @@ export class Kernel {
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
     const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
-    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), fit: (m: Individual) => this.npc.fitted(m), meta: (t: string) => metaBreak(t, words, lang) };
+    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), fit: (m: Individual) => this.npc.fitted(m), meta: (t: string) => metaBreak(t, words, lang), glances: this.council };
     const common = [...this.content.items.values()].map((d) => d.name);
     const kept: Nucleus[] = [];
     // The people before the places: the request says only the first names of the list, and two people alike are what comes back most.
@@ -11832,6 +11861,9 @@ export class Kernel {
         if (metaBreak(text, words, lang)) errors.push('la regione rompe la quarta parete: dentro il mondo nessuno sa di essere in un gioco');
         const like = 'text' in name ? taken.find((t) => alikeNames(t, name.text)) : undefined;
         if (like) errors.push(`«${'text' in name ? name.text : ''}» somiglia a «${like}», che il mondo ha già`);
+        // What one sees arriving there (T838): once; the second time the local rule mends it.
+        const unseen = attempt === 0 || errors.length ? this.council.glanceFault(draft.glance) : undefined;
+        if (unseen) errors.push(unseen);
       }
       if (errors.length || !draft || !name || !line || !('text' in name) || !('text' in line)) {
         feedback = errors.join('; ');
@@ -11849,7 +11881,7 @@ export class Kernel {
       }
       let id = `${draft.environment}-${atlas.regions.length}`;
       while (atlas.regions.some((r) => r.id === id)) id += '-n';
-      const region: Region = { id, name: name.text, description: line.text, environment: draft.environment, center, radius: held?.radius ?? draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
+      const region: Region = { id, name: name.text, description: line.text, ...this.council.glance(draft.glance), environment: draft.environment, center, radius: held?.radius ?? draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
       atlas.regions.push(region);
       this.repo.write(ATLAS_FILE, writeAtlas(atlas), LIBRARY_REGION_TASK);
       this.applyFiles({ ...this.repo.working });
@@ -12034,7 +12066,7 @@ export class Kernel {
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
     const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
-    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), fit: (m: Individual) => this.npc.fitted(m), meta: (t: string) => metaBreak(t, words, lang) };
+    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), fit: (m: Individual) => this.npc.fitted(m), meta: (t: string) => metaBreak(t, words, lang), glances: this.council };
     const common = [...this.content.items.values()].map((d) => d.name);
     const what = promised ? `${promised.must.map((m) => `«${m.name}»`).join(', ')}, come era stato detto` : kind ? `chi è «${kind.name}»` : `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
     const goal = promised ? 1 : Math.max(1, Math.min(4, Math.round(want)));
@@ -12208,7 +12240,7 @@ export class Kernel {
     const properNames = worldProperNames(this.repo.working);
     let workingLex = readWorldLexicon(this.repo.working);
     const addedWords: WorldWord[] = [];
-    const renamed = new Map<string, { pack: string; before: string; after: string; description: string; look: string }>();
+    const renamed = new Map<string, { pack: string; before: string; after: string; description: string; glance?: string; look: string }>();
     const takenNames = new Set([...this.content.items.values()].map((d) => normName(d.name)));
     let feedback = '';
     for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
@@ -12245,6 +12277,12 @@ export class Kernel {
         const name = cleanText(draft.name, 40, `il nome di ${entry.item.id}`);
         const desc = cleanText(draft.description, 240, `la descrizione di ${entry.item.id}`);
         const look = cleanText(draft.look || draft.name, 200, `l'aspetto di ${entry.item.id}`);
+        const unseen = attempt === 0 ? this.council.glanceFault(draft.glance) : undefined;
+        if (unseen) {
+          errors.push(`${entry.item.id}: ${unseen}`);
+          nextTodo.push(entry);
+          continue;
+        }
         if ('error' in name || 'error' in desc || 'error' in look) {
           errors.push('error' in name ? name.error : 'error' in desc ? desc.error : (look as { error: string }).error);
           nextTodo.push(entry);
@@ -12270,7 +12308,7 @@ export class Kernel {
         }
         takenNames.delete(normName(entry.item.name));
         takenNames.add(norm);
-        renamed.set(entry.item.id, { pack: entry.pack, before: entry.item.name, after: name.text, description: desc.text, look: look.text });
+        renamed.set(entry.item.id, { pack: entry.pack, before: entry.item.name, after: name.text, description: desc.text, ...this.council.glance(draft.glance), look: look.text });
       }
       if (errors.length) this.council.say('kernel', 'scarta', `rinomina oggetti: ${errors.slice(0, 4).join('; ')}`, 'narrator', LIBRARY_RENAME_ITEMS_TASK);
       feedback = errors.join('; ');
@@ -12280,7 +12318,7 @@ export class Kernel {
       this.noteShortfall({ request: `rinomina di ${todo.length} oggetti`, who: chi, agent: 'narrator', task: LIBRARY_RENAME_ITEMS_TASK, outcome: 'invalid', reason: feedback.slice(0, 400) });
     }
     if (!renamed.size) return [];
-    const byPack = new Map<string, Array<{ id: string; before: string; after: string; description: string; look: string }>>();
+    const byPack = new Map<string, Array<{ id: string; before: string; after: string; description: string; glance?: string; look: string }>>();
     for (const [id, r] of renamed) {
       const list = byPack.get(r.pack);
       if (list) list.push({ id, ...r });
@@ -12297,7 +12335,10 @@ export class Kernel {
       if (Array.isArray(man.items)) {
         man.items = man.items.map((it) => {
           const ch = byId.get(it.id);
-          return ch ? { ...it, name: ch.after, description: ch.description, look: ch.look } : it;
+          // What one saw of it was said with the name of before: with none of its own now, the local rule says it from the new description.
+          if (!ch) return it;
+          const { glance: _before, ...rest } = it;
+          return { ...rest, name: ch.after, description: ch.description, ...(ch.glance ? { glance: ch.glance } : {}), look: ch.look };
         });
       }
       if (Array.isArray(man.recipes)) {
@@ -12315,6 +12356,51 @@ export class Kernel {
     const c = this.commitContent(`lessico: rinominati ${out.length} oggetti (${out.slice(0, 4).map((x) => `${x.before} → ${x.after}`).join(', ')}${out.length > 4 ? '…' : ''})`, LIBRARY_RENAME_ITEMS_TASK, 'narrator', chi);
     this.council.say('narrator', 'approva', `rinominati ${out.length} oggetti nel lessico del mondo (commit ${c.id})`, undefined, LIBRARY_RENAME_ITEMS_TASK);
     return out;
+  }
+
+  /**
+   * What one sees of what the world has already and says nothing of it (T838, ADR-0458; `--rigenera testi`): these targets (`glanceTargets`) in one
+   * call of the Narrator; what does not hold goes back once with the reasons, then the local rule mends what it can and the rest stays without. One
+   * commit, of the glances and nothing else. How many were written.
+   */
+  async writeGlances(ids: readonly string[], chi: string = COMUNE): Promise<number> {
+    if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_GLANCE_TASK, chi)) return 0;
+    const wanted = new Set(ids);
+    let todo = glanceTargets(this.repo.working).filter((t) => wanted.has(t.id));
+    const asked = todo.length;
+    const got = new Map<string, string>();
+    let feedback = '';
+    for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
+      let answer: Awaited<ReturnType<typeof writeGlances>>;
+      try {
+        answer = await writeGlances(this.council, { targets: todo, ...(feedback ? { feedback } : {}) }, { chi });
+      } catch (e) {
+        this.council.say('narrator', 'errore', `ciò che si vede: ${(e as Error).message}`, undefined, LIBRARY_GLANCE_TASK);
+        this.noteShortfall({ request: `ciò che si vede di ${todo.length} testi`, who: chi, agent: 'narrator', task: LIBRARY_GLANCE_TASK, outcome: 'error', reason: (e as Error).message });
+        break;
+      }
+      const errors: string[] = [];
+      const again: typeof todo = [];
+      for (const t of todo) {
+        const said = answer.get(t.id);
+        const fault = said === undefined ? 'manca nella risposta' : this.council.glanceFault(said);
+        // The second time what is left of it by the local rule is still better than what the rule finds in the description.
+        const kept = said === undefined ? undefined : !fault ? said : attempt > 0 ? this.council.glance(said).glance : undefined;
+        if (kept) got.set(t.id, kept);
+        else (errors.push(`${t.id}: ${fault}`), again.push(t));
+      }
+      if (errors.length) this.council.say('kernel', 'scarta', `ciò che si vede: ${errors.slice(0, 4).join('; ')}`, 'narrator', LIBRARY_GLANCE_TASK);
+      feedback = errors.join('; ').slice(0, 3000);
+      todo = again;
+    }
+    if (todo.length && feedback) this.noteShortfall({ request: `ciò che si vede di ${todo.length} testi`, who: chi, agent: 'narrator', task: LIBRARY_GLANCE_TASK, outcome: 'invalid', reason: feedback.slice(0, 400) });
+    const changes = withGlances(this.repo.working, got);
+    if (!Object.keys(changes).length) return 0;
+    for (const [path, content] of Object.entries(changes)) this.repo.write(path, content, LIBRARY_GLANCE_TASK);
+    this.applyFiles({ ...this.repo.working });
+    const c = this.commitContent(`narratore: ciò che si vede di ${got.size} persone, luoghi e cose`, LIBRARY_GLANCE_TASK, 'narrator', chi);
+    this.council.say('narrator', 'approva', `ciò che si vede: ${got.size} testi su ${asked} (commit ${c.id})`, undefined, LIBRARY_GLANCE_TASK);
+    return got.size;
   }
 
   /**
@@ -13106,7 +13192,7 @@ export class Kernel {
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
         // In a world with planets it is of the band where it is asked (T713): its region is placed from here.
-        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}), ...(d.role ? { role: d.role } : {}) } : undefined;
+        const def = program ? { name: d.name, description: d.description, ...(d.glance ? { glance: d.glance } : {}), environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}), ...(d.role ? { role: d.role } : {}) } : undefined;
         const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata, nextStamps)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');
@@ -13133,7 +13219,7 @@ export class Kernel {
       }
       const atlas = readAtlas(this.repo.working);
       const centro = this.regionOnLand(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored()) ?? placeRegion(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored());
-      const region: Region = { id: `${layoutId}-${atlas.regions.length}`, name: d.region.name, description: d.region.description || d.description, environment: layoutId, center: centro, radius: d.region.radius };
+      const region: Region = { id: `${layoutId}-${atlas.regions.length}`, name: d.region.name, description: d.region.description || d.description, ...(d.region.glance ?? d.glance ? { glance: d.region.glance ?? d.glance } : {}), environment: layoutId, center: centro, radius: d.region.radius };
       atlas.regions.push(region);
       this.repo.write(ATLAS_FILE, writeAtlas(atlas), 'cartographer.environment');
       this.applyFiles({ ...this.repo.working });
@@ -17407,7 +17493,7 @@ export class Kernel {
       const piece = list.find(({ box: b }, n) => vx >= b[0] && vx <= b[3] && vy >= b[1] && vy <= b[4] && Math.abs(b[2] - at) <= near && !out?.includes(keys[n]));
       if (!piece) continue;
       const thing = this.forms.propOf(s.form.model, piece.prop);
-      if (thing) return { name: thing.name, about: thing.description };
+      if (thing) return { name: thing.name, about: this.seenOfProp(thing) };
       const concept = this.ecs.get(s.id, 'structure')?.concept;
       return { name: this.forms.info(piece.id)?.name ?? piece.id, ...(typeof concept === 'string' && concept ? { in: concept } : {}) };
     }
@@ -19060,7 +19146,7 @@ export class Kernel {
     if (![at.x, at.y, at.z, at.top, at.hx, at.hy].every(Number.isFinite)) return undefined;
     // An outdoor thing of the universe (T834) is what its list says it is, whatever its model was called.
     const thing = this.forms.propOf(f.model, piece.prop);
-    const fitted: FittedComp = { of: building, key, model: piece.id, name: thing?.name ?? this.forms.info(piece.id)?.name ?? piece.id, yaw: sfc.yaw, hx: at.hx, hy: at.hy, z: at.z, top: at.top, ...(thing ? { about: thing.description } : {}) };
+    const fitted: FittedComp = { of: building, key, model: piece.id, name: thing?.name ?? this.forms.info(piece.id)?.name ?? piece.id, yaw: sfc.yaw, hx: at.hx, hy: at.hy, z: at.z, top: at.top, ...(thing ? { about: this.seenOfProp(thing) } : {}) };
     const light = piece.light && Number.isFinite(piece.light.high) ? { light: this.lampOf(piece.light.color, piece.light.high / f.vpt, p.x) } : {};
     const chunk: string | undefined = this.ecs.get(sid, 'chunk')?.key;
     const man = pieceModule([...this.modules.values()].map((m) => m.manifest), piece.id);
@@ -25486,7 +25572,7 @@ export class Kernel {
         const readKey = `read|${modId ?? ''}|${speaker}`;
         const written = this.lookOf(readKey);
         if (written) return say(written);
-        const plain = (m?.lore || m?.description || '').trim();
+        const plain = (m?.lore || this.glanceText(m)).trim();
         if (this.councilAbsent('text.read')) return say(plain || NOTHING_WRITTEN);
         try {
           const text = (await narrate(this.council, { name: speaker, description: m?.description ?? '', lore: m?.lore }, this.worldFacts(), this.focusOn([speaker, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim();
@@ -25510,16 +25596,20 @@ export class Kernel {
         const pk = this.ecs.get(id, 'pickup');
         const use = pk ? this.itemUseWords(pk.item) : [];
         if (!text) {
-          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: spot?.about ? spot.about : fu ? (fu.about ?? `un mobile: ${fu.name}`) : `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
-          // Without the Council (T665): what is already written of it, its description and its story; no new text.
-          const plain = [what.description, (what as { lore?: string }).lore].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
+          // What the label says already, and the story one finds out by looking closely (T838): of an individual theirs, never that of their kind
+          // («Gino's flood» told of a professor); never the look, which is the Sculptor's.
+          const glance = pk ? this.itemInfo(pk.item).glance : spot?.about ? spot.about : fu ? (fu.about ?? `Un mobile: ${fu.name}.`) : identity ? this.personGlance(identity, m) : this.glanceText(m);
+          const lore = (identity && identity.name !== m?.name ? identity.story : m?.lore)?.trim() || undefined;
+          const what = { name: pk ? this.itemInfo(pk.item).name : speaker, glance, ...(!pk && !spot && !identity && m?.description ? { description: m.description } : pk ? { description: this.itemInfo(pk.item).description } : {}), ...(lore && !pk ? { lore } : {}) };
+          // Without the Council (T665): what is already written of it, what one sees and its story; no new text.
+          const plain = [glance, what.lore ?? ''].map((x) => x.trim()).filter(Boolean).join(' ');
           if (this.councilAbsent('text.examine')) text = plain;
           else
             try {
-              text = (await examine(this.council, { name: what.name, description: what.description, lore: (what as { lore?: string }).lore, ...(use.length ? { use: use.join(' ') } : {}) }, this.worldFacts(), this.focusOn([what.name, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim();
+              text = readable((await examine(this.council, { ...what, ...(use.length ? { use: use.join(' ') } : {}) }, this.worldFacts(), this.focusOn([what.name, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim(), this.language());
               if (text) this.keepLook(lookKey, text, what.name, 'text.examine');
             } catch (e) {
-              text = e instanceof CouncilAbsent ? plain : `${what.description} (${(e as Error).message})`;
+              text = e instanceof CouncilAbsent ? plain : `${glance} (${(e as Error).message})`;
             }
         }
         say([text, ...use].filter(Boolean).join(' '));
@@ -28656,7 +28746,7 @@ export class Kernel {
    * What `world.region_at(x, y)` gives Lua (T441, ADR-0229): the region of the place of the tile (the Cartographer's or the master's; the first
    * place is nobody's, a region held is the master's plan and not the world's) and the island under the tile in an archipelago. A copy.
    */
-  regionInfoAt(x: unknown, y: unknown): { name?: string; description?: string; island?: string } | undefined {
+  regionInfoAt(x: unknown, y: unknown): { name?: string; description?: string; glance?: string; island?: string } | undefined {
     if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
     const S = this.config.chunkSize;
     const cx = Math.floor(x / S), cy = Math.floor(y / S);
@@ -28664,7 +28754,7 @@ export class Kernel {
     const lattice = this.lattice(cx);
     const island = lattice ? islandAtTile(this.config.seed, x, y, lattice) : undefined;
     if (!region && !island) return undefined;
-    return { ...(region ? { name: region.name, description: region.description } : {}), ...(island ? { island: island.id } : {}) };
+    return { ...(region ? { name: region.name, description: region.description, glance: this.glanceText(region) } : {}), ...(island ? { island: island.id } : {}) };
   }
 
   /**
@@ -29390,6 +29480,7 @@ export class Kernel {
       validate: (manifest, logic, o) => this.validator.validateForged(manifest, logic, ids, { ...o, media: this.media(), ...(gap ? { gap } : {}) }),
       manifestErrors: (manifest) => this.validator.parseManifest(`modules/${manifest.id}/manifest.json`, JSON.stringify(manifest)).errors,
       wall: (text) => metaBreak(text, wordsOf(this.files), languageOf(this.files)),
+      glance: (text) => this.council.glance(text),
     };
   }
 
@@ -31080,14 +31171,19 @@ export class Kernel {
     const assemble = () => assemblePack({ items: raw, recipes: [], loot: [] }, known, new Set(this.content.items.keys()));
     let pack = assemble();
     let refused = this.refusedUses(pack);
-    if (refused.size) {
-      const why = [...refused.values()].join('; ');
+    // What one sees of a thing that speaks of how it is drawn, or is long (T838), goes back with those that have no use; the second time the local
+    // rule mends it (`writePack`), and a thing whose only fault it was is never lost.
+    const unseen = new Map(pack.items.flatMap((d) => { const why = this.council.glanceFault(d.glance); return why ? [[d.id, `${d.name}: ${why}`] as const] : []; }));
+    if (refused.size || unseen.size) {
+      const why = [...refused.values(), ...unseen.values()].join('; ');
       this.council.say('kernel', 'scarta', why, 'narrator', 'content.define');
-      const back = pack.items.filter((d) => refused.has(d.id)).map((d) => d.name);
+      const back = pack.items.filter((d) => refused.has(d.id) || unseen.has(d.id)).map((d) => d.name);
       const said = new Set(back.map(normName));
+      const useful = new Set(pack.items.filter((d) => !refused.has(d.id)).map((d) => normName(d.name)));
       try {
         const again = await defineItems(this.council, back, context, { ...ask, feedback: why });
-        raw = [...raw.filter((r) => !said.has(normName(String(r?.name ?? '')))), ...again.items.filter((r) => said.has(normName(String(r?.name ?? ''))) || !this.content.byName(String(r?.name ?? ''))).slice(0, back.length + 2)];
+        const given = new Set(again.items.map((r) => normName(String(r?.name ?? ''))));
+        raw = [...raw.filter((r) => { const n = normName(String(r?.name ?? '')); return !said.has(n) || (useful.has(n) && !given.has(n)); }), ...again.items.filter((r) => said.has(normName(String(r?.name ?? ''))) || !this.content.byName(String(r?.name ?? ''))).slice(0, back.length + 2)];
         if (again.lexicon.length) newLexicon = [...newLexicon, ...again.lexicon];
         pack = assemble();
         refused = this.refusedUses(pack);
@@ -31218,10 +31314,40 @@ export class Kernel {
 
   chunkHere(): ChunkInfo | undefined {
     const pc = this.wandererCarpet();
-    return this.chunkAt(pc.x, pc.y)?.place;
+    const ch = this.chunkAt(pc.x, pc.y);
+    return ch?.place && { ...ch.place, glance: ch.place.glance ?? this.placeGlance(ch) };
   }
 
-  /** Tooltip contents for a real-space point. */
+  /**
+   * What one sees arriving in a place (T838, ADR-0458): what its region says of itself where the place took its line from it (`composePlace`), or its
+   * environment where it took it from that; else the line the place has of its own (a name of the reserve, a promise, a plan of before), by the
+   * local rule. Never written in the plan: what a round over the texts of a universe writes (`writeGlances`) is read in the places already laid.
+   */
+  placeGlance(ch: Pick<Chunk, 'cx' | 'cy' | 'plan' | 'place'>): string {
+    const line = ch.place?.description.trim() ?? '';
+    const from = (o: { description?: string; glance?: string } | undefined) => (o?.glance && line && clipText(o.description ?? '', COMPOSE_LIMITS.description) === line ? this.glanceText(o) : '');
+    const layout = ch.plan?.layout;
+    return from(regionAt(this.atlasNow(), ch.cx, ch.cy)) || from(layout ? this.content.layouts[layout] : undefined) || this.glanceText({ description: line });
+  }
+
+  /**
+   * What a client reads of somebody (T838, rule 8f): their name, their trade (anyone may read it, `publicFiles`), what one sees of them and the
+   * sentence of what they are doing, already made (`Npc.doing`): never their look nor their story, nor the way they are on.
+   */
+  personShown(id: Id): PersonShown | undefined {
+    const identity: Identity | undefined = this.ecs.get(id, 'identity');
+    if (!identity) return undefined;
+    const glance = this.personGlance(identity, this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest);
+    const doing = this.ecs.has(id, 'mind') ? this.npc.doing(id).text : '';
+    return { name: identity.name, ...(identity.job ? { job: identity.job } : {}), ...(glance ? { glance } : {}), ...(doing ? { doing } : {}) };
+  }
+
+  /** What one sees of an individual (T838, `glanceOfPerson`): theirs, never the look of their kind, which is the Sculptor's. */
+  private personGlance(identity: Identity, kind: Manifest | undefined): string {
+    return glanceOfPerson(identity, kind, this.language());
+  }
+
+  /** Tooltip contents for a real-space point: of a person, a thing, a piece of furniture only what one sees of them (T838, `glance.ts`). */
   hoverAt(rx: number, ry: number): HoverInfo | null {
     const p = this.wandererPos();
     if (Math.hypot(rx - p.x, ry - p.y) < 0.5) return { kind: 'player' };
@@ -31259,20 +31385,20 @@ export class Kernel {
       const pk = this.ecs.get(eid, 'pickup');
       if (pk) {
         const info = this.itemInfo(pk.item);
-        return { kind: 'entity', name: info.name, description: info.description, extra: `E per raccogliere${pk.count > 1 ? ` (×${pk.count})` : ''}` };
+        return { kind: 'entity', name: info.name, description: info.glance, extra: `E per raccogliere${pk.count > 1 ? ` (×${pk.count})` : ''}` };
       }
       const m = this.modules.get(this.ecs.get(eid, 'module')?.id)?.manifest;
       const mind: Mind | undefined = this.ecs.get(eid, 'mind');
-      const identity: Identity | undefined = this.ecs.get(eid, 'identity');
-      // What they are doing, not what the hour says (T830). A mirror knows neither their mood nor, of who has no name yet, more than the gesture.
-      const doing = identity ? this.npc.doing(eid).text : undefined;
+      const identity: (Identity & { doing?: string }) | undefined = this.ecs.get(eid, 'identity');
+      // What they are doing, not what the hour says (T830): a mirror has the sentence from its server (T838), never where they go; of their mood nothing.
+      const doing = identity ? (identity.doing ?? this.npc.doing(eid).text) : undefined;
       const status = this.statusOf(eid);
       const extra = status && !mind ? status : mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
       const sign: SignComp | undefined = this.ecs.get(eid, 'sign'), spot: SpotComp | undefined = this.ecs.get(eid, 'spot');
       if (sign?.text && !identity) return { kind: 'entity', name: spot?.name ?? m?.name ?? '???', description: `«${sign.text}»`, extra };
-      if (spot && !identity) return { kind: 'entity', name: spot.name, description: spot.about ?? m?.description ?? '', extra };
-      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
+      if (spot && !identity) return { kind: 'entity', name: spot.name, description: spot.about ?? this.glanceText(m), extra };
+      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${this.personGlance(identity, m)}`.trim() : this.glanceText(m), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {
       if (eid === this.wandererEntity) continue;

@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "Un cavallo da corsa delle scuderie dell’ippodromo: all’ora delle corse gira la pista di sabbia, poi torna alla paglia del suo box.",
+  "glance": "Un cavallo da corsa snello e lucido, con una gualdrappa colorata sul dorso.",
   "context": "la pista di sabbia dell’ippodromo e le sue scuderie",
   "spot": [
     "race.runner"

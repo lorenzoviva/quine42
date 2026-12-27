@@ -529,6 +529,8 @@ export class Validator {
     if (typeof m !== 'object' || m === null) return { errors: [`${path}: deve essere un oggetto`] };
     if (typeof m.id !== 'string' || !ID_RE.test(m.id) || reservedName(m.id)) err(`id non valido "${m.id}" (es. "npc.villager")`);
     if (typeof m.name !== 'string' || !m.name) err('name mancante');
+    // What one sees of it (T838): how long and in what words is whoever writes it's (`glanceFault`); here only that it is a text, so that a hand-written one opens.
+    if (m.glance !== undefined && typeof m.glance !== 'string') err('glance deve essere un testo');
     if (!KINDS.includes(m.kind)) err(`kind deve essere uno tra ${KINDS.join(', ')}`);
     if (m.logic !== undefined && typeof m.logic !== 'string') err('logic deve essere un percorso relativo');
     // The events its `on_event` listens to (T773, ADR-0421): of the kernel's closed list, or `lua:<name>` for what a module says.

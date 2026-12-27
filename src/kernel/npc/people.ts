@@ -147,6 +147,12 @@ export class People {
     }
   }
 
+  /** An individual as the Narrator wrote them, with what one sees of them as it holds (T838, `Council.glance`): mended, or none. */
+  private seen(identity: Identity): Identity {
+    const { glance, ...rest } = identity;
+    return { ...rest, ...this.host.council.glance(glance) };
+  }
+
   private async individuate(id: Id): Promise<Identity | undefined> {
     const soc = this.soc();
     const modId: string | undefined = this.host.ecs.get(id, 'module')?.id;
@@ -162,7 +168,7 @@ export class People {
       // offline: the Narrator of the world makes them later, or the reserve brings them to the places the kernel composes.
       identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('', soc) };
     } else if (known) {
-      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}), ...(known.livesWith ? { livesWith: known.livesWith } : {}), ...(known.repertoire ? { repertoire: known.repertoire } : {}) };
+      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', ...(known.glance ? { glance: known.glance } : {}), carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}), ...(known.livesWith ? { livesWith: known.livesWith } : {}), ...(known.repertoire ? { repertoire: known.repertoire } : {}) };
     } else {
       const specie = this.speciesOf(modId!) ?? 'person';
       // Names already taken (people met, people around): a newcomer's name is unlike all of them,
@@ -172,7 +178,7 @@ export class People {
       const awaited = (n: string) => this.registry().expected.some((a) => a.name.toLowerCase() === n.toLowerCase());
       const alike = (n: string) => (awaited(n) && !taken().includes(n) ? [] : taken().filter((t) => similarNames(t, n, soc)));
       try {
-        const ask = (avoid?: string[]) => individuate(this.host.council, { name: m.name, description: m.description ?? '', persona: m.persona!, specie }, { place: this.host.chunkHere()?.name ?? '', common: [...this.host.content.items.values()].map((d) => d.name), society: societySummary(this.registry()), avoid, focus: this.host.focusOn([`kind:${nodeSlug(modId!)}`], this.host.ecs.get(id, 'pos')) });
+        const ask = (avoid?: string[], feedback?: string) => individuate(this.host.council, { name: m.name, description: m.description ?? '', persona: m.persona!, specie }, { place: this.host.chunkHere()?.name ?? '', common: [...this.host.content.items.values()].map((d) => d.name), society: societySummary(this.registry()), avoid, ...(feedback ? { feedback } : {}), focus: this.host.focusOn([`kind:${nodeSlug(modId!)}`], this.host.ecs.get(id, 'pos')) });
         identity = await ask();
         // An individual of the world, not of the Council's table: once more if the fourth wall breaks,
         // or if the name is like someone else's.
@@ -180,10 +186,19 @@ export class People {
         else if (alike(identity.name).length) {
           this.host.council.say('kernel', 'scarta', `il nome «${identity.name}» è troppo simile a ${alike(identity.name).join(', ')}`, 'narrator', 'npc.individuate');
           identity = await ask([...alike(identity.name), identity.name]);
+        } else {
+          // What one sees of them (T838) that speaks of how they are drawn, or is long, goes back once too; after, the local rule mends it.
+          const unseen = this.host.council.glanceFault(identity.glance);
+          if (unseen) {
+            this.host.council.say('kernel', 'scarta', `${identity.name}: ${unseen}`, 'narrator', 'npc.individuate');
+            const again = await ask(undefined, unseen);
+            if (!alike(again.name).length) identity = again;
+          }
         }
       } catch {
         identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('', soc) };
       }
+      identity = this.seen(identity);
       identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] }, soc);
       // Still alike: a name the kernel picks (and the persona says it).
       if (identity.name !== m.name && alike(identity.name).length) {
@@ -212,7 +227,7 @@ export class People {
     if (!known && identity.name !== m.name) {
       const individual: Individual = {
         name: identity.name, kind: modId!, species: this.speciesOf(modId!) ?? 'person', gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? '', soc),
-        story: identity.story, place: this.host.chunkAt(this.host.ecs.get(id, 'pos')?.x ?? 0, this.host.ecs.get(id, 'pos')?.y ?? 0)?.place?.name, origin: origin, persona: identity.persona, look: identity.look, carries: identity.carrying,
+        story: identity.story, place: this.host.chunkAt(this.host.ecs.get(id, 'pos')?.x ?? 0, this.host.ecs.get(id, 'pos')?.y ?? 0)?.place?.name, origin: origin, persona: identity.persona, look: identity.look, ...(identity.glance ? { glance: identity.glance } : {}), carries: identity.carrying,
         ...(identity.wearing.length ? { wears: identity.wearing } : {}),
         ...(identity.traits ? { traits: identity.traits } : {}),
         ...(identity.opinions?.length ? { opinions: identity.opinions } : {}),
@@ -463,6 +478,7 @@ export class People {
     } catch (e) {
       return { ok: false, reason: `il Narratore non ha scritto l'individuo: ${(e as Error).message}` };
     }
+    identity = this.seen(identity);
     if (d.name && identity.name !== d.name) {
       identity.persona = applyRenames(identity.persona, [[identity.name, d.name]], soc);
       identity.name = d.name;
@@ -473,7 +489,7 @@ export class People {
     identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] }, soc);
     const individual: Individual = this.fitted({
       name: identity.name, kind: d.kind, species: specie, gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? '', soc),
-      story: identity.story, place: d.place.place, persona: identity.persona, look: identity.look, carries: identity.carrying,
+      story: identity.story, place: d.place.place, persona: identity.persona, look: identity.look, ...(identity.glance ? { glance: identity.glance } : {}), carries: identity.carrying,
       ...(identity.wearing.length ? { wears: identity.wearing } : {}),
       declared: d.place,
     });

@@ -33,6 +33,8 @@ import {
   REFERENCE_TITLE,
   WANDERER_COMPONENTS,
   type ManifestField,
+  TEXT_SUBJECTS,
+  WORLD_TEXTS,
 } from '../src/kernel/contract';
 import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -400,6 +402,26 @@ return M`;
       for (const sf of src.files.values()) for (const m of sf.text.matchAll(/(?:function |^\s{2}(?:private |static |async )*)([A-Za-z]\w*)\s*(?:<[^>]*>)?\(/gm)) declared.add(m[1]);
       for (const [name, f] of fields) for (const c of f.checks ? f.checks.split(', ') : []) expect(declared.has(c), `${name}: ${c}`).toBe(true);
       expect(DECLARED.uncheckedFields).toBeTruthy();
+    });
+  });
+
+  describe('5b · i testi del mondo: a schermo ci va solo ciò che si vede, e chi lo scrive è un compito', () => {
+    it('ogni soggetto ha un campo per ciò che si vede, scritto da compiti che possono scrivere quel file', () => {
+      for (const [name, s] of Object.entries(TEXT_SUBJECTS)) {
+        expect(s.fields.glance, name).toBeTruthy();
+        const tasks = s.writes.filter((w) => w !== 'author');
+        expect(tasks.length, name).toBeGreaterThan(0);
+        // A module has a name of its own in place of the star.
+        const file = s.file.replace('*', 'prova');
+        for (const t of tasks) {
+          expect(censusTasks.has(t), `${name}: ${t}`).toBe(true);
+          expect(taskMayWrite(t, file), `${t} non scrive ${file}`).toBe(true);
+        }
+      }
+    });
+
+    it('di ciò che è, si mostra solo quello: l’aspetto e la descrizione hanno un altro lettore', () => {
+      expect(Object.entries(WORLD_TEXTS).filter(([, t]) => t.shown === 'never').map(([k]) => k)).toEqual(['look', 'description']);
     });
   });
 

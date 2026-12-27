@@ -96,8 +96,9 @@ describe('the coefficients of generation (T45b)', () => {
     // 74 since T668: `chunk.plan` is gone, the kernel composes every place (ADR-0352); 76 since T669: library.review and library.repertoire (ADR-0354); 78 since T686: library.renameItems and items.earthNames (ADR-0360); 79 since T728: typology.plan (ADR-0395); 82 since T732: genesis.nets, library.net, net.design (ADR-0398); 85 since T786: lua.choose, lua.say, lua.write (ADR-0426).
     // 86 since T834: library.props, the outdoor things of a universe born without its list (ADR-0450).
     // 90 since T795: genesis.precincts, genesis.delves, library.precinct, library.delve, the great grounds of a world (ADR-0454).
-    expect(CENSUS.length).toBe(90);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(90);
+    // 91 since T838: library.glance, what one sees of a universe born before it was written (ADR-0458).
+    expect(CENSUS.length).toBe(91);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(91);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {
