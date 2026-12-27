@@ -1114,6 +1114,19 @@ local function make_api()
       if type(id) ~= "number" then return {} end
       return host.carrying(id)
     end,
+    -- The postures (T832, ADR-0451): a body on a place of a thing, on the ground, on its feet again; asked of the kernel, true or why not.
+    posture = function(id, kind, t)
+      if type(id) ~= "number" then return false, "gone" end
+      if type(kind) ~= "string" then return false, "none" end
+      if t ~= nil and not is_table(t) then return false, "none" end
+      local r = host.posture(id, kind, t and t.on, t and t.seat)
+      if r == true then return true end
+      return false, r
+    end,
+    seats = function(id)
+      if type(id) ~= "number" then return {} end
+      return host.seats(id)
+    end,
   }
   local inventory = {
     add = function(id, item, n) return host.inv_add(id, tostring(item), n or 1) end,

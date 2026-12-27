@@ -498,12 +498,14 @@
       "essential": ["kitchen", "living", "dining-hall"],
       "home": true,
       "request": "sedia delle case di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui ci si siede a tavola: un mobile da mettere in una stanza",
+      "seat": ["sit"],
       "words": { "it": { "stems": ["sedia", "sedie", "sgabell", "seggiol"] }, "en": { "stems": ["chair", "stool"] } }
     },
     "bed": {
       "uses": ["bedroom", "hotel-room"],
       "home": true,
       "request": "letto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si dorme: un mobile da mettere in una camera",
+      "seat": ["lie", "sit"],
       "words": { "it": { "stems": ["letto", "letti", "branda", "giaciglio", "culla", "cuccett"] }, "en": { "stems": ["bed"] } }
     },
     "wardrobe": {
@@ -549,6 +551,7 @@
       "essential": ["living"],
       "used": true,
       "request": "divano del salotto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, su cui la famiglia siede la sera: un mobile da mettere in una stanza",
+      "seat": ["sit", "lie"],
       "words": { "it": { "stems": ["divan", "poltron"] }, "en": { "stems": ["sofa", "armchair"] } }
     },
     "fitting": {
@@ -569,7 +572,8 @@
       "words": { "it": { "stems": ["distributore", "distributori", "macchinett"] }, "en": { "stems": ["vending"] } }
     },
     "till": { "words": { "it": { "stems": ["registrator", "cassa registratrice"] }, "en": { "stems": ["register", "till", "cash"] } } },
-    "barrel": { "words": { "it": { "words": ["botte", "botti", "barile", "barili"] }, "en": { "words": ["barrel", "cask"] } } }
+    "barrel": { "words": { "it": { "words": ["botte", "botti", "barile", "barili"] }, "en": { "words": ["barrel", "cask"] } } },
+    "bench": { "seat": ["sit", "lie"], "words": { "it": { "stems": ["panca", "panche", "panchin", "panchett"] }, "en": { "stems": ["bench"] } } }
   },
   "rooms": {
     "bedroom": { "use": "bedroom", "count": 2, "things": ["bed", "wardrobe"] },

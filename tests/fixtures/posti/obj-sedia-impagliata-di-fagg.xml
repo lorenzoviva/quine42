@@ -1,0 +1,36 @@
+<!-- Sedia impagliata di faggio da cucina: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 6/10 -->
+<sequence values="BNYhnak" size="20 20 20" symmetry="(xy)" name="Sedia impagliata">
+  <color symbol="N" value="5a3a22" name="faggio"/>
+  <color symbol="Y" value="e0b860" name="paglia"/>
+  <color symbol="h" value="9a7432" name="trama"/>
+  <color symbol="n" value="3a2414" name="stretcher"/>
+  <color symbol="a" hidden="True" name="altezze possibili"/>
+  <color symbol="k" hidden="True" name="altezza scelta"/>
+  <!-- Legs -->
+  <box at="5 15 0" size="2 2 9" color="N"/>
+  <box at="15 15 0" size="2 2 9" color="N"/>
+  <!-- Back legs rise into the posts -->
+  <box at="5 5 0" size="2 2 20" color="N"/>
+  <box at="15 5 0" size="2 2 20" color="N"/>
+  <!-- Seat rails and straw -->
+  <box at="10 10 8" size="12 12 2" color="N"/>
+  <box at="10 10 9" size="10 10 1" color="Y"/>
+  <line at="5 5 9" to="14 14 9" r="0" color="h"/>
+  <line at="14 5 9" to="5 14 9" r="0" color="h"/>
+  <!-- Frayed front edge -->
+  <prl in="Y/N" out="*/Y" p="0.4" steps="1" symmetry="()"/>
+  <!-- Stretchers: front and back fixed, sides at a height the seed picks -->
+  <line at="6 15 2" to="13 15 2" r="0" color="N"/>
+  <line at="6 4 2" to="13 4 2" r="0" color="N"/>
+  <line at="4 6 3" to="4 13 3" r="0" color="a"/>
+  <line at="4 6 5" to="4 13 5" r="0" color="a"/>
+  <import file="part-traversa-a-scelta-9c6f50d6"/>
+  <line at="15 6 3" to="15 13 3" r="0" color="N"/>
+  <!-- Back slats, curved backward in the middle -->
+  <box at="10 5 13" size="8 1 2" color="N"/>
+  <box at="10 5 17" size="8 1 2" color="N"/>
+  <box at="10 5 13" size="4 1 2" color="B"/>
+  <box at="10 5 17" size="4 1 2" color="B"/>
+  <box at="10 4 13" size="4 1 2" color="N"/>
+  <box at="10 4 17" size="4 1 2" color="N"/>
+</sequence>

@@ -1241,6 +1241,10 @@ export class MockAiModels implements AiModels, DecisionModels {
     // Another wanderer (T43b): a blow hurts, care heals (the kernel takes away what the game does not allow).
     if (d.target?.kind === 'another wanderer' && has('colp', 'pugn', 'ferisc', 'picchi')) return { possible: true, story: `Colpisci ${name}.`, effects: [{ type: 'needs', health: -20, energy: -5 }, { type: 'message', text: 'Ahi!' }], repeatable: true, label };
     if (d.target?.kind === 'another wanderer' && has('cur', 'medic', 'fascia')) return { possible: true, story: `Curi ${name}.`, effects: [{ type: 'needs', health: 15 }], repeatable: true, label };
+    // The postures (T832): the kernel finds the seat, the bed, the back.
+    if (has('sied', 'seder', 'accomod')) return { possible: true, story: `Ti siedi: ${name}.`, effects: [{ type: 'posture', posture: 'sit' }], repeatable: true, label };
+    if (has('sdrai', 'stend', 'distend', 'coric')) return { possible: true, story: `Ti sdrai: ${name}.`, effects: [{ type: 'posture', posture: 'lie' }], repeatable: true, label };
+    if (has('alz') && ws.length <= 2) return { possible: true, story: 'Ti alzi.', effects: [{ type: 'posture', posture: 'stand' }], repeatable: false, label };
     if (has('apr', 'forz', 'scassin')) return { possible: true, story: `Fai leva su ${name} finché cede.`, effects: [d.target?.container ? { type: 'open' } : { type: 'container', capacity: 4, loot: 'cassa' }, { type: 'open' }], repeatable: true, label };
     if (has('romp', 'sfond', 'spacc', 'distrugg')) return { possible: true, story: `Colpisci ${name} con tutta la forza: va in pezzi.`, effects: [{ type: 'destroy' }, { type: 'needs', energy: -5 }], repeatable: true, label };
     if (has('bruc', 'incend', 'appicc')) return { possible: true, story: `Le fiamme attecchiscono a ${name}.`, effects: [{ type: 'fire', radius: 1, duration: 8 }], repeatable: true, label };

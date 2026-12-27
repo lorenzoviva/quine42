@@ -64,6 +64,10 @@ describe('the saddle in a multiplayer game (T512)', () => {
     // Her mirror knows she rides it, and its menu is the one of who drives it.
     expect(anna.k.carrierOf(anna.k.wandererEntity)?.by).toBe(motoIn(anna));
     expect(anna.k.aboard()).toBe(motoIn(anna));
+    // Astride of it (T832), in her mirror and in Bruno's.
+    expect(anna.k.postureOf(anna.k.wandererEntity)).toMatchObject({ kind: 'straddle', seated: true });
+    const annaIn = bruno.k.ecs.query('remote').find((e) => bruno.k.ecs.get(e, 'remote').id === 'anna')!;
+    expect(bruno.k.postureOf(annaIn)).toMatchObject({ kind: 'straddle', seated: true, up: anna.k.postureOf(anna.k.wandererEntity).up });
     expect(anna.k.actionsFor(motoIn(anna)).map((o) => o.id)).toEqual(expect.arrayContaining(['unhelm', 'over']));
     // Bruno beside it: its saddle is taken, nothing to climb onto.
     expect(bruno.k.actionsFor(motoIn(bruno)).map((o) => o.id)).not.toContain('board');

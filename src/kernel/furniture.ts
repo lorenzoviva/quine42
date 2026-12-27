@@ -16,6 +16,7 @@
 import seedManifest from '../../universe/modules/world.settings/manifest.json';
 import type { RoomUse } from './brickfabric';
 import type { ZoneKind } from './complexplan';
+import type { SeatUse } from './seats';
 import { namesOne, tokensOf, type WordsByLanguage } from './wordlists';
 
 /** A kind of furniture as the module says it (`Manifest.furniture`, by its key: stable, the deficit of the library says it, `furniture:<key>`). */
@@ -43,6 +44,12 @@ export interface FurnitureSpec {
    * living room, the fitting rooms and the vending machines of the kinds of unit of a world of complexes (`usedFunctions`).
    */
   used?: boolean;
+  /**
+   * What a body does on it (T832, ADR-0451), what it is for first: one sits on a chair, lies on a bed and sits on its edge, sits on a sofa and lies on it if
+   * it is long enough. A kind that does not say it is neither, and the kernel looks for no place on it; where on the thing, its model says (`area="seat"`…) or
+   * its shape does (seats.ts).
+   */
+  seat?: SeatUse[];
 }
 
 /** What a function of a room (`use`) or a zone of any room (`zone`) takes (`Manifest.rooms`): one of each thing first, then the second of each. */
@@ -121,6 +128,12 @@ export const pieceText = (p: FurniturePiece): string => `${p.id.replace(/[-_]/g,
 
 /** Whether a piece of the library is of a kind. */
 export const isKind = (k: Pick<FurnitureSpec, 'words'>, p: FurniturePiece): boolean => !p.id.startsWith('part-') && namesOne(tokensOf(pieceText(p)), k.words);
+
+/** What a body does on a piece, by the kinds that name it (T832); undefined where none does: its shape alone says it then. */
+export function seatUses(p: FurniturePiece, kinds: readonly FurnitureKind[] = SEED_FURNISHING.kinds): SeatUse[] | undefined {
+  const named = kinds.filter((k) => isKind(k, p));
+  return named.length ? [...new Set(named.flatMap((k) => k.seat ?? []))] : undefined;
+}
 
 /**
  * The kinds a world wants (T711): the rooms of a home in every world, those of shops, taverns and storerooms in a world of complexes; and

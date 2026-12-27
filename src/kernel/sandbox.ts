@@ -180,6 +180,13 @@ export interface Host {
   carrier(id: unknown): unknown;
   /** What `id` carries (T511), directly: the ids, a list. */
   carrying(id: unknown): number[];
+  /**
+   * A body in a posture (T832, ADR-0451): on a place of the thing `on` (the nearest free one, or number `seat`), on the ground where it is without; `stand`
+   * gets it up. True, or why not (`POSTURE_REASONS`). Never where on the thing: the kernel knows its places, and that one is of one body.
+   */
+  posture(id: unknown, kind: unknown, on?: unknown, seat?: unknown): true | string;
+  /** The places of a thing where they are now (T832): a list of copies `{n, posture, x, y, z, yaw, taken}`. */
+  seats(id: unknown): unknown;
   time(): number;
   log(msg: string): void;
   /**
@@ -892,6 +899,8 @@ function emptyHost(): Host {
     release: () => false,
     carrier: () => undefined,
     carrying: () => [],
+    posture: () => 'busy',
+    seats: () => [],
     time: () => 0,
     log: () => {},
     emit: () => false,

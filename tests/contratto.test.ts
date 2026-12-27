@@ -29,6 +29,7 @@ import {
   luaApi,
   MANIFEST_FIELDS,
   MJ_TAGS,
+  MODEL_AREAS,
   REFERENCE_TITLE,
   WANDERER_COMPONENTS,
   type ManifestField,
@@ -39,6 +40,7 @@ import type { TextCall } from '../src/kernel/ai/models';
 import { councilMayWrite, inLane } from '../src/kernel/paths';
 import { memoryStore } from '../src/kernel/repo';
 import { Sandbox, type Host } from '../src/kernel/sandbox';
+import { SEAT_AREAS } from '../src/kernel/seats';
 import { EFFECT_TYPES, type FileMap } from '../src/kernel/types';
 import { apiErrors, LUA_API } from '../src/kernel/validator';
 import { agentCommits, attributedWrites, contentCommits, effectTypesIn, hooksCalled, kernelSays, kernelSources, luaCode, luaEventsHeard, luaHooks, luaUses, parserTags, preludeEnvironment, read, ROOT, seedLua, tasksAsked, walk } from '../tools/contratto/codice';
@@ -341,7 +343,7 @@ return M`;
     });
 
     it('i componenti che il pavimento tiene sono quelli del registro', () => {
-      expect([...GUARDED_COMPONENTS].sort()).toEqual(['carpet', 'carrier', 'chunk', 'container', 'fitted', 'module', 'pos', 'vehicle', 'wreck']);
+      expect([...GUARDED_COMPONENTS].sort()).toEqual(['carpet', 'carrier', 'chunk', 'container', 'fitted', 'module', 'pos', 'posture', 'vehicle', 'wreck']);
       expect([...WANDERER_COMPONENTS].sort()).toEqual(['hand', 'inventory', 'needs', 'player', 'slots']);
       expect(new Set(LUA_COMPONENTS.map((c) => c.name)).size).toBe(LUA_COMPONENTS.length);
     });
@@ -418,6 +420,14 @@ return M`;
           expect(text, `prompts/agents/${p}`).toBeDefined();
           expect(new RegExp(`<${tag}[\\s>/]`).test(text), `<${tag}> in ${p}`).toBe(true);
         }
+      }
+    });
+
+    it('ogni area che il kernel legge di un modello è nel registro, e la insegnano i prompt che dice (T832)', () => {
+      for (const area of Object.keys(SEAT_AREAS)) expect(MODEL_AREAS[area], area).toBeDefined();
+      for (const [area, a] of Object.entries(MODEL_AREAS)) {
+        expect(a.taught.length, area).toBeGreaterThan(0);
+        for (const p of a.taught) expect(bundledFiles[`prompts/agents/${p}`], `${area} in ${p}`).toContain(`area="${area}"`);
       }
     });
   });

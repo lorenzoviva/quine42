@@ -1,0 +1,50 @@
+<!-- Samira Haddad, meccanica di motorini: sculpted by gemini-3.8-flash (step 9), the Artist's vote 6/10 -->
+<sequence values="BKLPUSFHQREWYVNDOCI" size="20 15 30" symmetry="(xy)" name="Samira Haddad, meccanica di motorini">
+  <color symbol="K" value="b4b4ae" name="scarpe da ginnastica ingrigite" part="leg"/>
+  <color symbol="L" value="2f4f8a" name="gambe della tuta" part="leg"/>
+  <color symbol="U" value="2f4f8a" name="tuta blu"/>
+  <color symbol="D" value="1a2238" name="macchie d'olio"/>
+  <color symbol="N" value="1e2c4e" name="cintura e cuciture"/>
+  <color symbol="P" value="2f4f8a" name="manica arrotolata" part="arm"/>
+  <color symbol="S" value="b08260" name="braccio olivastro" part="arm"/>
+  <color symbol="F" value="b08260" name="viso olivastro" part="head"/>
+  <color symbol="H" value="1c1614" name="capelli ricci neri" part="head"/>
+  <color symbol="Q" value="1c1614" name="coda alta" part="head"/>
+  <color symbol="R" value="d8203a" name="elastico rosso" part="head"/>
+  <color symbol="O" value="c8283a" name="straccio rosso"/>
+  <color symbol="E" value="140e0c" name="occhi"/>
+  <color symbol="C" value="6a3a30" name="sorriso storto"/>
+  <color symbol="Y" value="e0b840" name="matita"/>
+  <color symbol="W" value="5a5c62" name="manico della chiave"/>
+  <color symbol="I" value="9aa0a8" name="testa della chiave inglese"/>
+  <box at="7 8 0" size="3 5 2" color="K"/>
+  <box at="13 8 0" size="3 5 2" color="K"/>
+  <box at="7 7 2" size="3 3 6" color="L"/>
+  <box at="13 7 2" size="3 3 6" color="L"/>
+  <cylinder at="10 7 8" size="9 7 10" color="U"/>
+  <cylinder at="10 7 10" size="10 8 1" color="N"/>
+  <box at="10 11 13" size="1 1 5" color="N"/>
+  <box at="12 3 8" size="2 1 3" color="O"/>
+  <box at="12 2 6" size="2 1 2" color="O"/>
+  <cylinder at="4 7 14" size="3 4 4" color="P" on="B"/>
+  <cylinder at="16 7 14" size="3 4 4" color="P" on="B"/>
+  <cylinder at="4 7 9" size="3 3 5" color="S" on="B"/>
+  <cylinder at="16 7 9" size="3 3 5" color="S" on="B"/>
+  <box at="4 9 4" size="1 1 6" color="W" on="B"/>
+  <box at="4 9 3" size="3 2 2" color="I" on="B"/>
+  <ellipsoid at="10 7 18" size="10 10 10" color="F" on="B"/>
+  <ellipsoid at="10 6 22" size="11 10 7" color="H"/>
+  <box at="10 4 18" size="10 4 6" color="H"/>
+  <box at="10 4 27" size="3 3 1" color="R"/>
+  <box at="10 4 28" size="3 3 2" color="Q"/>
+  <box at="10 3 24" size="3 2 4" color="Q"/>
+  <box at="15 7 22" size="1 4 1" color="Y"/>
+  <box at="8 12 21" size="1 1 2" color="E"/>
+  <box at="12 12 21" size="1 1 2" color="E"/>
+  <box at="11 12 19" size="3 1 1" color="C"/>
+  <box at="13 12 20" size="1 1 1" color="C"/>
+  <prl steps="1" symmetry="()">
+    <rule in="U" out="D" p="0.04"/>
+    <rule in="L" out="D" p="0.03"/>
+  </prl>
+</sequence>

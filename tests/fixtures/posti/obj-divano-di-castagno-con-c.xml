@@ -1,0 +1,47 @@
+<!-- Divano di castagno con cuscini di lana: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 5/10 -->
+<sequence values="BNYChgn" size="20 20 20" symmetry="(xy)" name="Divano di castagno">
+  <color symbol="N" value="a8743e" name="castagno"/>
+  <color symbol="n" value="6a4422" name="venature"/>
+  <color symbol="Y" value="e0c070" name="canne intrecciate"/>
+  <color symbol="h" value="a88a40" name="trama delle canne"/>
+  <color symbol="C" value="8fa47a" name="tela verde salvia"/>
+  <color symbol="g" value="586a48" name="cucitura"/>
+  <!-- four short straight legs -->
+  <line at="1 6 0" to="1 6 3" color="N"/>
+  <line at="18 6 0" to="18 6 3" color="N"/>
+  <line at="1 14 0" to="1 14 3" color="N"/>
+  <line at="18 14 0" to="18 14 3" color="N"/>
+  <!-- seat frame and woven cane -->
+  <box at="10 10 4" size="18 9 1" color="N"/>
+  <box at="10 10 4" size="16 7 1" color="Y"/>
+  <prl in="Y" out="h" p="0.2" steps="1"/>
+  <all in="hY" out="*h" steps="2" symmetry="()"/>
+  <!-- back: five thin slats under a curved rail -->
+  <line at="4 6 5" to="4 6 11" color="N"/>
+  <line at="7 6 5" to="7 6 11" color="N"/>
+  <line at="10 6 5" to="10 6 11" color="N"/>
+  <line at="13 6 5" to="13 6 11" color="N"/>
+  <line at="16 6 5" to="16 6 11" color="N"/>
+  <line at="1 6 5" to="1 6 12" color="N"/>
+  <line at="18 6 5" to="18 6 12" color="N"/>
+  <line at="1 6 12" to="18 6 12" color="N"/>
+  <line at="4 6 13" to="15 6 13" color="N"/>
+  <line at="7 6 14" to="12 6 14" color="N"/>
+  <!-- round arms at the ends -->
+  <line at="1 14 5" to="1 14 8" color="N"/>
+  <line at="18 14 5" to="18 14 8" color="N"/>
+  <line at="1 6 9" to="1 14 9" color="N"/>
+  <line at="18 6 9" to="18 14 9" color="N"/>
+  <line at="1 7 10" to="1 13 10" color="N"/>
+  <line at="18 7 10" to="18 13 10" color="N"/>
+  <!-- grain marks on the wood -->
+  <prl in="N" out="n" p="0.03" steps="1"/>
+  <!-- two puffy cushions with darker seams -->
+  <box at="6 10 5" size="8 7 3" color="C"/>
+  <box at="14 10 5" size="8 7 3" color="C"/>
+  <box at="6 10 7" size="8 7 1" color="g"/>
+  <box at="14 10 7" size="8 7 1" color="g"/>
+  <box at="6 10 7" size="6 5 1" color="C"/>
+  <box at="14 10 7" size="6 5 1" color="C"/>
+  <prl in="B C" out="C *" p="0.3" steps="1"/>
+</sequence>

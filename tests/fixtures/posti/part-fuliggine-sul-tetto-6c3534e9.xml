@@ -1,0 +1,25 @@
+<!--
+Dusts the top of a roof or lid with soot. Before it, draw the roof, canopy or any top surface in the letter `D`. The part turns about 8% of the `D` cells that have empty space (`B`) right above them into `Q`, in a single pass. The result is scattered soot specks on the exposed upper face only. Sides and covered cells stay `D`. Recolour `D` as the slate or painted roof colour, for example `4a4a50`. Recolour `Q` as a soot grey a little lighter or darker than `D`, for example `6a6a6e`. Keep `Q` close in lightness to `D` so the two read as one part with a muted texture, not as a separate outline. The empty cell must be `B`. Reads: D. Writes: Q.
+
+A part of this world (T472, ADR-0243): lines 82-82 of «Carrozza di città con le lanterne d'ottone» (obj-carrozza-di-citta-con-le), which includes it in their place. It works on what the
+program that includes it has drawn: alone it draws nothing.
+-->
+<sequence values="BbEDNnOwlGradpIJHQ">
+  <color symbol="b" value="1c1c22" name="vernice nera"/>
+  <color symbol="E" value="1f4a2e" name="fascia verde bottiglia"/>
+  <color symbol="D" value="4a4a50" name="tetto"/>
+  <color symbol="Q" value="6a6a6e" name="fuliggine"/>
+  <color symbol="N" value="4a2e1a" name="legno scuro"/>
+  <color symbol="n" value="2e1e14" name="cuoio della cassetta"/>
+  <color symbol="O" value="d0a440" name="ottone"/>
+  <color symbol="w" value="f3e9a0" alpha="0.6" name="vetro giallo"/>
+  <color symbol="l" value="4a505c" name="ferro brunito"/>
+  <color symbol="G" value="9fd8e8" alpha="0.4" name="vetro"/>
+  <color symbol="r" value="6e1a2a" name="tendina"/>
+  <color symbol="a" value="8b4a26" name="mantello baio"/>
+  <color symbol="d" value="1e1410" name="criniera e zoccoli"/>
+  <color symbol="p" value="3a2418" name="finimenti"/>
+  <color symbol="I" value="3e434c" name="cerchione"/>
+  <color symbol="J" value="3a2414" name="raggi"/>
+  <prl in="B D" out="* Q" p="0.08" steps="1"/>
+</sequence>

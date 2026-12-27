@@ -1,0 +1,54 @@
+<!-- Panchina dei giardini comunali: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 4/10 -->
+<sequence values="BEInAH" size="20 20 20" symmetry="(xy)" name="Panchina dei giardini">
+  <color symbol="E" value="2f5a3a" name="listelli verdi"/>
+  <color symbol="I" value="1e2024" name="ghisa"/>
+  <color symbol="n" value="14261a" name="intaglio"/>
+  <color symbol="A" value="9cb894" name="scrostatura"/>
+  <color symbol="H" hidden="True" name="segno"/>
+  <!-- seat: five slats -->
+  <box at="10 6 7" size="18 1 1" color="E"/>
+  <box at="10 8 7" size="18 1 1" color="E"/>
+  <box at="10 10 7" size="18 1 1" color="E"/>
+  <box at="10 12 7" size="18 1 1" color="E"/>
+  <box at="10 14 7" size="18 1 1" color="E"/>
+  <!-- back: five slats leaning backward -->
+  <box at="10 5 9" size="18 1 1" color="E"/>
+  <box at="10 5 11" size="18 1 1" color="E"/>
+  <box at="10 4 13" size="18 1 1" color="E"/>
+  <box at="10 4 15" size="18 1 1" color="E"/>
+  <box at="10 3 17" size="18 1 1" color="E"/>
+  <!-- cast iron sides -->
+  <box at="3 14 0" size="1 1 7" color="I"/>
+  <box at="3 6 0" size="1 1 7" color="I"/>
+  <box at="3 10 6" size="1 9 1" color="I"/>
+  <box at="3 10 2" size="1 9 1" color="I"/>
+  <box at="3 15 0" size="1 1 1" color="I"/>
+  <box at="3 5 0" size="1 1 1" color="I"/>
+  <box at="3 5 8" size="1 1 5" color="I"/>
+  <box at="3 4 12" size="1 1 5" color="I"/>
+  <box at="3 3 16" size="1 1 3" color="I"/>
+  <box at="3 14 8" size="1 1 3" color="I"/>
+  <box at="3 10 11" size="1 9 1" color="I"/>
+  <box at="3 15 11" size="1 1 1" color="I"/>
+  <box at="3 15 10" size="1 1 1" color="I"/>
+  <box at="16 14 0" size="1 1 7" color="I"/>
+  <box at="16 6 0" size="1 1 7" color="I"/>
+  <box at="16 10 6" size="1 9 1" color="I"/>
+  <box at="16 10 2" size="1 9 1" color="I"/>
+  <box at="16 15 0" size="1 1 1" color="I"/>
+  <box at="16 5 0" size="1 1 1" color="I"/>
+  <box at="16 5 8" size="1 1 5" color="I"/>
+  <box at="16 4 12" size="1 1 5" color="I"/>
+  <box at="16 3 16" size="1 1 3" color="I"/>
+  <box at="16 14 8" size="1 1 3" color="I"/>
+  <box at="16 10 11" size="1 9 1" color="I"/>
+  <box at="16 15 11" size="1 1 1" color="I"/>
+  <box at="16 15 10" size="1 1 1" color="I"/>
+  <!-- worn paint: a few short flakes along the slats -->
+  <prl in="E" out="H" p="0.012" steps="1"/>
+  <all in="HE" out="*A" steps="1"/>
+  <all in="H" out="A"/>
+  <!-- a small carved mark on top of one slat -->
+  <one in="B E" out="* n" symmetry="()" steps="1"/>
+  <one in="nE" out="*n" steps="1"/>
+</sequence>

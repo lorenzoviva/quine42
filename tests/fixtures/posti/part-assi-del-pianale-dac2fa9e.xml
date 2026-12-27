@@ -1,0 +1,26 @@
+<!--
+Marks darker planks on a floor already drawn in F. Before it, lay a flat floor (or a deck, a cart bed, a platform) in F, one layer or more. The part sprinkles a few F cells (about 4%) into P, then stretches each mark along +x for up to 9 cells. The result is short dark plank streaks running across the floor, different on every seed. Colour P a few tones darker than F, with the same hue: they read as one wooden surface, with no outline between them. P must not already be used for another part. The streaks only grow over F, so walls, benches or anything else in other letters stay untouched. Reads: F. Writes: P.
+
+A part of this world (T472, ADR-0243): lines 23-24 of «Carrozza verde del treno della Compagnia» (obj-carrozza-verde-del-treno), which includes it in their place. It works on what the
+program that includes it has drawn: alone it draws nothing.
+-->
+<sequence values="BRWFPGEDTYCKNAIQd">
+  <color symbol="R" value="1f2024" name="telaio"/>
+  <color symbol="W" value="5a6878" name="ruote"/>
+  <color symbol="I" value="b8c0c8" name="mozzo"/>
+  <color symbol="Q" value="3a4450" name="raggi"/>
+  <color symbol="F" value="5a3e26" name="pianale"/>
+  <color symbol="P" value="46301c" name="assi scure"/>
+  <color symbol="G" value="4f7a4a" name="sponda verde"/>
+  <color symbol="E" value="22341f" name="doghe"/>
+  <color symbol="D" value="7aa066" name="cancelletto"/>
+  <color symbol="T" value="3c3f45" name="ferro brunito"/>
+  <color symbol="Y" value="d9a636" name="fascia d'ottone"/>
+  <color symbol="C" value="a07a4a" name="panca"/>
+  <color symbol="K" value="8a4a3a" name="piastra"/>
+  <color symbol="N" value="565c66" name="tettuccio"/>
+  <color symbol="A" value="2e3136" name="fuliggine"/>
+  <color symbol="d" hidden="True" name="varco"/>
+  <prl in="F" out="P" p="0.04" steps="1"/>
+  <all in="PF" out="PP" steps="9"/>
+</sequence>

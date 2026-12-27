@@ -4,6 +4,7 @@
 // makes sense and can be repeated is learned by the object: it enters its menu, no further calls.
 
 import type { Schema } from '../ai/models';
+import { POSTURES } from '../../mj/posture';
 import { internalName, internalValues } from '../internalNames';
 import { cleanNeed, NEED_KINDS, type ShortfallNeed } from '../shortfalls';
 import type { Council } from './council';
@@ -74,6 +75,8 @@ export const EFFECT_SCHEMA: Schema = {
     loot: { type: 'STRING' },
     height: { type: 'NUMBER', description: 'carry: how high on the thing the wanderer stays, in tiles over its feet (0-4: 1 on a back or a cart, 2 hanging under something that flies)' },
     leave: { type: 'STRING', description: 'carry: the words to get off, as a menu entry in the language of the world (e.g. «Scendi dal carro»)' },
+    top: { type: 'BOOLEAN', description: 'carry: true only when the wanderer asks for the roof of a vehicle; else they are inside it' },
+    posture: { type: 'STRING', enum: [...POSTURES], description: 'posture: how the wanderer is from now on' },
     action: { type: 'STRING', enum: ['start', 'stop', 'resume'], description: 'venture: start a work of many here, or stop or resume the one nearby' },
   },
   required: ['type'],
@@ -119,7 +122,8 @@ export const EFFECTS_GUIDE = [
   'summon {module}: something or someone that already exists in the world appears',
   'state {name, speed, weight, light, climb, duration}: a condition of the wanderer that makes a new mechanic possible (on horseback: speed 1.8; with the backpack: weight 15; with the torch: light 5; roped up, a sure grip: climb 12, and the wanderer climbs a cliff beside them up to three tiles high; duration in seconds, 0 = until it is removed)',
   'remove_state {name}: a condition ends (getting off the horse, putting down the backpack)',
-  'carry {height, leave}: the wanderer gets on, holds on to or hangs from the thing (or creature) and goes wherever it goes, turning with it, until they get off (the menu always lets them, with «leave», the words to get off in the language of the world); height in tiles over its feet (0-4); only where it makes sense that the thing carries a person',
+  'carry {height, leave}: the wanderer gets on, holds on to or hangs from the thing (or creature) and goes wherever it goes, turning with it, until they get off (the menu always lets them, with «leave», the words to get off in the language of the world); height in tiles over its feet (0-4); in a vehicle one stands in they are inside, on its roof only with top true, when that is what they ask; only where it makes sense that the thing carries a person',
+  'posture {posture}: how the wanderer is from now on, on the thing if it holds a body: sit (on a chair, a bench, the seat of a carriage, a rock), lie (on a bed, a sofa, the grass), straddle (riding a beast), drive (at the controls of a vehicle), stand (they get up); until they walk away or get up from the menu',
   'venture {action, text}: a work of many people of the place (a feast to prepare, a well to dig, a search, a house for someone): start proposes one, what for in "text", and the people decide its phases; stop and resume the one nearby (a site, a feast being prepared)',
   'ONLY ON A PERSON — bond {bond}: what they become to the wanderer, a word of the world (amico, innamorata, moglie, marito, nemico…); memory {text, weight 1-3}: what they will remember; birth {name}: a child is born (only between spouses, and only if the person wants it)',
 ].join('\n');
@@ -139,6 +143,7 @@ export async function judgeAction(c: Council, ctx: ActionContext, focus?: string
     `Existing terrains: ${ctx.terrains.join(', ')}. Things that can be summoned: ${ctx.summonable.slice(0, 30).join(', ') || 'none'}. Loot tables: ${ctx.loot.join(', ')}.`,
     `Be faithful to physics: no miracles without tools or runes; it takes the right tool to pick a lock, cut, dig. If a thing the wanderer carries is needed, put it in "requires".`,
     `Make the game evolve: if the action opens a sensible new mechanic (riding the saddled horse, rowing the boat, wearing the backpack), make it possible with a "state", and it will become a repeatable action of the thing.`,
+    `If the wanderer sits down, lies down, rides a beast or gets up, use "posture": the world puts them on the seat, on the bed, on its back, also in a vehicle on its way; never "carry" for sitting.`,
     `If the wanderer gets onto, holds on to or hangs from something that moves by itself (a wagon pulled along, a flying machine, a big creature, a lift), use "carry": they will go where it goes, and it will become a repeatable action of the thing.`,
     ctx.between &&
       [

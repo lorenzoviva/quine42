@@ -4,7 +4,7 @@
 // again, left, a building fallen), and asks it what the Host gives Lua (`world.path`, `find_tile`, `act`, `venture`, `venture_bring`)
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
-// Inside, one way only: the facade → talk → stories → people, places, walks, speech; talk → doing (what one is at now) → walks → places; places → houses (the ways in and out of a small house), bedding (where one lies), route; worksites → people, trades; away → worksites, trades;
+// Inside, one way only: the facade → talk → stories → people, places, walks, speech; talk → doing (what one is at now) → walks → places; places → houses (the ways in and out of a small house), bedding (where one lies), route; rests (who sits, who lies) → places; worksites → people, trades; away → worksites, trades;
 // trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; the lives (T245i) lifetimes → people, trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 
@@ -27,6 +27,7 @@ import type { NpcHost, NpcPlace, NpcWanderer } from './host';
 import { forksOf, matchJob, WORKERS_PER_PLACE, type ForkOption, type JobProgram, type JobTask } from './jobs';
 import type { Mind, Outfit } from './model';
 import { People } from './people';
+import { Rests } from './rests';
 import { Places, type Household } from './places';
 import type { Plot } from './plots';
 import { inferActivity, type Activity, type RoutineStep, type DeclaredPlace, type Individual, type Species, type Trait } from './society';
@@ -53,6 +54,7 @@ export class Npc {
   private readonly household: Household;
   private readonly places: Places;
   private readonly walks: Walks;
+  private readonly rests: Rests;
   private readonly trades: Trades;
   private readonly worksites: Worksites;
   private readonly away: Away;
@@ -74,6 +76,7 @@ export class Npc {
     };
     this.places = new Places(host, this.household);
     this.walks = new Walks(host, this.places);
+    this.rests = new Rests(host, this.household.animal, (id) => this.places.bedOf(id));
     this.trades = new Trades(host, this.places);
     this.worksites = new Worksites(host, this.people, this.trades);
     this.away = new Away(host, this.worksites, this.trades);
@@ -94,6 +97,7 @@ export class Npc {
     this.lives.reset();
     this.forks.reset();
     this.people.reset();
+    this.rests.reset();
     this.lastPhase.clear();
     this.routineState.clear();
   }
@@ -447,8 +451,10 @@ export class Npc {
       if (k) workers.set(k, (workers.get(k) ?? 0) + 1);
     }
     for (const id of people) {
-      const p = this.host.ecs.get(id, 'pos');
       this.free(id);
+      // How they were at the last beat says how they are now (T832): seated at supper, in bed; on their feet to go.
+      this.rests.look(id);
+      const p = this.host.ecs.get(id, 'pos');
       const identity: Identity | undefined = this.host.ecs.get(id, 'identity');
       if (!identity) {
         if (!this.host.generationHeld && !this.host.paused && started < 2 && this.people.pending < 2 && Math.hypot(p.x - pc.x, p.y - pc.y) < 9) {
@@ -478,7 +484,7 @@ export class Npc {
         this.host.ecs.set(id, 'activity', { kind: activity, still: false });
         if (mind.mode === 'wander') {
           const place = this.places.placeFor(id, identity, now.where, activity);
-          if (place) this.walks.to(id, place, activity === 'sleep');
+          if (place) this.walks.to(id, place, this.upTo(id, activity));
           else this.walks.nowhere(id);
         }
       } else if (mind.mode === 'wander' && this.walks.stateOf(id) === 'lost' && routine.length > 1) {
@@ -515,7 +521,7 @@ export class Npc {
           rState.tried.add(j);
           rState.stepIndex = j;
           this.host.ecs.set(id, 'activity', { kind: actJ, still: false });
-          if (placeJ) this.walks.to(id, placeJ, actJ === 'sleep');
+          if (placeJ) this.walks.to(id, placeJ, this.upTo(id, actJ));
           else this.walks.nowhere(id);
           break;
         }
@@ -535,7 +541,7 @@ export class Npc {
       // Whoever went home before their house could be seen (T830): the place is chosen again, now and then.
       if ((activity === 'sleep' || activeStep.where === 'home') && mind.mode === 'wander' && this.places.waitsForHome(id) && this.host.ticks % SOFT_AGAIN === 0) {
         const place = this.places.placeFor(id, identity, activeStep.where, activity);
-        if (place && !this.places.waitsForHome(id)) this.walks.to(id, place, activity === 'sleep');
+        if (place && !this.places.waitsForHome(id)) this.walks.to(id, place, this.upTo(id, activity));
       }
       const aside = this.offTheDoor(id);
       if (aside) this.walks.to(id, aside, true);
@@ -548,6 +554,11 @@ export class Npc {
     this.talks.meetings(people, pc);
     this.stories.plotTick();
     this.stories.questTick();
+  }
+
+  /** Whether one goes up to the very place, and does not stop a step short of it: to bed (T830), to one's chair (T832). */
+  private upTo(id: Id, activity: Activity): boolean {
+    return activity === 'sleep' || this.places.hasSeat(id);
   }
 
   /** Nobody sleeps in a doorway (T830): who lay down in one, for the way ended there, has a place beside it. */

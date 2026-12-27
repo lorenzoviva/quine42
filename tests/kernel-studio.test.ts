@@ -206,7 +206,8 @@ describe('tile context menus', () => {
     const col = Math.floor(pc.x) + 1;
     const row = Math.floor(pc.y);
     const plain = k.tileMenu(col, row);
-    expect(plain.options.map((o) => o.id)).toEqual(['t:altro']);
+    // On a tile with nothing on it one sits and lies down (T832).
+    expect(plain.options.map((o) => o.id)).toEqual(['t:sit', 't:lie', 't:altro']);
     const box = k.spawnModuleEntity(k.modules.get('obj.cupboard')!, col + 0.5, row + 0.5);
     const withBox = k.tileMenu(col, row);
     expect(withBox.entity).toBe(box);

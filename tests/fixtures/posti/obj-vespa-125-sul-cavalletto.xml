@@ -1,0 +1,44 @@
+<!-- Vespa 125 sul cavalletto: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 4/10 -->
+<sequence values="BTtbQADYKd" size="20 20 20" symmetry="(xy)" name="Vespa 125">
+  <color symbol="T" value="7fc8b0" name="scocca verde acqua"/>
+  <color symbol="t" value="6db39c" name="ammaccature"/>
+  <color symbol="b" value="1e1c1c" name="sella"/>
+  <color symbol="d" value="3a3434" name="screpolature"/>
+  <color symbol="Q" value="d8dde2" name="cromo"/>
+  <color symbol="A" value="8a8e94" name="cerchi"/>
+  <color symbol="D" value="2c2e32" name="gomme"/>
+  <color symbol="Y" value="fff0b0" glow="True" name="faro"/>
+  <color symbol="K" value="d9a0a8" name="adesivo sbiadito"/>
+  <!-- rear rounded body -->
+  <ellipsoid at="6 10 3" size="10 7 8" color="T"/>
+  <!-- floorboard -->
+  <box at="11 10 3" size="6 6 1" color="T"/>
+  <!-- leg shield -->
+  <box at="13 10 3" size="2 8 11" color="T"/>
+  <!-- steering column and front mudguard -->
+  <box at="15 10 12" size="1 2 3" color="T"/>
+  <box at="16 10 7" size="5 3 1" color="T"/>
+  <box at="15 10 7" size="1 2 6" color="T"/>
+  <!-- handlebar and headlight -->
+  <box at="15 10 15" size="2 10 1" color="Q"/>
+  <box at="16 10 13" size="2 3 2" color="T"/>
+  <box at="17 10 13" size="1 2 2" color="Y"/>
+  <!-- front wheel -->
+  <box at="16 10 1" size="7 2 5" color="D"/>
+  <box at="16 10 0" size="5 2 7" color="D"/>
+  <box at="16 10 2" size="3 2 3" color="A"/>
+  <!-- rear wheel -->
+  <box at="4 10 1" size="7 2 5" color="D"/>
+  <box at="4 10 0" size="5 2 7" color="D"/>
+  <box at="4 10 2" size="3 2 3" color="A"/>
+  <!-- seat and rack -->
+  <box at="7 10 10" size="9 4 2" color="b"/>
+  <box at="2 10 10" size="3 4 1" color="Q"/>
+  <!-- centre stand -->
+  <box at="9 10 0" size="1 4 3" color="D"/>
+  <!-- sticker on the flank -->
+  <box at="6 7 6" size="3 1 2" color="K" on="T"/>
+  <!-- small dents and seat cracks -->
+  <prl in="T" out="t" p="0.02" steps="1"/>
+  <prl in="B b" out="* d" p="0.08" steps="1"/>
+</sequence>

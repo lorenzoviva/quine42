@@ -14,6 +14,7 @@ import type { WorldPace } from '../kernel/worldPace';
 import type { RegionRequest } from '../kernel/atlas';
 import type { VehicleView } from '../kernel/vehicle';
 import type { CarrierView } from '../kernel/carrier';
+import type { PostureComp } from '../kernel/posture';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
 import type { AmbientView } from '../kernel/ambient';
@@ -42,6 +43,8 @@ export interface Me extends OnDeck {
    * to get off. The mirror puts them there on what it draws and does not walk them; nothing while nothing carries them.
    */
   carrier?: CarrierView;
+  /** How they are when they do not just stand (T832, ADR-0451): seated, lying…, how high over the floor; nothing for who stands. */
+  posture?: PostureComp;
 }
 
 export interface MyState {
@@ -160,6 +163,8 @@ export interface EntityView extends OnDeck {
   vehicle?: VehicleView;
   /** What carries it (T511): who (an entity's id, or a wanderer's), its point, height and turn; the mirror puts it there on what it draws. */
   carrier?: CarrierView;
+  /** How somebody is when they do not just stand (T832): with where they are, for it changes as they sit down and get up. */
+  posture?: PostureComp;
   /** Its module, or the item it is on the ground. */
   m?: string;
   form?: FormView;
@@ -209,7 +214,7 @@ export function readRune(v: unknown): RuneView | undefined {
 }
 
 /** The fields of an `EntityView` that only say where it is (T442): a view with no other is a move, the look stays as it was. */
-export const MOVE_FIELDS: ReadonlySet<string> = new Set(['id', 'x', 'y', 'on', 'lx', 'ly', 'vehicle', 'carrier']);
+export const MOVE_FIELDS: ReadonlySet<string> = new Set(['id', 'x', 'y', 'on', 'lx', 'ly', 'vehicle', 'carrier', 'posture']);
 
 /** Whether a view of an entity only says where it is (a move), not what it is. */
 export const isMove = (t: object): boolean => Object.keys(t).every((k) => MOVE_FIELDS.has(k));
@@ -223,6 +228,8 @@ export interface OtherView extends OnDeck {
   facing: string;
   /** What carries them (T511), as `EntityView.carrier`. */
   carrier?: CarrierView;
+  /** How they are (T832), as `EntityView.posture`. */
+  posture?: PostureComp;
   /** Under the water (T481): how far under the swimming feet they dive (tiles, in steps of a level), as the server has them; the mirror draws them there. */
   dive?: number;
   /**
@@ -384,7 +391,7 @@ export type ServerMsg =
    * The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a
    * deck, there on it too; and what carries them now (T511), or nothing: a correction that lets them go comes before the update that would say it.
    */
-  | ({ t: 'correction'; seq: number; x: number; y: number; carrier?: CarrierView } & OnDeck)
+  | ({ t: 'correction'; seq: number; x: number; y: number; carrier?: CarrierView; posture?: PostureComp } & OnDeck)
   /**
    * What came of a message: what the world said back meanwhile, and the answer if there is one; the container it
    * opened or changed, with what is in it, and the slot of a bag it opened.

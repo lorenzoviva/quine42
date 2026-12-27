@@ -1,0 +1,62 @@
+<!-- Utilitaria parcheggiata lungo il marciapiede: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 5/10 -->
+<sequence values="BWAbQGDNnaRYZ" size="40 40 40" symmetry="()" name="Utilitaria">
+  <color symbol="W" value="e8e4da" name="carrozzeria"/>
+  <color symbol="A" value="9a9a96" name="striscia"/>
+  <color symbol="b" value="222222" name="gomma e paraurti"/>
+  <color symbol="Q" value="a8acb0" name="coppe"/>
+  <color symbol="G" value="9fd8e8" alpha="0.4" name="vetri"/>
+  <color symbol="D" value="4a4a4a" name="cruscotto"/>
+  <color symbol="N" value="7a5230" name="sedili"/>
+  <color symbol="n" value="4e321c" name="righe dei sedili"/>
+  <color symbol="a" value="d8c8a0" name="carta ripiegata"/>
+  <color symbol="R" value="c03030" name="fanalini"/>
+  <color symbol="Y" value="d8d0a0" name="fari spenti"/>
+  <color symbol="Z" value="fbfbf6" name="targa"/>
+  <!-- lower body, length along y, front toward large y -->
+  <box at="20 20 2" size="18 34 9" color="W"/>
+  <box at="20 20 7" size="18 34 1" color="A"/>
+  <!-- bumpers -->
+  <box at="20 2 2" size="18 1 3" color="b"/>
+  <box at="20 37 2" size="18 1 3" color="b"/>
+  <!-- cabin: glass band, pillars, hollow inside, roof -->
+  <box at="20 18 11" size="16 18 6" color="W"/>
+  <box at="20 18 12" size="16 18 4" color="G"/>
+  <box at="12 9 12" size="1 1 4" color="W"/>
+  <box at="27 9 12" size="1 1 4" color="W"/>
+  <box at="12 26 12" size="1 1 4" color="W"/>
+  <box at="27 26 12" size="1 1 4" color="W"/>
+  <box at="20 19 12" size="16 1 4" color="W"/>
+  <box at="20 18 12" size="14 16 4" color="B"/>
+  <!-- interior -->
+  <box at="20 25 12" size="14 1 2" color="D"/>
+  <box at="23 24 13" size="3 1 2" color="b"/>
+  <box at="16 22 11" size="4 2 2" color="N"/>
+  <box at="16 21 11" size="4 1 4" color="N"/>
+  <box at="23 22 11" size="4 2 2" color="N"/>
+  <box at="23 21 11" size="4 1 4" color="N"/>
+  <box at="20 12 11" size="12 3 2" color="N"/>
+  <box at="20 11 11" size="12 1 4" color="N"/>
+  <box at="20 21 13" size="12 1 1" color="n" on="N"/>
+  <box at="20 11 13" size="12 1 1" color="n" on="N"/>
+  <box at="16 22 13" size="2 1 1" color="a"/>
+  <!-- lights and plates -->
+  <box at="13 36 7" size="2 1 2" color="Y"/>
+  <box at="27 36 7" size="2 1 2" color="Y"/>
+  <box at="13 3 7" size="2 1 2" color="R"/>
+  <box at="27 3 7" size="2 1 2" color="R"/>
+  <box at="20 37 5" size="6 1 2" color="Z"/>
+  <box at="20 2 5" size="6 1 2" color="Z"/>
+  <!-- wheels -->
+  <box at="11 9 1" size="3 7 5" color="b"/>
+  <box at="11 9 0" size="3 5 7" color="b"/>
+  <box at="11 31 1" size="3 7 5" color="b"/>
+  <box at="11 31 0" size="3 5 7" color="b"/>
+  <box at="28 9 1" size="3 7 5" color="b"/>
+  <box at="28 9 0" size="3 5 7" color="b"/>
+  <box at="28 31 1" size="3 7 5" color="b"/>
+  <box at="28 31 0" size="3 5 7" color="b"/>
+  <box at="10 9 2" size="1 3 3" color="Q"/>
+  <box at="10 31 2" size="1 3 3" color="Q"/>
+  <box at="29 9 2" size="1 3 3" color="Q"/>
+  <box at="29 31 2" size="1 3 3" color="Q"/>
+</sequence>

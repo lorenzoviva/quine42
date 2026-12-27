@@ -18,7 +18,7 @@ import { findRoute, ROUTE_NEAR, type Cell } from '../src/kernel/npc/route';
 import { memoryStore } from '../src/kernel/repo';
 import type { FileMap, Manifest } from '../src/kernel/types';
 import { dressInventory, wornItems } from '../src/kernel/wearing';
-import { roomToLie } from '../src/render/entities';
+import { roomToLie } from '../src/kernel/posture';
 import { boot, develop, DT, settle } from './world';
 
 const STEP = 1 / 20;
@@ -283,17 +283,26 @@ describe('la via per le porte fuori dal mezzo delle caselle', () => {
 
 describe('chi dorme contro un muro', () => {
   it('si stende dove c’è posto, non attraverso il muro; senza posto, dove ce n’è di più', () => {
-    const lies = (yaw: number, x: number, y: number) => [0.4, 0.8, 1.2].map((d) => ({ x: x - Math.cos(yaw) * d, y: y + Math.sin(yaw) * d }));
-    // A wall to the west (x < 0): facing north or south the body would go there.
+    // From the head to the feet (T832): the middle where they stood, or shuffled along by `slide`.
+    const lies = ({ yaw, slide }: { yaw: number; slide: number }, x: number, y: number) => [-0.7, -0.35, 0, 0.35, 0.7].map((d) => ({ x: x + Math.sin(yaw) * (d + slide), y: y + Math.cos(yaw) * (d + slide) }));
+    // A wall to the west (x < 0): facing east or west the body would go through it.
     const free = (x: number) => x > 0;
-    for (const yaw of [0, 0.5, Math.PI / 2, Math.PI]) expect(lies(roomToLie(free, 0.3, 5, yaw), 0.3, 5).every((q) => free(q.x))).toBe(true);
+    for (const yaw of [0, 0.5, Math.PI / 2, Math.PI]) {
+      const down = roomToLie(free, 0.3, 5, yaw);
+      expect(lies(down, 0.3, 5).every((q) => free(q.x))).toBe(true);
+      expect(down.slide).toBe(0);
+    }
     // Room already: they stay turned as they are.
-    expect(roomToLie(() => true, 0, 0, 1.3)).toBe(1.3);
-    // A cell a body long only one way.
-    const cell = (x: number, y: number) => Math.abs(x) < 0.5 && y > -0.3 && y < 1.1;
-    const best = lies(roomToLie(cell, 0, 0, 0), 0, 0);
-    expect(best.filter((q) => cell(q.x, q.y)).length).toBe(2);
-    expect(best[0].y).toBeCloseTo(0.4);
+    expect(roomToLie(() => true, 0, 0, 1.3)).toEqual({ yaw: 1.3, slide: 0 });
+    // In a corner: along a wall, the head in it, nothing of them beyond.
+    const corner = (x: number, y: number) => x > 0 && y > 0;
+    const down = roomToLie(corner, 0.25, 0.25, 0);
+    expect(lies(down, 0.25, 0.25).every((q) => corner(q.x, q.y))).toBe(true);
+    expect(Math.abs(down.slide)).toBeGreaterThan(0.3);
+    // A cell too short for a body: the way with the most room.
+    const cell = (x: number, y: number) => Math.abs(x) < 0.2 && y > -0.3 && y < 0.9;
+    const best = lies(roomToLie(cell, 0, 0, Math.PI / 2), 0, 0);
+    expect(best.filter((q) => cell(q.x, q.y)).length).toBeGreaterThanOrEqual(3);
   });
 });
 

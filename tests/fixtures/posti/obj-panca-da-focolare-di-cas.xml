@@ -1,0 +1,70 @@
+<!-- Panca da focolare di castagno: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 6/10 -->
+<sequence values="BNnKHIRWDkrwdoh" size="20 20 20" symmetry="(xy)" name="Panca da focolare">
+  <color symbol="N" value="8a5a2a" name="castagno"/>
+  <color symbol="n" value="4a2c16" name="fessure delle assi"/>
+  <color symbol="K" value="9a6a36" name="coperchio del sedile"/>
+  <color symbol="H" value="c08a4a" name="braccioli lucidi"/>
+  <color symbol="I" value="34363c" name="cardini di ferro"/>
+  <color symbol="R" value="a8504a" name="cuscino di lana rossa"/>
+  <color symbol="W" value="e8dcc0" name="coperta crema"/>
+  <color symbol="D" value="6b4a2e" name="quadri marroni"/>
+  <color symbol="k" hidden="True" name="coperchio chiuso nascosto"/>
+  <color symbol="r" hidden="True"/>
+  <color symbol="w" hidden="True"/>
+  <color symbol="d" hidden="True"/>
+  <color symbol="o" hidden="True" name="coperchio alzato"/>
+  <color symbol="h" value="9a6a36" name="coperchio alzato"/>
+  <!-- chest body down to the ground -->
+  <box at="10 10 0" size="16 6 5" color="N"/>
+  <line at="2 12 2" to="17 12 2" color="n"/>
+  <line at="10 12 0" to="10 12 4" color="n"/>
+  <!-- backrest of vertical planks, up to the head -->
+  <box at="10 6 0" size="16 1 15" color="N"/>
+  <line at="5 6 5" to="5 6 13" color="n"/>
+  <line at="8 6 5" to="8 6 14" color="n"/>
+  <line at="11 6 5" to="11 6 14" color="n"/>
+  <line at="14 6 5" to="14 6 13" color="n"/>
+  <!-- rounded top edge -->
+  <line at="2 6 14" to="3 6 14" color="B"/>
+  <line at="16 6 14" to="17 6 14" color="B"/>
+  <line at="2 6 13" to="2 6 13" color="B"/>
+  <line at="17 6 13" to="17 6 13" color="B"/>
+  <!-- full side panels as arms, polished bevelled tops -->
+  <box at="1 9 0" size="1 7 10" color="N"/>
+  <box at="18 9 0" size="1 7 10" color="N"/>
+  <line at="1 6 9" to="1 11 9" color="H"/>
+  <line at="18 6 9" to="18 11 9" color="H"/>
+  <line at="1 12 9" to="1 12 9" color="B"/>
+  <line at="18 12 9" to="18 12 9" color="B"/>
+  <!-- the seat lid of two planks, iron hinges at the back -->
+  <box at="10 10 5" size="16 6 1" color="K"/>
+  <line at="2 10 5" to="17 10 5" color="n"/>
+  <line at="5 7 5" to="5 7 5" color="I"/>
+  <line at="14 7 5" to="14 7 5" color="I"/>
+  <!-- the lid raised against the backrest, hidden -->
+  <box at="10 7 6" size="16 1 6" color="o"/>
+  <!-- cushion and folded checked blanket -->
+  <box at="6 10 6" size="8 5 1" color="R"/>
+  <box at="14 10 6" size="6 5 2" color="W"/>
+  <line at="12 8 7" to="12 12 7" color="D"/>
+  <line at="15 8 7" to="15 12 7" color="D"/>
+  <line at="11 10 7" to="16 10 7" color="D"/>
+  <action name="open" label="Solleva il sedile">
+    <all>
+      <rule in="K" out="k"/>
+      <rule in="R" out="r"/>
+      <rule in="W" out="w"/>
+      <rule in="D" out="d"/>
+      <rule in="o" out="h"/>
+    </all>
+  </action>
+  <action name="close" label="Chiudi il sedile">
+    <all>
+      <rule in="k" out="K"/>
+      <rule in="r" out="R"/>
+      <rule in="w" out="W"/>
+      <rule in="d" out="D"/>
+      <rule in="h" out="o"/>
+    </all>
+  </action>
+</sequence>

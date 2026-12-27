@@ -1,0 +1,42 @@
+<!-- Sedia impagliata di castagno: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 5/10 -->
+<sequence values="BYNhwX" size="15 15 15" symmetry="(xy)" name="Sedia impagliata">
+  <color symbol="N" value="a0703f" name="castagno"/>
+  <color symbol="Y" value="dcb556" name="paglia"/>
+  <color symbol="h" value="9a7428" name="intreccio"/>
+  <color symbol="w" value="ecd9a0" name="paglia consumata"/>
+  <color symbol="X" hidden="True" name="segno"/>
+  <!-- legs -->
+  <box at="3 3 0" size="1 1 6" color="N"/>
+  <box at="11 3 0" size="1 1 6" color="N"/>
+  <box at="3 11 0" size="1 1 6" color="N"/>
+  <box at="11 11 0" size="1 1 6" color="N"/>
+  <!-- low rails, two per side -->
+  <box at="7 3 1" size="9 1 1" color="N"/>
+  <box at="7 11 1" size="9 1 1" color="N"/>
+  <box at="3 7 2" size="1 9 1" color="N"/>
+  <box at="11 7 2" size="1 9 1" color="N"/>
+  <!-- seat -->
+  <box at="7 7 6" size="9 9 1" color="Y"/>
+  <box at="7 7 6" size="9 1 1" color="h"/>
+  <box at="7 7 6" size="1 9 1" color="h"/>
+  <line at="3 3 6" to="11 11 6" r="0" color="h"/>
+  <line at="11 3 6" to="3 11 6" r="0" color="h"/>
+  <box at="3 7 6" size="1 9 1" color="N"/>
+  <box at="11 7 6" size="1 9 1" color="N"/>
+  <box at="7 3 6" size="9 1 1" color="N"/>
+  <box at="7 11 6" size="9 1 1" color="N"/>
+  <!-- worn centre, different at each seed -->
+  <box at="7 7 6" size="3 3 1" color="X"/>
+  <prl in="X" out="w" p="0.6" steps="1"/>
+  <all in="X" out="Y"/>
+  <!-- back posts -->
+  <box at="3 3 7" size="1 1 7" color="N"/>
+  <box at="11 3 7" size="1 1 7" color="N"/>
+  <!-- two slats, bowed backward in the middle -->
+  <box at="7 3 10" size="7 1 1" color="N"/>
+  <box at="7 3 10" size="1 1 1" color="B"/>
+  <box at="7 2 10" size="3 1 1" color="N"/>
+  <box at="7 3 13" size="7 1 1" color="N"/>
+  <box at="7 3 13" size="1 1 1" color="B"/>
+  <box at="7 2 13" size="3 1 1" color="N"/>
+</sequence>

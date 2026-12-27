@@ -1,0 +1,40 @@
+<!-- Fontanella a pompa di ghisa: sculpted by gemini-4-neon (step 9), the Artist's vote 5/10 -->
+<sequence values="BDEAaGcHtLd" size="50 50 50" symmetry="(xy)" name="Fontanella a pompa">
+  <color symbol="D" value="4f5054" name="pietra scura della base"/>
+  <color symbol="d" value="3c3d42" name="pietra bagnata"/>
+  <color symbol="E" value="2f4a36" name="ghisa verde scuro"/>
+  <color symbol="A" value="9a9a94" name="pietra grigia della vaschetta"/>
+  <color symbol="a" value="4a4a48" name="bordo annerito"/>
+  <color symbol="G" value="8fc4d8" alpha="0.5" name="acqua azzurrina"/>
+  <color symbol="c" value="b5dce8" alpha="0.5" name="riflesso dell'acqua"/>
+  <color symbol="H" value="9c8650" name="placca d'ottone opaco"/>
+  <color symbol="t" value="3c434c" name="ferro della leva"/>
+  <color symbol="L" value="7d858c" name="impugnatura consumata"/>
+  <!-- square stone base -->
+  <box at="25 23 0" size="22 28 3" color="D"/>
+  <!-- cast iron shaft: wide foot, body, narrow top, collar, dome -->
+  <cylinder at="25 20 3" size="13 13 4" color="E"/>
+  <cylinder at="25 20 7" size="9 9 20" color="E"/>
+  <cylinder at="25 20 27" size="7 7 4" color="E"/>
+  <cylinder at="25 20 31" size="10 10 1" color="E"/>
+  <ellipsoid at="25 20 32" size="9 9 6" color="E"/>
+  <!-- duck-bill spout at the front, pointing down -->
+  <box at="25 26 18" size="3 4 3" color="E"/>
+  <box at="25 28 15" size="3 2 4" color="E"/>
+  <!-- oval brass plaque -->
+  <box at="25 25 21" size="4 1 4" color="H" on="B"/>
+  <!-- stone trough under the spout -->
+  <box at="25 32 3" size="14 8 6" color="A"/>
+  <box at="25 32 4" size="10 4 5" color="B"/>
+  <all in="B A" out="* a"/>
+  <box at="25 32 4" size="10 4 1" color="G"/>
+  <!-- long curved lever on the right -->
+  <line at="29 20 28" to="34 20 31" r="1" color="t"/>
+  <line at="34 20 31" to="39 20 27" r="1" color="t"/>
+  <line at="39 20 27" to="40 20 20" r="1" color="t"/>
+  <ellipsoid at="40 20 16" size="3 3 4" color="L"/>
+  <!-- seed: wet patches on the base, glints in the water -->
+  <prl in="B D" out="* d" p="0.08" steps="1"/>
+  <prl in="dD" out="*d" p="0.4" steps="4"/>
+  <prl in="G" out="c" p="0.15" steps="1"/>
+</sequence>

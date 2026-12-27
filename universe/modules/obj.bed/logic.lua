@@ -4,6 +4,9 @@ local M = {}
 
 function M.on_act(id, user, action)
   if action == "sleep" then
+    -- On the mattress, if nobody is there: the kernel knows where it is; they get up from the menu, or walking.
+    local ok, why = world.posture(user, "lie", { on = id })
+    if why == "taken" then return "C'è già qualcuno che dorme." end
     local n = ecs.get(user, "needs")
     if n then n.energy = 100 end
     return "Dormi un sonno senza sogni. Al risveglio il mondo è identico, fin troppo."

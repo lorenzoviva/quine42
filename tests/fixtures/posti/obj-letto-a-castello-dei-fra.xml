@@ -1,0 +1,96 @@
+<!-- Letto a castello dei fratelli: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 6/10 -->
+<sequence values="BIWcRnZHAgYd" size="20 20 20" symmetry="(xy)" name="Letto a castello">
+  <color symbol="I" value="2a3a6a" name="tubo di ferro blu"/>
+  <color symbol="A" value="8a96aa" name="vernice scrostata"/>
+  <color symbol="W" value="f0ece0" name="materasso bianco"/>
+  <color symbol="c" value="8cb8d8" name="righe azzurre"/>
+  <color symbol="R" value="b83a32" name="coperta rossa"/>
+  <color symbol="n" value="5e3a24" name="quadri marroni"/>
+  <color symbol="Z" value="fbfaf4" name="cuscino"/>
+  <color symbol="H" value="d8b880" name="cassetto di legno chiaro"/>
+  <color symbol="d" value="6a4a2a" name="maniglia"/>
+  <color symbol="g" value="3aa050" name="pennarello verde"/>
+  <color symbol="Y" value="e8d890" name="adesivo sbiadito"/>
+  <!-- posts -->
+  <box at="1 5 0" size="1 1 19" color="I"/>
+  <box at="18 5 0" size="1 1 19" color="I"/>
+  <box at="1 14 0" size="1 1 19" color="I"/>
+  <box at="18 14 0" size="1 1 19" color="I"/>
+  <!-- side rails -->
+  <box at="10 5 3" size="18 1 1" color="I"/>
+  <box at="10 14 3" size="18 1 1" color="I"/>
+  <box at="10 5 11" size="18 1 1" color="I"/>
+  <box at="10 14 11" size="18 1 1" color="I"/>
+  <box at="10 14 16" size="18 1 1" color="I"/>
+  <box at="10 5 16" size="18 1 1" color="I"/>
+  <!-- slat frames under the mattresses -->
+  <box at="10 10 3" size="16 10 1" color="I" on="B"/>
+  <box at="10 10 11" size="16 10 1" color="I" on="B"/>
+  <!-- headboards: rails and bars -->
+  <box at="1 10 3" size="1 10 1" color="I"/>
+  <box at="18 10 3" size="1 10 1" color="I"/>
+  <box at="1 10 8" size="1 10 1" color="I"/>
+  <box at="18 10 8" size="1 10 1" color="I"/>
+  <box at="1 10 11" size="1 10 1" color="I"/>
+  <box at="18 10 11" size="1 10 1" color="I"/>
+  <box at="1 10 18" size="1 10 1" color="I"/>
+  <box at="18 10 18" size="1 10 1" color="I"/>
+  <box at="1 7 4" size="1 1 4" color="I"/>
+  <box at="1 9 4" size="1 1 4" color="I"/>
+  <box at="1 11 4" size="1 1 4" color="I"/>
+  <box at="1 13 4" size="1 1 4" color="I"/>
+  <box at="18 7 4" size="1 1 4" color="I"/>
+  <box at="18 9 4" size="1 1 4" color="I"/>
+  <box at="18 11 4" size="1 1 4" color="I"/>
+  <box at="18 13 4" size="1 1 4" color="I"/>
+  <box at="1 7 12" size="1 1 6" color="I"/>
+  <box at="1 9 12" size="1 1 6" color="I"/>
+  <box at="1 11 12" size="1 1 6" color="I"/>
+  <box at="1 13 12" size="1 1 6" color="I"/>
+  <box at="18 7 12" size="1 1 6" color="I"/>
+  <box at="18 9 12" size="1 1 6" color="I"/>
+  <box at="18 11 12" size="1 1 6" color="I"/>
+  <box at="18 13 12" size="1 1 6" color="I"/>
+  <!-- chipped paint -->
+  <prl in="I" out="A" p="0.04" steps="1"/>
+  <!-- mattresses with stripes, lying on the slat frames -->
+  <box at="10 10 4" size="16 8 2" color="W"/>
+  <box at="10 10 12" size="16 8 2" color="W"/>
+  <box at="4 10 4" size="1 8 2" color="c"/>
+  <box at="8 10 4" size="1 8 2" color="c"/>
+  <box at="12 10 4" size="1 8 2" color="c"/>
+  <box at="16 10 4" size="1 8 2" color="c"/>
+  <box at="4 10 12" size="1 8 2" color="c"/>
+  <box at="8 10 12" size="1 8 2" color="c"/>
+  <box at="12 10 12" size="1 8 2" color="c"/>
+  <box at="16 10 12" size="1 8 2" color="c"/>
+  <!-- blankets -->
+  <box at="12 10 6" size="12 8 1" color="R"/>
+  <box at="12 14 4" size="12 1 3" color="R" on="B"/>
+  <box at="12 10 14" size="12 8 1" color="R"/>
+  <box at="12 14 12" size="12 1 3" color="R" on="B"/>
+  <box at="9 10 4" size="1 9 11" color="n" on="R"/>
+  <box at="14 10 4" size="1 9 11" color="n" on="R"/>
+  <box at="12 10 6" size="12 1 1" color="n" on="R"/>
+  <box at="12 10 14" size="12 1 1" color="n" on="R"/>
+  <!-- pillows -->
+  <box at="3 10 6" size="2 6 1" color="Z"/>
+  <box at="3 10 14" size="2 6 1" color="Z"/>
+  <!-- drawer, right under the lower frame -->
+  <box at="10 10 0" size="16 8 3" color="H"/>
+  <box at="10 14 1" size="3 1 1" color="d" on="B"/>
+  <!-- ladder, hooked to the rails -->
+  <box at="13 15 0" size="1 1 17" color="I"/>
+  <box at="16 15 0" size="1 1 17" color="I"/>
+  <box at="15 15 2" size="2 1 1" color="I"/>
+  <box at="15 15 5" size="2 1 1" color="I"/>
+  <box at="15 15 8" size="2 1 1" color="I"/>
+  <box at="15 15 14" size="2 1 1" color="I"/>
+  <box at="13 15 16" size="1 1 1" color="I"/>
+  <box at="16 15 16" size="1 1 1" color="I"/>
+  <!-- marker stains and sticker on the upper headboard -->
+  <box at="1 9 15" size="1 1 2" color="R"/>
+  <box at="1 11 13" size="1 1 2" color="g"/>
+  <box at="1 13 16" size="1 1 1" color="R"/>
+  <box at="1 8 18" size="1 2 1" color="Y"/>
+</sequence>
