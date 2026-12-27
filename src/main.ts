@@ -550,8 +550,12 @@ async function main() {
   }
   const startGame = () => {
     if (intro.hidden) return;
-    intro.classList.add('out');
-    setTimeout(() => (intro.hidden = true), 700);
+    // Straight into the world from the lobby of many: no title to fade out.
+    if (thin && lobbyChoice) intro.hidden = true;
+    else {
+      intro.classList.add('out');
+      setTimeout(() => (intro.hidden = true), 700);
+    }
     unlockSound();
     sound.cue('start');
     if (!thin && kernel.needsGenesis() && !params.has('skip'))
@@ -607,6 +611,9 @@ async function main() {
   // Credits, the lobby's knobs, a server's word change it without a call: looked at again every two seconds, without asking anything.
   setInterval(showModelsHud, 2000);
   if (params.has('skip')) intro.hidden = true;
+  // Whoever comes from the lobby of a game of many has asked to enter already (T830): the world on the server goes on, and under the title one starved
+  // unseen. Their click there is the one that lets the page play.
+  else if (thin && lobbyChoice) startGame();
   if (params.has('ricarica')) {
     const outcome = params.get('ricarica');
     if (outcome === 'successo') {

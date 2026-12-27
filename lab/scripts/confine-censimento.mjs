@@ -231,7 +231,10 @@ const FILES = {
   'ai/subscription.ts': ['P', 'la coda degli abbonamenti'],
   'ai/usage.ts': ['P', 'i consumi'],
   // The people: the study classes them file by file in § 6.
+  'npc/animals.ts': ['D', 'la specie di un animale e il modulo che le spetta'],
   'npc/away.ts': ['D', 'la contabilità del fuori vista'],
+  'npc/bedding.ts': ['P', 'dove ci si sdraia: i punti di un pavimento lontani dalle porte'],
+  'npc/doing.ts': ['P', 'che cosa uno sta facendo adesso'],
   'npc/forks.ts': ['D', 'i bivi'],
   'npc/host.ts': ['P', 'la porta di npc/', r],
   'npc/index.ts': ['D', 'la facciata e il battito delle routine', r],

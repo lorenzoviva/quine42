@@ -9,6 +9,7 @@ import { hashStr } from '../rng';
 import { fillTemplate, RELATION_GRAPH, SEED_SOCIETY, type RelationGraphEntry, type SocietyData } from '../societydata';
 import type { FileMap } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
+import { animalOf } from './animals';
 
 // The values are internal (T307b, ADR-0153): English; the world says them in its language (italianName).
 export type DayPhase = 'morning' | 'day' | 'evening' | 'night';
@@ -883,9 +884,11 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
   }
   // An animal does what animals of its kind do, not a person's job.
   const words = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length >= 4);
+  const animal = new Map(persone.filter((p) => p.species === 'animal').map((p) => [p, animalOf(p, society)?.id]));
   for (const p of persone) {
     if (p.species !== 'animal') continue;
-    const kin = persone.filter((x) => x !== p && x.kind === p.kind && x.species === 'animal');
+    // Of its kind and of its species (T830): a cat the Narrator wrote with the module of a dog had been given a dog's trade.
+    const kin = persone.filter((x) => x !== p && x.kind === p.kind && x.species === 'animal' && animal.get(x) === animal.get(p));
     const mine = words(p.job ?? '');
     if (!kin.length || kin.some((x) => words(x.job ?? '').some((w) => mine.includes(w)))) continue;
     const counts = new Map<string, number>();

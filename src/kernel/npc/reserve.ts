@@ -16,7 +16,6 @@ import {
   similarNames,
   surnameOf,
   type Activity,
-  type DayPhase,
   type Individual,
   type Nucleus,
   type Occasion,
@@ -85,6 +84,8 @@ export interface ReserveContext {
    * new one, and is not checked against the names written; it still differs from the others of its nucleus.
    */
   said?: readonly string[];
+  /** A member with the kind of its species (T830, `fitAnimal`): a cat written with the only animal of the world, a dog, takes another. */
+  fit?: (member: Individual) => Individual;
   /** The fourth wall (rule 0): what breaks it, or undefined. */
   meta: (text: string) => string | undefined;
 }
@@ -148,7 +149,7 @@ export function reserveErrors(raw: unknown, ctx: ReserveContext): { kept: Nucleu
       wrong(`${loose.name} non è legato a nessuno degli altri`);
       continue;
     }
-    kept.push({ ...(n.region !== undefined ? { region: n.region } : {}), ...(n.fits !== undefined ? { fits: n.fits } : {}), world: ctx.world, members: n.members.map((m) => members.find((x) => x.name === m.name)!) });
+    kept.push({ ...(n.region !== undefined ? { region: n.region } : {}), ...(n.fits !== undefined ? { fits: n.fits } : {}), world: ctx.world, members: n.members.map((m) => members.find((x) => x.name === m.name)!).map((m) => ctx.fit?.(m) ?? m) });
     written.push(...names);
   }
   return { kept, errors };
@@ -213,12 +214,19 @@ export function reserveHas(reserve: readonly Nucleus[] | undefined, region: stri
   return (reserve ?? []).some((n) => n.promise === undefined && (n.region ?? undefined) === (region ?? undefined) && !foreignNucleus(n, world, kinds));
 }
 
-/** The occasion of a moment: at rest asleep or in the evening and the night, at work when the gesture is a trade's, else a greeting; a farewell now and then. */
-export function occasionOf(phase: DayPhase, activity: Activity | string | undefined, talks: number): Occasion {
+/** The gestures of who rests, and those of no trade: at any of the others one is at work. */
+const RESTING: ReadonlySet<string> = new Set(['sleep', 'eat', 'read']);
+const IDLE: ReadonlySet<string> = new Set(['stroll', 'chat', 'pray']);
+
+/**
+ * The occasion of a moment, from what one is doing (T830, `Npc.doing`), never from the hour: at rest who is still at it, at work whose gesture is a
+ * trade's, else a greeting (who is on the way home at night too); a farewell now and then.
+ */
+export function occasionOf(now: { activity?: Activity; still: boolean }, talks: number): Occasion {
   if (talks > 0 && talks % 3 === 2) return 'bye';
-  if (activity === 'sleep' || phase === 'night' || phase === 'evening') return 'rest';
-  if (activity && !['stroll', 'chat', 'eat', 'pray', 'read'].includes(activity)) return talks > 0 ? 'busy' : 'work';
-  return 'greet';
+  if (!now.activity || IDLE.has(now.activity)) return 'greet';
+  if (RESTING.has(now.activity)) return now.still ? 'rest' : 'greet';
+  return talks > 0 ? 'busy' : 'work';
 }
 
 /** The occasions to look at, in order, for one: itself, then the nearest ones, then any. */

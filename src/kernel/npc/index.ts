@@ -4,7 +4,7 @@
 // again, left, a building fallen), and asks it what the Host gives Lua (`world.path`, `find_tile`, `act`, `venture`, `venture_bring`)
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
-// Inside, one way only: the facade → talk → stories → people, places, walks, speech; walks → places; places → houses (the ways in and out of a small house), route; worksites → people, trades; away → worksites, trades;
+// Inside, one way only: the facade → talk → stories → people, places, walks, speech; talk → doing (what one is at now) → walks → places; places → houses (the ways in and out of a small house), bedding (where one lies), route; worksites → people, trades; away → worksites, trades;
 // trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; the lives (T245i) lifetimes → people, trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 
@@ -17,6 +17,7 @@ import { SEED_SOCIETY } from '../societydata';
 import type { FileMap } from '../types';
 import { Away } from './away';
 import { COMUNE } from '../cards';
+import { Doings, type Doing } from './doing';
 import { Forks } from './forks';
 import { JobDirector } from './jobDirector';
 import { Lifetimes } from './lifetimes';
@@ -26,9 +27,9 @@ import type { NpcHost, NpcPlace, NpcWanderer } from './host';
 import { forksOf, matchJob, WORKERS_PER_PLACE, type ForkOption, type JobProgram, type JobTask } from './jobs';
 import type { Mind, Outfit } from './model';
 import { People } from './people';
-import { Places } from './places';
+import { Places, type Household } from './places';
 import type { Plot } from './plots';
-import { inferActivity, type Activity, type DayPhase, type DeclaredPlace, type Individual, type Species, type Trait } from './society';
+import { inferActivity, type Activity, type RoutineStep, type DeclaredPlace, type Individual, type Species, type Trait } from './society';
 import { Speech } from './speech';
 import { Stories } from './stories';
 import { Talk } from './talk';
@@ -40,9 +41,16 @@ import { Worksites } from './worksites';
 export type { NpcHost, NpcPlace, NpcWanderer } from './host';
 export { AWAY_DEPOSIT_CAP, AWAY_WORK } from './away';
 export { HOUSE_HALF, type HouseBox } from './houses';
+export type { Doing } from './doing';
+
+/** How often who sleeps where they could looks for a better place (ticks, a multiple of the society's second). */
+const SOFT_AGAIN = 180;
+/** How near somebody of its people is to let an animal through a door (tiles). */
+const LET_IN = 8;
 
 export class Npc {
   private readonly people: People;
+  private readonly household: Household;
   private readonly places: Places;
   private readonly walks: Walks;
   private readonly trades: Trades;
@@ -51,6 +59,7 @@ export class Npc {
   private readonly speech: Speech;
   private readonly stories: Stories;
   private readonly talks: Talk;
+  private readonly doings: Doings;
   private readonly jobs: JobDirector;
   private readonly plans: VenturePlans;
   private readonly forks: Forks;
@@ -58,14 +67,19 @@ export class Npc {
 
   constructor(private readonly host: NpcHost) {
     this.people = new People(host);
-    this.places = new Places(host);
+    this.household = {
+      animal: (id) => this.people.speciesOf(host.ecs.get(id, 'module')?.id ?? '') === 'animal',
+      peopleOf: (identity) => [...(identity.family ?? [])].sort((a, b) => Number(b.kind === 'pet') - Number(a.kind === 'pet')).flatMap((f) => (f.wanderer ? [] : (this.people.entityOf(f.name) ?? []))),
+      couple: (a, b) => !!a && !!b && (a.livesWith === b.name || b.livesWith === a.name || !!a.family?.some((f) => f.kind === 'spouse' && f.name === b.name)),
+    };
+    this.places = new Places(host, this.household);
     this.walks = new Walks(host, this.places);
     this.trades = new Trades(host, this.places);
     this.worksites = new Worksites(host, this.people, this.trades);
     this.away = new Away(host, this.worksites, this.trades);
     this.speech = new Speech(host);
     this.stories = new Stories(host, this.people, this.places, this.walks, this.speech);
-    this.talks = new Talk(host, this.people, this.stories, this.speech);
+    this.talks = new Talk(host, this.people, this.stories, this.speech, (this.doings = new Doings(host, this.walks, (id, identity) => this.stepOf(id, identity))));
     this.jobs = new JobDirector(host, this.trades);
     this.plans = new VenturePlans(host, this.trades, this.worksites);
     this.forks = new Forks(host, this.people, this.trades);
@@ -199,8 +213,29 @@ export class Npc {
     return this.people.ensureSheet(name, chi);
   }
 
-  routineNow(identity: Identity | undefined): { when: DayPhase; does: string; where: string } | undefined {
-    return this.people.routineNow(identity);
+  /** What one is doing now (T830): the gesture, whether they stand at it, the words the world sees it with. One answer for the label, the lines, the models. */
+  doing(id: Id): Doing {
+    return this.doings.of(id);
+  }
+
+  /** The step of their day one is at (none who sleeps outside a door that stayed shut: it is not what their day says): the one their walk fell back on where no way goes to the other (T821), or the hour's. */
+  private stepOf(id: Id, identity: Identity | undefined): RoutineStep | undefined {
+    const now = this.people.routineNow(identity) as RoutineStep | undefined;
+    if (now?.activity === 'sleep' && this.places.sleepsAstray(id)) return undefined;
+    const at = this.routineState.get(id);
+    return (now && at?.phase === now.when && !this.host.ecs.has(id, 'job') ? identity?.routine?.[at.stepIndex] : undefined) ?? now;
+  }
+
+  /** An individual about to be written (T830): an animal with a kind of its species, whoever else as they are. */
+  fitted<T extends Individual>(p: T): T {
+    return this.people.fitted(p);
+  }
+
+  /** The kind of the animal an origin names (T830): a plan of before says the module of before (`kind`), the registry the one put right. A person is of the plan's. */
+  kindOfOrigin(origin: string, kind: string): string | undefined {
+    if (this.people.speciesOf(kind) !== 'animal') return undefined;
+    const now = this.people.registry().people.find((p) => p.origin === origin)?.kind;
+    return now !== undefined && this.people.speciesOf(now) === 'animal' ? now : undefined;
   }
 
   speciesOf(type: string): Species | undefined {
@@ -367,7 +402,7 @@ export class Npc {
 
   private lastPhase = new Map<Id, string>();
   /** Per-phase routine progression (T821): tracks which commitments were tried when a destination has no way. */
-  private routineState = new Map<Id, { phase: string; stepIndex: number; tried: Set<number>; failedSpots: Set<string> }>();
+  private routineState = new Map<Id, { phase: string; stepIndex: number; tried: Set<number>; failedSpots: Set<string>; said?: boolean }>();
 
   /** Who the last look found where something stops their body. */
   private readonly caught = new Set<Id>();
@@ -443,10 +478,9 @@ export class Npc {
         this.host.ecs.set(id, 'activity', { kind: activity, still: false });
         if (mind.mode === 'wander') {
           const place = this.places.placeFor(id, identity, now.where, activity);
-          if (place) this.walks.to(id, place);
+          if (place) this.walks.to(id, place, activity === 'sleep');
           else this.walks.nowhere(id);
         }
-        if (Math.hypot(p.x - pc.x, p.y - pc.y) < 10) this.host.speak(id, `(${now.does})`);
       } else if (mind.mode === 'wander' && this.walks.stateOf(id) === 'lost' && routine.length > 1) {
         // No way to this commitment (T821): advance to the next untried commitment of the day rather than waiting on the bank.
         const g = this.walks.goalOf(id);
@@ -481,7 +515,7 @@ export class Npc {
           rState.tried.add(j);
           rState.stepIndex = j;
           this.host.ecs.set(id, 'activity', { kind: actJ, still: false });
-          if (placeJ) this.walks.to(id, placeJ);
+          if (placeJ) this.walks.to(id, placeJ, actJ === 'sleep');
           else this.walks.nowhere(id);
           break;
         }
@@ -498,10 +532,34 @@ export class Npc {
         att.still = arrived && activity !== 'stroll' && activity !== 'patrol';
         att.kind = walk === 'lost' ? 'stroll' : activity;
       } else if (att) att.still = false;
+      // Whoever went home before their house could be seen (T830): the place is chosen again, now and then.
+      if ((activity === 'sleep' || activeStep.where === 'home') && mind.mode === 'wander' && this.places.waitsForHome(id) && this.host.ticks % SOFT_AGAIN === 0) {
+        const place = this.places.placeFor(id, identity, activeStep.where, activity);
+        if (place && !this.places.waitsForHome(id)) this.walks.to(id, place, activity === 'sleep');
+      }
+      const aside = this.offTheDoor(id);
+      if (aside) this.walks.to(id, aside, true);
+      // What they do of their day is seen over them once, when they are at it (T830): not «(dorme)» of who is still in the street.
+      if (!rState.said && Math.hypot(p.x - pc.x, p.y - pc.y) < 10) {
+        const doing = this.doings.of(id);
+        if (doing.planned) (rState.said = true), this.host.speak(id, `(${doing.text})`);
+      }
     }
     this.talks.meetings(people, pc);
     this.stories.plotTick();
     this.stories.questTick();
+  }
+
+  /** Nobody sleeps in a doorway (T830): who lay down in one, for the way ended there, has a place beside it. */
+  private offTheDoor(id: Id): { x: number; y: number } | undefined {
+    const a = this.host.ecs.get(id, 'activity'), p = this.host.ecs.get(id, 'pos');
+    return a?.kind === 'sleep' && a.still === true && !this.host.ecs.has(id, 'carrier') && this.places.atDoor(p.x, p.y) ? this.places.aside(id) : undefined;
+  }
+
+  /** Whether an animal is let in and out (T830): it opens no door (ADR-0393), somebody of its people near does it for it. */
+  letIn(id: Id): boolean {
+    const p = this.host.ecs.get(id, 'pos'), identity: Identity | undefined = this.host.ecs.get(id, 'identity');
+    return !!identity && this.household.peopleOf(identity).some((who) => !this.household.animal(who) && Math.hypot(this.host.ecs.get(who, 'pos').x - p.x, this.host.ecs.get(who, 'pos').y - p.y) < LET_IN);
   }
 
   /**
@@ -527,7 +585,19 @@ export class Npc {
     const fase = this.host.phase();
     // In a team (T245d): the venture takes the place of the work of the day, as long as there is something to do there.
     const venture = fase === 'day' ? this.worksites.ventureWorkable(identity.name) : undefined;
-    if (had?.id === program.id && had.phase === fase && had.venture === venture?.id) return true;
+    if (had?.id === program.id && had.phase === fase && had.venture === venture?.id) {
+      // Their place to sleep was chosen before the house could be seen (T830): again, and to bed anew who lay down already.
+      if (this.places.waitsForHome(id) && this.host.ticks % SOFT_AGAIN === 0) {
+        const home = this.places.placeFor(id, identity, 'home', 'sleep');
+        if (home && !this.places.waitsForHome(id)) {
+          had.home = home;
+          if (this.host.ecs.get(id, 'activity')?.kind === 'sleep') this.host.ecs.remove(id, 'work');
+        }
+      }
+      const aside = this.offTheDoor(id);
+      if (aside) (had.home = aside), this.host.ecs.remove(id, 'work');
+      return true;
+    }
     if (!had && place) workers.set(place, (workers.get(place) ?? 0) + 1);
     const first = program.day.morning.concat(program.day.day).find((t) => t.pose)?.pose;
     const home = this.places.placeFor(id, identity, 'home', 'sleep') ?? this.places.placeFor(id, identity, 'home');
