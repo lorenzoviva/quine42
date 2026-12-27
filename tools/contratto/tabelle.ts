@@ -1,12 +1,13 @@
 // The tables of the document of the Contract (T771, ADR-0417): docs/architettura/contratto.md says the four faces in prose written by hand,
 // and between two marks the tables made here from the registry (src/kernel/contract.ts) and from the census (src/kernel/coefficients.ts).
 // `npm run contratto` writes them; tests/contratto.test.ts fails when the file is not what the command would write. Pure functions of the
-// registry: nothing here reads the code or the seed, so the document changes only when a row does.
+// registry and, for the libraries (T789), of the manifests of the seed's: the document changes only when a row or one of those does.
 
 import { CENSUS, COEFFICIENT_INFO } from '../../src/kernel/coefficients';
 import { AGENTS, type AgentId } from '../../src/kernel/agents/council';
 import { ASK_REASONS, EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_ASKS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_LIMITS, LUA_PRIMITIVES, LUA_REGISTRY_FIELDS, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, MODEL_AREAS, MODULE_EVENT, PANEL_ELEMENTS, PANEL_REASONS, WANDERER_COMPONENTS, type Audience, type LuaAsk, type LuaAskField, type LuaEvent, type LuaLimit, type ManifestField, type PanelElementKind } from '../../src/kernel/contract';
-import type { EffectType } from '../../src/kernel/types';
+import { bundledFiles } from '../../src/kernel/bundle';
+import type { EffectType, Manifest } from '../../src/kernel/types';
 
 export const CONTRACT_DOC = 'docs/architettura/contratto.md';
 
@@ -28,6 +29,7 @@ const SECTION: Record<(typeof LUA_SECTIONS)[number]['id'], string> = {
   input: 'Tasti ed eventi',
   council: 'Chiedere al Concilio',
   panels: 'Pannelli',
+  lib: 'Le funzioni pure',
 };
 /** The types of the fields of a question to the Council, in the words of the document. */
 const ASK_TYPE: Record<LuaAskField['type'], string> = { text: 'testo libero', ref: 'riferimento', enum: 'elenco chiuso', options: 'opzioni', key: 'chiave di un’opzione' };
@@ -169,6 +171,15 @@ export function contractTables(): Record<string, string> {
     ...fields.filter(([, f]) => f.why).map(([name, f]) => `- ${code(name)}: ${f.why}`),
   ].join('\n');
 
+  const seeds = Object.keys(bundledFiles)
+    .filter((p) => /^modules\/lib\.[a-z0-9]+\/manifest\.json$/.test(p))
+    .sort()
+    .map((p) => JSON.parse(bundledFiles[p]) as Manifest);
+  const libraries = table(
+    ['Funzione', 'Torna', 'Che cosa fa'],
+    seeds.flatMap((m) => (m.exports ?? []).map((e) => [code(`${m.id}.${e.name}(${e.args})`), e.returns, e.doc])),
+  );
+
   const mj = table(
     ['Tag', 'Che cos\'è', 'Lo insegna', 'Riservato perché'],
     Object.entries(MJ_TAGS).map(([tag, t]) => [code(`<${tag}>`), MJ_KIND[t.kind], t.taught.length ? t.taught.map(code).join(', ') : '—', t.reserved ?? '—']),
@@ -188,7 +199,7 @@ export function contractTables(): Record<string, string> {
     `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse, ${CENSUS.filter((c) => c.shape === 'loop').length} lavora anche a turni; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
   ].join('\n');
 
-  return { api: api.join('\n'), globals, hooks, events, registries, asks, panels, limits, components, effects, manifest, mj, areas, council };
+  return { api: api.join('\n'), libraries, globals, hooks, events, registries, asks, panels, limits, components, effects, manifest, mj, areas, council };
 }
 
 const open = (id: string): string => `<!-- contratto:${id} -->`;

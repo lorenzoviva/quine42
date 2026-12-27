@@ -94,6 +94,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un'area dei modelli che il kernel legge | la riga in `MODEL_AREAS`, chi la legge (`seats.ts`, `vehicle.ts`), la sezione dello Scultore che la insegna | la tabella; il test controlla che il prompt la nomini |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
+| una funzione pura per tutti | la riga in `LUA_PRIMITIVES` con `host: []`, la funzione in `pure` di `prelude.lua` | la tabella; se serve a pochi è una libreria, un modulo `lib.<nome>` del seme |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
 | un tag di MarkovJunior | il parser, la riga in `MJ_TAGS`, la sezione del prompt che lo insegna | la tabella |
 | un compito del Concilio | la riga in `CENSUS` con manopola, `shape` e `writes`; lo schema; la risposta in `MockAiModels` | la tabella; ogni scrittura della sua risposta dice `by` |
@@ -271,8 +272,59 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-95 funzioni in 8 tabelle, 94 per l'Ingegnere.
+**Le funzioni pure**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `lib.clamp(v, lo, hi)` | `v`, never under `lo` nor over `hi` | Ingegnere | 0.14 | — |
+| `lib.lerp(a, b, t)` | from `a` (t 0) to `b` (t 1) | Ingegnere | 0.14 | — |
+| `lib.dist(x0, y0, x1, y1)` | the tiles between two points | Ingegnere | 0.14 | — |
+| `lib.dir8(dx, dy)` | `"n"`, `"ne"`, `"e"`, `"se"`, `"s"`, `"sw"`, `"w"`, `"nw"`, or `nil` for 0, 0 | Ingegnere | 0.14 | — |
+| `lib.pick(list, r)` | one of the list, `nil` when it is empty | Ingegnere | 0.14 | — |
+| `lib.contents(bag)` | a list of `{item=, count=}` | Ingegnere | 0.14 | — |
+
+101 funzioni in 9 tabelle, 100 per l'Ingegnere.
 <!-- /contratto:api -->
+
+### Le librerie
+
+`lib` (T789, [ADR-0457](../adr/0457-le-librerie-lib.md)) ha due cose, tutte e due senza il mondo.
+
+- **Le funzioni pure** del preludio (`lib.clamp`, `lerp`, `dist`, `dir8`, `pick`, `contents`: la tabella qui sopra), in ogni modulo, nelle librerie e
+  sul tappeto. Sono Lua del preludio, non attraversano mai: non hanno una funzione dell'`Host`. Nessuno le riscrive: `lib` è una tabella che
+  non si scrive (`frozen`, `prelude.lua`), e un modulo non perde la sua nemmeno se una riga del tappeto dice `lib = nil`.
+- **Le librerie**: moduli di tipo `library`, che si chiamano `lib.<nome>` (lettere minuscole e cifre), con un `logic.lua` che restituisce una tabella
+  di funzioni e un manifest che le dice (`exports`: `name`, `args`, `returns`, `doc`). Chi ne usa una lo dice in `uses` (`["lib.text"]`, al più 8) e la
+  chiama per nome intero: `lib.text.words(s)`.
+
+Che cosa vale di una libreria:
+
+- **Non vede il mondo.** Gira in un ambiente suo (`library_env`) con `math`, `string`, `table`, `utf8`, `hash` e le funzioni pure: niente `ecs`, `world`,
+  `log` né gli altri. Il validatore rifiuta il codice che li nomina; se arrivasse lo stesso troverebbe `nil`. Riceve valori e ne restituisce, e un
+  componente che un modulo le passa è un valore. Non usa un'altra libreria. `math.random` c'è, col seme della chiamata.
+- **Ogni modulo ha la sua copia**: il codice della libreria si esegue di nuovo per ogni modulo che la usa, quando il modulo si carica. Ciò che
+  una libreria tiene o restituisce non è mai ciò che vede un altro modulo. Una libreria cambiata ricarica a caldo chi la usa.
+- **Non si scrive**: la tabella della libreria e le tabelle che ha dentro rifiutano la scrittura (`frozen`), ma si leggono, si scorrono con `pairs`, `next` e
+  `ipairs` e si danno al kernel (`world.store_set`) come le altre: `Crossing` legge ciò che c'è dietro.
+- **Una che manca o non si carica** è il guasto di chi la usa, `module:<id>:load`, che trattiene il commit come ogni codice che non si carica;
+  se la libreria c'è ma è rotta ha anche il suo. Un errore dentro una libreria del Concilio lo ripara l'Ingegnere nella libreria, non in chi l'ha
+  chiamata; le istruzioni contano nel budget di chi chiama.
+- **Chi le scrive**: il seme e il master a mano, e il Concilio solo dentro un pacchetto (`library` di `mechanic.design`), al più una e mai con un nome
+  che il mondo ha già. Quella di un pacchetto la usano solo i suoi moduli, e se ne va con lui. `uses` del codice del Concilio lo scrive il kernel
+  (`librariesIn`), non il modello.
+- **L'Ingegnere le legge** nella parte della richiesta che cambia col mondo (`engineerContext`, entro un quinto dei suoi 4 800 caratteri).
+  A un client non arriva niente di una libreria (`src/session/files.ts`): nessun sistema che il client esegue ne usa una.
+- Una versione nuova che rompe è **un nome nuovo**: gli universi tengono la copia che hanno.
+
+Le librerie del seme:
+
+<!-- contratto:libraries -->
+| Funzione | Torna | Che cosa fa |
+|---|---|---|
+| `lib.text.fold(s)` | a text | in lower case and without accents, to compare what somebody wrote with a word («Però» and «pero» are the same) |
+| `lib.text.words(s, skip)` | a list | its words, folded, letters only; skip (optional) a set of words to leave out, {the = true} |
+| `lib.text.clean(s, max)` | a text | on one line, without angle brackets, at most max characters (90) |
+<!-- /contratto:libraries -->
 
 ### Ciò che un modulo vede oltre le tabelle
 
@@ -749,6 +801,9 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `cues.strong` | 3 | the strong glows and the shakes a client is shown in a second, together: a glow under a tile counts for its size. The others are not shown: no module makes a screen flash |
 | `cues.glows` | 6 | the glows a client draws at once |
 | `cues.pieces` | 400 | the sparks, the puffs and the drops a client draws at once |
+| `libraries.uses` | 8 | the libraries a module uses (`uses` of its manifest) |
+| `libraries.exports` | 24 | the functions a library gives (`exports`) |
+| `libraries.doc` | 200 | the characters of what a library says of a function: `args`, `returns`, `doc`, each |
 | `panels.panels` | 4 | the panels of a module |
 | `panels.elements` | 24 | the elements of a panel |
 | `panels.rows` | 32 | the rows of a `list` |
@@ -789,12 +844,12 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `structure` | `{concept, class, size, stage}` | un modulo | sì | A building as a thing of the world. |
 | `player` | `{facing, load, step}` | solo il kernel | non su un viandante | A wanderer. |
 | `hand` | — | solo il kernel | non su un viandante | What a wanderer holds. |
-| `inventory` | — | solo il kernel | non su un viandante | Changed with `inventory.add` and `inventory.remove`. |
+| `inventory` | `{slots, equipped}` | solo il kernel | non su un viandante | What somebody carries: read it with `lib.contents` (a place of `slots` is `{item, count}`, or `nil` when empty), change it with `inventory.add` and `inventory.remove`. Two of the same item are one thing with a count: it has no data of its own. |
 | `slots` | — | solo il kernel | non su un viandante | What sits in the panels of a wanderer: read with `ui.slot`. |
-| `module` | — | solo il kernel | mai | The module an entity is of. |
+| `module` | `{id}` | solo il kernel | mai | The module an entity is of. |
 | `chunk` | — | solo il kernel | mai | The place an entity belongs to. |
 | `carpet` | `{strength, rate, active}` | solo il kernel | mai | The carpet. |
-| `container` | — | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`. |
+| `container` | `{inv, loot, filled}` | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container. |
 | `vehicle` | `{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` | solo il kernel | mai | A copy: ask with `world.vehicle_set`. |
 | `carrier` | `{by, lx, ly, lz, yaw, leave, trail, seat}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`. |
 | `signal` | `{x, y, left}` | un modulo | sì | A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `left`, the seconds until it changes. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`. |
@@ -849,10 +904,12 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 |---|---|---|---|---|
 | `id` | tutti | `parseManifest` | kernel | The id of the module: its family, a dot, its name (`npc.fabbro`). The kernel makes it from the name a task gave. |
 | `name` | tutti | `parseManifest` | `forge.concept`, `mechanic.design`, `genesis.nets`, `library.net`, `net.design`, kernel | Its name, in the language of the world. |
-| `kind` | tutti | `parseManifest` | kernel | `system \| entity \| item \| player \| generator \| data`. |
+| `kind` | tutti | `parseManifest` | kernel | `system \| entity \| item \| player \| generator \| data \| library`; a `library` is Lua without the world, functions other modules call. |
 | `version` | tutti | — | kernel | A text nobody reads yet. |
 | `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
 | `logic` | tutti | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
+| `uses` | system, entity, item, player, generator, data | `usesErrors`, `validateForged` | kernel, autore | The libraries its code calls, at most 8 ids (`["lib.text"]`): each is `lib.<name>` in its code, read only and a copy of its own. The kernel writes it when the code of the Council calls one; a library that came in a bundle is for the modules of that bundle. |
+| `exports` | library | `libraryErrors`, `validateForged` | `mechanic.design`, autore | The functions a library gives, at most 24: `name`, `args`, `returns`, `doc` (English), the same its code has; the Engineer reads them beside the request. |
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
 | `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails, `landcraft` on wheels), `size`. |
@@ -877,7 +934,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `spot` | entity | `spotNamesErrors` | autore | The spots it is made for: of the nets (`road.lamp`), of the halls under the ground (`delve.torch`), of a race (`race.runner`). |
 | `drops` | entity | — | autore | The items it leaves when an item action destroys it. |
 | `origin` | tutti | — | kernel | Who made it: `genesi \| agente \| cartografo \| combinazione \| disco`, a task, `esempio` in the seed. |
-| `bundle` | system, entity, item, data | `parseManifest` | kernel | The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together. |
+| `bundle` | system, entity, item, data, library | `parseManifest` | kernel | The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together. |
 | `tiles` | generator | `parseManifest`, `terrainErrors` | `genesis.terrain`, `genesis.physics`, `genesis.cover`, `cartographer.environment`, `terrain.cover`, `physics.reshape`, `action.judge` | The terrains: code → `id`, `name`, `color`, `solid`, `layer`, `speed`, `cross`, `depth`, `cover`, `grain`, `inset`, `align`, `cut`, `windborne`, `actions`… |
 | `strata` | generator | `strataErrors` | `genesis.strata` | The terrains under the ground. |
 | `roof` | generator | — | `genesis.terrain` | The colour of the roofs. |
@@ -923,7 +980,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-75 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+77 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -1096,7 +1153,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `net.design` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/net.*/**` |
 | `terrain.cover` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `physics.automaton` | Fisico | Richieste nello studio (`studio`) | — | 8192 | JSON | — |
-| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | 32000 | JSON, a turni dove il livello lo dice | `modules/mech.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `modules/items.*/manifest.json` |
+| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | 32000 | JSON, a turni dove il livello lo dice | `modules/mech.*/**`, `modules/lib.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `modules/items.*/manifest.json` |
 | `review.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | 8192 | JSON | — |
 | `sound.compose` | Musicista | Brani nuovi (`pieces`) | — | 16000 | JSON | `models/*.xml`, `models/index.json` |
 | `interior.design` | Scenografo | Interni degli edifici (`interiors`) | — | 8192 | JSON | `models/index.json` |

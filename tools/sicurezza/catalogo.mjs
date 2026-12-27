@@ -832,4 +832,5 @@ export const UNCOVERED = {
   'V-080': "l'Ingegnere a turni e il pacchetto di moduli si provano sul kernel con un Ingegnere a copione, sulle funzioni pure e sul banco in miniatura (nessun modello è chiamato): tests/sicurezza/ingegnere-turni.test.ts",
   'V-081': 'le pose e i posti si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/pose.test.ts',
   'V-082': 'ciò che sta lungo le strade si prova sul kernel, nella sandbox, sul validatore e sul server di sessione coi collegamenti finti: tests/sicurezza/strada.test.ts',
+  'V-083': 'le librerie si provano nella sandbox con un `Host` che conta chi lo chiama, sul validatore e su un kernel intero: tests/sicurezza/librerie.test.ts',
 };

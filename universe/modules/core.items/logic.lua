@@ -3,7 +3,8 @@ local M = {}
 
 local VERBI = { food = "Mangi", drink = "Bevi", medicine = "Usi", magic = "Assorbi" }
 
-local function clamp(v) return math.max(0, math.min(100, v)) end
+-- A need goes from 0 to 100.
+local function need(v) return lib.clamp(v, 0, 100) end
 
 function M.use(user, item)
   local d = items.def(item)
@@ -15,12 +16,12 @@ function M.use(user, item)
   if not verbo and e.oxygen and n and n.oxygen then verbo = "Respiri" end
   if verbo then
     if n then
-      n.hunger = clamp(n.hunger + (e.hunger or 0))
-      n.thirst = clamp(n.thirst + (e.thirst or 0))
-      n.energy = clamp(n.energy + (e.energy or 0))
-      n.health = clamp(n.health + (e.health or 0))
-      n.mana = clamp((n.mana or 0) + (e.mana or 0))
-      if n.oxygen then n.oxygen = clamp(n.oxygen + (e.oxygen or 0)) end
+      n.hunger = need(n.hunger + (e.hunger or 0))
+      n.thirst = need(n.thirst + (e.thirst or 0))
+      n.energy = need(n.energy + (e.energy or 0))
+      n.health = need(n.health + (e.health or 0))
+      n.mana = need((n.mana or 0) + (e.mana or 0))
+      if n.oxygen then n.oxygen = need(n.oxygen + (e.oxygen or 0)) end
     end
     inventory.remove(user, item, 1)
     return verbo .. ": " .. d.name .. "."

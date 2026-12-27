@@ -9894,7 +9894,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T771, T776, T777, T787, T804, T805
 - Esito: pacchetto di moduli (`bundle`: fino a 6 moduli, tutto o niente, ritirato insieme dal master anche dal Referente), banco su un luogo pianificato e a fette (8g), prova del kernel prima di entrare, Ingegnere a turni solo a `max` su Opus 5.6 (8 turni, 0,60 $) e a `standard` su Haiku 5.5 (6 turni, 0,10 $) con lo spazio della risposta dato dai soldi rimasti; kernel 0.14.67, ADR-0447, sicurezza: voce nuova V-080 (chiusa alla nascita); typecheck verde, suite 6 609 passati e 1 fallito che viene dal base (`lab/tests/ottima.test.ts`, forte cambiato da `33e98775`, non toccato); Flash-Lite: il ciclo non vince (4 a 6), resta la chiamata sola; Opus a cache fredda 4 su 4 al secondo turno a 0,46 $. Manca o non è provato: un terzo turno a `max` non sta nei 0,60 $ (alzare il tetto è dell'autore); Opus misurato senza giudice; `forge.code` e `forge.fix` restano a una chiamata; il tetto regge dal secondo turno finché la cache serve la testa (scaduta, fino a 0,13 $ in più su Opus); in molti e su una via vera di Anthropic non provato nel browser.
 
-### T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A15) — `da fare`
+### T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A15) — `fatto` (`d58f572d`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 22
 - Step: 46
 - Contesto: studio § 5.12; risposta 4 A.
@@ -9907,6 +9907,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; commit su `task/T789`.
 - Dipende da: T788
+- Esito: `lib.*` nel preludio (sei funzioni pure), tipo di modulo `library` senza Host, campi `uses` ed `exports`, una copia in sola lettura per ogni modulo che usa una libreria; `lib.text` nel seme per `world.outfits` e `world.calendar`, e `clamp` non si riscrive più; il Concilio scrive una libreria solo in un suo pacchetto (`library` di `mechanic.design`); kernel 0.14.78, ADR-0457, V-083 (chiusa alla nascita). Conti rifatti con T835 dentro: `forge.code` 35 400 token, `forge.fix` 35 600, `prefix` 28 400, `lua.write` 690 in uscita. **Le quattro mancanze di T743:** l'elenco dell'inventario c'era già (ora nel riferimento, con `lib.contents`); **da aprire tre task**, descritti in ADR-0457: il timer (`world.after`, la più chiesta, anche per moduli che non sono sistemi), i dati di una singola cosa portata, la moneta del mondo. Vista nelle stesse voci: `inventory.add`, `remove` e `count` non valgono per un contenitore (ora il riferimento lo dice). **Non provato:** se un modello vero scrive bene una libreria in un pacchetto (solo un Ingegnere a copione); la suite intera dopo il merge con T835 (solo typecheck e 92 file mirati). **Visto e non toccato:** `lab/scripts/confine-censimento.mjs` non ha la classe di `signposts.ts` e `streetthings.ts`, di T835.
 
 ### T790 · La gente del mondo nei dati: `world.society` (B1) — `fatto` (`593def8d`)
 - Pipeline: neon · sforzo extra · stima 6% · approvato · priorità 38

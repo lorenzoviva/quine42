@@ -153,6 +153,7 @@ import { BUNDLE_LIMITS, bundleFiles, bundleOf, bundlePanels, bundleTexts, checkB
 import { caseRun, engineerLoop, loopFiles, type CaseRun, type ForgeReport, type ForgeWay, type LoopHost, type Taken } from './agents/engineerloop';
 import { trialFaults, trialRefusal, tryBundle } from './trial';
 import { designMechanic, mechanicDraft, type CaseScene, type MechanicContext, type MechanicDraft } from './agents/mechanics';
+import { knownLibrary, libraryLines } from './libraries';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
@@ -1420,6 +1421,10 @@ export class Kernel {
       return Kernel.isHabitableStructure(id, info) ? vptOf(withRoot(info!, xml)) : undefined;
     };
     // Every nonexistent API function called by generated Lua is recorded as a `gap` with its exact name (T776, ADR-0419).
+    k.validator.libraryOf = (id) => {
+      const m = k.modules.get(id);
+      return m?.manifest.kind === 'library' && m.logicPath ? knownLibrary(m.manifest, k.files[m.logicPath] ?? '', m.logicPath) : undefined;
+    };
     k.validator.onApiGap = (name, ctx) => {
       if (ctx?.seen) {
         if (ctx.seen.has(name)) return;
@@ -3219,10 +3224,14 @@ export class Kernel {
     }
 
     const changed = new Set<string>();
-    for (const m of modules) {
+    // The libraries first (T789): a module gets its copy of those it uses when it loads, so it loads again when one of them changed.
+    const libraries = new Map(modules.filter((m) => m.manifest.kind === 'library').map((m) => [m.manifest.id, (m.logicPath ? files[m.logicPath] : undefined) ?? '']));
+    const inOrder = [...modules.filter((m) => m.manifest.kind === 'library'), ...modules.filter((m) => m.manifest.kind !== 'library')];
+    for (const m of inOrder) {
       const id = m.manifest.id;
       const src = m.logicPath ? files[m.logicPath] : undefined;
-      const sig = `${files[m.manifestPath]}\0${src ?? ''}`;
+      const uses = m.manifest.kind === 'library' ? [] : (m.manifest.uses ?? []);
+      const sig = `${files[m.manifestPath]}\0${src ?? ''}${uses.map((u) => `\0${libraries.get(u) ?? ''}`).join('')}`;
       if (this.loaded.get(id) === sig) continue;
       changed.add(id);
       this.loaded.set(id, sig);
@@ -3231,7 +3240,7 @@ export class Kernel {
         this.sandbox.unloadModule(id);
         continue;
       }
-      const err = this.sandbox.loadModule(id, src, m.logicPath);
+      const err = m.manifest.kind === 'library' ? this.sandbox.loadLibrary(id, src, m.logicPath) : this.sandbox.loadModule(id, src, m.logicPath, uses);
       if (err) this.faults.raise(`module:${id}:load`, err);
       if (!opts.reset) this.log('kernel', `ricaricato a caldo: ${id}${err ? ' (con errori)' : ''}`);
     }
@@ -29235,7 +29244,7 @@ export class Kernel {
    * `mechanic.design`. Reads only world definitions (never player files, wanderer text, handmade cards or player-edited modules), within
    * `ENGINEER_CONTEXT_LIMIT`.
    */
-  engineerContext(hint?: string): EngineerContext {
+  engineerContext(hint?: string, uses?: readonly string[]): EngineerContext {
     const fromWanderer = (m: ModuleEntry | undefined): boolean =>
       !m || m.manifest.origin === 'disco' || this.repo.lastAuthorOf(m.manifestPath) === 'player';
     const items = [...this.content.items.values()]
@@ -29255,7 +29264,9 @@ export class Kernel {
       .filter((m) => this.plainThing(m) && !fromWanderer(m))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, ...(m.manifest.unique ? { unique: true } : {}) }));
     const sounds = [...this.worldSounds()].filter(([, p]) => !this.isBrought(p.id) && !this.broken.has(p.id) && !this.unsaved.has(`models/${p.id}.xml`)).map(([name]) => name);
-    return buildEngineerContext(items, placeables, { hint, sounds });
+    // The libraries of the world (T789); one that came in a bundle is for the modules of that bundle alone. To who mends a module, those it uses.
+    const libraries = [...this.modules.values()].filter((m) => m.manifest.kind === 'library' && (uses ? uses.includes(m.manifest.id) : !m.manifest.bundle) && !fromWanderer(m)).flatMap((m) => libraryLines(m.manifest));
+    return buildEngineerContext(items, placeables, { hint, sounds, libraries });
   }
 
   /**
@@ -29473,7 +29484,7 @@ export class Kernel {
       if (where) put.push(`«${m.manifest.name}» a «${where}»`);
     }
     const panel = panelsOf(system.manifest)[0];
-    const with_ = others.map((m) => (m.part === 'pack' ? (m.manifest.items ?? []).map((it) => it.name).join(', ') : m.manifest.name)).filter(Boolean);
+    const with_ = others.filter((m) => m.part !== 'library').map((m) => (m.part === 'pack' ? (m.manifest.items ?? []).map((it) => it.name).join(', ') : m.manifest.name)).filter(Boolean);
     this.council.say('engineer', 'approva', `nuova meccanica «${d.name}»: ${d.description}${panel ? ` (pannello «${panel.title}»` : ' (senza scheda'}${others.length ? `, pacchetto «${b.id}»: ${b.modules.map((m) => m.id).join(', ')}` : ''}, commit ${c.id})`, undefined, 'mechanic.design');
     return { ok: true, id: system.id, bundle: b.id, summary: `Nuova meccanica: ${d.name} — ${d.description}${panel ? ` (la trovi nell'inventario, scheda «${panel.title}»)` : ''}${with_.length ? ` Con: ${with_.join(', ')}.` : ''}${put.length ? ` ${put.join('; ')}.` : ''}` };
   }
@@ -31360,11 +31371,15 @@ export class Kernel {
   /**
    * Generated code is never allowed to break the world: if a module the Council wrote fails at runtime,
    * the Engineer receives the error and fixes it (once per module per session); the fix is validated,
-   * committed and hot loaded. Faults of hand-written modules and of the player's code are left alone.
+   * committed and hot loaded. Faults of hand-written modules and of the player's code are left alone. An error inside a library the
+   * Council wrote (T789) is the library's, whichever module called it.
    */
   async repairGenerated(faultKey: string, message: string): Promise<boolean> {
     const m = /^module:([^:]+):(\w+)$/.exec(faultKey);
     if (!m || m[2] === 'load') return false;
+    const caller = m[1];
+    const inside = /^modules\/(lib\.[a-z0-9]+)\/logic\.lua:/.exec(message)?.[1];
+    if (inside && this.modules.get(inside)?.manifest.origin === 'agente') m[1] = inside;
     const entry = this.modules.get(m[1]);
     const origin = entry?.manifest.origin;
     if (!entry?.logicPath || !origin || origin === 'esempio' || this.repaired.has(m[1])) return false;
@@ -31383,7 +31398,7 @@ export class Kernel {
     const repairReq = `riparare ${m[1]}.${m[2]}: ${message}`;
     const engineer = this.engineerRequest('forge.fix');
     const currentLogic = this.repo.working[entry.logicPath] ?? '';
-    const worldContext = this.engineerContext(`${entry.manifest.name} ${entry.manifest.description ?? ''} ${currentLogic}`).text;
+    const worldContext = this.engineerContext(`${entry.manifest.name} ${entry.manifest.description ?? ''} ${currentLogic}`, entry.manifest.uses ?? []).text;
     let feedback = '';
     for (let round = 0; round < 2; round++) {
       try {
@@ -31392,7 +31407,11 @@ export class Kernel {
           engineer,
           worldContext,
         );
-        const errors = [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, { module: m[1], request: repairReq, task: 'forge.fix', seen: seenApiGaps })];
+        const gap = { module: m[1], request: repairReq, task: 'forge.fix', seen: seenApiGaps };
+        const errors =
+          entry.manifest.kind === 'library'
+            ? this.validator.validateLibrary(entry.manifest, logic)
+            : [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, gap, entry.manifest.uses), ...this.validator.checkUses(entry.manifest, logic)];
         if (errors.length) {
           feedback = errors.join('; ');
           this.council.say('kernel', 'scarta', feedback, 'engineer');
@@ -31401,6 +31420,7 @@ export class Kernel {
         this.repo.write(entry.logicPath, logic.endsWith('\n') ? logic : logic + '\n', 'forge.fix');
         this.applyFiles({ ...this.repo.working });
         this.faults.clearPrefix(`module:${m[1]}:`);
+        if (caller !== m[1]) this.faults.clearPrefix(`module:${caller}:`);
         const c = this.repo.commit(`riparazione: ${m[1]}`, 'agent');
         this.council.say('engineer', 'corregge', `${m[1]} riparato → commit ${c.id}`);
         return true;

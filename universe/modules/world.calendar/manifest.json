@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "description": "Sceglie tra i candidati del giorno del calendario delle vite (life:day) e delle regole delle imprese (ventures:day); con la manopola scripts accesa può chiedere al Concilio (choose) tra più candidati che passano, altrimenti decide con la propria regola.",
   "logic": "logic.lua",
+  "uses": ["lib.text"],
   "order": 80,
   "events": [
     "life:day",

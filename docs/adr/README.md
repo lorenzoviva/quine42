@@ -461,5 +461,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0454](0454-il-concilio-scrive-impianti-e-ipogei.md) | Il Concilio scrive impianti e ipogei: le premesse di ogni ambientazione nel seme, le terre e le promesse li chiedono per nome, il Cartografo li scrive e il kernel li prova; ciò che si promette per nome prende l'opera grande; la corsa è di ogni pista che la dice (`world.precincts`) | accettato |
 | [0455](0455-il-tempo-che-fa-e-un-modulo-del-seme.md) | Il tempo che fa è un modulo del seme (`sys.weather`) sulle primitive dell'atmosfera e dei suoni; chi abita lo sa e si ripara | accettato |
 | [0456](0456-l-arredo-di-strada-di-ogni-mondo-e-i-cartelli.md) | L'arredo di strada è di ogni mondo, il segnale funziona, i cartelli dicono dove si va | accettato |
+| [0457](0457-le-librerie-lib.md) | Le librerie `lib.*`: sei funzioni pure nel preludio, il tipo di modulo `library` senza Host, `uses` ed `exports`, una copia per ogni modulo che la usa | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

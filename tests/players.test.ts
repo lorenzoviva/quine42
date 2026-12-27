@@ -44,7 +44,8 @@ describe('the player’s client, without corona nor Council (T41)', () => {
     // A mirror booted on them is whole: no fault, every module, the same content.
     const mirror = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), mirror: true });
     expect(mirror.faults.size).toBe(0);
-    expect([...mirror.modules.keys()].sort()).toEqual([...k.modules.keys()].sort());
+    // Every module but the libraries (T789): code the modules call on the server, nothing a client draws nor runs.
+    expect([...mirror.modules.keys()].sort()).toEqual([...k.modules.values()].filter((m) => m.manifest.kind !== 'library').map((m) => m.manifest.id).sort());
     expect(Object.keys(mirror.content.items).length).toBe(Object.keys(k.content.items).length);
   });
 

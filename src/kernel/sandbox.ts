@@ -259,7 +259,9 @@ export interface Host {
 interface KernelLua {
   native_pattern(limit: number): void;
   reset(): void;
-  load_module(id: string, src: string, chunkname: string): string | null;
+  load_module(id: string, src: string, chunkname: string, uses?: string): string | null;
+  load_library(id: string, src: string, chunkname: string): string | null;
+  library_functions(id: string): string | null;
   unload_module(id: string): void;
   seed(n: number): void;
   has(id: string, fn: string): boolean;
@@ -466,6 +468,9 @@ interface RawLua {
   _lua_setmetatable(L: number, idx: number): number;
   _lua_newuserdatauv(L: number, size: number, values: number): number;
   _lua_getfield(L: number, idx: number, k: number): number;
+  _lua_getmetatable(L: number, idx: number): number;
+  _lua_settop(L: number, idx: number): void;
+  _lua_rotate(L: number, idx: number, n: number): void;
   _lua_type(L: number, idx: number): number;
   _luaL_testudata(L: number, idx: number, name: number): number;
   _lua_tonumberx(L: number, idx: number, isnum: number): number;
@@ -499,6 +504,8 @@ class Crossing extends LuaTypeExtension<unknown> {
   private keys = new Map<string, number>();
   /** The name of the metatable of the views, as a C string. */
   private own: number;
+  /** The field of a metatable where a table nobody writes keeps what it shows (`frozen`, prelude.lua), as a C string. */
+  private data: number;
 
   constructor(global: LuaGlobal) {
     super(global, 'quine_view');
@@ -511,6 +518,7 @@ class Crossing extends LuaTypeExtension<unknown> {
     this.raw = lua.module as unknown as RawLua;
     this.scratch = this.raw._malloc(FLAT_SCRATCH);
     this.own = this.raw.stringToNewUTF8(this.name);
+    this.data = this.raw.stringToNewUTF8('__data');
     this.gc = lua.module.addFunction((L: number) => {
       const ud = lua.luaL_checkudata(L, 1, this.name);
       lua.unref(lua.module.getValue(ud, '*'));
@@ -710,7 +718,13 @@ class Crossing extends LuaTypeExtension<unknown> {
   getValue(thread: LuaThread, index: number, reading?: unknown): unknown {
     const lua = thread.lua;
     const type = lua.lua_type(thread.address, index);
-    if (type === LuaType.Table) return this.readTable(thread, index, (reading as Reading) ?? { done: new Map(), open: new Set(), depth: 0, size: 0 });
+    if (type === LuaType.Table) {
+      const now = (reading as Reading) ?? { done: new Map(), open: new Set(), depth: 0, size: 0 };
+      if (!this.behind(thread.address, index)) return this.readTable(thread, index, now);
+      const value = this.readTable(thread, lua.lua_gettop(thread.address), now);
+      this.raw._lua_settop(thread.address, -2);
+      return value;
+    }
     if (type !== LuaType.Userdata) return undefined;
     if (lua.luaL_testudata(thread.address, index, this.name)) return super.getValue(thread, index);
     // An error wasmoon itself raised: only its text; any other userdata means nothing here.
@@ -723,8 +737,23 @@ class Crossing extends LuaTypeExtension<unknown> {
     this.thread.lua.module.removeFunction(this.index);
     this.raw._free(this.scratch);
     this.raw._free(this.own);
+    this.raw._free(this.data);
     for (const pointer of this.keys.values()) this.raw._free(pointer);
     this.keys.clear();
+  }
+
+  /** Of a table nobody writes (a library's, T789) what it shows, put on the Lua stack: it holds nothing itself. False, and nothing there, for the rest. */
+  private behind(L: number, index: number): boolean {
+    const raw = this.raw;
+    if (!raw._lua_checkstack(L, 3) || !raw._lua_getmetatable(L, index)) return false;
+    if (raw._lua_getfield(L, -1, this.data) !== LuaType.Table) {
+      raw._lua_settop(L, -3);
+      return false;
+    }
+    // [metatable, data] → [data]
+    raw._lua_rotate(L, -2, 1);
+    raw._lua_settop(L, -2);
+    return true;
   }
 
   private keyAt(thread: LuaThread): string | number | undefined {
@@ -801,6 +830,16 @@ function hostFunctions(host: Host): Record<string, unknown> {
   }
   return out;
 }
+
+/** A library as the sandbox loads it (T789): its id (`lib.<name>`), its Lua, the path its errors name. */
+export interface LibrarySource {
+  id: string;
+  src: string;
+  path: string;
+}
+
+/** The ids a module uses as the prelude reads them. */
+const usesText = (uses: readonly string[]): string => uses.join(',');
 
 interface Vm {
   engine: LuaEngine;
@@ -990,11 +1029,26 @@ export class Sandbox {
     }
   }
 
-  /** Dry load of a module not yet approved (V-008): in a VM of its own, wiped before each one, with a Host that does nothing. */
-  probe(src: string, chunkname: string): string | null {
+  /**
+   * Dry load of a module not yet approved (V-008): in a VM of its own, wiped before each one, with a Host that does nothing. `libraries`: those it
+   * uses (T789), loaded there before it.
+   */
+  probe(src: string, chunkname: string, libraries: readonly LibrarySource[] = []): string | null {
     const { K } = this.probeVm;
     K.reset();
-    return K.load_module('prova', src, chunkname) ?? null;
+    for (const l of libraries) {
+      const err = K.load_library(l.id, l.src, l.path);
+      if (err) return err;
+    }
+    return K.load_module('prova', src, chunkname, usesText(libraries.map((l) => l.id))) ?? null;
+  }
+
+  /** Dry load of a library not yet approved (T789): why it does not load, or the names of its functions. */
+  probeLibrary(l: LibrarySource): { error: string } | { functions: string[] } {
+    const { K } = this.probeVm;
+    K.reset();
+    const error = K.load_library(l.id, l.src, l.path);
+    return error ? { error } : { functions: (K.library_functions(l.id) ?? '').split(',').filter(Boolean) };
   }
 
   /** Whether the module tried last (`probe`) has a function of that name: what its manifest says of it can be held to its code. */
@@ -1007,8 +1061,14 @@ export class Sandbox {
     this.enter('sandbox:reset', undefined, () => this.K.reset());
   }
 
-  loadModule(id: string, src: string, chunkname = id): string | null {
-    return this.enter(`module:${id}:load`, 'la sandbox non risponde', () => this.K.load_module(id, src, chunkname) ?? null);
+  /** `uses`: the libraries it finds in `lib` (T789), loaded before it (`loadLibrary`); one that is not there is why it does not load. */
+  loadModule(id: string, src: string, chunkname = id, uses: readonly string[] = []): string | null {
+    return this.enter(`module:${id}:load`, 'la sandbox non risponde', () => this.K.load_module(id, src, chunkname, usesText(uses)) ?? null);
+  }
+
+  /** A library (T789, ADR-0457): Lua without the Host, of which every module that uses it gets a copy of its own at its next load. */
+  loadLibrary(id: string, src: string, chunkname = id): string | null {
+    return this.enter(`module:${id}:load`, 'la sandbox non risponde', () => this.K.load_library(id, src, chunkname) ?? null);
   }
 
   /** Reseeds math.random of universe code (T35): the same seed, the same draws, on every machine. */

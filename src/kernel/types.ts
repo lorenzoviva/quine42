@@ -17,7 +17,15 @@ export interface Rule {
 }
 
 /** entity = NPCs and objects in the world; item = things that go in the inventory. */
-export type ModuleKind = 'system' | 'entity' | 'item' | 'player' | 'generator' | 'data';
+export type ModuleKind = 'system' | 'entity' | 'item' | 'player' | 'generator' | 'data' | 'library';
+
+/** A function of a library (T789): what one writes to call it, what comes back, what it does, in English. */
+export interface LibraryExport {
+  name: string;
+  args: string;
+  returns: string;
+  doc: string;
+}
 
 export interface Appearance {
   /** A sign for lists and the atlas, and the colour of its stand-in while it has no model. */
@@ -412,6 +420,13 @@ export interface Manifest {
    * client says it to the server. The kernel writes it when the code reads it (`readsAim`); by hand, where the code that reads it is another's.
    */
   aim?: boolean;
+  /**
+   * The libraries its code calls (T789, ADR-0457; `src/kernel/libraries.ts`): ids of modules of kind `library`, each found as `lib.<name>`. The
+   * kernel writes it when the Council's code calls one (`librariesIn`); one that is not there is why the module does not load.
+   */
+  uses?: string[];
+  /** Of a library (T789): the functions it gives, as who writes code reads them. */
+  exports?: LibraryExport[];
   appearance?: Appearance;
   physics?: Physics;
   components?: Record<string, any>;

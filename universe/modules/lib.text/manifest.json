@@ -1,0 +1,28 @@
+{
+  "id": "lib.text",
+  "name": "Testi",
+  "kind": "library",
+  "version": "0.1.0",
+  "description": "Ciò che serve per confrontare e mostrare parole: senza accenti né maiuscole, parola per parola, in una riga corta.",
+  "logic": "logic.lua",
+  "exports": [
+    {
+      "name": "fold",
+      "args": "s",
+      "returns": "a text",
+      "doc": "in lower case and without accents, to compare what somebody wrote with a word («Però» and «pero» are the same)"
+    },
+    {
+      "name": "words",
+      "args": "s, skip",
+      "returns": "a list",
+      "doc": "its words, folded, letters only; skip (optional) a set of words to leave out, {the = true}"
+    },
+    {
+      "name": "clean",
+      "args": "s, max",
+      "returns": "a text",
+      "doc": "on one line, without angle brackets, at most max characters (90)"
+    }
+  ]
+}

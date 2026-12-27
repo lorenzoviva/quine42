@@ -126,6 +126,7 @@ const FILES = {
   'language.ts': ['P', 'la lingua del mondo'],
   'lathe.ts': ['S', 'il tornio della Galleria'],
   'layout.ts': ['M', 'dalla bozza al luogo'],
+  'libraries.ts': ['P', 'le librerie: chi può esserlo, chi le usa, ciò che un codice ne chiama'],
   'luatable.ts': ['P', 'una tabella di Lua come la tiene JavaScript'],
   'library.ts': ['C', 'le mancanze della libreria'],
   'groundasks.ts': ['C', 'gli impianti e gli ipogei che un mondo chiede: le premesse dell’autore, chi li dice per nome'],

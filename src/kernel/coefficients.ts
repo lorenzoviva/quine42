@@ -272,7 +272,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'physics.automaton', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): aggiunge, cambia o toglie un automa cellulare del mondo, entro il carico fisso (T482)', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   // T788 (ADR-0447): a mechanic may come as a bundle, its system with the things, the tools and the pack of items it needs; at `max` on Opus and
   // at `standard` on Haiku the Engineer writes it in turns.
-  { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente): una meccanica, da sola o in un pacchetto di al più sei moduli; a turni dove il livello e il modello lo dicono', shape: 'loop', writes: ['modules/mech.*/**', ...FORGED.filter((l) => !l.startsWith('modules/npc.')), PACKS], maxOutputTokens: 32_000 },
+  { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente): una meccanica, da sola o in un pacchetto di al più sei moduli; a turni dove il livello e il modello lo dicono', shape: 'loop', writes: ['modules/mech.*/**', 'modules/lib.*/**', ...FORGED.filter((l) => !l.startsWith('modules/npc.')), PACKS], maxOutputTokens: 32_000 },
   { compito: 'review.fourthwall', agente: 'arbiter', modo: 'indiretta', coefficiente: 'sessions', nota: 'una volta per universo, per ciò che era nato prima del filtro: a 0 restano i ritiri che il kernel decide da sé', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   { compito: 'sound.compose', agente: 'musician', modo: 'diretta', coefficiente: 'pieces', nota: 'per gli ambienti senza musica; ciò che chiede il viandante non si dirada', shape: 'json', writes: MODELS, maxOutputTokens: 16_000 },
   // T410: the Scenografo's way of data, once per type of building that grows by rules.
@@ -510,15 +510,15 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
    * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
    * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role and reference grew since
-   * those runs (15 976 characters then, 65 700 with the reference of 27/12, the postures of T832 and the precincts of T795 in it, `npm run contratto -- --riferimento`,
-   * some 14 200 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
-   * context in the prompt (`engineerContext`: 2 691 characters on the seed, ~770 tokens, up to 1 370 at the 4 800-character ceiling, never in the
+   * those runs (15 976 characters then, 68 720 with the reference of 27/12, the pure functions of T789 and what T835 shows of a form in it, `npm run contratto -- --riferimento`,
+   * some 15 100 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
+   * context in the prompt (`engineerContext`: 3 250 characters on the seed with its library, ~930 tokens, up to 1 370 at the 4 800-character ceiling, never in the
    * prefix). Reckoned, not measured again.
    */
-  'forge.code': { prompt: 34400, prefix: 27500, output: 2259, measured: true },
+  'forge.code': { prompt: 35400, prefix: 28400, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
   /** Never called in those universes: the same system and world context as `forge.code`, the module to repair and its answer (T777), a guess. */
-  'forge.fix': { prompt: 34600, prefix: 27500, output: 1100 },
+  'forge.fix': { prompt: 35600, prefix: 28400, output: 1100 },
   'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },
@@ -590,10 +590,11 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * T786 (ADR-0426), measured with real calls of Flash-Lite straight to Google on the seed's world (`lab/scripts/domande-lua-prova.ts`,
    * 24/12, `lab/banco/domande-lua/prova.md`): 6 lines and 4 texts made of references. The Narrator's role, the principles, the head of the
    * bible, the canon and the lexicon are most of the prompt (the short context, `brief`); `prefix` is what the implicit cache served of it
-   * (2 300 tokens from the second call on, at Flash-Lite's share). The output is mostly thinking (550-900 tokens for a line of 50).
+   * (2 300 tokens from the second call on, at Flash-Lite's share). The output is mostly thinking (550-900 tokens for a line of 50): of `lua.write` 683 straight to Google
+   * and 697 on OpenRouter (T827, `prova-openrouter.md`), not the 480 written at first, which left the thinking out.
    */
   'lua.say': { prompt: 4270, prefix: 2880, output: 750, measured: true },
-  'lua.write': { prompt: 4250, prefix: 2880, output: 480, measured: true },
+  'lua.write': { prompt: 4250, prefix: 2880, output: 690, measured: true },
 };
 /**
  * The share of the stable prefix Google's implicit cache serves, model by model (T496, D68.2a), measured on the usage log of the first run of the

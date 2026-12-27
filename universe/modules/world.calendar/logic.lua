@@ -8,11 +8,7 @@ local M = {}
 
 local PENDING_KEY = "life_pending"
 
-local function clean(s, max)
-  local text = tostring(s or ""):gsub("[<>]", " "):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
-  local cut = utf8.offset(text, (max or 90) + 1)
-  return cut and text:sub(1, cut - 1) or text
-end
+local clean = lib.text.clean
 
 local function describe_life(c)
   local w = c.who or {}

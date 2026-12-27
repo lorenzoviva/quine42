@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "description": "Veste ogni individuo sui capi del mondo (people:dress): prima ciò che dice la scheda, poi per ogni zona scoperta un capo del suo mestiere scelto con hash_str sul nome.",
   "logic": "logic.lua",
+  "uses": ["lib.text"],
   "order": 80,
   "events": [
     "people:dress"

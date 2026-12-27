@@ -19,7 +19,8 @@ local setmetatable, rawget, rawset, rawlen, pairs, ipairs, select = setmetatable
 local gmatch, match, format, concat, pack, unpack =
   string.gmatch, string.match, string.format, table.concat, table.pack, table.unpack
 local mtype, floor = math.type, math.floor
-local randomseed = math.randomseed
+local randomseed, random, sqrt, atan, pi = math.randomseed, math.random, math.sqrt, math.atan, math.pi
+local metaof = debug.getmetatable
 local clock = os.clock
 local byte, char, sub, strfind, tconcat, tinsert, tremove, tmove, tsort =
   string.byte, string.char, string.sub, string.find, table.concat, table.insert, table.remove, table.move, table.sort
@@ -54,6 +55,7 @@ local CLIP = 400
 
 local K = {}
 local modules = {}  -- id -> table returned by the module's logic
+local libraries = {} -- id of a library -> { src, chunk, names }: what each module that uses it makes its own copy from (T789)
 local lines = {}    -- rune line key -> { f = compiled, expr = boolean }
 local U             -- the universe environment shared by modules and runes
 local bindings      -- live symbols bound to kernel state (x, y, carpet, ...)
@@ -164,7 +166,11 @@ end
 local function weight(t) return type(t) == "userdata" and VIEW_WEIGHT or 1 end
 
 local function next_of(t, k)
-  if type(t) ~= "userdata" then return next(t, k) end
+  if type(t) ~= "userdata" then
+    -- A table nobody writes (`frozen`) holds nothing itself: what it shows is behind it.
+    local meta = type(t) == "table" and metaof(t)
+    return next(meta and meta.__data or t, k)
+  end
   local step, s, at = pairs(t)
   if k ~= nil then
     repeat at = step(s, at) until at == nil or at == k
@@ -865,6 +871,93 @@ local function hash_str(s)
   return h
 end
 
+-- Libraries (T789, ADR-0457) --------------------------------------------------------------------
+-- `lib` holds the few pure functions every module writes for itself, and the libraries a module says it uses (`uses`): Lua that no way leads
+-- from to the Host. A module gets a table nobody writes.
+
+local function refuse() error("una libreria non si scrive", 2) end
+
+-- A table that shows what `t` holds, the tables inside it too, and that cannot be written. `__data` is where `next` and the kernel's reader
+-- (`Crossing.readTable`) find it; universe code has no `getmetatable`, and `pairs` never hands it over.
+local function frozen(t, done)
+  local meta = metaof(t)
+  if meta and meta.__data then return t end
+  done = done or {}
+  if done[t] then return done[t] end
+  local data, view = {}, {}
+  done[t] = view
+  for k, v in pairs(t) do
+    if type(k) ~= "table" then data[k] = type(v) == "table" and frozen(v, done) or v end
+  end
+  local function step(_, k) return next(data, k) end
+  return setmetatable(view, {
+    __index = data, __newindex = refuse, __data = data,
+    __len = function() return #data end,
+    __pairs = function(self) return step, self, nil end,
+  })
+end
+
+local WAYS = { "e", "se", "s", "sw", "w", "nw", "n", "ne" }
+local pure = {}
+
+-- What is no number comes out as `hi`, as from math.max(lo, math.min(hi, v)): a need is never lost to a NaN (rule 7).
+function pure.clamp(v, lo, hi)
+  if v < lo then return lo end
+  if v <= hi then return v end
+  return hi
+end
+
+function pure.lerp(a, b, t) return a + (b - a) * t end
+
+function pure.dist(x0, y0, x1, y1)
+  local dx, dy = x1 - x0, y1 - y0
+  return sqrt(dx * dx + dy * dy)
+end
+
+-- One of the eight ways of the compass (y grows to the south), nil for no way at all.
+function pure.dir8(dx, dy)
+  if dx == 0 and dy == 0 then return nil end
+  return WAYS[floor(atan(dy, dx) / (pi / 4) + 0.5) % 8 + 1]
+end
+
+-- One of a list: by a number from 0 to 1 (`hash`, `world.draw`), else by chance.
+function pure.pick(list, r)
+  local n = #list
+  local i = floor((r or random()) * n) + 1
+  if not (i >= 1) then i = 1 elseif i > n then i = n end
+  return list[i]
+end
+
+-- What a bag holds, first place first: an `inventory` or a `container`, whose places may be empty (`ipairs` stops at the first that is), with
+-- what is inside the bags in it, each item once.
+function pure.contents(bag)
+  local out, at = {}, {}
+  local function add(b, deep)
+    if not is_table(b) then return end
+    local slots = b.slots
+    if slots == nil and is_table(b.inv) then slots = b.inv.slots end
+    if not is_table(slots) or deep > 4 then return end
+    for i = 1, #slots do
+      local s = slots[i]
+      local item = is_table(s) and s.item
+      if item then
+        local e = at[item]
+        if not e then
+          e = { item = item, count = 0 }
+          at[item] = e
+          out[#out + 1] = e
+        end
+        e.count = e.count + (s.count or 1)
+        if s.inv then add(s.inv, deep + 1) end
+      end
+    end
+  end
+  add(bag, 0)
+  return out
+end
+
+local LIB = frozen(pure)
+
 local function split(names)
   local list = {}
   for n in gmatch(names, "[^,%s]+") do list[#list + 1] = n end
@@ -1216,7 +1309,7 @@ function K.reset()
     pairs = pairs, ipairs = ipairs, next = next_of, select = select, type = kind_of,
     tostring = tostring, tonumber = safe_tonumber, pcall = safe_pcall, error = error, assert = assert,
     unpack = table.unpack, print = log, log = log, hash = hash, hash_str = hash_str,
-    ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui, council = council,
+    ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui, council = council, lib = LIB,
   }
   -- Shared seeds (T35): the kernel reseeds before every call into universe code; reseeding from the
   -- universe is allowed, but never from the clock (Lua's randomseed() without arguments reads it).
@@ -1241,13 +1334,74 @@ function K.reset()
     end,
   })
   modules = {}
+  libraries = {}
   lines = {}
 end
 
 -- Modules -------------------------------------------------------------------------------------
 
-function K.load_module(id, src, chunkname)
-  local env = setmetatable({}, { __index = function(_, k) return U[k] end })
+-- What a library sees: the language and the pure functions, all its own. No table of the API, no `log`, no symbol of the runes, no other library:
+-- nothing here leads to the Host.
+local function library_env()
+  local own = copy(math)
+  own.randomseed = nil
+  return {
+    math = own, string = copy(string), table = copy(table), utf8 = copy(utf8),
+    pairs = pairs, ipairs = ipairs, next = next_of, select = select, type = kind_of,
+    tostring = tostring, tonumber = safe_tonumber, pcall = safe_pcall, error = error, assert = assert,
+    unpack = table.unpack, hash = hash, hash_str = hash_str, lib = LIB,
+  }
+end
+
+-- A copy of a library: its code run anew, what it returns as a table nobody writes. Or nil and why.
+local function open_library(src, chunk)
+  local f, err = load(src, "@" .. chunk, "t", library_env())
+  if not f then return nil, tostring(err) end
+  local ok, r = guarded(function()
+    local M = f()
+    if type(M) ~= "table" then error("la libreria deve restituire una tabella (return M)", 0) end
+    return frozen(M)
+  end)
+  if not ok then return nil, reason(r) end
+  return r
+end
+
+-- A library for the modules that will say they use it: tried here once, so that its fault is its own.
+function K.load_library(id, src, chunkname)
+  libraries[id] = nil
+  local view, err = open_library(src, chunkname or id)
+  if not view then return err end
+  local names = {}
+  for k, v in pairs(view) do
+    if type(k) == "string" and type(v) == "function" then names[#names + 1] = k end
+  end
+  tsort(names)
+  libraries[id] = { src = src, chunk = chunkname or id, names = tconcat(names, ",") }
+  return nil
+end
+
+-- The functions of a library that loaded, a text with commas.
+function K.library_functions(id)
+  local from = libraries[id]
+  return from and from.names or nil
+end
+
+-- `uses`: the ids of the libraries the module says it uses, a text with commas. It gets a copy of each for itself alone, so whatever a library
+-- keeps or hands out is never what another module sees.
+function K.load_module(id, src, chunkname, uses)
+  local own = LIB
+  if uses and uses ~= "" then
+    local all = copy(pure)
+    for _, name in ipairs(split(uses)) do
+      local from = libraries[name]
+      if not from then return "la libreria «" .. name .. "» non c'è o non si carica" end
+      local view, why = open_library(from.src, from.chunk)
+      if not view then return why end
+      all[match(name, "[^.]+$")] = view
+    end
+    own = frozen(all)
+  end
+  local env = setmetatable({ lib = own }, { __index = function(_, k) return U[k] end })
   local f, err = load(src, "@" .. (chunkname or id), "t", env)
   if not f then return tostring(err) end
   local ok, M = guarded(f)
@@ -1260,7 +1414,10 @@ end
 -- The random generator of universe code, from (universe seed, tick, module, entity): see Kernel.seedLua.
 function K.seed(n) randomseed(floor(n)) end
 
-function K.unload_module(id) modules[id] = nil end
+function K.unload_module(id)
+  modules[id] = nil
+  libraries[id] = nil
+end
 
 function K.has(id, fname)
   local M = modules[id]

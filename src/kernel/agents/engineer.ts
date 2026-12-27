@@ -201,11 +201,15 @@ export interface EngineerContext {
   items: string[];
   placeables: string[];
   sounds: string[];
+  /** The functions of the libraries of the world (T789), as they are called. */
+  libraries: string[];
   text: string;
 }
 
 const ITEMS_HEAD = 'Items of the world (use these exact ids with inventory.* and items.*): ';
 const PLACES_HEAD = 'Placeable modules (use these exact ids with world.place): ';
+
+const LIBRARIES_HEAD = 'Libraries of this world (pure functions, call them by their full name): ';
 
 const SOUNDS_HEAD = 'Sounds of the world (use these exact names with world.sound): ';
 
@@ -271,7 +275,7 @@ function packLine(head: string, entries: readonly string[], budget: number): { k
 export function buildEngineerContext(
   items: readonly EngineerItemEntry[],
   placeables: readonly EngineerPlaceableEntry[],
-  opts: { hint?: string; limit?: number; sounds?: readonly string[] } = {},
+  opts: { hint?: string; limit?: number; sounds?: readonly string[]; libraries?: readonly string[] } = {},
 ): EngineerContext {
   const limit = Math.max(200, Math.floor(opts.limit ?? ENGINEER_CONTEXT_LIMIT));
   const tokens = hintTokens(opts.hint);
@@ -334,10 +338,14 @@ export function buildEngineerContext(
     .map((e) => e.s);
   const s1 = orderedSounds.length ? packLine(SOUNDS_HEAD, orderedSounds, Math.floor(limit / 6)) : undefined;
 
-  const avail = limit - 1 - (s1 ? s1.line.length + 1 : 0); // '\n' between the lines
+  // Then the libraries, within a fifth: whole functions, as their manifests say them (T789).
+  const calls = (opts.libraries ?? []).map((l) => flat(l, 400)).filter(Boolean);
+  const l1 = calls.length ? packLine(LIBRARIES_HEAD, calls, Math.floor(limit / 5)) : undefined;
+
+  const avail = limit - 1 - (s1 ? s1.line.length + 1 : 0) - (l1 ? l1.line.length + 1 : 0); // '\n' between the lines
   const placeShare = Math.max(PLACES_HEAD.length + 12, Math.floor(avail * 0.3));
   const p1 = packLine(PLACES_HEAD, orderedPlaceables, Math.min(placeShare, avail - ITEMS_HEAD.length - 12));
   const i1 = packLine(ITEMS_HEAD, orderedItems, avail - p1.line.length);
   const p2 = p1.kept.length < orderedPlaceables.length ? packLine(PLACES_HEAD, orderedPlaceables, avail - i1.line.length) : p1;
-  return { items: i1.kept, placeables: p2.kept, sounds: s1?.kept ?? [], text: `${i1.line}\n${p2.line}${s1 ? `\n${s1.line}` : ''}` };
+  return { items: i1.kept, placeables: p2.kept, sounds: s1?.kept ?? [], libraries: l1?.kept ?? [], text: `${i1.line}\n${p2.line}${s1 ? `\n${s1.line}` : ''}${l1 ? `\n${l1.line}` : ''}` };
 }

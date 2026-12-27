@@ -15,7 +15,7 @@ local FAR = 500000 -- tiles: beyond this from who acts the nature read is not th
 local QUICK = 0.25 -- the most that what falls changes between two looks, whatever comes into sight
 local FULL = 720 -- how far the bodies of the void are looked for, all that world.islands reads
 
-local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+local clamp = lib.clamp
 -- What is asked goes by steps of a twentieth: a rain that comes is a dozen asks, a steady one is none.
 local function step(v) return math.floor(v * 20 + 0.5) / 20 end
 

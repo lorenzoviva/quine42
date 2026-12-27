@@ -25,7 +25,7 @@ import type { EffectType, Manifest, UiElement } from './types';
 // ---------------------------------------------------------------------------------------------------------------- 1. The Lua API
 
 /** The tables of the API, in the order the validator names them. */
-export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui', 'council'] as const;
+export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui', 'council', 'lib'] as const;
 export type LuaTable = (typeof LUA_TABLES)[number];
 
 /**
@@ -83,6 +83,12 @@ export const LUA_SECTIONS = [
     title: 'Panels',
     intro:
       'A module brings panels in the `ui` of its manifest: `{"id":"desk","title":"Lo scrittoio","elements":[…]}`, or a list of them. A panel of a system is a tab of the inventory (with `"tab": false` it is not); `ui.open` opens one from anything one uses. What an element shows (its `field`, `"component.field"`) is read from a component of the wanderer who looks, never from a shared entity: write to each wanderer their own, and a change shows by itself.',
+  },
+  {
+    id: 'lib',
+    title: 'Small functions, and the libraries of the world',
+    intro:
+      'What every module writes for itself is here already: do not write it again. Beside these, a world may have libraries (`lib.<name>`, a table of functions, read only): those of this world are listed in the request; call them by their full name (`lib.<name>.<function>(…)`) and the kernel gives them to your module. A library never touches the world: it takes values and gives values back.',
   },
 ] as const;
 export type LuaSectionId = (typeof LUA_SECTIONS)[number]['id'];
@@ -428,6 +434,13 @@ export const LUA_PRIMITIVES = [
   { name: 'ui.open', since: '0.14', args: 'user, panel, {entity=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'panels', host: ['panel_open'], limits: '6 a minute of the world to a wanderer outside their own action', doc: `Opens a panel to the wanderer who acts: from \`on_act(id, user, action)\` of a thing (a terminal, a chessboard, a counter) with \`entity = id\`, or while your module hears an event they caused, with \`data.who\`; to them and to nobody else. \`panel\` is the id of a panel of this module, or else of another. It takes the place of the one before them; it closes when they close it, when they go away from \`entity\`, when that is gone. \`why\` is one of ${panelReasons()}.` },
   { name: 'ui.close', since: '0.14', args: 'user', returns: '`true`, or `false` when they have none of yours open', for: 'engineer', section: 'panels', host: ['panel_close'], doc: 'Closes the panel open to a wanderer, if it is of this module or this module opened it (a game that is over).' },
   { name: 'items.bonus', since: '0.1', args: 'id, name', returns: 'a number, 0 if none', for: 'engineer', section: 'panels', host: ['item_bonus'], doc: 'A number of the item\'s bonus (`defense`, `attack`, `speed`, `weight`, `light`, `warmth`); `climb` is the kernel\'s: the levels of a cliff a rope or a pick lets one climb, never climb in Lua.' },
+  // --- pure functions, made in the prelude: nothing of them crosses (T789)
+  { name: 'lib.clamp', since: '0.14', args: 'v, lo, hi', returns: '`v`, never under `lo` nor over `hi`', for: 'engineer', section: 'lib', host: [], doc: '' },
+  { name: 'lib.lerp', since: '0.14', args: 'a, b, t', returns: 'from `a` (t 0) to `b` (t 1)', for: 'engineer', section: 'lib', host: [], doc: '' },
+  { name: 'lib.dist', since: '0.14', args: 'x0, y0, x1, y1', returns: 'the tiles between two points', for: 'engineer', section: 'lib', host: [], doc: '' },
+  { name: 'lib.dir8', since: '0.14', args: 'dx, dy', returns: '`"n"`, `"ne"`, `"e"`, `"se"`, `"s"`, `"sw"`, `"w"`, `"nw"`, or `nil` for 0, 0', for: 'engineer', section: 'lib', host: [], doc: 'The way of the compass of a direction (`y` grows to the south).' },
+  { name: 'lib.pick', since: '0.14', args: 'list, r', returns: 'one of the list, `nil` when it is empty', for: 'engineer', section: 'lib', host: [], doc: 'By `r`, from 0 to 1 (`hash`, `world.draw`: the same every time), or by chance without it.' },
+  { name: 'lib.contents', since: '0.14', args: 'bag', returns: 'a list of `{item=, count=}`', for: 'engineer', section: 'lib', host: [], doc: 'All that somebody carries, `lib.contents(ecs.get(user, "inventory"))`, or that a container holds, `lib.contents(ecs.get(id, "container"))` (nothing before it is first opened), each item once, with what is in the bags inside. To find any food: go through it and look at `items.def(e.item).category`.' },
 ] as const satisfies readonly LuaPrimitive[];
 
 /**
@@ -637,6 +650,12 @@ export const LUA_LIMITS = {
     strong: limit(3, 'the strong glows and the shakes a client is shown in a second, together: a glow under a tile counts for its size. The others are not shown: no module makes a screen flash'),
     glows: limit(6, 'the glows a client draws at once'),
     pieces: limit(400, 'the sparks, the puffs and the drops a client draws at once'),
+  },
+  // The libraries (T789, ADR-0457).
+  libraries: {
+    uses: limit(8, 'the libraries a module uses (`uses` of its manifest)'),
+    exports: limit(24, 'the functions a library gives (`exports`)'),
+    doc: limit(200, 'the characters of what a library says of a function: `args`, `returns`, `doc`, each'),
   },
   // The panels of the modules (T782, ADR-0430).
   panels: {
@@ -908,12 +927,12 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'structure', fields: '{concept, class, size, stage}', owner: 'module', set: 'yes', doc: 'A building as a thing of the world.' },
   { name: 'player', fields: '{facing, load, step}', owner: 'kernel', set: 'others', doc: 'A wanderer.' },
   { name: 'hand', fields: '', owner: 'kernel', set: 'others', doc: 'What a wanderer holds.' },
-  { name: 'inventory', fields: '', owner: 'kernel', set: 'others', doc: 'Changed with `inventory.add` and `inventory.remove`.' },
+  { name: 'inventory', fields: '{slots, equipped}', owner: 'kernel', set: 'others', doc: 'What somebody carries: read it with `lib.contents` (a place of `slots` is `{item, count}`, or `nil` when empty), change it with `inventory.add` and `inventory.remove`. Two of the same item are one thing with a count: it has no data of its own.' },
   { name: 'slots', fields: '', owner: 'kernel', set: 'others', doc: 'What sits in the panels of a wanderer: read with `ui.slot`.' },
-  { name: 'module', fields: '', owner: 'kernel', set: 'no', doc: 'The module an entity is of.' },
+  { name: 'module', fields: '{id}', owner: 'kernel', set: 'no', doc: 'The module an entity is of.' },
   { name: 'chunk', fields: '', owner: 'kernel', set: 'no', doc: 'The place an entity belongs to.' },
   { name: 'carpet', fields: '{strength, rate, active}', owner: 'kernel', set: 'no', doc: 'The carpet.' },
-  { name: 'container', fields: '', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`.' },
+  { name: 'container', fields: '{inv, loot, filled}', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container.' },
   { name: 'vehicle', fields: '{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}', owner: 'kernel', set: 'no', doc: 'A copy: ask with `world.vehicle_set`.' },
   { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail, seat}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`.' },
   { name: 'signal', fields: '{x, y, left}', owner: 'module', set: 'yes', doc: 'A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `left`, the seconds until it changes. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`.' },
@@ -982,10 +1001,12 @@ export const BUNDLE_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export const MANIFEST_FIELDS = {
   id: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: 'The id of the module: its family, a dot, its name (`npc.fabbro`). The kernel makes it from the name a task gave.' },
   name: { kinds: 'all', checks: 'parseManifest', writes: ['forge.concept', 'mechanic.design', 'genesis.nets', 'library.net', 'net.design', 'kernel'], doc: 'Its name, in the language of the world.' },
-  kind: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: '`system | entity | item | player | generator | data`.' },
+  kind: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: '`system | entity | item | player | generator | data | library`; a `library` is Lua without the world, functions other modules call.' },
   version: { kinds: 'all', checks: '', writes: ['kernel'], doc: 'A text nobody reads yet.' },
   description: { kinds: 'all', checks: '', writes: ['forge.concept', 'mechanic.design', 'kernel'], doc: 'What it is, in the language of the world.' },
   logic: { kinds: 'all', checks: 'validateForged', writes: ['kernel'], doc: 'The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`.' },
+  uses: { kinds: 'system, entity, item, player, generator, data', checks: 'usesErrors, validateForged', writes: ['kernel', 'author'], doc: 'The libraries its code calls, at most 8 ids (`["lib.text"]`): each is `lib.<name>` in its code, read only and a copy of its own. The kernel writes it when the code of the Council calls one; a library that came in a bundle is for the modules of that bundle.' },
+  exports: { kinds: 'library', checks: 'libraryErrors, validateForged', writes: ['mechanic.design', 'author'], doc: 'The functions a library gives, at most 24: `name`, `args`, `returns`, `doc` (English), the same its code has; the Engineer reads them beside the request.' },
   order: { kinds: 'system', checks: '', writes: ['kernel', 'author'], doc: 'Systems run in ascending order each tick.' },
   events: { kinds: 'system, entity, item, player, data', checks: 'eventErrors', writes: ['forge.code', 'mechanic.design', 'author'], doc: 'The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`.' },
   appearance: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.concept', 'genesis.style', 'kernel'], doc: '`glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails, `landcraft` on wheels), `size`.' },
@@ -1010,7 +1031,7 @@ export const MANIFEST_FIELDS = {
   spot: { kinds: 'entity', checks: 'spotNamesErrors', writes: ['author'], doc: 'The spots it is made for: of the nets (`road.lamp`), of the halls under the ground (`delve.torch`), of a race (`race.runner`).', why: 'the furniture of the nets is the seed\'s; a kind of net of the Council names the spots, not the things' },
   drops: { kinds: 'entity', checks: '', writes: ['author'], doc: 'The items it leaves when an item action destroys it.', why: 'a generated thing leaves what its code says' },
   origin: { kinds: 'all', checks: '', writes: ['kernel'], doc: 'Who made it: `genesi | agente | cartografo | combinazione | disco`, a task, `esempio` in the seed.' },
-  bundle: { kinds: 'system, entity, item, data', checks: 'parseManifest', writes: ['kernel'], doc: 'The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together.' },
+  bundle: { kinds: 'system, entity, item, data, library', checks: 'parseManifest', writes: ['kernel'], doc: 'The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together.' },
   tiles: { kinds: 'generator', checks: 'parseManifest, terrainErrors', writes: ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'cartographer.environment', 'terrain.cover', 'physics.reshape', 'action.judge'], doc: 'The terrains: code → `id`, `name`, `color`, `solid`, `layer`, `speed`, `cross`, `depth`, `cover`, `grain`, `inset`, `align`, `cut`, `windborne`, `actions`…' },
   strata: { kinds: 'generator', checks: 'strataErrors', writes: ['genesis.strata'], doc: 'The terrains under the ground.' },
   roof: { kinds: 'generator', checks: '', writes: ['genesis.terrain'], doc: 'The colour of the roofs.' },
