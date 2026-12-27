@@ -261,7 +261,7 @@ export interface ChunkSource extends GroundReads {
   stratumRgbAt?(x: number, z: number, row: number): readonly number[];
   /** The works of the nets (T734), at a tile of the place or of the window around it; none where no seat is near. */
   works?: WorksReads;
-  /** The rails of the place (T737): the pieces of its track on the ground and its switches; none where it has no rails. */
+  /** The rails of the place (T737): the pieces of its track, on the ground and in its galleries (T828), and its switches; none where it has no rails. */
   track?: TrackDraw;
 }
 
@@ -865,7 +865,7 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   // The works of the nets (T734): the decks with their parapets and pillars, the bores with their floor, walls, vault and portals.
   if (works) drawWorks(works, solid, src, X0, Z0, S, (code) => terrainPart.get(code) ?? 0, lit);
   // The rails of its track (T737): sleepers, rails, the blades and the stands of its switches.
-  if (src.track) drawTrack(src.track, solid, src, X0, Z0, S, lit);
+  if (src.track) drawTrack(src.track, solid, src, X0, Z0, S, (code) => terrainPart.get(code) ?? 0, lit);
   // Everything of the place relative to its corner (T449): the group stands there, in double precision.
   const origin = [X0, Z0] as const;
   const out: ChunkArrays = { ground: ground.arrays(origin), instances };
@@ -883,47 +883,158 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   return out;
 }
 
+/** A piece of track as the mesh reads it: `TrackPiece` of kernel/track.ts, plain data. */
+export interface RailPiece {
+  id: string;
+  /** Its level of the nets (`NetLevel`): 'ground', or of a gallery 'under' and 'deep'; unsaid, the ground. */
+  layer?: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  len: number;
+  levels: number[];
+  arc?: { ox: number; oy: number; r: number; a0: number; da: number };
+  free?: true;
+  /** Its two vertices: the pieces that share one go on into each other (T828). */
+  from?: string;
+  to?: string;
+}
+
 /**
- * The rails of a place as its mesh draws them (T737, ADR-0410; `Kernel.trackIn`): the pieces of its track on the ground (the straights
- * along its sides, the arcs at its corners: `TrackPiece` of kernel/track.ts, plain data) and its switches, each with its branches and the
- * one it is set to, the way that one leads and whether it is the straight.
+ * The rails of a place as its mesh draws them (T737, ADR-0410; `Kernel.trackIn`, `trackDraw` of terrain.ts): the pieces of its track (the
+ * straights along its sides, the arcs at its corners), those of the galleries under it (T828), and its switches, each with its branches and
+ * the one it is set to, the way that one leads and whether it is the straight. `beyond`: the pieces of the places around that come near its
+ * edges, never drawn here: what the slope of its own rails goes on into.
  */
 export interface TrackDraw {
-  pieces: Array<{ id: string; x0: number; y0: number; x1: number; y1: number; len: number; levels: number[]; arc?: { ox: number; oy: number; r: number; a0: number; da: number }; free?: true }>;
+  pieces: RailPiece[];
   switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }>;
+  beyond?: RailPiece[];
 }
 
 /** Levels a platform stands over the rails beside it (T739; `PLATFORM_RISE` of kernel/worldnet.ts). */
 const PLATFORM_RISE = 1;
 /** Half the gauge of the rails drawn (tiles): a track is two tiles wide, its rails well inside it. */
 const RAIL_GAUGE = 0.42;
+/** Half the length of a sleeper, and of the bed under the rails where they slope (tiles). */
+const SLEEPER_HALF = 0.62;
+const BED_HALF = 0.72;
 /** Tiles between two sleepers, and along which a rail is one straight box. */
 const SLEEPER_EVERY = 0.5;
 /** Tiles from a switch along a branch it is not set to where its rails are open: the gap of the blades. */
 const BLADE_GAP = 1.1;
+/** Tiles over which the rails climb a level (T828), all of them before the higher tile: never under the ground they lie on. */
+export const RAIL_RAMP = 2;
+
+/** Whether a piece of track is of a gallery under the ground (T828). */
+const buried = (p: RailPiece): boolean => p.layer === 'under' || p.layer === 'deep';
+/** How many stretches a piece is drawn in: a sleeper each. */
+export const stretchesOf = (p: RailPiece): number => Math.max(1, Math.round(p.len / SLEEPER_EVERY));
+
+/** A point of a piece, `s` tiles from its first: where it is, the way it runs (a unit), the level of its track (`pointAt` of kernel/track.ts). */
+export function railPoint(p: RailPiece, s: number): { x: number; z: number; tx: number; tz: number; level: number } {
+  const u = Math.min(p.len, Math.max(0, s));
+  const level = p.levels.length === 1 ? p.levels[0]! : p.levels[Math.min(p.levels.length - 1, Math.floor(u))]!;
+  if (!p.arc) {
+    const tx = (p.x1 - p.x0) / p.len, tz = (p.y1 - p.y0) / p.len;
+    return { x: p.x0 + tx * u, z: p.y0 + tz * u, tx, tz, level };
+  }
+  const a = p.arc.a0 + (p.arc.da * u) / p.len, turn = Math.sign(p.arc.da);
+  return { x: p.arc.ox + p.arc.r * Math.cos(a), z: p.arc.oy + p.arc.r * Math.sin(a), tx: -turn * Math.sin(a), tz: turn * Math.cos(a), level };
+}
+
+/**
+ * The heights of the rails (T828), pure: of each piece, the floor under the middle of each of its stretches (`floor`, undefined where nothing
+ * is drawn) and the height of the rails at the ends of its stretches (`at`, one more). Level where the floors are; where a floor lies higher the
+ * rails climb to it over `RAIL_RAMP` tiles a level before it, along the track and through its vertices into the next pieces, whatever place
+ * they are of: two stretches side by side share the height between them, and so do two pieces at their vertex. Never under a floor.
+ */
+export function railHeights(pieces: readonly RailPiece[], lie: (p: RailPiece, x: number, z: number, level: number) => number | undefined): Map<string, { floor: Array<number | undefined>; at: number[] }> {
+  const fall = LEVEL / RAIL_RAMP;
+  const out = new Map<string, { floor: Array<number | undefined>; at: number[] }>();
+  const vertices = new Map<string, number>();
+  const raise = (key: string | undefined, y: number) => {
+    if (key !== undefined && y > (vertices.get(key) ?? -Infinity)) vertices.set(key, y);
+  };
+  for (const p of pieces) {
+    const n = stretchesOf(p), one = p.len / n;
+    const floor: Array<number | undefined> = [];
+    for (let i = 0; i < n; i++) {
+      const m = railPoint(p, (i + 0.5) * one);
+      floor.push(lie(p, m.x, m.z, m.level));
+    }
+    // The height at the end of a stretch: of the floors before it and after it, each less what the rails fall on the way.
+    const at: number[] = [];
+    for (let e = 0; e <= n; e++) {
+      let y = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const f = floor[i], d = (i < e ? e - 1 - i : i - e) * one;
+        if (f !== undefined && d < RAIL_RAMP) y = Math.max(y, f - d * fall);
+      }
+      at.push(y);
+    }
+    out.set(p.id, { floor, at });
+    raise(p.from, at[0]!);
+    raise(p.to, at[n]!);
+  }
+  // Through the vertices: a piece shorter than a ramp hands on what comes from beyond it.
+  for (let hop = 0; hop < 3; hop++)
+    for (const p of pieces) {
+      if (p.len >= RAIL_RAMP) continue;
+      const a = p.from === undefined ? undefined : vertices.get(p.from), b = p.to === undefined ? undefined : vertices.get(p.to);
+      if (a !== undefined) raise(p.to, a - p.len * fall);
+      if (b !== undefined) raise(p.from, b - p.len * fall);
+    }
+  for (const p of pieces) {
+    const { at } = out.get(p.id)!;
+    const n = at.length - 1, one = p.len / n;
+    const a = (p.from === undefined ? undefined : vertices.get(p.from)) ?? -Infinity, b = (p.to === undefined ? undefined : vertices.get(p.to)) ?? -Infinity;
+    for (let e = 0; e <= n; e++) {
+      if (e * one < RAIL_RAMP) at[e] = Math.max(at[e]!, a - e * one * fall);
+      if ((n - e) * one < RAIL_RAMP) at[e] = Math.max(at[e]!, b - (n - e) * one * fall);
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether a tile of a gallery has the rails of a piece of track over it (T828): the pieces under the ground draw them, along their straights
+ * and round their arcs, and the tile draws none of its own (`drawUnder`).
+ */
+function railsOver(track: TrackDraw | undefined, x: number, z: number, level: number): boolean {
+  return !!track?.pieces.some((p) => {
+    if (!buried(p) || !p.levels.some((l) => Math.abs(l - level) <= STEP)) return false;
+    const cx = x + 0.5, cz = z + 0.5;
+    let s: number;
+    if (!p.arc) s = ((cx - p.x0) * (p.x1 - p.x0) + (cz - p.y0) * (p.y1 - p.y0)) / p.len;
+    else {
+      let rel = Math.atan2(cz - p.arc.oy, cx - p.arc.ox) - p.arc.a0;
+      while (rel > Math.PI) rel -= 2 * Math.PI;
+      while (rel <= -Math.PI) rel += 2 * Math.PI;
+      s = (rel / p.arc.da) * p.len;
+    }
+    if (s < -0.5 || s > p.len + 0.5) return false;
+    const at = railPoint(p, s);
+    return Math.hypot(cx - at.x, cz - at.z) <= 1;
+  });
+}
 
 /**
  * The rails of a place (T737, ADR-0410), into the mesh of its solid things: along every piece of its track a sleeper every half tile and
  * the two rails over them, on the straights and round the arcs (a quarter of a circle: never an elbow); at a switch the rails of the
  * branches it is not set to are open on their first tile (its blades lie the other way), and beside it its stand: a post with a board
  * that points the way the switch leads, white for the straight and yellow for a branch that turns off. Every half tile of a piece is drawn
- * by the place its middle lies in (a track runs on the border of two places, an arc through four): once, whoever has the piece. On a deck
- * the rails lie on its walkway; in a bore they are in the earth's column, and nothing is drawn.
+ * by the place its middle lies in (a track runs on the border of two places, an arc through four): once, whoever has the piece. Where the
+ * track climbs a level its rails and sleepers slope to it (`railHeights`, T828), on a bed as wide as they are that fills what is under them.
+ * On a deck the rails lie on its walkway; in the bore of a seat of the ground they are in the earth's column, and nothing is drawn. The track
+ * of a gallery of the nets (T828: the underground railway) lies on the floor of its bore, where there is one: the cut of who stands in it
+ * opens it.
  */
-function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: number, Z0: number, S: number, lit: (c: string | undefined, k?: number) => number[]): void {
+function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: number, Z0: number, S: number, partOf: (code: string) => number, lit: (c: string | undefined, k?: number) => number[]): void {
   const steel = lit(STEEL), wood = lit(SLEEPER), iron = lit(IRON), white = lit(FENCE_WHITE), yellow = lit(PLATFORM_EDGE);
   const mine = (x: number, z: number) => x >= X0 && z >= Z0 && x < X0 + S && z < Z0 + S;
-  type Piece = TrackDraw['pieces'][number];
-  const at = (p: Piece, s: number): { x: number; z: number; tx: number; tz: number; level: number } => {
-    const u = Math.min(p.len, Math.max(0, s));
-    const level = p.levels.length === 1 ? p.levels[0]! : p.levels[Math.min(p.levels.length - 1, Math.floor(u))]!;
-    if (!p.arc) {
-      const tx = (p.x1 - p.x0) / p.len, tz = (p.y1 - p.y0) / p.len;
-      return { x: p.x0 + tx * u, z: p.y0 + tz * u, tx, tz, level };
-    }
-    const a = p.arc.a0 + (p.arc.da * u) / p.len, turn = Math.sign(p.arc.da);
-    return { x: p.arc.ox + p.arc.r * Math.cos(a), z: p.arc.oy + p.arc.r * Math.sin(a), tx: -turn * Math.sin(a), tz: turn * Math.cos(a), level };
-  };
+  const at = railPoint;
   /** The height the rails lie at over a point of a piece: on the ground of its tile, on the walkway of a deck; undefined in a bore. */
   const lie = (x: number, z: number, level: number): number | undefined => {
     const cx = Math.floor(x), cz = Math.floor(z);
@@ -933,41 +1044,71 @@ function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: numbe
     if (level === NO_LEVEL || Math.abs(level * LEVEL - g) <= STEP * LEVEL) return g;
     return src.works?.bore(cx, cz) !== undefined && level * LEVEL < g ? undefined : level * LEVEL;
   };
-  /** A flat bar from a point to another, `w` wide, from y0 to y1: its top and its two long flanks. */
-  const bar = (ax: number, az: number, bx: number, bz: number, w: number, y0: number, y1: number, rgb: number[]) => {
+  /** The floor of the gallery a piece under the ground runs in at a point (T828): undefined where none is dug (a seat of the ground took its place). */
+  const boreFloor = (x: number, z: number, level: number): number | undefined => {
+    const u = src.works?.under?.(Math.floor(x), Math.floor(z));
+    for (const [f, kind] of [[u?.lower, u?.lowerKind], [u?.upper, u?.upperKind]] as const) if (f !== undefined && kind === 'track' && Math.abs(f - level) <= STEP) return f * LEVEL;
+    return undefined;
+  };
+  const heights = railHeights(track.beyond?.length ? [...track.pieces, ...track.beyond] : track.pieces, (p, x, z, level) => (buried(p) ? boreFloor(x, z, level) : lie(x, z, level)));
+  /**
+   * A flat bar from a point to another, `w` wide, from y0 to y1: its top and its two long flanks. It may slope (T828): `rise`, how much higher
+   * it is at its far end; `bank`, how much higher at its right flank than at its left one, both about the heights said.
+   */
+  const bar = (ax: number, az: number, bx: number, bz: number, w: number, y0: number, y1: number, rgb: number[], rise = 0, bank = 0) => {
     const dx = bx - ax, dz = bz - az, n = Math.hypot(dx, dz);
     if (n < 1e-9) return;
     const px = (-dz / n) * (w / 2), pz = (dx / n) * (w / 2);
-    b.quad([ax - px, y1, az - pz], [ax + px, y1, az + pz], [bx + px, y1, bz + pz], [bx - px, y1, bz - pz], [0, 1, 0], rgb.map((v) => v * 1.08));
-    b.quad([ax + px, y0, az + pz], [bx + px, y0, bz + pz], [bx + px, y1, bz + pz], [ax + px, y1, az + pz], [px, 0, pz], rgb, true);
-    b.quad([bx - px, y0, bz - pz], [ax - px, y0, az - pz], [ax - px, y1, az - pz], [bx - px, y1, bz - pz], [-px, 0, -pz], rgb.map((v) => v * 0.9), true);
+    // The four corners: at the first point on the left and on the right, at the last.
+    const al = -(rise + bank) / 2, ar = (bank - rise) / 2, bl = (rise - bank) / 2, br = (rise + bank) / 2;
+    const up = rise || bank ? [(-dx / n) * (rise / n) - ((2 * px) / w) * (bank / w), 1, (-dz / n) * (rise / n) - ((2 * pz) / w) * (bank / w)] : [0, 1, 0];
+    b.quad([ax - px, y1 + al, az - pz], [ax + px, y1 + ar, az + pz], [bx + px, y1 + br, bz + pz], [bx - px, y1 + bl, bz - pz], up, rgb.map((v) => v * 1.08));
+    b.quad([ax + px, y0 + ar, az + pz], [bx + px, y0 + br, bz + pz], [bx + px, y1 + br, bz + pz], [ax + px, y1 + ar, az + pz], [px, 0, pz], rgb, true);
+    b.quad([bx - px, y0 + bl, bz - pz], [ax - px, y0 + al, az - pz], [ax - px, y1 + al, az - pz], [bx - px, y1 + bl, bz - pz], [-px, 0, -pz], rgb.map((v) => v * 0.9), true);
+  };
+  /** The bed under a stretch that slopes (T828): from its floor up to the sleepers, in the colour of what it lies on. */
+  const bed = (p: RailPiece, s0: number, s1: number, floor: number, y0: number, y1: number, code: string | undefined) => {
+    const a = at(p, s0), e = at(p, s1);
+    const rgb = lit(code === undefined ? TUNNEL_BED : src.terrain(code)?.color, 0.97);
+    const [al, ar, el, er] = [[a, -BED_HALF], [a, BED_HALF], [e, -BED_HALF], [e, BED_HALF]].map(([q, hand]) => {
+      const t = q as ReturnType<typeof railPoint>, h = hand as number;
+      return [t.x - t.tz * h, t.z + t.tx * h] as const;
+    }) as [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]];
+    b.fixedPart = code === undefined ? UNDER_PART : partOf(code);
+    b.quad([al[0], y0, al[1]], [ar[0], y0, ar[1]], [er[0], y1, er[1]], [el[0], y1, el[1]], [(-a.tx * (y1 - y0)) / (s1 - s0), 1, (-a.tz * (y1 - y0)) / (s1 - s0)], rgb);
+    b.quad([ar[0], floor, ar[1]], [er[0], floor, er[1]], [er[0], y1, er[1]], [ar[0], y0, ar[1]], [-a.tz, 0, a.tx], rgb.map((v) => v * 0.85), true);
+    b.quad([el[0], floor, el[1]], [al[0], floor, al[1]], [al[0], y0, al[1]], [el[0], y1, el[1]], [a.tz, 0, -a.tx], rgb.map((v) => v * 0.8), true);
+    b.fixedPart = UNDER_PART;
   };
   // The branches a switch is not set to, each with where the switch is: their rails are open beside it.
   const open = new Map<string, Array<[number, number]>>();
   for (const sw of track.switches) for (const id of sw.branches) if (id !== sw.set) (open.get(id) ?? open.set(id, []).get(id)!).push([sw.x, sw.y]);
   b.fixedPart = UNDER_PART;
   for (const p of track.pieces) {
-    const n = Math.max(1, Math.round(p.len / SLEEPER_EVERY));
+    const n = stretchesOf(p);
     const gaps = open.get(p.id);
+    const high = heights.get(p.id)!;
     for (let i = 0; i < n; i++) {
       const s0 = (i * p.len) / n, s1 = ((i + 1) * p.len) / n;
       const m = at(p, (s0 + s1) / 2);
       if (!mine(m.x, m.z)) continue;
-      const y = lie(m.x, m.z, m.level);
-      if (y === undefined) continue;
+      const floor = high.floor[i];
+      if (floor === undefined) continue;
+      const y0 = high.at[i]!, y1 = high.at[i + 1]!, y = (y0 + y1) / 2, rise = y1 - y0;
+      if (y0 > floor + 1e-6 || y1 > floor + 1e-6) bed(p, s0, s1, floor, y0, y1, buried(p) ? undefined : (src.works?.deck(Math.floor(m.x), Math.floor(m.z)) !== undefined ? src.works.top(Math.floor(m.x), Math.floor(m.z)) : undefined) ?? src.tileAt(Math.floor(m.x), Math.floor(m.z)));
       const nx = -m.tz, nz = m.tx;
       // The sleeper across the track, then the two rails over it, from one end of the stretch to the other.
-      bar(m.x - nx * 0.62, m.z - nz * 0.62, m.x + nx * 0.62, m.z + nz * 0.62, 0.2, y, y + 0.035, wood);
+      bar(m.x - nx * SLEEPER_HALF, m.z - nz * SLEEPER_HALF, m.x + nx * SLEEPER_HALF, m.z + nz * SLEEPER_HALF, 0.2, y, y + 0.035, wood, 0, (-rise * 0.2) / (s1 - s0) || 0);
       if (gaps?.some(([gx, gz]) => Math.hypot(m.x - gx, m.z - gz) < BLADE_GAP)) continue;
       const a0 = at(p, s0), a1 = at(p, s1);
-      for (const hand of [-RAIL_GAUGE, RAIL_GAUGE]) bar(a0.x - a0.tz * hand, a0.z + a0.tx * hand, a1.x - a1.tz * hand, a1.z + a1.tx * hand, 0.09, y + 0.035, y + 0.09, steel);
+      for (const hand of [-RAIL_GAUGE, RAIL_GAUGE]) bar(a0.x - a0.tz * hand, a0.z + a0.tx * hand, a1.x - a1.tz * hand, a1.z + a1.tx * hand, 0.09, y + 0.035, y + 0.09, steel, rise);
     }
   }
   // The edge of a platform (T739): along a straight whose tile beside the rails stands a level over them (`PLATFORM_RISE`), a line of yellow
   // on its rim. Drawn by the place the tile lies in.
   for (const p of track.pieces) {
     // No platform beside an arc, nor along a way of the field (T744): the stops of a line are on the borders beside the nodes.
-    if (p.arc || p.free) continue;
+    if (p.arc || p.free || buried(p)) continue;
     const n = Math.max(1, Math.round(p.len));
     for (let i = 0; i < n; i++) {
       const m = at(p, i + 0.5);
@@ -989,7 +1130,7 @@ function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: numbe
   }
   // The stand of every switch: on the side its first arc does not turn to, a post and its board along the way the switch leads.
   for (const sw of track.switches) {
-    const stem = track.pieces.find((p) => !p.arc && ((p.x0 === sw.x && p.y0 === sw.y) || (p.x1 === sw.x && p.y1 === sw.y)));
+    const stem = track.pieces.find((p) => !p.arc && !buried(p) && ((p.x0 === sw.x && p.y0 === sw.y) || (p.x1 === sw.x && p.y1 === sw.y)));
     const alongX = stem ? stem.y0 === stem.y1 : true;
     const arc = sw.branches.map((id) => track.pieces.find((p) => p.id === id)).find((p) => p?.arc);
     const toArc = arc?.arc ? (alongX ? Math.sign(arc.arc.oy - sw.y) : Math.sign(arc.arc.ox - sw.x)) : -1;
@@ -1151,7 +1292,7 @@ function drawWorks(works: WorksReads, b: MeshBuilder, src: ChunkSource, X0: numb
 
 /**
  * The nets under the ground at a tile (T735, ADR-0404, `netunder.ts`), into the mesh of the solid things of its place: of each of its bores
- * the floor in the colour of what it is (the gutter of a sewer, the sleepers and the rail of a tunnel, the line at the edge of a platform, the
+ * the floor in the colour of what it is (the gutter of a sewer, the bed of a tunnel, whose rails are `drawTrack`'s, the line at the edge of a platform, the
  * two treads of a step of a stair), the walls where the tile beside it has no floor within a step, the vault; where it opens on the pit of a
  * mouth, the lintel over the opening. Of a pit, the parapet at the level of the street on the sides one does not step over. Of a manhole,
  * the cover in the street and the rungs down to the floor of its gallery. Under the ground all of it is in the earth's column: only the
@@ -1211,6 +1352,7 @@ function drawUnder(
     // The foot of a shaft of a delve (T736): no vault, the shaft goes up to the floor over it.
     const top = kind === 'shaft' && u.shaft !== undefined && u.shaft * LEVEL > yC ? u.shaft * LEVEL : undefined;
     if (top === undefined) b.quad([x, yC, z], [x + 1, yC, z], [x + 1, yC, z + 1], [x, yC, z + 1], [0, -1, 0], vault, true);
+    let over: number | undefined;
     for (const s of sides) {
       const { dx, dz } = s;
       const p = dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, a = dx ? z : x, e = dx ? z + 1 : x + 1;
@@ -1220,14 +1362,22 @@ function drawUnder(
         continue;
       }
       if (s.f === undefined) {
-        sideQuad(b, -dx, -dz, p, a, e, yC, yF, wall);
+        // Behind the lower tread of a step too, and beside a track up to the vault of its platforms, where the cut of who stands on one is (T828).
+        sideQuad(b, -dx, -dz, p, a, e, kind === 'track' ? yC + PLATFORM_RISE * LEVEL : yC, kind === 'stair' ? yF - LEVEL : yF, wall);
         continue;
       }
-      // Open: the riser where the floor beyond lies lower; the lintel where it opens on a pit; the face of a higher vault beyond.
+      // Open: the riser where the floor beyond lies lower; the lintel where it opens on a pit.
       if (s.f < yF - 1e-6 && kind !== 'stair') sideQuad(b, dx, dz, p, a, e, yF, s.f, floor.map((v) => v * 0.8));
-      if (s.kind === 'pit') edgeBox(x, z, dx, dz, yC, yC + 0.25, FRAME_T, stone, false);
-      else if (s.f + BORE_CLEAR * LEVEL > yC + 1e-6) sideQuad(b, dx, dz, p, a, e, s.f + BORE_CLEAR * LEVEL, yC, vault);
+      if (s.kind === 'pit') {
+        edgeBox(x, z, dx, dz, yC, yC + 0.25, FRAME_T, stone, false);
+        // The riser up to a pit (T828): the ground of the pit is the place's own, and nobody else draws it from here.
+        if (s.f > yF + 1e-6) sideQuad(b, -dx, -dz, p, a, e, s.f, yF, floor.map((v) => v * 0.8));
+      }
+      // A higher vault beside it (a platform's, a floor a level up) goes on over this one (T828) and lets no light in between the two. Never the
+      // face between them: under the cut of who stands on the higher floor it would be a strip across the lower one, over the rails.
+      else if (s.f + BORE_CLEAR * LEVEL > yC + 1e-6) over = Math.max(over ?? -Infinity, s.f + BORE_CLEAR * LEVEL);
     }
+    if (over !== undefined) b.quad([x, over, z], [x + 1, over, z], [x + 1, over, z + 1], [x, over, z + 1], [0, -1, 0], vault, true);
     const lifted = yF + 0.012;
     if (kind === 'gallery' || kind === 'link' || kind === 'spur') {
       // The gutter: along the side where the gallery goes on across (its other half), not where it runs on.
@@ -1241,8 +1391,8 @@ function drawUnder(
         b.quad([x0, lifted, z0], [x0, lifted, z1], [x1, lifted, z1], [x1, lifted, z0], [0, 1, 0], water);
       });
     }
-    if (kind === 'track') {
-      // A rail through the middle of the tile and two sleepers across it, the way the track runs (both ways where two lines cross).
+    if (kind === 'track' && !railsOver(src.track, x, z, level)) {
+      // No piece of track runs over it (a section whose rails are not astride its border): a rail through the middle of the tile and two sleepers across it, the way the track runs (both ways where two lines cross).
       const is = (k: number) => sides[k].kind === 'track';
       const [e0, s0, w0, n0] = [SIDES.findIndex(([dx]) => dx === 1), SIDES.findIndex(([, dz]) => dz === 1), SIDES.findIndex(([dx]) => dx === -1), SIDES.findIndex(([, dz]) => dz === -1)];
       const bothX = is(e0) && is(w0), bothZ = is(s0) && is(n0);
