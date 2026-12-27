@@ -542,6 +542,9 @@ export interface SeatGround {
   aerial?: { net: Uint8Array; every: Readonly<Record<string, number>> };
 }
 
+/** The names of the ways inside a precinct (`PRECINCT_NET` of precinct.ts, which reads this file). */
+const PRECINCT_PREFIX = 'precinct.';
+
 /** Whether a terrain is ground a body walks outdoors: what a strip one walks may be written with (never a floor a lot would be made of). */
 const openGround = (t: TerrainDef | undefined): boolean => !!t && t.solid === false && !t.indoor && t.layer !== 'door' && t.layer !== 'wall' && crossingOf(t) === 'walk';
 
@@ -563,6 +566,7 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
   const out: SeatGround = { codes: new Map(), held: new Set(), closed: new Set(), pins: {}, gates: [undefined, undefined, undefined, undefined], fronts: [false, false, false, false], ways: 0, bridges: [], strips: new Uint8Array(S * S), nodes: new Uint8Array(S * S), net: new Uint8Array(S * S), nets: seat.nets };
   // The works (T734): a deck or a bore where the seat that holds the tile is one, or where one passes over or under the seat on the ground.
   let works = undefined as PlaceWorks | undefined;
+  const earth = (n: number): boolean => !!seat.nets[n - 1]?.startsWith(PRECINCT_PREFIX);
   /** The terrain a strip paves with: the one its kind of net says (ground one walks outdoors), else the world's own for the strip. */
   const paved = (strip: StripKind, said: string | undefined): string => (said && openGround(palette[said]) ? said : strip === 'sidewalk' || strip === 'platform' ? (own.sidewalk ?? own.road) : own.road);
   const work = (i: number, w: number, level: number, strip: StripKind, said: string | undefined, pillar: boolean) => {
@@ -610,7 +614,8 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
     } else if (!traits.walk) out.closed.add(i);
     // A low bridge where the profile crosses a water, and wherever a strip one walks lies over the water of the draft (a river that runs
     // along the border, inside the strip): the street passes over it on a deck, never paving it over.
-    else if (WORKS[layer.work[i]] === 'bridge' || here?.layer === 'liquid') {
+    // The seat of a precinct (T795) is earth moved, as its lots are: a pond under it is filled, never crossed on a deck (no river is ever under it, `precinctDry`).
+    else if (!earth(layer.net[i]) && (WORKS[layer.work[i]] === 'bridge' || here?.layer === 'liquid')) {
       out.bridges.push(i);
       code = own.bridge;
     } else if (said && openGround(palette[said])) code = said;

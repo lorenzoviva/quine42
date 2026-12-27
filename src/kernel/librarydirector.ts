@@ -79,6 +79,10 @@ export class LibraryDirector {
         return this.k.structureAskable();
       case 'openings':
         return this.k.openingAskable();
+      // A precinct, a delve (T795): the Council there for it, and room among the new structures of the hour (ADR-0247).
+      case 'precincts':
+      case 'delves':
+        return this.k.groundAskable(d.genre);
       case 'cast':
       case 'rides':
       case 'furniture':

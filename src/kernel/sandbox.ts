@@ -42,6 +42,8 @@ export interface Host {
   people(place?: unknown): unknown;
   person(name: unknown): unknown;
   ventures(place?: unknown): unknown;
+  /** The precincts of the world (T795): where each is, the net of its ring, what runs on it. */
+  precincts(): unknown;
   /** A line in the chronicle of an individual (T785), of the module running: true, or why the kernel does not write it. */
   chronicle(name: unknown, text: unknown): true | string;
   /** Answers a policy offer from `life:day`, `ventures:day`, `people:fork` or `people:dress` (T792, T791; ADR-0429, ADR-0431): true, or why refused. */
@@ -854,6 +856,7 @@ function emptyHost(): Host {
     people: () => [],
     person: () => undefined,
     ventures: () => [],
+    precincts: () => [],
     chronicle: () => 'il modulo non è ancora approvato',
     choose: () => 'il modulo non è ancora approvato',
     draw: () => 0.5,

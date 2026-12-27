@@ -696,6 +696,15 @@ export interface PlanPromise {
   shut?: true;
 }
 
+/**
+ * The plan of the place a great work stands on where a promise named it (T795): what the library composed there, with the promise's name and its mark; never
+ * shut, for the work is whole.
+ */
+export function promisedGreat<P extends { place: { name: string; description: string }; unnamed?: unknown }>(plan: P, p: PromiseEntry): Omit<P, 'unnamed'> & { promise: PlanPromise } {
+  const { unnamed: _unnamed, ...rest } = plan;
+  return { ...rest, place: { name: p.name.slice(0, PROMISE_LIMITS.name), description: (p.line ?? plan.place.description).slice(0, 300) }, promise: { id: p.id } };
+}
+
 /** The mark of a plan, read without trusting it. */
 export function readPlanPromise(raw: unknown): PlanPromise | undefined {
   if (!isObj(raw) || !simpleId(raw.id)) return undefined;

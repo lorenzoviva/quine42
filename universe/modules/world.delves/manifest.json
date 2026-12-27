@@ -3,7 +3,7 @@
   "name": "Gli ipogei",
   "kind": "data",
   "version": "0.1.0",
-  "description": "The delves of the seed (T736, ADR-0406): the crypts of aurora and the mine of the steampunk, an underground by blocks with no complex over it, on several floors joined by stairs and shafts, entered by a mouth on a lot or in the flank of a hill. Their halls and corridors are kinds of unit, with the spots of each; the programs of their floors divide a floor into units as the plans of the complexes divide a storey.",
+  "description": "The delves of the seed (T736, ADR-0406): the crypts of aurora and the mine of the steampunk, an underground by blocks with no complex over it, on several floors joined by stairs and shafts, entered by a mouth on a lot or in the flank of a hill. Their halls and corridors are kinds of unit, with the spots of each; the programs of their floors divide a floor into units as the plans of the complexes divide a storey. And the author's premises (T795, ADR-0454): what delves the worlds of a setting bear, which the Cartographer writes where a land asks for one by its name.",
   "delves": [
     {
       "id": "cripte",
@@ -42,6 +42,32 @@
       "tags": ["mine"]
     }
   ],
+  "delvePremises": {
+    "aurora": {
+      "own": 1,
+      "kinds": [
+        { "key": "crypts", "names": ["cripta", "cripte", "catacombe", "segrete"], "about": "crypts of stone under the ground: burial halls with their tombs, bone halls, cells, corridors with a torch here and there", "like": "cripte" },
+        { "key": "mine", "names": ["miniera", "miniere", "cava", "cave", "giacimento"], "about": "a mine: galleries in the bare rock, the halls of the veins, the stores with the carts, shafts with their rungs", "like": "miniera" },
+        { "key": "cisterns", "names": ["cisterna", "cisterne"], "about": "the old cisterns of a town that is no more: pillared halls, dry basins, the walkway of the keepers", "like": "cripte" }
+      ]
+    },
+    "neapolis": {
+      "own": 1,
+      "kinds": [
+        { "key": "catacombs", "names": ["catacombe", "ipogeo", "cripta", "cripte", "necropoli"], "about": "catacombs under an old quarter: galleries of niches, the chapels of the confraternities, the bone halls", "like": "cripte" },
+        { "key": "quarry", "names": ["cava", "cave", "miniera"], "about": "an old quarry dug under a hill: halls of cut stone, the galleries of the carters, the tool stores", "like": "miniera" },
+        { "key": "shelter", "names": ["rifugio antiaereo", "rifugi antiaerei", "bunker"], "about": "an air-raid shelter of the war: dormitories in a row, the infirmary, the store, corridors with writing on the walls", "like": "cripte" }
+      ]
+    },
+    "steampunk": {
+      "own": 1,
+      "kinds": [
+        { "key": "mine", "names": ["miniera", "miniere", "cava", "cave", "giacimento", "pozzi", "vene"], "about": "a mine: galleries in the bare rock, the halls of the veins, the stores with the carts, shafts with their rungs", "like": "miniera" },
+        { "key": "catacombs", "names": ["catacombe", "cripta", "cripte", "ossario"], "about": "the catacombs under the old town: bone halls, burial chapels, bricked corridors where the lamps still hang", "like": "cripte" },
+        { "key": "vaults", "names": ["magazzini sotterranei", "depositi sotterranei"], "about": "the underground stores of a company: vaulted halls, a counting room, corridors wide enough for a trolley", "like": "cripte" }
+      ]
+    }
+  },
   "units": [
     { "id": "corridoio", "name": "un corridoio", "unit": "common", "program": "plans/sala.xml", "letters": { "A": "hall" } },
     {

@@ -10,6 +10,7 @@
 
 import { LUA_REGISTRY_FIELDS, type LuaRegistry } from './contract';
 import { alive, chunkOf, lifeStage, readPeopleView, ventureProgress, type Individual, type Venture } from './npc/model';
+import { PRECINCT_NET, sectionRings, type PrecinctBound, type PrecinctVoice } from './precinct';
 import { SEED_SOCIETY, type SocietyData } from './societydata';
 import type { FileMap } from './types';
 
@@ -87,6 +88,19 @@ export function ventureRow(v: Venture): Seen<'ventures'> {
   const share = now && now.work > 0 ? Math.min(1, Math.max(0, 1 - p.daLavorare / now.work)) : 0;
   const progress = p.finita || v.state === 'finished' ? 1 : Math.round(((p.fase + share) / Math.max(1, v.phases.length)) * 100) / 100;
   return named('ventures', { ...v, place: v.chunk, phase: v.state === 'finished' ? undefined : now?.name, progress, x: v.spot.x, y: v.spot.y });
+}
+
+// --- The precincts --------------------------------------------------------------------------------------
+
+/**
+ * A precinct as Lua sees it (T795, ADR-0454): where it was laid, and of its voice what a module may run on it: the net of its way where that is one
+ * closed ring (the strip one walks in its middle), how wide, what runs there and how. What the voice is made of stays home.
+ */
+export function precinctRow(b: PrecinctBound, v: PrecinctVoice | undefined, S: number, name: string): Seen<'precincts'> {
+  const rings = v?.premises?.ring && v.section ? sectionRings(v.section) : [];
+  const way = rings.length ? rings.length - 1 : undefined;
+  const s = way !== undefined ? v?.service : undefined;
+  return named('precincts', { id: b.id, name, x: Math.floor((b.x + b.w / 2) * S), y: Math.floor((b.y + b.h / 2) * S), width: b.w, height: b.h, ...(way !== undefined ? { ring: `${PRECINCT_NET}${b.id}.${way}`, lane: rings[way].width } : {}), ...(s ? { runs: s.module, count: s.count, speed: s.speed, laps: s.laps } : {}) });
 }
 
 // --- The places -----------------------------------------------------------------------------------------

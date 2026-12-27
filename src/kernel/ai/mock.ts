@@ -21,6 +21,27 @@ import { saysDrift } from '../windborne';
 import { STRATA_EXAMPLE } from '../strata';
 import type { WorldProp } from '../worldprops';
 
+/** The plainest precinct (T795), of any size its land holds: buildings of the world on a yard, called as its kind is. */
+function plainPrecinct(d: { kind?: { key?: string; names?: string[] }; sizes?: Array<[number, number]>; tiles?: string[] }): Record<string, unknown> {
+  const [width, height] = d.sizes?.[0] ?? [2, 2];
+  const word = d.kind?.names?.[0] ?? 'campo della fiera';
+  const tile = d.tiles?.includes('p') ? { tile: 'p' } : {};
+  return {
+    key: d.kind?.key ?? 'fairground',
+    name: word,
+    place: word.charAt(0).toUpperCase() + word.slice(1),
+    concept: `${word}: uno spiazzo battuto con un edificio in piedi`,
+    names: d.kind?.names ?? [word],
+    width,
+    height,
+    program: '<sequence values="APBCEXLY" symmetry="()">\n  <one in="P" out="L" steps="1"/>\n  <all in="P" out="Y"/>\n</sequence>',
+    places: [
+      { letter: 'L', part: 'lot', role: 'civic', concept: 'casa comune', ...tile },
+      { letter: 'Y', part: 'yard', ...tile },
+    ],
+  };
+}
+
 /**
  * A mechanic as a bundle (T788, ADR-0447), as a careful engineer writes one: a lottery. Its system keeps in its store how many tickets were
  * played and shows it to every wanderer; its stall is a thing of the world that sells the tickets and opens a board of its own; its ticket is
@@ -387,6 +408,13 @@ export class MockAiModels implements AiModels, DecisionModels {
       // The outdoor things of a universe (T834): the local models know those its age starts from.
       case 'library.props':
         return { props: (Array.isArray(d.had) ? (d.start as WorldProp[]).filter((x) => !(d.had as WorldProp[]).some((h) => h.key === x.key) && x.places.some((q) => (d.places as string[]).includes(q))).slice(0, 4) : (d.start ?? [])) as unknown[] };
+      // A precinct or a delve (T795): offline the seed's voice its kind is like (`sample`); of a kind the seed has none of, the plainest ground there is.
+      case 'genesis.precincts':
+      case 'library.precinct':
+        return { precinct: d.sample ?? plainPrecinct(d) };
+      case 'genesis.delves':
+      case 'library.delve':
+        return { delve: d.sample ?? {} };
       case 'library.people':
         return { nuclei: this.nuclei(d) };
       case 'library.names':

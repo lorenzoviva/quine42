@@ -141,6 +141,9 @@ const PACKS = 'modules/items.*/manifest.json';
 const COMPLEXES = 'modules/bricks.*/**';
 /** The kinds of net, each a module with its route. */
 const NETS = 'modules/net.*/**';
+/** The precincts and the delves of the world's own, each a module with its programs (T795). */
+const PRECINCTS = 'modules/precinct.*/**';
+const DELVES = 'modules/delve.*/**';
 /** The runes and the incantations. */
 const MAGIC = 'modules/magic.*/manifest.json';
 /** The programs of the models and their index. */
@@ -176,6 +179,9 @@ export const CENSUS: CensusRow[] = [
   { compito: 'genesis.under', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
   // T732 (ADR-0398): the kinds of net of the world, within the author's premises for its setting; the seed's where they do not hold.
   { compito: 'genesis.nets', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  // T795 (ADR-0454): a precinct and a delve of the world, where a land or a promise asks for one by its name, or one of its own; the seed's of its kind where no answer holds.
+  { compito: 'genesis.precincts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [PRECINCTS], maxOutputTokens: 16_000 },
+  { compito: 'genesis.delves', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [DELVES], maxOutputTokens: 16_000 },
   { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).
   { compito: 'genesis.strata', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 32_000 },
@@ -201,6 +207,9 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 8_192 },
   // T669 (ADR-0354): only in the round of the library over a universe of before (`npm run genera --rigenera libreria`), never in a world that plays.
   { compito: 'library.net', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un tipo di rete che una terra abitata vicina chiede e il mondo non ha (la strada maestra, le vie), entro le premesse dell’ambientazione; vale per i luoghi nuovi, mai per quelli scritti', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  // T795 (ADR-0454): the same with the world on, within «Strutture nuove all'ora» too.
+  { compito: 'library.precinct', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un impianto che una terra o una promessa chiede per nome e il mondo non ha, o uno suo, fra i generi della sua ambientazione; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [PRECINCTS], maxOutputTokens: 16_000 },
+  { compito: 'library.delve', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un ipogeo che una terra o una promessa chiede per nome e il mondo non ha, o uno suo, fra i generi della sua ambientazione; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [DELVES], maxOutputTokens: 16_000 },
   { compito: 'library.review', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il ruolo, il nome comune e se è unica di ogni struttura di prima che non dice il suo ruolo', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 16_000 },
   { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
