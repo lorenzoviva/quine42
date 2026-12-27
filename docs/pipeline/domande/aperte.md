@@ -4,7 +4,7 @@ L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiorna
 
 - **D/rete (aperta, 26/12: un task fermo per la rete mentre aspetta un comando in sottofondo, la pipeline non lo riprende da sola. A, consiglio: un task piccolo su `hydrogen` dopo la run 6; B: lo sveglia a mano l'orchestratore):** `domande/rete-in-sottofondo.md`.
 - **D/T788 (chiusa, autore 26/12: B → il tetto di una richiesta all'Ingegnere a `max` è 1 $, punto 6 di `T831`):** `domande/T788.md`.
-- **D/T823 (chiusa, autore 26/12: A → `T823` riscritto, mezzi, mobili e stanze di ogni universo: il Concilio parte dall'elenco del tema, aggiunge e toglie; in fondo alla coda, non tocca la run 6):** `domande/T823.md`.
+- **D/T823 (chiusa, autore 26/12: A → `T823` riscritto, mezzi, mobili e stanze di ogni universo: il Concilio parte dall'elenco del tema, aggiunge e toglie; dal 27/12 entra prima di `T840`, quindi nei mondi della run 6):** `domande/T823.md`.
 - **D/T828 (chiusa, autore 26/12: A → `T828`, allargato alla stazione della metropolitana dalle note della run 5: le rotaie intere e la pendenza):** `domande/T828.md`.
 - **D/T778 (chiusa, autore 26/12: A a tutte e due → `T823`, il Concilio scrive mezzi, mobili e stanze di un mondo col tema scritto a mano; `T824`, il contatore delle parole vede tutti i file):** `domande/T778.md`.
 - **D/T743 (chiusa, autore 26/12 dopo la run 5: 1 A → `T840`, i tre mondi nuovi al posto dei vecchi, col seme di oggi; 2 A quando i task che modificano il seme sono nel base → `T841`; 3 A; 4 cade: i punti della settimana vanno ai task della run 5 e alle Genesi; 5 B: il credito API serve a un’altra run di prova → `T842`):** `domande/T743.md`.
