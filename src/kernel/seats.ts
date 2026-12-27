@@ -19,6 +19,8 @@ import type { Posture } from '../mj/posture';
 
 /** The posture one takes on a place: every one but standing. */
 export type SeatPosture = Exclude<Posture, 'stand'>;
+/** Those of who has the controls of what they are on. */
+export const DRIVEN: ReadonlySet<Posture> = new Set(['straddle', 'drive']);
 
 /** The areas of a model that are places, and the posture of who is there: the letter of the cushion, of the mattress, of the saddle, of the driver's seat. */
 export const SEAT_AREAS = { seat: 'sit', bed: 'lie', saddle: 'straddle', driver: 'drive' } as const satisfies Record<string, SeatPosture>;
@@ -75,6 +77,10 @@ export interface SeatAsk {
   uses?: readonly SeatUse[];
   /** It is a vehicle (its benches are on a deck). */
   vehicle?: boolean;
+  /** It is a vehicle somebody walks behind and pushes (T833, a handcart): who has its controls stands between its handles. */
+  afoot?: boolean;
+  /** Only what the model says with its letters, never what its shape would (T833: the checks of the Sculptor). */
+  declared?: boolean;
 }
 
 /** The measures, in tiles. */
@@ -182,6 +188,13 @@ class Shape {
     let top = 0;
     for (let l = start[i]; l < start[i + 1]; l++) if (z[l] > h + SAME && z[l] > base[l] && base[l] < h + 0.35 * this.v) top = Math.max(top, z[l] - h);
     return Math.min(top, 0.6 * this.v);
+  }
+
+  /** Whether something of a column is between two heights over the ground of the model. */
+  between(i: number, lo: number, hi: number): boolean {
+    const { start, z, base } = this.lv;
+    for (let l = start[i]; l < start[i + 1]; l++) if (z[l] > base[l] && base[l] - this.base < hi && z[l] - this.base > lo) return true;
+    return false;
   }
 
   /** The top of a column: its highest voxel, the ground of the model where there is none. */
@@ -446,6 +459,29 @@ function controls(s: Shape): ModelSeat {
   return { posture: 'drive', x: X / 2, y: Y / 2, z: Math.max(Math.min(h, 0.1 * v), h - SHOULDERS * v), yaw: 0 };
 }
 
+/** How far a body goes from its middle, how low what it walks over is and how high it stands (tiles), for who walks behind a vehicle. */
+const WALKER = { side: 0.22, step: 0.2, high: 0.9, reach: 1.2 } as const;
+
+/**
+ * Where who pushes a vehicle stands (T833): on the ground between its handles (the letters `area="helm"`), or behind them where they are a bar from side to side,
+ * looking at the bow. Undefined for a model that marks none.
+ */
+function pushing(s: Shape): ModelSeat | undefined {
+  const at = s.over('helm');
+  if (!at) return undefined;
+  let x = 0, y = 0, n = 0;
+  for (let i = 0; i < at.length; i++) if (at[i]) (x += (i % s.X) + 0.5), (y += Math.floor(i / s.X) + 0.5), n++;
+  (x /= n), (y /= n);
+  const { v } = s, r = WALKER.side * v;
+  const free = (cy: number): boolean => {
+    for (let vy = Math.max(0, Math.floor(cy - r)); vy < Math.min(s.Y, Math.ceil(cy + r)); vy++)
+      for (let vx = Math.max(0, Math.floor(x - r)); vx < Math.min(s.X, Math.ceil(x + r)); vx++) if (s.between(vx + vy * s.X, WALKER.step * v, WALKER.high * v)) return false;
+    return true;
+  };
+  for (let d = 0; d <= WALKER.reach * v; d++) if (free(y - d)) return { posture: 'drive', x, y: y - d, z: 0, yaw: 0 };
+  return { posture: 'drive', x, y: y - WALKER.reach * v, z: 0, yaw: 0 };
+}
+
 /** Where one lies on a flat piece: along it, the head where the pillow and the head of the bed are. */
 function lying(s: Shape, f: Flat): ModelSeat[] {
   const { v, X } = s, w = f.x1 - f.x0 + 1, d = f.y1 - f.y0 + 1;
@@ -537,8 +573,13 @@ export function seatsOf(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt
   if (!(vpt >= 4)) return [];
   const own = saysSeats(palette);
   if (!own && !ask.vehicle && ask.uses && !ask.uses.length) return [];
+  if (!own && ask.declared && !ask.afoot) return [];
   const s = new Shape(g, palette, vpt, base);
+  // Who pushes it stands on the ground behind it, and what else its model says is of who goes with them (a bench over the wheels).
+  const walks = ask.vehicle && ask.afoot ? pushing(s) : undefined;
+  if (walks) return [walks, ...(own ? declared(s, g, palette).filter((p) => !DRIVEN.has(p.posture)) : [])].slice(0, SEAT_LIMITS.most);
   if (own) return declared(s, g, palette);
+  if (ask.declared) return [];
   // On a vehicle, its benches; and the place of who drives it, for the one nobody can stand on (the kernel knows which).
   if (ask.vehicle) return [...sitting(s, 'deck').slice(0, SEAT_LIMITS.most - 1), controls(s)];
   if (!ask.uses) return sitting(s, 'strict');

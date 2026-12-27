@@ -1,0 +1,162 @@
+<!-- A small car of the town, the generic of the cars (T833): 2 × 4 tiles, the bow toward large y; who drives is on the left seat (large x), under the roof, behind the wheel. -->
+<sequence values="BPabcdefGFSDANKHTCLRW" size="40 80 40" name="Automobile">
+  <color symbol="P" value="d8d2c0" name="vernice"/>
+  <color symbol="a" value="e6dcc4" name="crema"/>
+  <color symbol="b" value="7fa6bd" name="celeste"/>
+  <color symbol="c" value="b4473a" name="rosso"/>
+  <color symbol="d" value="7c8a5c" name="verde oliva"/>
+  <color symbol="e" value="d2a245" name="giallo ocra"/>
+  <color symbol="f" value="4d6480" name="blu"/>
+  <color symbol="G" value="a9cdd8" alpha="0.35" name="vetri"/>
+  <color symbol="F" value="4a4642" name="pavimento"/>
+  <color symbol="S" value="6b4630" name="sedili"/>
+  <color symbol="D" value="80573c" area="driver" name="sedile di guida"/>
+  <color symbol="A" value="7a5238" area="seat" name="posti dei passeggeri"/>
+  <color symbol="N" value="5b5148" name="tetto di tela"/>
+  <color symbol="K" value="33363b" name="cruscotto, passaruota e fessure"/>
+  <color symbol="H" value="1d1f22" area="helm" name="volante"/>
+  <color symbol="T" value="26282b" name="gomme"/>
+  <color symbol="C" value="b9bec2" name="cromature"/>
+  <color symbol="L" value="f3ead0" name="fari"/>
+  <color symbol="R" value="b3322b" name="fanalini"/>
+  <color symbol="W" value="f0eee6" name="targhe"/>
+  <!-- The body: a shell from bumper to bumper, its corners rounded, the cabin hollow over its floor. -->
+  <box at="19.5 39.5 5" size="34 76 13" color="P"/>
+  <box at="4 77 5" size="3 1 13" color="B"/>
+  <box at="35 77 5" size="3 1 13" color="B"/>
+  <box at="3 76 5" size="1 1 13" color="B"/>
+  <box at="36 76 5" size="1 1 13" color="B"/>
+  <box at="3.5 2 5" size="2 1 13" color="B"/>
+  <box at="35.5 2 5" size="2 1 13" color="B"/>
+  <box at="19.5 76.5 16" size="34 2 2" color="B"/>
+  <box at="19.5 74.5 17" size="34 6 1" color="B"/>
+  <box at="19.5 3 17" size="34 3 1" color="B"/>
+  <box at="19.5 34.5 5" size="30 44 1" color="F"/>
+  <box at="19.5 34.5 6" size="30 44 12" color="B"/>
+  <!-- The cabin: panes all round, leaning in as they rise, between the pillars; the roof on top, its middle of canvas. -->
+  <box at="19.5 34 18" size="32 47 3" color="G"/>
+  <box at="19.5 34 18" size="30 45 3" color="B"/>
+  <box at="4.5 13 18" size="2 5 3" color="P"/>
+  <box at="34.5 13 18" size="2 5 3" color="P"/>
+  <box at="4.5 56.5 18" size="2 2 3" color="P"/>
+  <box at="34.5 56.5 18" size="2 2 3" color="P"/>
+  <box at="4.5 33.5 18" size="2 2 3" color="P"/>
+  <box at="34.5 33.5 18" size="2 2 3" color="P"/>
+  <box at="19.5 33.5 21" size="32 44 3" color="G"/>
+  <box at="19.5 33.5 21" size="30 42 3" color="B"/>
+  <box at="4.5 14 21" size="2 5 3" color="P"/>
+  <box at="34.5 14 21" size="2 5 3" color="P"/>
+  <box at="4.5 54.5 21" size="2 2 3" color="P"/>
+  <box at="34.5 54.5 21" size="2 2 3" color="P"/>
+  <box at="4.5 33.5 21" size="2 2 3" color="P"/>
+  <box at="34.5 33.5 21" size="2 2 3" color="P"/>
+  <box at="19.5 33.5 24" size="30 42 3" color="G"/>
+  <box at="19.5 33.5 24" size="28 40 3" color="B"/>
+  <box at="5.5 15 24" size="2 5 3" color="P"/>
+  <box at="33.5 15 24" size="2 5 3" color="P"/>
+  <box at="5.5 53.5 24" size="2 2 3" color="P"/>
+  <box at="33.5 53.5 24" size="2 2 3" color="P"/>
+  <box at="5.5 33.5 24" size="2 2 3" color="P"/>
+  <box at="33.5 33.5 24" size="2 2 3" color="P"/>
+  <box at="19.5 33 27" size="30 39 3" color="G"/>
+  <box at="19.5 33 27" size="28 37 3" color="B"/>
+  <box at="5.5 16 27" size="2 5 3" color="P"/>
+  <box at="33.5 16 27" size="2 5 3" color="P"/>
+  <box at="5.5 51.5 27" size="2 2 3" color="P"/>
+  <box at="33.5 51.5 27" size="2 2 3" color="P"/>
+  <box at="5.5 33.5 27" size="2 2 3" color="P"/>
+  <box at="33.5 33.5 27" size="2 2 3" color="P"/>
+  <box at="19.5 33 30" size="28 37 3" color="G"/>
+  <box at="19.5 33 30" size="26 35 3" color="B"/>
+  <box at="6.5 17 30" size="2 5 3" color="P"/>
+  <box at="32.5 17 30" size="2 5 3" color="P"/>
+  <box at="6.5 50.5 30" size="2 2 3" color="P"/>
+  <box at="32.5 50.5 30" size="2 2 3" color="P"/>
+  <box at="6.5 33.5 30" size="2 2 3" color="P"/>
+  <box at="32.5 33.5 30" size="2 2 3" color="P"/>
+  <box at="19.5 32.5 33" size="28 34 1" color="G"/>
+  <box at="19.5 32.5 33" size="26 32 1" color="B"/>
+  <box at="6.5 18 33" size="2 5 1" color="P"/>
+  <box at="32.5 18 33" size="2 5 1" color="P"/>
+  <box at="6.5 48.5 33" size="2 2 1" color="P"/>
+  <box at="32.5 48.5 33" size="2 2 1" color="P"/>
+  <box at="6.5 33.5 33" size="2 2 1" color="P"/>
+  <box at="32.5 33.5 33" size="2 2 1" color="P"/>
+  <box at="19.5 32 34" size="28 35 1" color="P"/>
+  <box at="19.5 32 35" size="26 31 1" color="P"/>
+  <box at="19.5 31 35" size="20 23 1" color="N"/>
+  <box at="19.5 25 35" size="20 1 1" color="K"/>
+  <box at="19.5 31 35" size="20 1 1" color="K"/>
+  <box at="19.5 37 35" size="20 1 1" color="K"/>
+  <!-- Inside: two seats before, a bench behind, their backs; the dashboard and the wheel. -->
+  <box at="12.5 41 6" size="10 11 2" color="S"/>
+  <box at="26.5 41 6" size="10 11 2" color="S"/>
+  <box at="12.5 41 8" size="10 11 1" color="A"/>
+  <box at="26.5 41 8" size="10 11 1" color="D"/>
+  <box at="12.5 35 6" size="10 3 15" color="S"/>
+  <box at="26.5 35 6" size="10 3 15" color="S"/>
+  <box at="12.5 34.5 21" size="6 2 4" color="S"/>
+  <box at="26.5 34.5 21" size="6 2 4" color="S"/>
+  <box at="19.5 20.5 6" size="26 10 2" color="S"/>
+  <box at="19.5 20.5 8" size="26 10 1" color="A"/>
+  <box at="19.5 15 6" size="26 3 15" color="S"/>
+  <box at="19.5 54.5 6" size="30 4 12" color="K"/>
+  <box at="26.5 51 12" size="8 1 8" color="H"/>
+  <box at="26.5 51 14" size="4 1 4" color="B"/>
+  <box at="26.5 52.5 15" size="2 2 2" color="K"/>
+  <!-- The wheels in their arches, the hub caps. -->
+  <box at="4 16.5 5" size="3 18 8" color="K" on="P"/>
+  <box at="35 16.5 5" size="3 18 8" color="K" on="P"/>
+  <box at="4 16.5 13" size="3 14 2" color="K" on="P"/>
+  <box at="35 16.5 13" size="3 14 2" color="K" on="P"/>
+  <ellipsoid at="2 16.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="37 16.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="3 16.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="36 16.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="4 16.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="35 16.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="5 16.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="34 16.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="2 16.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="2 16.5 5" size="1 4 4" color="K"/>
+  <ellipsoid at="37 16.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="37 16.5 5" size="1 4 4" color="K"/>
+  <box at="4 62.5 5" size="3 18 8" color="K" on="P"/>
+  <box at="35 62.5 5" size="3 18 8" color="K" on="P"/>
+  <box at="4 62.5 13" size="3 14 2" color="K" on="P"/>
+  <box at="35 62.5 13" size="3 14 2" color="K" on="P"/>
+  <ellipsoid at="2 62.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="37 62.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="3 62.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="36 62.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="4 62.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="35 62.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="5 62.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="34 62.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="2 62.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="2 62.5 5" size="1 4 4" color="K"/>
+  <ellipsoid at="37 62.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="37 62.5 5" size="1 4 4" color="K"/>
+  <!-- Lamps, bumpers, plates, the strip of the bonnet, the seams and the handles of the doors, the mirrors. -->
+  <box at="8 77 10" size="5 3 5" color="L"/>
+  <box at="31 77 10" size="5 3 5" color="L"/>
+  <box at="19.5 77.5 9" size="14 2 5" color="K"/>
+  <box at="19.5 65.5 17" size="2 12 1" color="C"/>
+  <box at="19.5 77.5 5" size="32 2 3" color="C"/>
+  <box at="19.5 1.5 5" size="32 2 3" color="C"/>
+  <box at="6.5 1.5 10" size="4 2 5" color="R"/>
+  <box at="32.5 1.5 10" size="4 2 5" color="R"/>
+  <box at="19.5 1 9" size="8 1 4" color="W"/>
+  <box at="19.5 78 5" size="8 1 3" color="W"/>
+  <box at="3 34 8" size="1 1 10" color="K"/>
+  <box at="36 34 8" size="1 1 10" color="K"/>
+  <box at="3 54 8" size="1 1 10" color="K"/>
+  <box at="36 54 8" size="1 1 10" color="K"/>
+  <box at="2 38.5 14" size="1 4 1" color="C"/>
+  <box at="37 38.5 14" size="1 4 1" color="C"/>
+  <box at="2 53.5 18" size="3 2 3" color="P"/>
+  <box at="37 53.5 18" size="3 2 3" color="P"/>
+  <!-- The paint: the seed chooses one, and it spreads over all of the bodywork. -->
+  <one steps="1"><rule in="P" out="a"/><rule in="P" out="b"/><rule in="P" out="c"/><rule in="P" out="d"/><rule in="P" out="e"/><rule in="P" out="f"/></one>
+  <all symmetry="(xyz)"><rule in="aP" out="*a"/><rule in="bP" out="*b"/><rule in="cP" out="*c"/><rule in="dP" out="*d"/><rule in="eP" out="*e"/><rule in="fP" out="*f"/></all>
+</sequence>

@@ -6,7 +6,9 @@
 // landing of every land of the void, which the kernel puts there, `islands.ts → dockOf`): Lua reads it (`world.vehicle`), gives it power and a course (`world.vehicle_set`), never a place.
 // Pure functions here: the limits, the manifest read without trusting it, the state kept sane, the step, the hull's points, the save.
 
-import { toLocal } from './forms';
+import { toLocal, toWorld } from './frame';
+export { toWorld };
+import { isLandKind, LAND_KINDS, type LandKind } from '../mj/classes';
 import { crossingOf, isVoid, terrainPhysics } from './nature';
 import type { TerrainDef } from './types';
 import { saneTransit, type Transit } from './planets';
@@ -74,6 +76,8 @@ export interface VehicleSpec {
   toughness: number;
   /** How many seconds it takes to go down once its hull is at zero (T444), on the water; within `VEHICLE_LIMITS.sink`. */
   sink: number;
+  /** On land, which kind of vehicle it is (T833, `LANDCRAFT`): how large it is and how who drives it is on it. Undefined for one written before, or by hand. */
+  kind?: LandKind;
 }
 
 /** What a manifest writes of a vehicle (`vehicle`), as read: nothing of it is trusted. */
@@ -87,10 +91,11 @@ export interface VehicleSaid {
   sail?: unknown;
   toughness?: unknown;
   sink?: unknown;
+  kind?: unknown;
 }
 
-const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const within = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
+export const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const within = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 const isMedium = (v: unknown): v is VehicleMedium => typeof v === 'string' && (VEHICLE_MEDIA as readonly string[]).includes(v);
 const isDraught = (v: unknown): v is Draught => typeof v === 'string' && (DRAUGHTS as readonly string[]).includes(v);
 
@@ -110,10 +115,11 @@ export function vehicleSpecOf(said: unknown): VehicleSpec | undefined {
     sail: v.medium === 'water' && finite(v.sail) ? within(v.sail, [0, 1]) : 0,
     toughness: within(finite(v.toughness) ? v.toughness : 1, VEHICLE_LIMITS.toughness),
     sink: within(finite(v.sink) ? v.sink : SINK_SECONDS, VEHICLE_LIMITS.sink),
+    ...(v.medium === 'land' && isLandKind(v.kind) ? { kind: v.kind } : {}),
   };
 }
 
-/** What the validator refuses of a manifest's `vehicle`: not an object, a medium not known, numbers outside the limits, a draught not known. */
+/** What the validator refuses of a manifest's `vehicle`: not an object, a medium not known, numbers outside the limits, a draught or a kind not known. */
 export function vehicleSpecErrors(said: unknown): string[] {
   if (!said || typeof said !== 'object' || Array.isArray(said)) return ['vehicle deve essere un oggetto { medium, speed, accel, turn, draught }'];
   const v = said as VehicleSaid;
@@ -127,6 +133,7 @@ export function vehicleSpecErrors(said: unknown): string[] {
   if (v.air !== undefined && typeof v.air !== 'boolean') out.push('vehicle.air deve essere true o false');
   if (v.sail !== undefined && (!finite(v.sail) || v.sail < 0 || v.sail > 1 || v.medium !== 'water')) out.push('vehicle.sail (0-1, quanto della spinta dà il vento) solo sull’acqua');
   if (v.draught !== undefined && (!isDraught(v.draught) || v.medium !== 'water')) out.push(`vehicle.draught (${DRAUGHTS.join(', ')}) solo sull'acqua`);
+  if (v.kind !== undefined && (!isLandKind(v.kind) || v.medium !== 'land')) out.push(`vehicle.kind (${LAND_KINDS.join(', ')}) solo su terra`);
   return out;
 }
 
@@ -201,7 +208,9 @@ export function newVehicle(heading: number): VehicleState {
 export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, spec: VehicleSpec, bands = 0): VehicleState {
   v.heading = finite(v.heading) ? v.heading % (2 * Math.PI) : 0;
   v.speed = finite(v.speed) ? within(v.speed, [-spec.speed * REVERSE, spec.speed]) : 0;
-  v.turn = finite(v.turn) ? within(v.turn, [-spec.turn, spec.turn]) : 0;
+  // By land it turns as tight as its wheels let it (T833), within the kernel's limits.
+  const turn = spec.medium === 'land' ? VEHICLE_LIMITS.turn[1] : spec.turn;
+  v.turn = finite(v.turn) ? within(v.turn, [-turn, turn]) : 0;
   v.thrust = finite(v.thrust) ? within(v.thrust, [-1, 1]) : 0;
   v.steer = finite(v.steer) ? within(v.steer, [-1, 1]) : 0;
   v.power = finite(v.power) ? within(v.power, [0, 1]) : 1;
@@ -294,15 +303,28 @@ export const HELM_KEEP = Math.PI / 4;
  * every key looked inverted.
  */
 export function helmOrders(held: (action: string) => boolean, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>): { thrust: number; steer: number } {
+  const course = helmCourse(held);
+  return course === undefined ? { thrust: 0, steer: 0 } : ordersToward(course, v);
+}
+
+/** The heading the helmsman's keys say (T677): one of the eight ways of the world, turned by the camera (`Input.isHeld`); undefined with no key. */
+export function helmCourse(held: (action: string) => boolean): number | undefined {
   const wx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
   const wy = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
-  if (!wx && !wy) return { thrust: 0, steer: 0 };
-  const off = turnBetween(finite(v.heading) ? v.heading : 0, Math.atan2(wx, wy));
+  return !wx && !wy ? undefined : Math.atan2(wx, wy);
+}
+
+/**
+ * What brings a vehicle onto a heading (`helmOrders`): ahead with its bow coming round, astern where that is behind it. `keep`: how near its bow the course must come before a
+ * hull going astern goes ahead again (on wheels nearly there, T833: a car against a wall backs until it points away from it, or it would touch it again at once).
+ */
+export function ordersToward(course: number, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>, keep = HELM_KEEP): { thrust: number; steer: number } {
+  const off = turnBetween(finite(v.heading) ? v.heading : 0, course);
   const side = Math.abs(off);
   const was = finite(v.thrust) ? Math.sign(v.thrust) : 0;
   const going = finite(v.speed) && Math.abs(v.speed) > 1e-6 ? Math.sign(v.speed) : 0;
   // Stopped against something: the other way, if the bow must still turn (never astern into what stopped the stern).
-  const back = v.bumped && was ? was > 0 && side > HELM_EASE : going && side > HELM_KEEP ? going < 0 : side > HELM_BEHIND;
+  const back = v.bumped && was ? was > 0 && side > HELM_EASE : going && side > (going < 0 ? keep : HELM_KEEP) ? going < 0 : side > HELM_BEHIND;
   const along = Math.cos(off);
   return { thrust: back ? Math.min(along, -HELM_TURN_WAY) : Math.max(along, HELM_TURN_WAY), steer: within(off / HELM_EASE, [-1, 1]) };
 }
@@ -347,12 +369,6 @@ export function facingOf(heading: number): 'up' | 'down' | 'left' | 'right' {
 }
 
 // --- The frame of a vehicle: where a point of its deck goes when it moves ----------------------------------------------------------
-
-/** A point of a form's own frame (tiles from its middle) in the world, its form turned by `yaw` (the inverse of `toLocal`). */
-export function toWorld(lx: number, lz: number, yaw: number): [number, number] {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  return [lx * c + lz * s, -lx * s + lz * c];
-}
 
 /** Where a vehicle is: its middle (carpet space) and where its bow points. */
 export interface VehiclePose {
@@ -421,12 +437,14 @@ export function readVehicleView(raw: unknown): VehicleView | undefined {
 
 /**
  * Where a vehicle seen at `pose`, with its way and its turn, is `t` seconds later if nothing changes (T442): on the arc its bow draws. The
- * mirror carries a vehicle on with it between two updates, instead of chasing the last one: its deck does not tremble.
+ * mirror carries a vehicle on with it between two updates, instead of chasing the last one: its deck does not tremble. `axle`: how far behind
+ * its middle the axle that goes where the bow points is, for what rolls (T833, `wheelsOf`): its middle swings round it.
  */
-export function coast(pose: VehiclePose, speed: number, turn: number, t: number): VehiclePose {
+export function coast(pose: VehiclePose, speed: number, turn: number, t: number, axle = 0): VehiclePose {
   const h = pose.heading + turn * t;
   if (Math.abs(turn) < 1e-6) return { x: pose.x + Math.sin(pose.heading) * speed * t, y: pose.y + Math.cos(pose.heading) * speed * t, heading: h };
-  return { x: pose.x + (speed * (Math.cos(pose.heading) - Math.cos(h))) / turn, y: pose.y + (speed * (Math.sin(h) - Math.sin(pose.heading))) / turn, heading: h };
+  const sx = Math.sin(h) - Math.sin(pose.heading), sy = Math.cos(h) - Math.cos(pose.heading);
+  return { x: pose.x - (speed * sy) / turn + axle * sx, y: pose.y + (speed * sx) / turn + axle * sy, heading: h };
 }
 
 /** The smallest turn from one heading to another (radians, −π…π). */

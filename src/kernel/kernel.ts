@@ -62,7 +62,7 @@ import { aimPoint, readAim, type Aim } from './aim';
 import { CUE_SEEDS, flashOf, isPoint, readCues, soundNamed, StrongLights, worldSounds, type SeenCue, type WorldCue } from './cues';
 import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
 import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, saysAsMenu, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
-import { bodySeatOf, marksSeats, saysSeats, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
+import { bodySeatOf, marksSeats, saysSeats, SEAT_LIMITS, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
 import { isPosture, type Posture } from '../mj/posture';
 import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
@@ -108,7 +108,7 @@ import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE,
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
 import { anyVisible, BODY_R, bodyFoot, bodyGround, footSides, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, withAction, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { isHabitable } from '../mj/check';
-import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
+import { boxOf, classOf, groundJoined, growsByRules, guessClass, LANDCRAFT, PLAIN_LAND, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type LandKind, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
 import { overhangCells, type StructureBox } from './overhang';
 import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, MEDIUM_HOUSE, ModelDirector, ownModelId, structureModel, structureSiblings } from './modeldirector';
@@ -154,7 +154,9 @@ import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FIL
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
 import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type RidesBySetting, type ServedNet, type SettingRide } from './rides';
-import { ridesOf } from './settingsdata';
+import { landcraftIn, ridesOf } from './settingsdata';
+import { landKindIn, LANDCRAFT_GENERIC, standInsOf } from './landcraft';
+import { drive, GRAZE, grazed, hullLength, hullRim, landStep, newDriver, wheelsOf, type Driver } from './wheels';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, seatUses, usedFunctions, wantedFurniture, type Furnishing } from './furniture';
 import { garageSpots, homeFor, homeUnitOf, homeUnits, HOUSEHOLDS, householdsWanted, inUnit, PEOPLED_ROLES, wayHome, UNIT_ROLES, type PlaceHome } from './homes';
@@ -237,6 +239,13 @@ interface Pose {
   x: number;
   y: number;
   heading: number;
+}
+
+/** A vehicle's hull (T439): its points, those of its rim and its length (T833, `wheels.ts`), in its own frame. */
+interface HullShape {
+  points: Float64Array;
+  rim: Float64Array;
+  length: number;
 }
 
 /** A vehicle that moved this tick (T439): from where to where, the wanderers on its deck and the things lying on it. */
@@ -358,6 +367,8 @@ const GENESIS_PLAN_WRITERS: Readonly<Record<string, readonly string[]>> = {
 };
 /** The bump of a hull pressing against the shore is said again only after this many seconds without one (T439). */
 const BUMP_EVERY = 2;
+/** How long what stops a land vehicle is not looked round again (T833), seconds: a wall leaves no way aside, and is there at the next tick too. */
+const PIN_EVERY = 0.25;
 /** The capsule of the seed (T448, ADR-0234): the kernel puts one at the landing of every land of the void (`dockOf`). */
 export const CAPSULE = 'vehicle.capsule';
 
@@ -3251,6 +3262,22 @@ export class Kernel {
     return !ride || !COUNCIL_ORIGINS.has(String(man?.origin)) || vehicleWears(ride, this.forms.info(model)?.class);
   }
 
+  /** The kind of a land vehicle (T833): what its manifest says, else what the words of its name say in this world, else an open cart. */
+  private landKindOf(man: Manifest): LandKind {
+    return vehicleSpecOf(man.vehicle)?.kind ?? landKindIn(man.name, landcraftIn(this.files)) ?? PLAIN_LAND;
+  }
+
+  /** What stands for a land vehicle without a model of its own (T833): the best of `standInsOf` the library has. */
+  landStandIn(man: Manifest): string {
+    return standInsOf(this.landKindOf(man), landcraftIn(this.files)).find((id) => this.forms.usable(id)) ?? this.forms.resolve(undefined, LANDCRAFT_GENERIC);
+  }
+
+  /** The model a land vehicle of the Council wears (T833): its own, if the library has it and it is of its class, else what stands for its kind. */
+  private landModel(man: Manifest): string {
+    const own = man.appearance?.model;
+    return own && this.forms.usable(own) && this.wears(man, own) ? own : this.landStandIn(man);
+  }
+
   /**
    * The look of a module's instance: its program (or the generic one of its class), a seed for who it is
    * (instances of a kind differ, a few seeds per kind), the way it faces.
@@ -3258,10 +3285,12 @@ export class Kernel {
   private formFor(man: Manifest | undefined, who: string): FormComp {
     const app = man?.appearance;
     const ride = man && COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
+    // What goes by land (T833) is as large as its kind from the start: until it has a model of its own, one of the seed's for its kind.
+    const lands = ride === 'land' ? this.landModel(man!) : undefined;
     const said = app?.class ?? (man?.kind === 'player' ? 'person' : man ? guessClass(`${man.name} ${man.description ?? ''} ${app?.look ?? ''}`, man.persona ? 'figure' : undefined).id : 'object');
     // A vehicle wears only a model of its class (T573): the generic of its class until the Sculptor makes its own anew.
     const classe = ride ? vehicleClassFor(ride, said) : said;
-    const model = app?.model && !this.wears(man, app.model) ? this.forms.resolve(undefined, classe) : this.forms.resolve(app?.model, classe, { size: app?.size });
+    const model = lands ?? (app?.model && !this.wears(man, app.model) ? this.forms.resolve(undefined, classe) : this.forms.resolve(app?.model, classe, { size: app?.size }));
     return { model, seed: this.forms.seedFor(model, who), yaw: man?.persona || man?.kind === 'player' ? 0 : (hashStr(who) % 628) / 100, ...(app?.model && app.model !== model ? { wanted: app.model, classe } : {}) };
   }
 
@@ -18663,8 +18692,12 @@ export class Kernel {
   private berths = new Map<Id, { key: string; origin: string; x: number; y: number; heading: number }>();
   /** The largest body (tiles, its radius) a garage of a complex holds (T727): a bay is two tiles a side. */
   static readonly GARAGE_BODY = 0.9;
-  /** The points of each hull (T439), by form. */
-  private hulls = new WeakMap<Form, Float64Array>();
+  /** The points of each hull (T439), by form; those of its rim and its length (T833), for what rolls. */
+  private hulls = new WeakMap<Form, HullShape>();
+  /** Who drives each land vehicle (T833), by its state: what they are doing, when they looked. Only while they drive; never saved. */
+  private drivers = new WeakMap<VehicleState, Driver>();
+  /** When what stopped a land vehicle was last found to leave it no way aside (T833): it is not tried again at every tick. */
+  private pinned = new WeakMap<VehicleState, number>();
   /** When each wanderer was last pushed aside by a hull (T442): said again only after a while. */
   private pushSaid = new Map<string, number>();
   /** When each vehicle last pressed against what stops it (T439): the bump is said again only after a while. */
@@ -19444,25 +19477,28 @@ export class Kernel {
   }
 
   /** The points of a vehicle's hull, in its own frame (T439): its form's columns, or the disc of its body. */
-  private hullOf(id: Id): Float64Array {
+  private hullOf(id: Id): HullShape {
     const d = this.decks.find((x) => x.id === id);
     const f = d?.s?.form;
-    if (!f?.result) return discPoints(d?.r ?? (Number(this.ecs.get(id, 'body')?.r) || 0.35));
+    const shape = (points: Float64Array): HullShape => ({ points, rim: hullRim(points), length: hullLength(points) });
+    if (!f?.result) return shape(discPoints(d?.r ?? (Number(this.ecs.get(id, 'body')?.r) || 0.35)));
     let h = this.hulls.get(f);
     if (!h) {
       const g = f.result.grid;
-      this.hulls.set(f, (h = hullPoints(footprint(g, f.result.palette, 0, g.Z), g.X, g.Y, f.vpt)));
+      this.hulls.set(f, (h = shape(hullPoints(footprint(g, f.result.palette, 0, g.Z), g.X, g.Y, f.vpt))));
     }
     return h;
   }
 
-  /**
-   * Whether a vehicle's hull stands at a pose (T439): every point of it on what carries it (the water it floats on, the ground it rolls on),
-   * none in what is solid (another hull with all of itself, anything else with what stops a body); `ignore` what goes with it.
-   */
+  /** How far behind its middle the axle a land vehicle swings round is (T833, `wheelsOf`); 0 for every other. A mirror carries it on by it. */
+  axleOf(id: Id): number {
+    const spec = this.vehicleSpec(id);
+    return spec?.medium === 'land' ? wheelsOf(spec, this.hullOf(id).length).axle : 0;
+  }
+
   /** Whether a point of a vehicle's hull at a pose is over a reef (T443, ADR-0230): rock just under the water, where a hull runs aground. */
   private onReef(id: Id, pose: Pose): boolean {
-    const pts = this.hullOf(id);
+    const pts = this.hullOf(id).points;
     for (let i = 0; i < pts.length; i += 2) {
       const [wx, wy] = toWorld(pts[i], pts[i + 1], pose.heading);
       const t = this.tileAt(Math.floor(pose.x + wx), Math.floor(pose.y + wy));
@@ -19471,24 +19507,38 @@ export class Kernel {
     return false;
   }
 
-  private hullFits(id: Id, spec: VehicleSpec, pose: Pose, ignore: ReadonlySet<Id>): boolean {
-    const pts = this.hullOf(id);
+  /**
+   * Whether a vehicle's hull stands at a pose (T439): every point of it on what carries it (the water it floats on, the ground it rolls on),
+   * none in what is solid (another hull with all of itself, anything else with what stops a body); `ignore` what goes with it. `pts`: with its rim alone (T833), for who looks ahead.
+   */
+  private hullFits(id: Id, spec: VehicleSpec, pose: Pose, ignore: ReadonlySet<Id>, pts = this.hullOf(id).points): boolean {
+    return this.hullHits(id, spec, pose, ignore, pts, 0) === 0;
+  }
+
+  /** How many points of a vehicle's hull at a pose are where it does not stand (`hullFits`): no more than one past `most`, where the count stops. */
+  private hullHits(id: Id, spec: VehicleSpec, pose: Pose, ignore: ReadonlySet<Id>, pts = this.hullOf(id).points, most = Infinity): number {
+    let hits = 0;
     const own = this.ecs.get(id, 'pos');
     const ownTile = `${Math.floor(own.x)},${Math.floor(own.y)}`;
     const rail = spec.medium === 'rail';
     // Where its track is off the ground (T737: on a deck, in a bore) what stands on the ground is not in its way, nor it in theirs.
     const high = rail ? this.railApart(id, pose) : undefined;
-    for (let i = 0; i < pts.length; i += 2) {
+    points: for (let i = 0; i < pts.length && hits <= most; i += 2) {
       const [wx, wy] = toWorld(pts[i], pts[i + 1], pose.heading);
       const x = pose.x + wx, y = pose.y + wy;
       const col = Math.floor(x), row = Math.floor(y);
       const t = this.tileAt(col, row);
       // On rails (T737) its track carries it, whatever lies under the track (a bridge, a deck): only a place not loaded does not.
-      if (rail ? t === undefined : !carries(spec, t ? this.palette[t] : undefined)) return false;
+      if (rail ? t === undefined : !carries(spec, t ? this.palette[t] : undefined)) {
+        hits++;
+        continue;
+      }
       // On the rivers of the hydrography (T705) a hull floats only where the water is deep: never on a brook.
-      if (spec.medium === 'water' && this.shallowRiverAt(col, row)) return false;
       const key = `${col},${row}`;
-      if (key !== ownTile && high === undefined && this.solidTiles.has(key)) return false;
+      if ((spec.medium === 'water' && this.shallowRiverAt(col, row)) || (key !== ownTile && high === undefined && this.solidTiles.has(key))) {
+        hits++;
+        continue;
+      }
       for (const s of this.solidForms.get(key) ?? []) {
         if (ignore.has(s.id)) continue;
         if (high !== undefined && Math.abs(this.standOf(s) - high) > RAIL_APART) continue;
@@ -19498,10 +19548,13 @@ export class Kernel {
         const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
         const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
         if (vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y) continue;
-        if ((s.vehicle ? this.builtColumns(s.form) : s.foot)[vx + vy * g.X]) return false;
+        if ((s.vehicle ? this.builtColumns(s.form) : s.foot)[vx + vy * g.X]) {
+          hits++;
+          continue points;
+        }
       }
     }
-    return true;
+    return hits;
   }
 
   /**
@@ -19593,17 +19646,29 @@ export class Kernel {
     if (h !== undefined && (!aboard.includes(h) || this.dying.has(h) || this.ecs.has(this.wanderersById.get(h)!.entity, 'jump'))) this.letGoHelm(id, v, spec);
     // On rails (T737): along its track, one dimension.
     if (spec.medium === 'rail') return this.driveRail(id, dt, v, spec, p, aboard);
+    const from: Pose = { x: p.x, y: p.y, heading: v.heading };
+    // What lies on its deck goes with it, and is never in its way: looked for once, only by what moves or is driven.
+    let load: { things: Id[]; ignore: Set<Id> } | undefined;
+    const cargo = () => (load ??= ((things: Id[]) => ({ things, ignore: new Set<Id>([id, ...things]) }))(this.thingsAboard(id, from)));
+    const land = spec.medium === 'land';
     if (v.helm !== undefined) {
-      const who = v.helm;
-      Object.assign(v, helmOrders((a) => this.heldBy(who, a), v));
+      const who = v.helm, held = (a: string) => this.heldBy(who, a);
+      if (land) {
+        // By land (T833) one goes where the keys say as whoever drives does: along the street, clear of its lamps, round its corners.
+        const hull = this.hullOf(id);
+        const driver = this.drivers.get(v) ?? this.drivers.set(v, newDriver()).get(v)!;
+        Object.assign(v, drive(driver, held, v, spec, hull.length, p, this.time, (x, y, heading) => this.hullFits(id, spec, { x, y, heading }, cargo().ignore, hull.rim)));
+      } else Object.assign(v, helmOrders(held, v));
       const pl = this.as(who, () => this.wandererComp());
       if (pl) pl.facing = facingOf(v.heading);
-    }
+    } else if (land) this.drivers.delete(v);
     // Nobody aboard: it drops anchor, nothing pushes it.
     if (v.helm === undefined && !aboard.length) Object.assign(v, { anchored: true, thrust: 0, steer: 0 });
     // A sail (T484): the share of its way the world's wind gives it where it is, as the polar says.
     // A damaged hull takes in water (T444): it makes less of its way.
-    const step = vehicleStep(v, spec, dt, (spec.sail ? sailPush(spec.sail, v.heading, this.worldWind(p.x, p.y)) : 1) * hullPace(v.hull));
+    // By land it rolls (T833): its bow round the axle behind it, no tighter than its wheels let it.
+    const wheels = land && (v.speed !== 0 || !v.anchored) ? landStep(v, spec, this.hullOf(id).length, dt, hullPace(v.hull)) : undefined;
+    const step = wheels ?? vehicleStep(v, spec, dt, (spec.sail ? sailPush(spec.sail, v.heading, this.worldWind(p.x, p.y)) : 1) * hullPace(v.hull));
     v.speed = step.speed;
     v.turn = step.turn;
     const moving = Math.abs(step.dx) + Math.abs(step.dy) > 1e-9;
@@ -19612,16 +19677,19 @@ export class Kernel {
     const cur = spec.medium === 'water' && !v.anchored ? this.currentAt(p.x, p.y, CURRENT.hull) : undefined;
     const drift = cur && cur.speed > 1e-4 ? { dx: cur.vx * dt, dy: cur.vy * dt } : undefined;
     if (!moving && !drift && Math.abs(step.dyaw) < 1e-9) return [];
-    const from: Pose = { x: p.x, y: p.y, heading: v.heading };
-    const things = this.thingsAboard(id, from);
-    const ignore = new Set<Id>([id, ...things]);
+    const { things, ignore } = cargo();
     const tries: Pose[] = [{ x: p.x + step.dx, y: p.y + step.dy, heading: v.heading + step.dyaw }];
-    if (step.dyaw && moving) tries.push({ x: p.x, y: p.y, heading: v.heading + step.dyaw }, { x: p.x + step.dx, y: p.y + step.dy, heading: v.heading });
+    // Only turning (by land its bow swings round the axle behind it, T833), or only straight on.
+    const [px, py] = wheels?.pivot ?? [0, 0], [ax, ay] = wheels?.ahead ?? [step.dx, step.dy];
+    const turnOnly: Pose = { x: p.x + px, y: p.y + py, heading: v.heading + step.dyaw };
+    if (step.dyaw && moving) tries.push(turnOnly, { x: p.x + ax, y: p.y + ay, heading: v.heading });
     if (drift) tries.unshift({ x: p.x + step.dx + drift.dx, y: p.y + step.dy + drift.dy, heading: v.heading + step.dyaw });
     // Where it is already is no way (only the drift, and it does not fit: nothing moves, nor leaves its berth).
-    const to = tries.find((t) => (t.x !== p.x || t.y !== p.y || t.heading !== v.heading) && this.hullFits(id, spec, t, ignore));
+    const news = (t: Pose) => t.x !== p.x || t.y !== p.y || t.heading !== v.heading;
+    let to = tries.find((t) => news(t) && this.hullFits(id, spec, t, ignore));
+    if (!to && moving) to = this.squeeze(id, v, spec, from, tries.filter(news), dt, ignore);
     // The way stopped: the hull stays (it may still turn), its way is lost; the helmsman feels it, once while it presses there.
-    if (moving && (!to || (to.x === p.x && to.y === p.y))) {
+    if (moving && (!to || to === turnOnly)) {
       v.speed = 0;
       v.bumped = true;
       const last = this.bumpSaid.get(id);
@@ -19645,6 +19713,25 @@ export class Kernel {
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (fc) fc.yaw = turned;
     return [{ id, from, to, aboard, things }];
+  }
+
+  /**
+   * Where a vehicle that nothing lets on goes all the same (T833). By land, pushed aside by what its wing only just meets (`grazed`): a lamp, a corner, the car parked before it; a wall
+   * stops it, and is not tried again at every tick. And one the world grew around, or whose model is larger than the one it was left in (a save of before): out of what it stands in,
+   * by any way that does not take it further in.
+   */
+  private squeeze(id: Id, v: VehicleState, spec: VehicleSpec, from: Pose, tries: readonly Pose[], dt: number, ignore: ReadonlySet<Id>): Pose | undefined {
+    if (spec.medium === 'land' && !(this.time - (this.pinned.get(v) ?? -Infinity) < PIN_EVERY)) {
+      const aside = grazed(from, Math.sign(v.speed) || 1, dt, (x, y, heading) => this.hullFits(id, spec, { x, y, heading }, ignore));
+      if (aside) {
+        v.speed = Math.max(-GRAZE.way, Math.min(GRAZE.way, v.speed));
+        return aside;
+      }
+      this.pinned.set(v, this.time);
+    }
+    if (spec.medium === 'rail') return undefined;
+    const now = this.hullHits(id, spec, from, ignore);
+    return now ? tries.find((t) => this.hullHits(id, spec, t, ignore, undefined, now) <= now) : undefined;
   }
 
   /**
@@ -20117,8 +20204,13 @@ export class Kernel {
   /** Whether the vehicle being spawned is one a place parks (T678): it counts among the parked ones, not among those of no place. */
   private parking = false;
 
-  /** The box of a vehicle's form in tiles, across and along its bow (T487): its class at its size. */
+  /** The box of a vehicle's form in tiles, across and along its bow (T487): its class at its size; of what goes by land its kind's (T833), whichever model it wears now. */
   private vehicleBox(man: Manifest): [number, number] {
+    const spec = this.vehicleSpecFor(man);
+    if (spec?.medium === 'land' && (spec.kind || COUNCIL_ORIGINS.has(String(man.origin)))) {
+      const [across, along] = LANDCRAFT[this.landKindOf(man)].tiles;
+      return [across, along];
+    }
     const app = man.appearance as (Manifest['appearance'] & { taglia?: string }) | undefined;
     const [w, l] = tilesOf(classOf(app?.class ?? '') ?? classOf('object')!, app?.size ?? app?.taglia);
     return [w, l];
@@ -20248,7 +20340,7 @@ export class Kernel {
    */
   private repairVehicleClaims(): void {
     if (this.mirror || this.bench || this.readOnly()) return;
-    const { changes, repaired, reclassed } = repairVehicleClaims(this.repo.working);
+    const { changes, repaired, reclassed } = repairVehicleClaims(this.repo.working, landcraftIn(this.repo.working));
     if (!repaired.length && !reclassed.length) return;
     for (const [p, content] of Object.entries(changes)) this.repo.write(p, content);
     this.applyFiles({ ...this.repo.working });
@@ -22239,7 +22331,7 @@ export class Kernel {
    */
   private seatAsk(id: Id): SeatAsk | undefined {
     if (!this.ecs.alive.has(id) || NOT_SEATS.some((c) => this.ecs.has(id, c)) || [...this.singletons.values()].includes(id)) return undefined;
-    if (this.ecs.has(id, 'vehicle')) return { vehicle: true };
+    if (this.ecs.has(id, 'vehicle')) return { vehicle: true, ...(this.pushed(id) ? { afoot: true } : {}) };
     const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
     const model: string | undefined = fu?.model ?? this.ecs.get(id, 'form')?.model;
     if (typeof model !== 'string') return undefined;
@@ -22253,11 +22345,17 @@ export class Kernel {
   /** What the names of the things say one does on them (T832), once a name: the people ask at every beat, and a name is read word by word. */
   private namedSeats: { kinds: Furnishing['kinds'] | undefined; by: Map<string, SeatUse[] | null> } = { kinds: undefined, by: new Map() };
 
+  /** Whether a vehicle is one somebody walks behind and pushes (T833, a handcart), in a model that says where one holds it. */
+  private pushed(id: Id): boolean {
+    const kind = this.vehicleSpec(id)?.kind;
+    return !!kind && LANDCRAFT[kind].ride === 'afoot' && this.forms.classOf(this.ecs.get(id, 'form')?.model ?? '').id === LANDCRAFT_GENERIC;
+  }
+
   /** The seats of a thing in its frame (T832), read of its model once for every form; none while the form is on its way. */
   private bodySeats(id: Id): readonly BodySeat[] {
     const ask = this.seatAsk(id);
     if (!ask) return [];
-    const what = ask.vehicle ? 'vehicle' : (ask.uses?.join(',') ?? '?');
+    const what = ask.vehicle ? (ask.afoot ? 'pushed' : 'vehicle') : (ask.uses?.join(',') ?? '?');
     const read = (of: object, key: string, make: () => readonly BodySeat[]): readonly BodySeat[] => {
       let memo = this.seatMemo.get(of);
       if (!memo) this.seatMemo.set(of, (memo = new Map()));
@@ -22747,7 +22845,8 @@ export class Kernel {
       const yaw = at ? at.heading + c.yaw : p.yaw;
       // Who steers from the bench they sit on (a rowing boat) has the oars in hand.
       const kind = p.kind === 'sit' && c?.seat && who !== undefined && this.ecs.get(c.by, 'vehicle')?.helm === who ? 'drive' : p.kind;
-      return { kind, up: p.up, seated: !!c, ...(yaw !== undefined ? { yaw } : {}), ...(p.long ? { long: p.long } : {}), ...(p.slide && !c ? { slide: p.slide } : {}) };
+      // Who holds the handles of a cart (T833) is on their feet: at the controls with nothing under them.
+      return { kind, up: p.up, seated: !!c && !(p.kind === 'drive' && p.up < SEAT_LIMITS.sit[0]), ...(yaw !== undefined ? { yaw } : {}), ...(p.long ? { long: p.long } : {}), ...(p.slide && !c ? { slide: p.slide } : {}) };
     }
     const helm = who === undefined ? undefined : this.decks.find((d) => this.ecs.get(d.id, 'vehicle')?.helm === who);
     if (helm) return { kind: 'drive', up: 0, seated: false, yaw: Number(this.ecs.get(helm.id, 'vehicle').heading) || 0 };

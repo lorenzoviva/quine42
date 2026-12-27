@@ -3,7 +3,7 @@
 // here a name is cut into its words once, and each is compared with plain ones (equality, `startsWith`), within ceilings on how many they are
 // and how long. A phrase («cabina di prova») is more than one word in a row: only its last may be a stem.
 
-import { isWorldLanguage, WORLD_LANGUAGES, type WorldLanguage } from './language';
+import { isWorldLanguage, LINK_WORDS, WORLD_LANGUAGES, type WorldLanguage } from './language';
 
 /** The words of a language: `words` as they are, `stems` as the beginning of a word; both may be phrases. */
 export interface WordList {
@@ -96,3 +96,13 @@ export function wordsErrors(raw: unknown, at: string, plain = false): string[] {
 
 /** A text in lower case and without its accents. */
 export const unaccented = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * The first words of a name, without accents, before what it belongs to («Motorino rosso del fornaio» → «motorino rosso»): up to the first sign
+ * or the first word that links it to something else (`LINK_WORDS`), as long as something stands before and after it.
+ */
+export function headOfName(name: string): string {
+  const said = (unaccented(name).split(/[,;:(–—-]/)[0] ?? '').split(/\s+/);
+  const at = said.findIndex((w, i) => i > 0 && i < said.length - 1 && LINK_WORDS.has(w));
+  return (at < 0 ? said : said.slice(0, at)).join(' ');
+}

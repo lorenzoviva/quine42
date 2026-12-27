@@ -5,6 +5,8 @@
 // forged module (`vehicleClaimErrors`), the repair of the universes made before (`repairVehicleClaims`) and where a vehicle comes into a
 // place: where it floats or rolls with all of its hull, near a shore one boards from (`vehicleSpot`).
 
+import { isLandKind, LAND_KINDS, PLAIN_LAND, type LandKind } from '../mj/classes';
+import { landKindIn, SEED_LANDCRAFT, type LandcraftSaid } from './landcraft';
 import { BOARD_REACH, DRAUGHTS, VEHICLE_LIMITS, VEHICLE_MEDIA, type Draught, type VehicleMedium } from './vehicle';
 import type { FileMap, Manifest } from './types';
 import { hasRails, netTypes, onBorders } from './worldnet';
@@ -121,18 +123,21 @@ const within = (v: number, [lo, hi]: readonly [number, number]) => Math.round(Ma
 /**
  * The `vehicle` of a manifest the kernel writes (T487, T450, T444): the medium, the numbers the Physicist said within the kernel's limits (else
  * the medium's own), the draught and optional sail only on the water (shallow if not said deep), optional airtight cabin (`air`), and the hull's toughness and sinking time when said (ADR-0333).
+ * On land its kind (T833, ADR-0452): the one said, else the one its name says in the words of its world (`landcraft`), else an open cart.
  */
 export function vehicleFor(
   medium: VehicleMedium,
-  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown; toughness?: unknown; sink?: unknown } = {},
+  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown; toughness?: unknown; sink?: unknown; kind?: unknown } = {},
   name?: string,
-): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean; toughness?: number; sink?: number } {
+  landcraft: LandcraftSaid = SEED_LANDCRAFT,
+): { medium: VehicleMedium; kind?: LandKind; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean; toughness?: number; sink?: number } {
   const d = MEDIUM_DEFAULTS[medium];
   const draught = medium === 'water' ? ((DRAUGHTS as readonly unknown[]).includes(said.draught) ? (said.draught as Draught) : 'shallow') : undefined;
   const sail = medium === 'water' ? (num(said.sail) ? (said.sail > 0 ? within(said.sail, [0, 1]) : undefined) : saysSail(name) ? SAIL : undefined) : undefined;
   const air = said.air === true && medium !== 'void' ? true : undefined;
   return {
     medium,
+    ...(medium === 'land' ? { kind: isLandKind(said.kind) ? said.kind : (landKindIn(name, landcraft) ?? PLAIN_LAND) } : {}),
     speed: within(num(said.speed) ? said.speed : d.speed, VEHICLE_LIMITS.speed),
     accel: within(num(said.accel) ? said.accel : d.accel, VEHICLE_LIMITS.accel),
     turn: within(num(said.turn) ? said.turn : d.turn, VEHICLE_LIMITS.turn),
@@ -153,24 +158,25 @@ const ENTERED: ReadonlySet<string> = new Set(['structure', 'building']);
 /**
  * Whether a vehicle of a medium may wear a model of a class (T573, the «gozzo» of the third run that looked like a house): on the water only
  * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on rails only a railcar
- * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land and in the void never a building one
- * enters. An unknown class (a model the library does not have) does not fit.
+ * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land only a landcraft (T833, ADR-0452: as large as
+ * its kind, its bow ahead, a place for who drives it), never a piece of furniture on wheels; in the void never a building one enters. An unknown class
+ * (a model the library does not have) does not fit.
  */
 export function vehicleWears(medium: VehicleMedium, cls: string | undefined): boolean {
   if (typeof cls !== 'string' || !cls) return false;
-  return medium === 'water' ? cls === 'vessel' : medium === 'rail' ? cls === 'railcar' : !ENTERED.has(cls);
+  return medium === 'water' ? cls === 'vessel' : medium === 'rail' ? cls === 'railcar' : medium === 'land' ? cls === 'landcraft' : !ENTERED.has(cls);
 }
 
 /**
  * The class the manifest of a vehicle says (T573): on the water a vessel, on rails a railcar (T770: a piece of furniture is one tile long, and
- * three of them are no train); on land and in the void what it said, unless that is a building one enters (then a vessel in the void, as the
- * seed's capsule, and a piece of furniture on land, as a cart of one tile).
+ * three of them are no train), on land a landcraft (T833); in the void what it said, unless that is a building one enters (then a vessel, as the
+ * seed's capsule).
  */
 export function vehicleClassFor(medium: VehicleMedium, said: string | undefined): string {
   if (medium === 'water') return 'vessel';
   if (medium === 'rail') return 'railcar';
-  if (typeof said === 'string' && said && !ENTERED.has(said)) return said;
-  return medium === 'void' ? 'vessel' : 'furniture';
+  if (medium === 'land') return 'landcraft';
+  return typeof said === 'string' && said && !ENTERED.has(said) ? said : 'vessel';
 }
 
 // --- The validator --------------------------------------------------------------------------------------------------------------------
@@ -178,13 +184,14 @@ export function vehicleClassFor(medium: VehicleMedium, said: string | undefined)
 /**
  * What the validator refuses of a forged module (T487, «ciò che sembra si comporta»): a thing of the world that presents itself as a vehicle
  * (its name, its tags) and has no `vehicle`; the reason goes back to who wrote it. A wreck, a model, a vehicle of what the kernel cannot move
- * do not present themselves as one.
+ * do not present themselves as one. One that goes by land says its kind (T833): how large it is and how one is on it.
  */
 export function vehicleClaimErrors(m: Manifest, media?: readonly VehicleMedium[]): string[] {
   if (m.vehicle !== undefined) {
     // A vehicle wears only a model of its class (T573): a boat drawn as a house is driven as a palace.
     const medium = (VEHICLE_MEDIA as readonly unknown[]).includes(m.vehicle?.medium) ? (m.vehicle.medium as VehicleMedium) : undefined;
     const cls = m.appearance?.class;
+    if (medium === 'land' && !isLandKind(m.vehicle.kind)) return [`«${m.name}» va su terra ma non dice che mezzo è: vehicle.kind (${LAND_KINDS.join(', ')}), da cui la sua misura e come ci si sta`];
     if (!medium || cls === undefined || vehicleClassFor(medium, cls) === cls) return [];
     return [`«${m.name}» è un mezzo che si guida (${MEDIUM_WORDS[medium]}) ma ha la classe ${cls}: un mezzo si disegna come ciò che è. Dagli appearance.class "${vehicleClassFor(medium, cls)}"`];
   }
@@ -214,10 +221,11 @@ export const BENCH_RIDES: Readonly<Record<string, Readonly<Record<string, { name
  * taken. A vehicle of the Council, repaired now or before, says the class of its medium (T573, `vehicleClassFor`: on the water a vessel, so
  * the Sculptor makes it float): the «gozzo» of `neapolis`, made before as a structure, was repaired keeping the house it had been sculpted
  * as, and was driven as a palace. Its model of another class stays in the library, but the kernel does not let a vehicle wear it
- * (`vehicleWears`): the generic of its class until the Sculptor makes it anew under the same id. What is written by hand or is someone is left
+ * (`vehicleWears`): the generic of its class until the Sculptor makes it anew under the same id. One that goes by land says its kind too (T833),
+ * by the words of its name (`landcraft`, those of its world), and no size of its own: its kind is one. What is written by hand or is someone is left
  * as it is, but the few of the bench the kernel names (`BENCH_RIDES`, T512: the motorino of `neapolis`). Pure: the files changed (none, most times), the modules that take `vehicle` and those that change class only.
  */
-export function repairVehicleClaims(files: FileMap): { changes: Record<string, string>; repaired: string[]; reclassed: string[] } {
+export function repairVehicleClaims(files: FileMap, landcraft: LandcraftSaid = SEED_LANDCRAFT): { changes: Record<string, string>; repaired: string[]; reclassed: string[] } {
   const changes: Record<string, string> = {};
   const repaired: string[] = [];
   const reclassed: string[] = [];
@@ -249,7 +257,7 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
       if (m.takeable === true) continue;
       medium = claimedMedium(m as Manifest, media);
       if (!medium) continue;
-      m.vehicle = vehicleFor(medium, bench?.vehicle, m.name);
+      m.vehicle = vehicleFor(medium, bench?.vehicle, m.name, landcraft);
       if (bench && Array.isArray(m.actions)) m.actions = m.actions.filter((a: unknown) => !(a && typeof a === 'object' && bench.drop.includes((a as { id?: unknown }).id as string)));
       m.physics = { ...(m.physics && typeof m.physics === 'object' ? m.physics : {}), solid: true, pushable: false };
       if (m.components && typeof m.components === 'object') delete m.components.vel;
@@ -261,8 +269,14 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
     }
     const app = m.appearance && typeof m.appearance === 'object' && !Array.isArray(m.appearance) ? m.appearance : undefined;
     const cls = vehicleClassFor(medium, app?.class);
-    const changed = !!app && app.class !== cls && (medium === 'water' || app.class !== undefined);
+    // The bench's are written by hand: they keep the class of the model their author gave them.
+    let changed = !!app && !bench && app.class !== cls && (medium === 'water' || medium === 'land' || app.class !== undefined);
     if (changed) app!.class = cls;
+    if (medium === 'land' && !bench) {
+      if (!isLandKind(m.vehicle.kind)) (m.vehicle = { ...m.vehicle, kind: landKindIn(m.name, landcraft) ?? PLAIN_LAND }), (changed = true);
+      // The size of the piece of furniture it was (`taglia` in a file of the contract 0.2).
+      for (const f of ['size', 'taglia']) if (app && app[f] !== undefined) delete app[f], (changed = true);
+    }
     if (!claimed && !changed) continue;
     changes[path] = JSON.stringify(m, null, 2) + '\n';
     (claimed ? repaired : reclassed).push(String(m.id ?? path));

@@ -17,6 +17,8 @@ import { colorTable, floors, footprint, surfaces, type Levels, type VoxelGrid } 
 import { compileMjx, mjxIncludes, rootVptOf, underOf, type MjxClip } from '../mj/model';
 
 export { rootVptOf, underOf };
+import { toLocal } from './frame';
+export { toLocal };
 import { hexColor } from '../mj/palette';
 import { act, FORM_RUN_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { symbolOf } from '../mj/symbols';
@@ -2374,11 +2376,5 @@ export function holeCover(f: Pick<Form, 'result' | 'vpt' | 'reach'>, hole: Uint8
       if (n) out.set(`${col},${row}`, n === N * N || cover);
     }
   return out;
-}
-
-/** World offset → the model's own frame (the inverse of turning it by yaw about the vertical). */
-export function toLocal(dx: number, dz: number, yaw: number): [number, number] {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  return [dx * c - dz * s, dx * s + dz * c];
 }
 

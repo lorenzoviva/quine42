@@ -1,0 +1,81 @@
+<!-- A small motorbike, the generic of what goes on two wheels with an engine (T833): 1 × 2 tiles, the lamp toward large y; one rides astride of the seat, the hands on the grips. -->
+<sequence values="BPabcdefSsHTCKLRW" size="20 40 30" name="Moto">
+  <color symbol="P" value="d8d2c0" name="vernice"/>
+  <color symbol="a" value="e6dcc4" name="crema"/>
+  <color symbol="b" value="7fa6bd" name="celeste"/>
+  <color symbol="c" value="b4473a" name="rosso"/>
+  <color symbol="d" value="7c8a5c" name="verde oliva"/>
+  <color symbol="e" value="d2a245" name="giallo ocra"/>
+  <color symbol="f" value="4d6480" name="blu"/>
+  <color symbol="S" value="2b2624" area="saddle" name="sella"/>
+  <color symbol="s" value="352e2b" name="sella di dietro"/>
+  <color symbol="H" value="17191b" area="helm" name="manopole"/>
+  <color symbol="T" value="26282b" name="gomme"/>
+  <color symbol="C" value="b9bec2" name="cromature"/>
+  <color symbol="K" value="3d4147" name="motore e telaio"/>
+  <color symbol="L" value="f3ead0" name="faro"/>
+  <color symbol="R" value="b3322b" name="fanalino"/>
+  <color symbol="W" value="f0eee6" name="targa"/>
+  <!-- The mudguards, then the wheels on their plates. -->
+  <ellipsoid at="8 8.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="8 31.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="9 8.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="9 31.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="10 8.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="10 31.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="11 8.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="11 31.5 -1.5" size="1 17 17" color="P"/>
+  <box at="9.5 19.5 0" size="20 40 10" color="B"/>
+  <box at="9.5 37.5 10" size="4 4 5" color="B"/>
+  <ellipsoid at="8 8.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="11 8.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="9 8.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="10 8.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="8 8.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="8 8.5 5" size="1 4 4" color="K"/>
+  <ellipsoid at="11 8.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="11 8.5 5" size="1 4 4" color="K"/>
+  <ellipsoid at="8 31.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="11 31.5 1" size="1 12 12" color="T"/>
+  <ellipsoid at="9 31.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="10 31.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="8 31.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="8 31.5 5" size="1 4 4" color="K"/>
+  <ellipsoid at="11 31.5 3" size="1 8 8" color="C"/>
+  <ellipsoid at="11 31.5 5" size="1 4 4" color="K"/>
+  <!-- The engine with its fins, the pipe along the right side, the foot rests. -->
+  <box at="9.5 19.5 4" size="6 10 8" color="K"/>
+  <box at="9.5 19 6" size="8 7 1" color="C"/>
+  <box at="9.5 19 8" size="8 7 1" color="C"/>
+  <box at="9.5 19 10" size="8 7 1" color="C"/>
+  <line at="5 19 5" to="5 5 6" r="0.5" color="C"/>
+  <box at="4.5 17.5 6" size="4 2 1" color="K"/>
+  <box at="14.5 17.5 6" size="4 2 1" color="K"/>
+  <!-- The frame, the tank, the seat and the tail with its lamp and its plate. -->
+  <line at="9.5 8.5 6.5" to="9.5 16 12" r="0.5" color="K"/>
+  <box at="9.5 15 12" size="4 21 2" color="P"/>
+  <ellipsoid at="9.5 21 12" size="8 13 8" color="P"/>
+  <box at="9.5 21.5 19" size="2 2 1" color="C"/>
+  <box at="9.5 10.5 14" size="6 10 1" color="K"/>
+  <box at="9.5 7 15" size="6 7 2" color="s"/>
+  <box at="9.5 13 15" size="6 7 1" color="S"/>
+  <box at="9.5 2 12" size="4 3 3" color="P"/>
+  <box at="9.5 0.5 11" size="4 2 3" color="R"/>
+  <box at="9.5 0 8" size="4 1 3" color="W"/>
+  <!-- The fork, the lamp, the bar with its grips and its two mirrors. -->
+  <line at="7 31.5 6.5" to="7 26 19" r="0.5" color="C"/>
+  <line at="12 31.5 6.5" to="12 26 19" r="0.5" color="C"/>
+  <box at="9.5 26 17" size="6 3 3" color="K"/>
+  <ellipsoid at="9.5 29 15" size="6 5 6" color="C"/>
+  <box at="9.5 31 16" size="4 1 4" color="L"/>
+  <box at="9.5 25 20" size="12 1 1" color="K"/>
+  <box at="4 23 20" size="3 3 1" color="H"/>
+  <box at="15 23 20" size="3 3 1" color="H"/>
+  <box at="4 26 21" size="1 1 3" color="C"/>
+  <box at="15 26 21" size="1 1 3" color="C"/>
+  <box at="4 26 23" size="3 1 2" color="C"/>
+  <box at="15 26 23" size="3 1 2" color="C"/>
+  <!-- The paint: the seed chooses one, and it spreads over all of the bodywork. -->
+  <one steps="1"><rule in="P" out="a"/><rule in="P" out="b"/><rule in="P" out="c"/><rule in="P" out="d"/><rule in="P" out="e"/><rule in="P" out="f"/></one>
+  <all symmetry="(xyz)"><rule in="aP" out="*a"/><rule in="bP" out="*b"/><rule in="cP" out="*c"/><rule in="dP" out="*d"/><rule in="eP" out="*e"/><rule in="fP" out="*f"/></all>
+</sequence>

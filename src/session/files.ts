@@ -46,7 +46,7 @@ const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters', 'under',
 const PREMISE_FIELDS = ['storeyShares'];
 const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under|plans)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
-const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
+const VEHICLE_FIELDS = ['medium', 'kind', 'speed', 'accel', 'turn', 'draught'];
 /** What a client reads of a rung ladder (T610, ADR-0305): how high it reaches; the client finds the face it leans on and makes its menu with it. */
 const LADDER_FIELDS = ['reach'];
 /**
