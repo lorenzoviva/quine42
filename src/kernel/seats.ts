@@ -96,7 +96,7 @@ export const SEAT_LIMITS = {
   each: 0.65,
   /** How much longer than wide a bed for one is, and how wide the one of two bodies is. */
   stretch: 1.25,
-  double: 1,
+  double: 0.9,
   /** How far from the back of a seat the middle of the body is. */
   lean: 0.22,
   /** How high what one leans on rises over the seat, at the least. */
