@@ -1182,7 +1182,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     fromMetre(cls, req.taglia) && mediumLine(cls, req.taglia),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     styleLine(req, cls),
-    cls.id === 'structure' && req.ornaments && ornamentsLine(req.ornaments, densityFor(cls, req.taglia)),
+    cls.id === 'structure' && req.ornaments && ornamentsLine(req.ornaments, densityFor(cls, req.taglia), box[0]),
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),

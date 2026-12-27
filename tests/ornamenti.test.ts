@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Council } from '../src/kernel/agents/council';
-import { ornamentsAsk, ornamentsLine, ornamentsOfAnswer, ornamentsProblems, signsLacking } from '../src/kernel/agents/ornaments';
+import { ornamentsAsk, ornamentsLine, ornamentsOfAnswer, ornamentsProblems, signMeasure, signsLacking } from '../src/kernel/agents/ornaments';
 import { PROPS_TASK } from '../src/kernel/agents/props';
 import { DEFAULT_SCULPTORS, ornamentPartsOf, partResources, sculpt, STRUCTURE_SEEDS, type SculptRequest } from '../src/kernel/agents/sculptor';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -165,7 +165,7 @@ describe('la richiesta di una casa ne nomina due o tre (T836)', () => {
     const { sculptor, artist } = await asked(world('steampunk'), request('casa', 'una casa operaia', { ornaments: [] }));
     expect(sculptor).not.toContain('The signs of this world');
     expect(artist).not.toMatch(/tells at a glance/);
-    expect(ornamentsLine([], 16)).toBeUndefined();
+    expect(ornamentsLine([], 16, 64)).toBeUndefined();
   }, 60_000);
 
   it('l’Artista che giudica legge gli stessi segni e dice se si riconosce il mondo', async () => {
@@ -174,6 +174,7 @@ describe('la richiesta di una casa ne nomina due o tre (T836)', () => {
     expect(artist).toMatch(/whether one tells at a glance of which world it is/);
     // How large, in voxels of its box: asked in words alone, the first trial made a chimney two voxels wide.
     expect(sculptor).toMatch(/at least 10 voxels across and 16 tall, a slender one .* at least 3 thick/);
+    expect([signMeasure(16, 64), signMeasure(16, 100), signMeasure(16, 400)]).toEqual([{ across: 10, tall: 16, slender: 3 }, { across: 14, tall: 20, slender: 3 }, { across: 18, tall: 25, slender: 3 }]);
   }, 60_000);
 
   it('le parti che fanno un ornamento solo dove la richiesta lo nomina, dopo quelle in cui si vive, e mai più di otto', async () => {
@@ -193,7 +194,7 @@ describe('la richiesta di una casa ne nomina due o tre (T836)', () => {
   it('la richiesta cresce di poco: gli ornamenti stanno in 2 600 caratteri, tre dei più lunghi del seme compresi', () => {
     for (const [id, list] of Object.entries(SEED_ORNAMENTS)) {
       const longest = [...list].sort((a, b) => b.look.length - a.look.length).slice(0, 3);
-      expect(ornamentsLine(longest, 16)!.length, id).toBeLessThanOrEqual(2600);
+      expect(ornamentsLine(longest, 16, 100)!.length, id).toBeLessThanOrEqual(2600);
     }
     // And what the Artist is asked at the Genesis: about nine hundred tokens.
     for (const [id, list] of Object.entries(SEED_ORNAMENTS)) expect(ornamentsAsk(list, ornamentPartsOf(bundledFiles)).length, id).toBeLessThanOrEqual(3000);

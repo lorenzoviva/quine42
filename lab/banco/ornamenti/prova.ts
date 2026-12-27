@@ -5,12 +5,13 @@
 //   npm run abbonamento -- --coda lab/out/coda-ornamenti                                   # who serves the queue, in another shell
 //   npx vite-node lab/banco/ornamenti/prova.ts -- elenchi [orichalcum neapolis]            # → lab/banco/ornamenti/<world>.json
 //   npx vite-node lab/banco/ornamenti/prova.ts -- case [--solo orichalcum] [--casa casa-comune] [--giri prima,dopo]   # → lab/out/ornamenti/<world>/<house>-<round>.{xml,json}
+//   npx vite-node lab/banco/ornamenti/prova.ts -- confronto                                # the two of a house side by side, blind: of which world are they?
 //   npx vite-node lab/banco/ornamenti/prova.ts -- foto                                     # no call: → docs/catture/T836/<world>-<house>.png, the table
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { Council } from '../../../src/kernel/agents/council';
-import { dwellingOf, sculpt, type SculptRequest, type SculptResult } from '../../../src/kernel/agents/sculptor';
+import { checkProgram, dwellingOf, sculpt, views, type SculptRequest, type SculptResult } from '../../../src/kernel/agents/sculptor';
 import { QueueAiModels } from '../../../src/kernel/ai/subscription';
 import type { CallRecord } from '../../../src/kernel/ai/usage';
 import { MemoryChunks } from '../../../src/kernel/chunks';
@@ -141,6 +142,49 @@ async function houses(names: string[], rounds: string[]) {
   await Promise.all([run(), run()]);
 }
 
+/**
+ * The blind question of the task («l'Artista guarda se il tema si riconosce»): the two sheets of a house, in an order nobody is told, with the theme of
+ * their world and not a word on the signs. The votes of `model.judge` are not of one group: after, it is asked of the signs too.
+ */
+async function compare(names: string[]) {
+  const ai = queue();
+  const rows: Array<Record<string, unknown>> = [];
+  for (const name of names) {
+    const files = filesOfWorld(name);
+    for (const [i, h] of HOUSES[name].entries()) {
+      const sheet = (round: string) => {
+        const f = path.join(OUT, name, `${h.short}-${round}.xml`);
+        if (!fs.existsSync(f)) return undefined;
+        const xml = fs.readFileSync(f, 'utf8');
+        return views(checkProgram(xml, classOf('structure')!, h.taglia, mjxIncludes(xml, (x) => files[`models/${x}`])));
+      };
+      const pair = [sheet('prima'), sheet('dopo')];
+      if (!pair[0] || !pair[1]) continue;
+      const turned = i % 2 === 0;
+      const text = await ai.text({
+        agent: 'artist',
+        task: 'model.judge',
+        system: 'You are the art director of a voxel game seen from above in 3/4. You judge models from their photographs, severely and in few words.',
+        prompt: `The theme of the world:
+${files['prompts/theme.md']}
+
+Two models of the same building, each from four sides (front, right, back, left): the first image is A, the second is B. Building: ${requestFor(files, h).nome}.
+For each, 0-10: how much one tells at a glance, from the game's view, that it is of this world and not of any other ("world"), and how good a model it is ("model"). Then in one sentence why.`,
+        schema: { type: 'OBJECT', properties: { a_world: { type: 'INTEGER' }, a_model: { type: 'INTEGER' }, b_world: { type: 'INTEGER' }, b_model: { type: 'INTEGER' }, why: { type: 'STRING' } }, required: ['a_world', 'a_model', 'b_world', 'b_model', 'why'] },
+        images: turned ? [pair[1], pair[0]] : [pair[0], pair[1]],
+        model: REGEN_MODEL,
+      } as never);
+      const v = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as Record<string, number | string>;
+      const [before, after] = turned ? ['b', 'a'] : ['a', 'b'];
+      const row = { world: name, house: h.short, before: { world: v[`${before}_world`], model: v[`${before}_model`] }, after: { world: v[`${after}_world`], model: v[`${after}_model`] }, after_is: after.toUpperCase(), why: v.why };
+      rows.push(row);
+      console.log(JSON.stringify(row));
+    }
+  }
+  fs.writeFileSync(path.join(HERE, 'confronto.json'), JSON.stringify(rows, null, 1) + '
+');
+}
+
 /** Pictures one beside the other, bottom aligned. */
 function row(pics: Picture[]): Picture {
   const gap = 12, w = pics.reduce((n, p) => n + p.w + gap, gap), h = Math.max(...pics.map((p) => p.h)) + 2 * gap;
@@ -200,6 +244,7 @@ async function main() {
   const all = names.length ? names : Object.keys(HOUSES);
   if (argv[0] === 'elenchi') await lists(all);
   else if (argv[0] === 'case') await houses(all, (opt('giri') ?? 'prima,dopo').split(','));
+  else if (argv[0] === 'confronto') await compare(all);
   else photos(all);
   process.exit(0);
 }

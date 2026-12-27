@@ -24,7 +24,7 @@ E una casa Media aveva un seme solo nel mondo: la casa comune, che veste ogni lo
 4. **La richiesta di una casa ne nomina due, tre dalla Grande in su** (`ornamentsFor`), solo per la classe `structure`: estratti per peso da chi è quell'edificio (l'id del suo
    modello), su parti diverse della casa, fra quelli che il suo genere regge. Il kernel sa solo se ci si abita e quanto è grande; che una cappella non abbia
    una caldaia lo decide lo Scultore, a cui la richiesta dice di lasciar fuori ciò che quell'edificio non avrebbe. Si estraggono in un punto solo (`sculpt`), così vale per ogni strada
-   che chiede una casa, e l'Artista che la giudica legge gli stessi segni. La grandezza è detta in voxel della sua scatola (`SIGN_LEAST`): a parole sole il primo comignolo era largo due voxel.
+   che chiede una casa, e l'Artista che la giudica legge gli stessi segni. La grandezza è detta in voxel della sua scatola (`signMeasure`: una casella, o una parte del lato della casa): a parole sole il primo comignolo era largo due voxel.
 5. **Il giudizio resta quello di sempre** (un voto, i problemi, i consigli), con una frase in più dove i segni ci sono: da lontano si dice di che mondo è la casa? Un
    segno perso nei particolari è un problema, e troppi anche. La guida resta sopra: i segni sono pochi, grandi, coi colori della guida.
 6. **Un segno che non c'è si dice** (`signsLacking`): nella prova coi modelli veri un'officina aveva l'orologio e la caldaia nel programma, e le loro regole non trovavano posto: nessuno
