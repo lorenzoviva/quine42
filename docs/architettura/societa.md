@@ -287,7 +287,7 @@
   «torna a casa», «va al lavoro», «va in piazza»), dalla via di `npc/walks.ts` o dal compito di `sys.work`. A zonzo: il `does` solo se è cosa di chi
   cammina (`stroll`, `patrol`, `graze`) e non dice un riposo; chi non trova la via «gira lì attorno». Chi segue, aspetta o è a bordo lo dice. Le parole
   sono `doing` in `world.society` (quattro lingue, ripiego sul seme). La leggono l'etichetta (`hoverAt`), il fumetto fra parentesi (una volta per
-  fase, quando ci è arrivato), `npc.reply` e `npc.dialogue`; `occasionOf` ne ricava l'occasione della battuta: riposa chi dorme, mangia o legge,
+  fase, quando ci è arrivato), `npc.reply` e `npc.dialogue`; a `npc.reply` va anche `waysFromHere`, la strada per le fermate, gli impianti e gli ipogei più vicini (ADR-0455, `Kernel.waysFrom`); `occasionOf` ne ricava l'occasione della battuta: riposa chi dorme, mangia o legge,
   mai l'ora. Uno specchio conosce solo il gesto. Niente nel kernel legge più `routineNow` per dire che cosa uno fa.
 - **Dove si dorme** (T830, ADR-0449; `npc/bedding.ts`, `Places.lieDown`): un letto è di uno, quello dei piani di sopra di nessuno (non ci si sale); una coppia
   lo divide, un lato ciascuno. Senza letto `pickSpot` sceglie fra i punti del pavimento di casa: lungo un muro, almeno una casella da ogni porta (`NpcHost.doorDistance`) e da

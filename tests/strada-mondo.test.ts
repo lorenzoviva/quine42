@@ -35,7 +35,7 @@ const ROADS: NameEntry[] = ['Via dei Cordai', 'Corso Garibaldi', 'Vicolo del For
 async function town(list: readonly WorldProp[] | undefined, seed = 1337): Promise<{ files: Files; at: [number, number] }> {
   const base = wateredFiles('hills', seed);
   const at = townSite(await boot(base));
-  const files = { ...withTown(withNets(base, ['net.road', 'net.street']), at, 2), [NAMES_FILE]: writeNames([...readNames(base), ...ROADS]), ...(list ? { [PROPS_FILE]: writeWorldProps(list) } : {}) };
+  const files: Files = { ...withTown(withNets(base, ['net.road', 'net.street']), at, 2), [NAMES_FILE]: writeNames([...readNames(base), ...ROADS]), ...(list ? { [PROPS_FILE]: writeWorldProps(list) } : {}) };
   const atlas = JSON.parse(files['world/atlas.json']) as { regions: Array<Record<string, unknown>> };
   atlas.regions.push({ id: 'mulino', name: 'Mulino di Prova', description: 'un mulino', environment: 'meadow', center: [at[0] + 3, at[1] - 3], radius: 0 }, { id: 'fonte', name: 'Fonte di Prova', description: 'una fonte', environment: 'meadow', center: [at[0] - 3, at[1] + 2], radius: 0 }, { id: 'pieve', name: 'Pieve Lontana', description: 'una pieve', environment: 'meadow', center: [at[0] - 9, at[1] - 8], radius: 1 });
   return { files: { ...files, 'world/atlas.json': JSON.stringify(atlas, null, 2) + '\n' }, at };
@@ -48,7 +48,7 @@ const settle = async (k: Kernel, at: readonly [number, number]) => {
   c.active = false;
   Object.assign(k.wandererPos(), { x: 0, y: 0 });
   Object.assign(c, { ox: at[0] * S + 2, oy: at[1] * S + 2 });
-  for (let i = 0; i < 130; i++) (k.tick(1 / 60), i % 10 || (await new Promise((r) => setImmediate(r))));
+  for (let i = 0; i < 130; i++) (k.tick(1 / 60), i % 10 || (await new Promise<void>((r) => void setImmediate(r))));
 };
 
 describe('una città col suo elenco (T835)', () => {

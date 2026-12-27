@@ -27,7 +27,7 @@ import { LANDCRAFT_GENERICS } from './landcraft';
 import { isComplexModel } from './complex';
 import { structureStoreys } from './massing';
 import { placesOf } from './complexprops';
-import { propModelId, propsFor, propsOf, SPOT_ACTS, tooSmall, type WorldProp } from './worldprops';
+import { propModelId, propsFor, propsOf, SPOT_ACTS, SPOT_READ, tooSmall, type WorldProp } from './worldprops';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -152,7 +152,7 @@ export const propRequest = (id: string, t: WorldProp): SculptRequest => ({
   nome: t.name,
   aspetto: t.look,
   classe: t.class,
-  contesto: t.spot ? `in the streets of this world (${t.spot}); the world writes what it says: no letter, no word on it` : `outdoors in the towns of this world (${t.places.join(', ')})`,
+  contesto: t.spot ? `in the streets of this world (${t.spot}); the world writes what it says: no letter, no word on it.${SPOT_READ[t.spot] ? ` ${SPOT_READ[t.spot]}` : ''}` : `outdoors in the towns of this world (${t.places.join(', ')})`,
   tiles: [...t.tiles],
   ...(t.light ? { light: true } : {}),
   // On a kerb a body and a half pass behind it (T835).

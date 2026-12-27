@@ -147,9 +147,9 @@ export function endQuadrant(seed: number, x: number, y: number, arms: CrossingAr
 /**
  * Where a post stands in a place without a crossing of the nets (T835): on open ground beside its ways, the tile nearest to a point (`near`, tiles of the
  * place) whose eight around are walked too, so nothing is closed off; beside a fork of its ways where it has one, else beside a way, else anywhere open.
- * `open`: ground one walks where nothing stands; `way`: a way of the place, which the post leaves clear.
+ * `open`: ground one walks where nothing stands; `way`: a way of the place, which the post leaves clear; `beside`: nowhere but beside a way.
  */
-export function waysideTile(size: number, open: (i: number) => boolean, way: (i: number) => boolean, near: readonly [number, number]): number | undefined {
+export function waysideTile(size: number, open: (i: number) => boolean, way: (i: number) => boolean, near: readonly [number, number], beside = false): number | undefined {
   const S = size;
   const at = (c: number, r: number) => (c >= 0 && r >= 0 && c < S && r < S ? r * S + c : -1);
   let best: number | undefined, cost = Infinity;
@@ -166,6 +166,7 @@ export function waysideTile(size: number, open: (i: number) => boolean, way: (i:
         ways++;
         fork = Math.max(fork, [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ex, ey]) => way(at(c + dx + ex, r + dy + ey))).length);
       }
+      if (beside && !ways) continue;
       const k = Math.hypot(c + 0.5 - near[0], r + 0.5 - near[1]) + (ways ? 0 : 6) + (fork >= 3 ? 0 : 3);
       if (k < cost - 1e-9) (cost = k), (best = i);
     }

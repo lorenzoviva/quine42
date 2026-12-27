@@ -6,7 +6,7 @@
 
 import type { Schema } from '../ai/models';
 import { metaBreak } from '../fourthwall';
-import { plainProp, PROP_CLASSES, PROP_PLACES, PROP_SPOTS, PROPS_LIMITS, worldPropsErrors, type PropPlace, type PropSpot, type WorldProp } from '../worldprops';
+import { plainProp, PROP_CLASSES, PROP_PLACES, PROP_SPOTS, PROPS_LIMITS, SPOT_ACTS, worldPropsErrors, type PropPlace, type PropSpot, type WorldProp } from '../worldprops';
 import type { Bible, Council } from './council';
 
 /** How many answers a list has: the second with the reasons of the first. */
@@ -86,11 +86,13 @@ export function propsOfAnswer(raw: unknown): unknown {
     const { width, depth, height, weight, tall, light, spot, ...rest } = p;
     const [w, d] = [halves(width), halves(depth)];
     const turned = typeof w === 'number' && typeof d === 'number' && d > w;
+    // What speaks to every street takes its whole tile.
+    const square = typeof spot === 'string' && Object.hasOwn(SPOT_ACTS, spot.trim()) ? 1 : undefined;
     return {
       ...rest,
       ...(typeof p.key === 'string' ? { key: p.key.trim().toLowerCase().replace(/[\s_]+/g, '-') } : {}),
       ...(Array.isArray(p.places) ? { places: [...new Set(p.places)] } : {}),
-      tiles: Array.isArray(p.tiles) ? p.tiles : turned ? [d, w, halves(height)] : [w, d, halves(height)],
+      tiles: Array.isArray(p.tiles) ? p.tiles : square !== undefined ? [square, square, halves(height)] : turned ? [d, w, halves(height)] : [w, d, halves(height)],
       ...(typeof weight === 'number' && Number.isFinite(weight) ? { weight: Math.max(1, Math.min(L.weight, Math.round(weight))) } : {}),
       ...(tall === true ? { tall: true } : {}),
       ...(light === true ? { light: true } : {}),

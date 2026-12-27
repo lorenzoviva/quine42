@@ -616,6 +616,33 @@ ADR-0420 (T770): una linea servita senza un mezzo suo è una **mancanza della li
   arriva lì, per chi ha i piedi entro un gradino. A una fermata il binario può cambiare livello: una carrozza a cavallo sta al più alto
   (`railHeight`), un quinto sopra la banchina del lato basso, e vi si sale lo stesso; dai binari di quel lato il fianco ferma (`underHull`).
 
+## Ciò che sta lungo le strade
+
+[ADR-0455](../adr/0455-l-arredo-di-strada-di-ogni-mondo-e-i-cartelli.md) (T835), `streetthings.ts` e `signposts.ts` (puri), `Kernel.placeStreet`: le cose che l'elenco dell'universo
+mette in strada ([`strutture-modulari.md`](strutture-modulari.md), gli arredi all'aperto), i nomi, i pali, i segnali, l'insegna di una bocca.
+
+- **Ricavato, mai scritto** (`Chunk.street`): ogni volta che un luogo si posa, dalla sua sede firmata, dal seme e dall'elenco di adesso. Un elenco che arriva dopo, o i nomi delle vie, arredano anche la terra
+  vista (`refurnishStreets`, un luogo a tick). L'origine è `<luogo>#t<casella>`: ciò che è rotto non torna. Il piano (`ChunkPlan.spots`) tiene ciò che consuma qualcosa: i mezzi, i moduli, la pensilina, il
+  tabellone; i cartelli e i lampioni che un piano di prima aveva scritto non si leggono più.
+- **Quanto è lunga** (`kerbRow`, `kerbPoint`): una cosa prende sul cordolo tante caselle quante è larga, tutte di quel cordolo e libere, o se ne tira un'altra; di spalle alla carreggiata, una tavola larga e alta la
+  guarda. Ciò che ferma un corpo è misurato sulla forma pronta (`footBox`) e profondo al più `KERB_DEPTH` (0,93 caselle): così `SPOT_FREE` resta. Se il suo modello è più profondo resta ciò che ne tiene il
+  posto; allo Scultore si dice (`SculptRequest.kerb`), e un programma più profondo torna indietro. Un fronte lastricato per intero non è uno sbocco (`platformDoors`), un vicolo sì.
+- **Ciò che manca ha un generico** (`streetStandIn`): dalla classe e dalla misura, mai dal nome; otto programmi del seme scritti da `tools/generici/strada.ts`. Il modello lo chiede il `ModelDirector`, una volta,
+  di ciò che sta lungo le strade che un viandante raggiunge (`streetThings`).
+- **Gli angoli** (`cornerWork`): dove si incontrano tre strade o più un angolo ha il **palo**, i due accanto a lui, uno di fronte all'altro, il **segnale** (solo se l'elenco ne ha uno; il suo peso dice quanti incroci,
+  5 tutti; solo dove le ruote si incrociano), l'ultimo i nomi delle vie. Anche sul ciglio di due strade maestre. A una curva solo i nomi.
+- **Il palo** (`object.signpost`, `postSays`): le vie dell'incrocio, poi per ognuna di ciò che il mondo ha di notevole la freccia, il nome, i passi (`signLines`): la bocca e le fermate più vicine, una per rete (180
+  caselle), gli impianti (900: ce n'è uno), un ipogeo, le regioni in direzioni diverse, i luoghi con un nome loro; al più sette. Le sue tavole sono le azioni `north`, `east`, `south`, `west` del suo programma,
+  mostrate verso le strade che ci vanno (`boardFor`). Dove non c'è niente da dire resta il cartello coi nomi, o niente. Sta anche dove una strada finisce (`roadEnds`), alla partenza, e in un luogo su quattro
+  accanto ai suoi sentieri (`waysideTile`: mai dove chiude il passo). Si rilegge quando il mondo sa qualcosa di nuovo e un viandante è vicino.
+- **Quanto è lontano**: in linea d'aria più un ventesimo (`ON_FOOT`), una casella un passo; misurato nei tre mondi di T743 (`lab/banco/strada/cammino.ts`): camminato/linea d'aria 0,83 · 1,00 · 1,19 al decimo, a
+  metà e al nono decimo.
+- **Le fermate** (`noteStops`, `pumpStops`): di ogni luogo posato dalla sua firma, e delle nove contrade attorno a chi cammina lette nelle pause, una ogni sei tick, dopo le reti che un luogo aspetta: circa un minuto.
+- **Il segnale** (`object.signal`, `sys.signals` del seme): sedici secondi del mondo una strada, tre di avviso, poi l'altra; due incroci vicini si alternano. Funzione dell'ora: uguale per tutti, a una riapertura.
+  Chi guida legge `ecs.get(id, "signal")` (`x`, `y`, `left`) sul palo che `world.net_spots(x, y, 9, "road.signal")` trova.
+- **L'insegna di una bocca** (`object.mouth-sign`, `mouthSigns`): alta cinque caselle, in fondo al vano della scala, col nome della rete e della linea.
+- **Chi abita lì sa la strada** (`waysFrom`): una riga (`waysFromHere`) fra i fatti di `npc.reply`: le fermate, gli impianti, gli ipogei, la direzione e i passi.
+
 ## Le stazioni
 
 ADR-0412 (lo studio di T679 §§ 3.3, 7.5; la riga C17 della catena), `stations.ts` (puro) e `Kernel.stopOf`, `stationOf`, `stopBoard`: dove una
@@ -773,7 +800,8 @@ muro di chi cammina.**
   lati; `verge` e `trackside`: il ciglio accanto alla carreggiata e al binario; `parking`: la sosta. Lungo una fascia un posto ogni
   `every` caselle **sulla coordinata del mondo**, lo scarto dal seme, il marciapiede di fronte a mezzo passo: una fila di lampioni
   continua oltre il bordo. Ogni posto è della prima regola della sua rete che lo vuole; un tipo senza `spots` ha `DEFAULT_SPOTS` (il
-  cartello negli angoli, il lampione ogni 8, l'arredo ogni 11, i mezzi ogni 4 nella sosta, il cartello della linea ogni 18).
+  cartello negli angoli, il lampione ogni 8, l'arredo ogni 11, le cose dell'elenco ogni 6 e sul ciglio ogni 13, i mezzi ogni 4 nella sosta, il cartello
+  della linea ogni 18). Le caselle dove qualcosa può stare le dice `standTiles` (T835), le garanzie comprese.
 - **Le tre garanzie**: mai in carreggiata, sul binario, su un ponte, né **davanti** a una porta di un lotto, a un varco, a un guado, a una
   via del luogo che sbuca sulla sede (`fronting`: dritto fuori da ognuno, entro `FRONT_REACH`, la sede sgombra per tutta la profondità e
   le caselle accanto); **un corpo e mezzo libero** (`SPOT_FREE`, 1,05 caselle): sul bordo solo cose di una casella, che stanno dove le
@@ -784,12 +812,12 @@ muro di chi cammina.**
   niente per un quinto (`SPOT_NOTHING`, ADR-0327), altrimenti ciò che il suo nome chiede (`spotWhat`):
   - `*.sign`: un cartello (una cosa che si legge fatta per il posto, se no `object.sign` del seme) col **nome della via** (`road.sign`)
     o della **linea** (`line.sign`), scritto come un'insegna: «Leggi» lo dice senza chiamate. A un angolo i nomi delle due vie, «A · B».
-    Senza un nome nella riserva il cartello non c'è;
+    Senza un nome nella riserva il cartello non c'è. Dal T835 non si scrive nel piano: è di [ciò che sta lungo le strade](#ciò-che-sta-lungo-le-strade);
   - `parking`: un mezzo di terra fatto per il posto, se no uno dei mezzi di terra del Concilio che il luogo regge (`ridesFor`), al suo
     ormeggio nella sosta (`placeVehicle`);
-  - le cose: un modulo fatto per il posto (`Manifest.spot`, da 1 a 4 nomi di posti, il suo `weight`), se no il **prop
-    dell'ambientazione** del genere del nome (`road.lamp` → `prop-<ambientazione>-lamp`, se sta in una casella: una cosa del kernel col
-    modello e un corpo di palo, `SpotComp` col suo nome), se no, per `*.furniture`, una cosa la cui regola di comparsa dice il marciapiede.
+  - le cose: un modulo fatto per il posto (`Manifest.spot`, da 1 a 4 nomi di posti, il suo `weight`), se no, per `*.furniture`, una cosa la cui regola di
+    comparsa dice il marciapiede; se no ciò che l'elenco dell'universo mette in strada, che nel piano non si scrive. Un posto della riva ha ancora il prop
+    dell'ambientazione del suo genere (`spotProp`).
 - **I nomi delle vie e delle linee** (`netName`): due generi della riserva, `road` e `line`. Una via è una linea del reticolo di una
   rete nella regione del luogo che dà il nome al confine (fuori dalle regioni, nella sua contrada: `road:<rete>:<x|y><n>:<regione>`); una
   linea `line:<rete>:<x|y><n>`. Il primo luogo che la posa tira un nome libero (della regione, poi dei comuni) e lo segna lì: lungo la via
@@ -1089,7 +1117,7 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
 - **Il Cartografo non dice ancora `grid`**: il campo è letto e controllato, ma lo schema e la guida della Genesi degli ambienti lo
   avranno con la Genesi delle reti (C10), che sa se il mondo ha una griglia.
 - **I posti**: le regole scritte dalla Genesi delle reti (C10); i posti `wall` (sul muro di una galleria: le opere ci sono, i loro posti no); gli oggetti
-  dell'anello di un complesso che dà su una sede spariscono ancora coi suoi vani (non sono posti); i lampioni non fanno luce; una via lunga
+  dell'anello di un complesso che dà su una sede spariscono ancora coi suoi vani (non sono posti); una via lunga
   cambia nome al confine di una regione (o di una contrada fuori dalle regioni).
 - **Le porte dei lotti non guardano il fronte**: i fronti sono calcolati, ma le case di un ambiente tengono la porta dove la disegna il
   loro programma.

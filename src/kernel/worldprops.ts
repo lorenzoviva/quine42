@@ -36,6 +36,12 @@ export type PropClass = (typeof PROP_CLASSES)[number];
 export const PROP_SPOTS = ['road.sign', 'road.signpost', 'road.signal', 'metro.sign'] as const;
 export type PropSpot = (typeof PROP_SPOTS)[number];
 
+/** How large what a street reads of such a thing is, for the Sculptor (T835): it is read from the carriageway. */
+export const SPOT_READ: Readonly<Partial<Record<PropSpot, string>>> = {
+  'road.signpost': 'It is read from across the street: each board at least 9 voxels long toward its way, 6 tall and 2 thick, over 30 voxels of height, in a colour well apart from the post.',
+  'road.signal': 'It is read from across the street: its head at least 10 voxels wide on every side, each lamp at least 4 × 4 voxels of its face, the three of a face well apart.',
+};
+
 /** What the program of a thing made for one of those spots does by itself: the actions the kernel shows it with (`FormComp.show`), and what each is. */
 export const SPOT_ACTS: Readonly<Partial<Record<PropSpot, Readonly<Record<string, string>>>>> = {
   'road.signpost': {
@@ -115,6 +121,7 @@ function propErrors(p: unknown, at: string): string[] {
   if (spot && (places.length !== 1 || places[0] !== 'street')) out.push(`${at}.places: ciò che è fatto per un posto della strada («${spot}») sta solo in "street"`);
   const t = p.tiles;
   const tall = spot === 'metro.sign' ? L.mouth : L.height;
+  if (spot && SPOT_ACTS[spot] && Array.isArray(t) && (t[0] !== 1 || t[1] !== 1)) out.push(`${at}.tiles: ciò che parla a ogni strada prende la sua casella intera (1 × 1)`);
   if (spot && Array.isArray(t) && (t[0] > 1 || t[1] > 1)) out.push(`${at}.tiles: ciò che è fatto per un posto della strada sta in una casella`);
   if (!Array.isArray(t) || t.length !== 3 || !half(t[0], L.width) || !half(t[1], L.depth) || !half(t[2], tall) || t[1] > t[0]) out.push(`${at}.tiles: [larghezza, profondità, altezza] in caselle, a mezzi: al più ${L.width} × ${L.depth} × ${tall}, la larghezza è il lato lungo`);
   else if (t[1] > L.solid && t[2] < L.over) out.push(`${at}.tiles: più profondo di ${L.solid} casella solo ciò sotto cui si passa (una chioma, un pergolato), alto almeno ${L.over}`);

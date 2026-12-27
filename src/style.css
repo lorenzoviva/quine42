@@ -84,7 +84,7 @@ html, body {
 }
 #dialog::after { content: ''; position: absolute; left: var(--space-34); bottom: -13px; border: 8px solid transparent; border-top: 10px solid var(--comic-ink); border-bottom-width: 0; }
 #dialog .speaker { color: #c4145f; font-family: var(--font-display); font-size: var(--text-18); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--space-2); }
-#dialog .text { font-size: var(--text-18); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+#dialog .text { font-size: var(--text-18); line-height: var(--leading-snug); overflow-wrap: anywhere; white-space: pre-line; }
 
 #handbar { position: absolute; left: var(--space-13); right: var(--space-13); bottom: var(--space-13); display: flex; flex-direction: column; align-items: center; gap: var(--space-8); }
 #hand { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-5); min-height: var(--space-34); }
@@ -108,7 +108,7 @@ kbd { display: inline-block; background: var(--comic-paper); color: var(--comic-
 #tooltip .h.rune { color: var(--gold); }
 #tooltip .h.code { color: var(--code); }
 #tooltip .val { color: var(--cyan); }
-#tooltip .doc { color: var(--dim); }
+#tooltip .doc { color: var(--dim); white-space: pre-line; }
 #tooltip .code { color: var(--code); margin-top: var(--space-3); }
 #tooltip .err { color: var(--red); margin-top: var(--space-3); word-break: break-word; }
 #tooltip .src { color: var(--dim); opacity: 0.8; font-size: var(--text-11); margin-top: var(--space-3); }

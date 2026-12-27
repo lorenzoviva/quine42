@@ -5682,7 +5682,10 @@ export class Kernel {
     });
   }
 
-  /** The posts of a place no crossing gives one to (T835): of a road that ends at one of its nodes, of the start, of one village place in four. */
+  /**
+   * The posts of a place no crossing gives one to (T835): of a road that ends at one of its nodes; of the start; of one place in four beside the tracks it
+   * has, through the fields as in a village, so that who goes by a post meets another before the way it said is lost.
+   */
   private waysidePosts(ch: Chunk, plan: ChunkPlan, nodes: ReadonlyArray<{ x: number; y: number; q: number; arms: CrossingArms }>, at: ReadonlyMap<number, SpotTile>, open: (i: number) => boolean, doors: ReadonlySet<number>, taken: ReadonlySet<number>, add: (r: Omit<StreetRec, 'origin'>) => void): void {
     const S = this.config.chunkSize, seed = this.config.seed, seat = ch.seat;
     const post = (tile: number, arms: readonly boolean[], on?: SpotTile) => add({ tile, tiles: [tile], name: 'road.signpost', place: on?.place ?? 'verge', net: '', dx: on?.dx ?? 0, dy: on?.dy ?? 0, post: { arms, names: [] } });
@@ -5693,8 +5696,8 @@ export class Kernel {
       if (near && near.d < S / 2) return post(near.i, n.arms.walk, near.t);
     }
     const start = ch.cx === 0 && ch.cy === 0;
-    const village = this.settledAt(ch.cx, ch.cy) && !plan.precinct && !nodes.some((n) => n.arms.walk.filter(Boolean).length > 2) && hash32(seed, ch.cx >> 1, ch.cy >> 1, STREET_SALTS.post) % 4 === (ch.cx & 1) + 2 * (ch.cy & 1);
-    if (!start && !village) return;
+    const track = !plan.precinct && !nodes.some((n) => n.arms.walk.filter(Boolean).length > 2) && hash32(seed, ch.cx >> 1, ch.cy >> 1, STREET_SALTS.post) % 4 === (ch.cx & 1) + 2 * (ch.cy & 1);
+    if (!start && !track) return;
     const path = this.pathCode(), road = defaultCodes(this.palette, path).road;
     const busy = new Set<number>(taken);
     for (const id of this.ecs.query('chunk', 'pos', 'body')) {
@@ -5704,7 +5707,7 @@ export class Kernel {
     }
     for (const d of doors) for (const e of [-S - 1, -S, -S + 1, -1, 0, 1, S - 1, S, S + 1]) busy.add(d + e);
     const way = (i: number) => i >= 0 && !seat?.held.has(i) && (ch.tiles[i] === path || ch.tiles[i] === road);
-    const tile = waysideTile(S, (i) => i >= 0 && open(i) && !busy.has(i) && !seat?.held.has(i), way, [S / 2, S / 2]);
+    const tile = waysideTile(S, (i) => i >= 0 && open(i) && !busy.has(i) && !seat?.held.has(i), way, [S / 2, S / 2], !start);
     if (tile !== undefined) post(tile, [true, true, true, true]);
   }
 

@@ -356,6 +356,9 @@ Ciò che `world.spawn` crea non è di nessun luogo e non c'è più alla prossima
 - **La toglie solo chi l'ha messa** (`world.unplace`), e ciò che il contenitore teneva resta a terra. Presa da un viandante, è sua.
 - **Le azioni di forma** sono quelle del menu: `world.form_actions(id)` dice quali cambierebbero la cosa adesso, `form_do` ne fa una, `form_reset` la rimette come
   il suo programma la fa. Durano se la cosa resta. Mai il corpo di un viandante, un pezzo d'interno, un treno in corsa.
+- **Mostrare non è fare** (T835, ADR-0455): `world.form_show(id, azioni)` disegna una cosa con alcune azioni del suo programma fatte finché non se ne dicono altre (`FormComp.show`): niente si salva, il pavimento
+  e ciò che blocca restano, il menu non le offre. È per ciò che cambia spesso e da sé (un segnale, una lampada, una tavola); al più 64 a tick per modulo, senza un tetto al minuto: la stessa forma si fa una volta. Il componente
+  `status` dice a parole che cosa la cosa fa adesso, a chi la guarda.
 - **Nessun corpo murato**: chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies` → `safereturn.ts`), chiunque l'abbia cambiata: un
   modulo, il menu, «Altro…», una persona a una porta.
 - **I tetti** in `LUA_LIMITS.things` e `LUA_LIMITS.forms` (V-070), compreso quello alle **entità vive** di `world.spawn` e `ecs.spawn`, 256 per modulo (`madeByLua`; non `core.*`). I

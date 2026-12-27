@@ -1,4 +1,4 @@
-// V-083 (T835, ADR-0455): what stands along the streets says something to everybody near: a post, a sign, a signal a module drives. What a module may do with it is bounded (rule 8e): how many
+// V-082 (T835, ADR-0455): what stands along the streets says something to everybody near: a post, a sign, a signal a module drives. What a module may do with it is bounded (rule 8e): how many
 // things it shows doing something in a tick, what of; the words of a \`status\` reach a client cut and cleaned, and nothing else of the component does (rule 8f); what the kernel knows of a post
 // (what it was written from, the list of the world with what the Sculptor is told) stays home; a list of the outdoor things that would do more than a list is refused (rule 2).
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -28,7 +28,7 @@ const files = () => ({
   'modules/prova.rumore/logic.lua': NOISY,
 });
 
-describe('V-083 · ciò che sta lungo le strade parla a tutti, entro i suoi tetti', () => {
+describe('V-082 · ciò che sta lungo le strade parla a tutti, entro i suoi tetti', () => {
   let k: Awaited<ReturnType<typeof boot>>, server: SessionServer, all: ThinClient[], signal: number, post: number;
   beforeAll(async () => {
     k = await boot(files());
