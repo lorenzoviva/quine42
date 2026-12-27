@@ -26,6 +26,7 @@ import { isThing } from '../kernel/moving';
 import { ENTITY_PARTS, isMove, readFeet, readRune, type OnDeck } from './protocol';
 import { readWreckView } from '../kernel/wreck';
 import { outList, readFitted } from '../kernel/fitted';
+import { readPersonShown } from '../kernel/glance';
 import { shownWords } from '../kernel/netspots';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
 import { readCarrierView, type CarrierView } from '../kernel/carrier';
@@ -630,7 +631,7 @@ export class ThinClient {
         tiles: v.tiles,
         version: v.version,
         stage: v.stage,
-        ...(v.name ? { place: { name: v.name, description: v.description ?? '' } } : {}),
+        ...(v.name ? { place: { name: v.name, description: '', glance: typeof v.glance === 'string' ? v.glance.slice(0, 400) : '' } } : {}),
         lots: (v.lots ?? []).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1, floor: [], walls: [], doors: [] })),
         // The lot of its block (T370): flat at the block's level, as the server has it.
         ...(Array.isArray(v.block) && v.block.length === 5 && v.block.every(Number.isFinite) ? { blockLot: { x0: v.block[0], y0: v.block[1], x1: v.block[2], y1: v.block[3], level: v.block[4] } } : {}),
@@ -778,6 +779,12 @@ export class ThinClient {
       // The doors of a complex not as the rule says (T726): keys that read, whatever came.
       const flips = readFlips(doors);
       parts.form = k.worn({ ...form, ...(gone ? { out: gone } : {}), ...(flips ? { doors: flips } : {}) });
+    }
+    // Somebody (T838): their name, their trade, what one sees of them, what they are doing; four texts as they are sent and nothing else.
+    if ('identity' in parts) {
+      const who = readPersonShown(parts.identity);
+      if (who) parts.identity = who;
+      else delete parts.identity;
     }
     // A piece of an interior (T514): what it is and where, numbers and short texts, or nothing.
     // The words of the things of the streets (T835), read as they are sent and nothing else.

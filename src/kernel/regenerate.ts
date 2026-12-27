@@ -38,8 +38,8 @@ import { keptExample } from './seedthings';
  * the kinds of net (`--rigenera reti`, T732, ADR-0398: the Cartographer writes them as at the Genesis, within the premises of the setting,
  * `netRegenSteps`; the nets are born in the places composed after).
  */
-export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia' | 'reti';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia', 'reti'];
+export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia' | 'reti' | 'testi';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia', 'reti', 'testi'];
 
 /** The step of `--rigenera reti` (T732, ADR-0398): the kinds of net of a universe of before, once (`Kernel.regenerateNets`). */
 export async function* netRegenSteps(k: Kernel, o: { log?: (line: string) => void }, done: Set<string>): AsyncGenerator<DeferredStep> {

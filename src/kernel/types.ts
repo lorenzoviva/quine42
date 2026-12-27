@@ -170,7 +170,10 @@ export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export interface ItemDef {
   id: string;
   name: string;
+  /** What it is and what it is for, for the Council; what the bag shows is `glance`. */
   description: string;
+  /** What one sees of it (T838, ADR-0458; `src/kernel/glance.ts`): the text of the bag and of the label. Unsaid, what the local rule takes from the description. */
+  glance?: string;
   category: ItemCategory;
   weight: number;
   /** Max stack size (1 = not stackable). */
@@ -273,6 +276,8 @@ export interface LootTable {
 export interface EnvironmentDef {
   name: string;
   description: string;
+  /** What one sees arriving in one of its places (T838): shown where no region says it. Unsaid, what the local rule takes from the description. */
+  glance?: string;
   /** Outdoor, indoor or mixed (ids since T310b, `tipi-ambiente`). */
   environment: 'outdoor' | 'indoor' | 'mixed';
   program: import('./mj').MjNode;
@@ -406,7 +411,10 @@ export interface Manifest {
   name: string;
   kind: ModuleKind;
   version?: string;
+  /** What it is, for the Council: nobody reads it in the world (`glance`). */
   description?: string;
+  /** What one sees of it in passing (T838, ADR-0458; `src/kernel/glance.ts`): the text of the label. Unsaid, what the local rule takes from the description. */
+  glance?: string;
   logic?: string;
   /** Systems run in ascending order each tick. */
   order?: number;
@@ -798,6 +806,8 @@ export type LobbySettings = AiSettings & { game?: { expenses?: GameExpenses } };
 export interface ChunkInfo {
   name: string;
   description: string;
+  /** What one sees arriving there (T838), as the kernel says it of a loaded place (`Kernel.chunkHere`); never in a plan: it is its region's or its environment's. */
+  glance?: string;
   /** The name of the water of the place (T662, ADR-0346): of its region, from the reserve of the names; absent, the water has none. */
   water?: string;
 }

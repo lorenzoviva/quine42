@@ -5,6 +5,7 @@
   "version": "0.2.0",
   "origin": "esempio",
   "description": "Un gatto. Probabilmente.",
+  "glance": "Un gatto rosso tigrato, con gli occhi socchiusi.",
   "context": "prati fioriti",
   "logic": "logic.lua",
   "appearance": {

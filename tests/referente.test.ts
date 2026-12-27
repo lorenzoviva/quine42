@@ -4,6 +4,7 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { ATLAS_FILE } from '../src/kernel/atlas';
+import { playerFiles } from '../src/session/files';
 import { fakeLink } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
 import { SessionClient } from '../src/session/client';
@@ -61,7 +62,7 @@ describe('the Referente and the teams of the corona on the master’s branch (T4
     const master = await thin(server, 'me');
     const anna = await thin(server, 'anna');
     run(server, [master, anna], 6);
-    const atlas = k.files[ATLAS_FILE];
+    const atlas = k.files[ATLAS_FILE], shown = playerFiles(k.files)[ATLAS_FILE];
     const calls = k.usage.session.calls;
     // A rule and a new place: the Referente hands them to the Arbiter and the Cartographer, on the server.
     const rule = await until(server, [master, anna], master.k.talkToAgent('liaison', 'stabilisci una regola: di notte i lupi cantano'));
@@ -82,7 +83,7 @@ describe('the Referente and the teams of the corona on the master’s branch (T4
     expect(rulesOf(k.files)).not.toMatch(/lupi/);
     expect(k.rules().some((r) => /lupi/.test(r.text))).toBe(false);
     expect(k.files[ATLAS_FILE]).toBe(atlas);
-    expect(anna.k.files[ATLAS_FILE]).toBe(atlas);
+    expect(anna.k.files[ATLAS_FILE]).toBe(shown);
     // Published: the world has it, and the players get what their client draws.
     const out = await until(server, [master, anna], master.k.publisher!.publish());
     expect(out.ok).toBe(true);

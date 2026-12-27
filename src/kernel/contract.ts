@@ -386,7 +386,7 @@ export const LUA_PRIMITIVES = [
   { name: 'inventory.count', since: '0.1', args: 'id, item', returns: 'how many there are', for: 'engineer', section: 'things', host: ['inv_count'], doc: '' },
   { name: 'inventory.equipped', since: '0.1', args: 'id', returns: 'the id of the item held, or `nil`', for: 'engineer', section: 'things', host: ['inv_equipped'], doc: '' },
   { name: 'items.find', since: '0.1', args: 'name', returns: 'the id of the item with that name, or `nil`', for: 'engineer', section: 'things', host: ['item_find'], doc: '' },
-  { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, description=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `tags` is one text, the tags between commas.' },
+  { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `glance` is what one sees of it, the text to show; `tags` is one text, the tags between commas.' },
   // --- things that stay, and their forms
   { name: 'world.place', since: '0.14', args: 'module, x, y, {yaw=, state=}', returns: 'the id of the thing, or `nil, why`', for: 'engineer', section: 'placed', host: ['place'], limits: '8 asks a tick and 120 a minute of the world for a module, refused or not; 60 things an hour of the world for a module, 48 in a place, 4 000 in the world; `state` at most 1 KB', doc: `Puts down a thing to stay (a bench, a fence, a stall): \`module\` is an entity of the universe, (x, y) a point of a loaded place, \`yaw\` its turn in radians (0 faces south; left out, as it falls). The world remembers which module put it there and which wanderer was acting. The kernel puts it only where it stands free and closes no way, so be ready for \`nil\` and say something in the world: \`why\` is one of ${placeReasons()}. \`state\` (plain data) goes in the store of the module of the thing, whose code reads it with \`world.store_get(world.origin(id))\` from \`on_spawn\` on, and it goes away with the thing; what you want to know of a thing yourself keep in your own store under that same key. Do it when something happens, never in \`update\` nor in \`on_spawn\` (a thing is born again each time its place comes back).` },
   { name: 'world.unplace', since: '0.14', args: 'id', returns: '`true`, or `false` when it is not one your module put there', for: 'engineer', section: 'placed', host: ['unplace'], doc: 'Takes away for good a thing your module put down with `world.place`; what its container held stays on the ground. Not one a wanderer has carried elsewhere since. (`world.break_entity` is for good too, and leaves its `drops`; after `ecs.destroy` it comes back with its place.)' },
@@ -402,7 +402,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.nature', since: '0.10', args: '', returns: '`{geography=, sky=, day=, gravity=, oxygen=, theme=}`', for: 'engineer', section: 'land', host: ['nature'], doc: 'The nature of the world, chosen when it was born and never changed (`day` the seconds of a day, `gravity` 1 as on the earth, `oxygen` whether bodies count their breath, `theme` the id of its setting as `world.settings` names it, `"own"` for one written by hand). Read it to fit what you write to this world (a jump to its gravity, a timer to its day); it cannot be changed, and the physics of the terrains (who walks, who swims, how fast) is the kernel\'s.' },
   { name: 'world.day', since: '0.14', args: '', returns: '`{day=, phase=, seconds=, length=}`', for: 'engineer', section: 'land', host: ['day'], doc: 'The hour of the world, a copy: `day` which day it is (0 the first), `phase` `"morning"`, `"day"`, `"evening"` or `"night"`, `seconds` how far into the day (0 is dawn, the light at its half), `length` the seconds of a day. Never work the hour out from `time`. To be told when the phase changes, listen to `day:phase`.' },
   { name: 'world.daylight', since: '0.14', args: 'x, y', returns: 'a number, 0 (deep night) to 1 (full day)', for: 'engineer', section: 'land', host: ['daylight'], doc: 'The light of the hour at that point now (a planet has a day of its own; without a point, the light of the world): for what works or grows by the sun, or comes out in the dark. Neither a roof nor `world.ambient_set` changes it.' },
-  { name: 'world.region_at', since: '0.10', args: 'x, y', returns: '`{name=, description=, island=}` or `nil`', for: 'engineer', section: 'land', host: ['region_at'], doc: 'The region of the atlas the place of that tile belongs to, and the id of the island under the tile in a world of islands. Read only.' },
+  { name: 'world.region_at', since: '0.10', args: 'x, y', returns: '`{name=, description=, glance=, island=}` or `nil`', for: 'engineer', section: 'land', host: ['region_at'], doc: 'The region of the atlas the place of that tile belongs to (`glance`: what one sees arriving there, the text to show), and the id of the island under the tile in a world of islands. Read only.' },
   { name: 'world.places', since: '0.14', args: 'x, y, r', returns: `a list of \`${rowOf('places')}\``, for: 'engineer', section: 'land', host: ['places'], limits: 'r at most 5 places, so 121 places; 8 readings of the registries a tick for a module', doc: `The places of the world written within \`r\` tiles of (x, y), the place of that point first and then the nearest, loaded or not: also where nobody is now (what somebody has seen, or a place ready to be seen). \`r\` left out: the place of that point. Of each: ${fieldsOf('places')}. The answer is the same whoever is looking, but for \`loaded\`. Read only, a copy.` },
   { name: 'world.precincts', since: '0.14', args: '', returns: `a list of \`${rowOf('precincts')}\``, for: 'engineer', section: 'land', host: ['precincts'], limits: '8 readings of the registries a tick for a module', doc: `The precincts of the world, loaded or not: its great grounds (a shopping centre, a racecourse), each once. Of each: ${fieldsOf('precincts')}. A module that runs something on a ring asks here which and how, and never by its name. Read only, a copy.` },
   { name: 'world.rides', since: '0.14', args: '', returns: `a list of \`${rowOf('rides')}\``, for: 'engineer', section: 'land', host: ['rides'], limits: '8 readings of the registries a tick for a module', doc: `The vehicles of the world's library, each once, wherever they stand. Of each: ${fieldsOf('rides')}. A module that makes them go (\`world.net_drive\`) asks here which, and never by its name. Read only, a copy.` },
@@ -1044,7 +1044,8 @@ export const MANIFEST_FIELDS = {
   name: { kinds: 'all', checks: 'parseManifest', writes: ['forge.concept', 'mechanic.design', 'genesis.nets', 'library.net', 'net.design', 'kernel'], doc: 'Its name, in the language of the world.' },
   kind: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: '`system | entity | item | player | generator | data | library`; a `library` is Lua without the world, functions other modules call.' },
   version: { kinds: 'all', checks: '', writes: ['kernel'], doc: 'A text nobody reads yet.' },
-  description: { kinds: 'all', checks: '', writes: ['forge.concept', 'mechanic.design', 'kernel'], doc: 'What it is, in the language of the world.' },
+  description: { kinds: 'all', checks: '', writes: ['forge.concept', 'mechanic.design', 'kernel'], doc: 'What it is, in the language of the world, for the Council: of a thing or somebody nobody reads it in the world (`glance`).' },
+  glance: { kinds: 'entity, item, player', checks: 'glanceFault, mendGlance', writes: ['forge.concept', 'mechanic.design', 'library.glance', 'author'], doc: 'What one sees of it in passing: one or two short sentences, at most 240 characters, the text of the label and of the bag. Not its past nor how it is used, no word of how it is drawn. Unsaid, the first sentence of the description.' },
   logic: { kinds: 'all', checks: 'validateForged', writes: ['kernel'], doc: 'The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`.' },
   uses: { kinds: 'system, entity, item, player, generator, data', checks: 'usesErrors, validateForged', writes: ['kernel', 'author'], doc: 'The libraries its code calls, at most 8 ids (`["lib.text"]`): each is `lib.<name>` in its code, read only and a copy of its own. The kernel writes it when the code of the Council calls one; a library that came in a bundle is for the modules of that bundle.' },
   exports: { kinds: 'library', checks: 'libraryErrors, validateForged', writes: ['mechanic.design', 'author'], doc: 'The functions a library gives, at most 24: `name`, `args`, `returns`, `doc` (English), the same its code has; the Engineer reads them beside the request.' },
@@ -1118,6 +1119,35 @@ export const MANIFEST_FIELDS = {
   actions: { kinds: 'entity', checks: 'parseManifest, validateEffects', writes: ['forge.concept', 'action.judge'], doc: 'What one can do to it from the menu: `id`, `label`, `requires`, `effects`.' },
   cases: { kinds: 'system', checks: 'cleanCases', writes: ['mechanic.design'], doc: 'The cases of a system: small scenes the bench runs with the real code.' },
 } as const satisfies Record<keyof Required<Manifest>, ManifestField>;
+
+// ------------------------------------------------------------------------------------------------ 2b. The texts, and who reads them
+
+/** The four texts the world has of something (T838, ADR-0458), each with its reader: only `glance` is shown for what a thing is. */
+export const WORLD_TEXTS = {
+  look: { reader: 'the Sculptor and the Artist', shown: 'never', doc: 'How it is made: shape, proportions, materials, colours.' },
+  story: { reader: 'whoever speaks, and «Esamina»', shown: 'when one finds it out', doc: 'What happened to it, what is told of it.' },
+  description: { reader: 'the Council', shown: 'never', doc: 'What it is and what it is for.' },
+  glance: { reader: 'whoever passes by', shown: 'the label, the bag, the line under the name of a place', doc: 'What the eye catches: one or two short sentences.' },
+} as const;
+export type WorldText = keyof typeof WORLD_TEXTS;
+
+/** What has those texts: where they are kept, the field of each (none: it has none), who writes its glance. */
+export interface TextSubject {
+  file: string;
+  fields: Partial<Record<WorldText, string>>;
+  writes: readonly FieldWriter[];
+}
+
+export const TEXT_SUBJECTS: Readonly<Record<string, TextSubject>> = {
+  'an individual': { file: 'world/people.json', fields: { look: 'look', story: 'story', description: 'persona', glance: 'glance' }, writes: ['npc.individuate', 'genesis.people', 'library.people', 'library.glance'] },
+  'a kind of inhabitant': { file: 'modules/npc.*/manifest.json', fields: { look: 'appearance.look', story: 'lore', description: 'description', glance: 'glance' }, writes: ['forge.concept', 'library.glance', 'author'] },
+  'a thing': { file: 'modules/obj.*/manifest.json', fields: { look: 'appearance.look', story: 'lore', description: 'description', glance: 'glance' }, writes: ['forge.concept', 'mechanic.design', 'library.glance', 'author'] },
+  'an item': { file: 'modules/items.*/manifest.json', fields: { look: 'look', description: 'description', glance: 'glance' }, writes: ['content.items', 'content.define', 'library.renameItems', 'library.glance', 'author'] },
+  'a region': { file: 'world/atlas.json', fields: { description: 'description', glance: 'glance' }, writes: ['genesis.atlas', 'library.region', 'cartographer.environment', 'library.glance'] },
+  'an environment': { file: 'modules/world.layouts/manifest.json', fields: { description: 'description', glance: 'glance' }, writes: ['genesis.layouts', 'cartographer.environment', 'library.glance'] },
+  // Its description was written for whoever passes by from the start (ADR-0450), and its look apart, in English.
+  'an outdoor thing': { file: 'world/props.json', fields: { look: 'look', glance: 'description' }, writes: ['genesis.style', 'library.props', 'author'] },
+};
 
 // ---------------------------------------------------------------------------------------------------------------- 3. MarkovJunior
 

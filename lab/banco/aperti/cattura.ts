@@ -76,7 +76,7 @@ export async function capture(theme: string, places = 6, log: (s: string) => voi
   await npcReply(c, { ...npc, sheet }, 'Che cosa temi, quando scende la nebbia?', undefined, { agent: 'actor' });
   await npcDialogue(c, { name: 'Mirta', job: 'pastora', does: 'conta le pecore', memories: '', secrets: '' }, { name: 'Tano', job: 'mugnaio', bond: 'madre', does: 'porta la farina', memories: '', secrets: 'ha un debito col fabbro' }, 'il mulino sul torrente');
   await npcDialogue(c, { name: 'Mirta', job: 'pastora', sheet, does: 'conta le pecore', memories: '', secrets: '' }, { name: 'Tano', job: 'mugnaio', bond: 'madre', does: 'porta la farina', memories: '', secrets: '' }, 'il mulino sul torrente', undefined, { agent: 'actor' });
-  await examine(c, { name: 'pietra miliare', description: 'una pietra squadrata ai margini del sentiero', lore: 'segna il confine dei pascoli' }, { luogo: 'il pascolo alto' });
+  await examine(c, { name: 'pietra miliare', glance: 'Una pietra squadrata ai margini del sentiero.', lore: 'segna il confine dei pascoli' }, { luogo: 'il pascolo alto' });
   await liaisonReply(c, [], 'Vorrei che nella piazza del villaggio ci fosse una fontana con l’acqua che canta.');
   await liaisonReply(c, [], 'Mi daresti una runa per accendere il fuoco?');
   await agentReply(c, 'cartographer', [], 'Come scegli dove nasce un villaggio?');

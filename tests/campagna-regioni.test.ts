@@ -151,7 +151,9 @@ describe('le regioni del master, funzioni pure (T375)', () => {
     const files = { [ATLAS_FILE]: JSON.stringify(atlas) };
     const shown = JSON.parse(playerFiles(files)[ATLAS_FILE]);
     expect(shown.regions.map((r: { id: string }) => r.id)).toEqual(['desert', 'master-1']);
-    expect(shown.regions[1]).toEqual({ id: 'master-1', name: 'Le Dune', description: '', environment: 'desert', center: [20, 0], radius: 1 });
+    // What one sees arriving there, never the description, which is the Council's (T838).
+    expect(shown.regions[0]).toEqual({ id: 'desert', name: 'Deserto', glance: 'Sabbia.', environment: 'desert', center: [12, 0], radius: 3 });
+    expect(shown.regions[1]).toEqual({ id: 'master-1', name: 'Le Dune', environment: 'desert', center: [20, 0], radius: 1 });
     expect(JSON.stringify(playerChanges(files, [ATLAS_FILE]))).not.toMatch(/segreta|held|master"/);
     expect(playerChanges({}, [ATLAS_FILE])).toEqual({ [ATLAS_FILE]: null });
   });

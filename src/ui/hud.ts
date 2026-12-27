@@ -175,12 +175,12 @@ export class Hud {
     if (this.dialogTimer > 0 && (this.dialogTimer -= dt) <= 0) this.hideDialog();
 
     const chunk = k.zone === 'corona' ? null : k.chunkHere();
-    const chunkKey = chunk ? chunk.name + chunk.description : k.zone;
+    const chunkKey = chunk ? chunk.name + chunk.glance : k.zone;
     if (chunkKey !== this.lastChunk) {
       this.lastChunk = chunkKey;
       this.place.replaceChildren(
         el('div', { class: 'name comic-title' }, chunk?.name ?? (k.zone === 'corona' ? 'Corona' : '…')),
-        el('div', { class: 'descr' }, chunk?.description ?? (k.zone === 'corona' ? "Il codice sorgente dell'universo." : 'Il Cartografo sta disegnando…')),
+        el('div', { class: 'descr' }, chunk?.glance ?? (k.zone === 'corona' ? "Il codice sorgente dell'universo." : 'Il Cartografo sta disegnando…')),
       );
       this.place.classList.remove('fresh');
       void this.place.offsetWidth;

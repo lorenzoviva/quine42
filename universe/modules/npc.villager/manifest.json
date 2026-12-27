@@ -5,6 +5,7 @@
   "version": "0.3.0",
   "origin": "esempio",
   "description": "Gente del regno: ognuno con un nome, un mestiere e le tasche piene di cose.",
+  "glance": "Gente del posto, coi panni da lavoro e le tasche piene.",
   "context": "prati e sentieri vicino ai borghi",
   "logic": "logic.lua",
   "appearance": {

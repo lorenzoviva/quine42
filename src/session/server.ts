@@ -17,6 +17,7 @@ import { equippedItem, shownInventory } from '../kernel/inventory';
 import { wornItems } from '../kernel/wearing';
 import { isThing, PUT_DOWN, thingSeed } from '../kernel/moving';
 import { shownFitted } from '../kernel/fitted';
+import type { PersonShown } from '../kernel/glance';
 import { shownWords } from '../kernel/netspots';
 import { shownWreck } from '../kernel/wreck';
 import { CLIMB_ACTION } from '../kernel/climb';
@@ -1393,7 +1394,7 @@ export class SessionServer {
         tiles: ch.tiles,
         stage: ch.stage,
         version: ch.version,
-        ...(ch.place?.name ? { name: ch.place.name, description: ch.place.description } : {}),
+        ...(ch.place?.name ? { name: ch.place.name, glance: k.placeGlance(ch) } : {}),
         ...(ch.lots.length ? { lots: ch.lots.map((b) => [b.x0, b.y0, b.x1, b.y1]) } : {}),
         ...(ch.blockLot?.level !== undefined ? { block: [ch.blockLot.x0, ch.blockLot.y0, ch.blockLot.x1, ch.blockLot.y1, ch.blockLot.level] } : {}),
         ...(ch.draft.includes(SEA_DRAFT) ? { sea: [...ch.draft].flatMap((c, i) => (c === SEA_DRAFT ? [i] : [])) } : {}),
@@ -1525,6 +1526,19 @@ export class SessionServer {
     return r ? { x: r.col + 0.5, y: r.row + 0.5 } : undefined;
   }
 
+  /**
+   * What the clients read of somebody (T838, `Kernel.personShown`), once a second of the world for each: what one is doing changes a few times a
+   * day, and every client near asks it at every update.
+   */
+  private personOf(id: number): PersonShown | undefined {
+    const second = Math.floor(this.kernel.time);
+    if (this.personsAt !== second) (this.persons.clear(), (this.personsAt = second));
+    if (!this.persons.has(id)) this.persons.set(id, this.kernel.personShown(id));
+    return this.persons.get(id);
+  }
+  private readonly persons = new Map<number, PersonShown | undefined>();
+  private personsAt = -1;
+
   /** What an entity is, for a client that draws it: everything but where it is. */
   private lookOf(id: number): Omit<EntityView, 'id' | 'x' | 'y'> {
     const k = this.kernel;
@@ -1535,7 +1549,7 @@ export class SessionServer {
     for (const name of ENTITY_PARTS) {
       if (!k.ecs.has(id, name)) continue;
       const v = k.ecs.get(id, name);
-      parts[name] = name === 'mind' ? {} : name === 'identity' ? { name: v?.name } : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : name === 'wreck' ? shownWreck(v) : name === 'spot' || name === 'sign' || name === 'status' ? shownWords(v) : v;
+      parts[name] = name === 'mind' ? {} : name === 'identity' ? this.personOf(id) : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : name === 'wreck' ? shownWreck(v) : name === 'spot' || name === 'sign' || name === 'status' ? shownWords(v) : v;
     }
     // A building under way (T245e): of its structure only the stage, so every client sees it rise.
     const stage = k.ecs.get(id, 'structure')?.stage;
