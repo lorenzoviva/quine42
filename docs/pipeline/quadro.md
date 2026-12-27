@@ -3,25 +3,25 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 27/12/2026 alle 15:55 CET, epoca 1307 (claude). Crediti: vedi `stato`.
+Aggiornato il 27/12/2026 alle 15:48 CET, epoca 1308 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`**: Claude `week (all models)` **44 %** (reset 31/12 17:00 CET), 5h **62 %** alle 15:38 (reset **16:20 CET** del 27/12); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
+- **Orchestratore su `claude`**: Claude `week (all models)` **44 %** (reset 31/12 17:00 CET), 5h **60 %** alle 15:46 (reset **16:20 CET** del 27/12); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
 - **Il conto della settimana:** un punto vale 22-24 $; due task insieme, orchestratore compreso, ne prendono uno l'ora (11 in 12 ore). Un task costa in media 17 $ a `high`, 36 a `extra`, 50-85 a `max`, e dura 3, 4 e 7 ore. Ciò che resta prima di `T840` vuole 11-13 punti: ne restano 31-33 a `T840`, che con `T841` e l'orchestratore ne chiede fino a 34. **`T840` deve partire con almeno 28 punti:** prima di lanciare `T839`, `T823` e `T789` rifai il conto («Se il tempo o la settimana stringono»). Un turno dell'orchestratore costa 2-3 $: chiudilo presto. Niente task su `fable`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`.
 - **Base `3d`:** kernel **0.14.75** (`T833`, ADR-0453; `T795`, ADR-0454): la suite intera di `T833`, 6 837 test verdi, vale per tutti e due. Primi liberi: ADR-0455, V-082. Sotto carico vanno fuori tempo `themes` steampunk e i 300 luoghi di `sidera`, e `abbonamenti` a volte prende un errore della CLI vera. Solo in questo worktree: 1 `docs/.tmp` in `documenti.test.ts` e, a una domanda di lancio aperta, «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo).
 - **I mondi di `T743`** (fuori da git) sono in `.claude/worktrees/mondi-t743/universes/`: si leggono e si copiano, **mai si scrivono**. Le copie giocate dall'autore sono in `.claude/worktrees/beta-run-5/universes/` (tag `prima-della-run-5`): si leggono, servono a riprodurre le sue note.
 - **Gli universi dell'autore in `universes/` si riaprono tutti.** Le cartelle `beta-run-*` hanno il codice di prima: il `neapolis` della run 4 non va aperto col suo server.
 - **Il forte dell'autore** è `lab/mjx/models/handmade/forte-handmade-mj.xml`: nessuno lo tocca, e nemmeno le copie precedenti.
-- **Piattaforma:** riavvio chiesto alle 15:55 del 27/12, per il codice di `T847` e `T849` (pagina su 4242, Chrome aperto). `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
+- **Piattaforma:** riavviata alle 15:44 del 27/12, col codice di `T847` e `T849` (pagina su 4242, Chrome aperto). `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
 - **Il disco C: ha 9,6 GB liberi:** le cartelle `quine-*` delle prove si tolgono da sole (`T848`). Restano 14 GB di cache vecchie del gioco nel Chrome dell'autore, che dal 26/12 ha il comando per toglierle.
 
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio.
-- **Su Claude:** `T835` (arredi di strada e cartelli, `extra`, dalle 15:04, col codice di `T833` già dentro), fermata per il riavvio e già rimessa in coda: riprende da sola la sua conversazione. `T828` (i binari, `high`), chiesta con `lancia --rischio`: parte col riavvio.
-- **Dopo il riavvio** si controlla in `stato` che `T835` e `T828` siano in corso; se no `riprendi T835` e `lancia T828 --rischio`. Se dice «errore nel riavvio» resta il codice di prima, e una caduta di rete di notte può fermare tutto: è un task con priorità 0.
+- **Su Claude:** `T835` (arredi di strada e cartelli, `extra`, dalle 15:04, col codice di `T833` già dentro; ripresa dopo il riavvio) e `T828` (i binari, `high`, dalle 15:44). Fine prevista verso le 19 tutti e due.
+- **Al prossimo posto libero:** dopo `T828` entra `T813`, dopo `T835` entra `T839` (`max`, circa 7 ore, il più lungo: prima parte, meglio è).
 - **L'ordine su Claude:** su un posto `T835`, `T839` (il traffico), `T789`; sull'altro `T828`, `T813`, `T838`, `T836`, `T823`. **Tutti prima di `T840`** (autore, 27/12: i mondi si rifanno una volta sola): circa 17 ore dalle 16 del 27, se non ci sono fermate. `T845` (la gente sale le scale) accanto a `T840`, che non lo aspetta. `T840` (i tre mondi nuovi al posto dei vecchi) parte entro il **29 a mezzogiorno**; poi `T841` (le altre tre Genesi, 6 ore l'una) e `T842` (la run 6).
 - **Su Gemini niente fino al 29/12:** resta il 2 % della settimana, e `neon` consuma da 2 a 6 volte la stima.
 - **Lasciato aperto dai task finiti, già nei blocchi:** targhe, insegne e nomi delle linee in un mondo appena nato: punto 5 di `T835`. L'«Ippodromo delle Mimose» di `neapolis`, dove passa un fiume e la pista non ci sta, la prima risposta vera dei compiti di `T795`, gatti e muli generici, la gente per il castello di Roccaserena: `T840`. In molti l'etichetta di chi cammina non dice dove va: `T838`. Arredi di cortile e castello visti in molti: `T842`. Chi ha il letto di sopra dorme per terra: `T845`. L'autobus passa solo nei viali: `T839`. I generici dei mezzi mai guidati nel gioco: `T840`. Ruote e zampe ferme mentre un mezzo va: `T850` (domanda 15). Le grandi opere degli altri mondi: `T846`, approvato, dopo la run 6. Da proporre dopo la run 6, dallo step 46: il Referente chiede un impianto o un ipogeo per il master; il Cartografo scrive una forma a programma.
@@ -48,5 +48,5 @@ Aggiornato il 27/12/2026 alle 15:55 CET, epoca 1307 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1306 (claude):** `T795` nel base; `T833` l'ha fuso e la sua suite vale per tutti e due; `T835` lanciata subito (autore), riavvio spostato.
 - **1307 (claude):** `T833` nel base; riavvio chiesto fermando `T835`; domanda 14 chiusa (A, dalla pagina), domanda 15 aperta.
+- **1308 (claude):** riavvio riuscito alle 15:44; `T835` ripresa, `T828` partita; niente da integrare.
