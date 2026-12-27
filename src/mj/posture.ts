@@ -98,10 +98,11 @@ export interface Posed {
   /** How high over what it rests on the ground of its model is drawn (tiles; under it when the legs fold). */
   lift: number;
   /**
-   * Lying on its back: how far from the middle of the place its feet are, toward where it faces (its head is the other way), and how large it is
-   * drawn: a bed is made for the bodies of its world, and one much shorter than who lies in it takes them a little smaller.
+   * Lying on its back: how far from the middle of the place its feet are, toward where it faces (its head is the other way); how large it is drawn (a bed is
+   * made for the bodies of its world, and one much shorter than who lies in it takes them a little smaller); and, in a bed, how far from level it lies, the feet
+   * lower, and how thin: the mattress gives, and the legs are under the blanket.
    */
-  flat?: { along: number; scale: number };
+  flat?: { along: number; scale: number; tilt: number; depth: number };
   /** How a limb turns about its joint: about the level axis across the body (negative, forward) and about the one along it. */
   turn(part: Part, joint: Vec3): [number, number];
 }
@@ -119,12 +120,18 @@ export const TURNS = {
   controls: 1.2,
   inward: 0.16,
   along: 0.09,
+  /** The legs in a bed shorter than the body: folded under it, into the mattress. */
+  tucked: 2.5,
 } as const;
 
-/** How deep in a bed one lies: the blanket is over them. */
-export const BED_SINK = 0.14;
+/** How deep in a bed one lies, how far from level, how thin: the blanket is over them, up to the chest. */
+export const BED_SINK = 0.16;
+const BED_TILT = 0.2;
+const BED_DEPTH = 0.75;
+/** Where the shoulders are, as a share of the height: there one touches the mattress. */
+const SHOULDERS = 0.75;
 /** The least one is drawn in a bed too short, as a share; and how far from the head of the bed one's head is (tiles). */
-const BED_SCALE = 0.8;
+const BED_SCALE = 0.75;
 const BED_HEAD = 0.05;
 /** A bed at least this share of the height is long enough to stretch the legs. */
 const BED_LONG = 0.95;
@@ -145,10 +152,11 @@ export function posed(posture: Posture, s: Stature, rest: Rest = {}): Posed | un
     const tucked = bed !== undefined && s.folds && bed < BED_LONG * s.height;
     const shown = tucked ? s.height - s.hip : s.height;
     const scale = bed !== undefined && shown > bed ? Math.max(BED_SCALE, bed / shown) : 1;
+    const h = s.height * scale, tilt = bed !== undefined ? BED_TILT : 0, depth = bed !== undefined ? BED_DEPTH : 1;
     return {
-      lift: s.back * scale - (bed !== undefined ? BED_SINK : 0),
-      flat: { along: bed !== undefined ? BED_HEAD - bed / 2 + s.height * scale : s.height / 2, scale },
-      turn: (part, joint) => (part === 'leg' && tucked ? [TURNS.seated, 0] : part === 'arm' ? [0, out(joint, TURNS.along)] : [0, 0]),
+      lift: s.back * scale * depth * Math.cos(tilt) - SHOULDERS * h * Math.sin(tilt) - (bed !== undefined ? BED_SINK : 0),
+      flat: { along: bed !== undefined ? BED_HEAD - bed / 2 + h * Math.cos(tilt) : s.height / 2, scale, tilt, depth },
+      turn: (part, joint) => (part === 'leg' && tucked ? [TURNS.tucked, 0] : part === 'arm' ? [0, out(joint, TURNS.along)] : [0, 0]),
     };
   }
   if (posture === 'straddle') {

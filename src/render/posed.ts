@@ -28,7 +28,8 @@ export interface Posable {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+const ACROSS = new THREE.Vector3(1, 0, 0);
+const BACK = new THREE.Quaternion();
 const NONE = new THREE.Quaternion();
 const TURN = new THREE.Quaternion();
 const LEFT = new THREE.Quaternion();
@@ -67,8 +68,9 @@ export function drawPosture(v: Posable, how: BodyPosture, x: number, y: number, 
   const along = p?.flat ? p.flat.along + (how.slide ?? 0) : 0;
   v.root.position.set(x + Math.sin(yaw) * along, h, z + Math.cos(yaw) * along);
   v.root.quaternion.setFromAxisAngle(UP, yaw);
-  if (p?.flat) v.root.quaternion.multiply(BACK);
-  v.root.scale.setScalar(size * (p?.flat?.scale ?? 1));
+  if (p?.flat) v.root.quaternion.multiply(BACK.setFromAxisAngle(ACROSS, p.flat.tilt - Math.PI / 2));
+  const drawn = size * (p?.flat?.scale ?? 1);
+  v.root.scale.set(drawn, drawn, drawn * (p?.flat?.depth ?? 1));
   const ease = Math.min(1, dt * 10);
   for (const l of v.limbs) {
     const j = l.pivot.position;
