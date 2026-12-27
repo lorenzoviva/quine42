@@ -42,8 +42,8 @@
   mangia, legge o chiacchiera si siede su un posto libero a portata (`SEATED`); a casa ci va (`bySeat`: a ognuno il suo, da un tavolo solo, mai quello sotto le
   ginocchia di un altro né quello che nessuno raggiunge, nel punto da cui ci si siede: `standBy`). Chi cambia faccenda si
   alza prima. Un letto a castello è di due, un letto matrimoniale di una coppia. → [`societa.md`](societa.md)
-- **Il viandante**: «Siediti» e «Sdraiati» nel menu delle cose che hanno un posto (`restActions`; il perché di no in `POSTURE_SAYS`) e di una casella
-  libera, «Alzati» in cima finché è giù; una direzione premuta lo rialza (`upByKeys`), non chi guida. «Altro…» ha l'effetto `posture` (`KERNEL_EFFECTS`): su una
+- **Il viandante**: «Siediti» e «Sdraiati» nel menu delle cose che hanno un posto (`restActions`: prima ciò a cui la cosa serve, dopo il «Siediti» del suo modulo dove ne ha uno; il
+  perché di no in `POSTURE_SAYS`) e di una casella libera, «Alzati» in cima finché è giù; una direzione premuta lo rialza (`upByKeys`), non chi guida. «Altro…» ha l'effetto `posture` (`KERNEL_EFFECTS`): su una
   cosa senza posti (un masso) ci si siede in cima, a un tavolo su una sedia accanto, su una bestia a cavalcioni, su una persona no. **Un'azione scritta prima delle pose** («Siediti a
   tavola», «Dormi nel letto di sotto») fa sedere o sdraiare prima di farsi: la riconosce la sua prima parola, con quelle che la lingua del mondo ha in `world.society → postures`.
   Il riposo rende energia secondo il seme (`sys.needs`): per terra e su una sedia poca, in un letto di più.
