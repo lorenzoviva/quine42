@@ -220,6 +220,20 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   restano suoi anche se `limiti.conto` è pieno). Il `finish` del processo fermato viene ignorato; il comando in sottofondo e
   gli eventuali sottoagenti di prima vengono fermati e il prompt della ripresa avvisa l'agente di rilanciarli se servono. Vale
   anche dopo un riavvio di `orchestra` (processo seguito da `recoverRuns`);
+- **rete in sottofondo su Claude** (ADR-0331, ADR-0418, T847): con `claude -p`, se il turno finisce su un errore di rete
+  (`networkError` in `rete.mjs`, es. `API Error: Unable to connect to API: SSL certificate hostname mismatch`) mentre un
+  comando in sottofondo tiene viva la CLI, `checkStalledLimits` lo riconosce dalla coda del `.jsonl` (`model: "<synthetic>"`,
+  mai dal testo del modello né dal risultato di uno strumento) e scrive una sola riga nel diario e in `stato`/`PIANO.md`
+  («`Txx: fermo per la rete, riprende quando torna`»); il task tiene il suo posto e il suo conto. Tornata la rete da 3
+  minuti (`STALLED_NETWORK_WAIT_MS`, più fino a `controlloSecondi` = 60 s) e senza ripresa autonoma del modello: se il
+  comando tiene o aspetta un turno che finisce da solo (`test`, `typecheck`, `build`) lo lascia finire; negli altri casi
+  (una preview / `browser`, un comando sconosciuto) — e comunque passate due ore da fermo (`STALLED_NETWORK_MAX_WAIT_MS`) —
+  ferma l'albero (`killTree`), libera i turni (`releaseTaskTurns`) e rilancia `--resume` nella stessa conversazione **senza
+  passare dalla coda**, indicando nel prompt (`resumeNetworkPrompt`) che cosa è stato fermato. Sia per la rete sia per il
+  limite, una voce `user` della conversazione principale dopo quella sintetica (`<task-notification>`, messaggio di un'altra
+  sessione o prompt; non `tool_result` né `isSidechain`) segnala che un turno nuovo è cominciato e toglie il fermo finché
+  non compaia un'altra voce sintetica, e il prompt di ripresa dice di guardare prima il file di uscita del comando (se è
+  arrivato in fondo, il risultato vale). Vale anche dopo un riavvio di `orchestra` (`recoverRuns`);
 - **rete che cade** (ADR-0331, `tools/pipeline/rete.mjs`, `.pipeline/rete.json`): se una CLI esce senza `ESITO` per un errore
   di rete o di accesso (`ENOTFOUND`, `ECONNRESET`, `ETIMEDOUT`, certificato/SSL, pagina HTML del modem al posto dell'API,
   «Failed to connect», 5xx/overloaded), il task non diventa `fallito`: torna `sospeso` (`motivoSospensione: "rete"`) con la sua

@@ -16,6 +16,7 @@ type Rete = {
   netKeyOf(provider?: string, config?: unknown): string;
   probeUrlOf(keyOrProvider?: string, config?: unknown): string | undefined;
   readNetworkState(opts: unknown): Record<string, any>;
+  writeNetworkState(state: Record<string, any>, opts: unknown): void;
   isNetworkDown(key: string, opts: unknown): boolean;
   recordNetworkDown(key: string, motivo: string, opts?: unknown): Record<string, any>;
   checkNetwork(key: string, opts?: unknown): Promise<{ ok: boolean; checked: boolean; entry?: Record<string, any> }>;
@@ -26,6 +27,22 @@ type Rete = {
 type Pipeline = {
   cliSaid(output: string): string;
   finish(run: Record<string, any>, result: { code: number | null; text: string; log: string }, runs: Record<string, any>, saveRuns: (...ids: string[]) => void, opts?: Record<string, unknown>): void;
+  STALLED_NETWORK_WAIT_MS: number;
+  STALLED_NETWORK_MAX_WAIT_MS: number;
+  RESUME_STALLED_NETWORK: string;
+  resumeNetworkPrompt(released?: Array<{ kind: string; comando?: string }>): string;
+  syntheticLimitFromTail(text: string, opts?: Record<string, unknown>): Record<string, any> | undefined;
+  syntheticNetworkFromTail(text: string, opts?: Record<string, unknown>): Record<string, any> | undefined;
+  syntheticStallFromTail(text: string, opts?: Record<string, unknown>): Record<string, any> | undefined;
+  stalledNetworkLines(runs?: Record<string, any>): string[];
+  taskTurns(id: string, opts?: Record<string, unknown>): Array<{ kind: string; pid: number; ruolo: string; comando?: string }>;
+  releaseTaskTurns(id: string, opts?: Record<string, unknown>): Array<{ kind: string; pid: number; ruolo: string; comando?: string }>;
+  tryTurn(kind: string, me: { chi: string; pid: number; comando: string; arrivo?: number }, opts?: Record<string, unknown>): { taken: boolean; holder?: any };
+  holderOf(kind: string, opts?: Record<string, unknown>): { chi: string; pid: number; comando?: string; dal: string } | undefined;
+  checkStalledLimits(opts: Record<string, unknown>): Promise<{ budget: Record<string, any>; actions: Array<{ id: string; action: string; hit?: Record<string, any> }> }>;
+  writePlan(queues: unknown, budget: unknown, opts?: Record<string, unknown>): void;
+  alive(pid: number): boolean;
+  killTree(pid: number): void;
 };
 
 type Orchestra = {
@@ -64,7 +81,7 @@ const tmp = (prefix = 'quine-rete-') => { const d = fs.mkdtempSync(path.join(os.
 
 afterEach(async () => {
   for (const s of servers.splice(0)) await new Promise<void>((res) => s.close(() => res()));
-  for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 describe('riconoscimento errori di rete e backoff (T648)', () => {
@@ -78,6 +95,8 @@ describe('riconoscimento errori di rete e backoff (T648)', () => {
       'Error: Hostname/IP does not match certificate altnames (ERR_TLS_CERT_ALTNAME_INVALID)',
       'Error: unable to verify the first certificate (UNABLE_TO_VERIFY_LEAF_SIGNATURE)',
       'curl: (60) SSL certificate problem: certificate has expired',
+      'API Error: Unable to connect to API: SSL certificate hostname mismatch',
+      'certificate hostname mismatch',
       '<!DOCTYPE html><html><head><title>Modem</title></head><body>Collega il cavo DSL</body></html>',
       'SyntaxError: Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON',
       'curl: (7) Failed to connect to api.anthropic.com port 443',
@@ -541,4 +560,611 @@ describe('generatore: errore di rete non è errore dell\'universo (T648)', () =>
     expect(gen.load().universi.orichalcum).toMatchObject({ stato: 'errore', motivo: 'manifest invalido nel modulo del seme' });
     expect(nextU).toMatchObject({ azione: 'avvia', universo: { universo: 'neapolis' } });
   });
+});
+
+describe('rete in sottofondo su Claude (T847)', () => {
+  const M = 60_000;
+  const H = 3_600_000;
+  const syntheticEntry = (text: string, timestamp: string, uuid = 'u-net-1') => ({
+    type: 'assistant',
+    uuid,
+    timestamp,
+    isApiErrorMessage: true,
+    message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text }] },
+  });
+  const modelEntry = (text: string, timestamp: string, uuid = 'u-model-1') => ({
+    type: 'assistant',
+    uuid,
+    timestamp,
+    message: { model: 'claude-opus-5-6', role: 'assistant', content: [{ type: 'text', text }] },
+  });
+  const toolResultEntry = (text: string, timestamp: string) => ({
+    type: 'user',
+    timestamp,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu1', content: text }] },
+  });
+  const jsonl = (...entries: unknown[]) => entries.map((e) => JSON.stringify(e)).join('\n') + '\n';
+
+  it('riconosce solo model:"<synthetic>" con networkError (anche SSL 27/12), ignora modello/risultati/ripresa autonoma', () => {
+    const ts = '2026-12-27T09:10:00.000Z';
+    const msg = 'API Error: Unable to connect to API: SSL certificate hostname mismatch';
+
+    const hit = P.syntheticNetworkFromTail(jsonl(
+      modelEntry('Avvio la preview.', '2026-12-27T09:09:00.000Z', 'u-m0'),
+      syntheticEntry(msg, ts, 'u-syn-net'),
+      { type: 'user', isSidechain: true, timestamp: '2026-12-27T09:10:30.000Z', message: { role: 'user', content: 'subagent turn' } },
+      toolResultEntry('Command running in background', '2026-12-27T09:11:00.000Z'),
+    ));
+    expect(hit).toMatchObject({ chiave: 'u-syn-net', dal: ts, motivo: 'certificato/SSL' });
+    expect(P.syntheticLimitFromTail(jsonl(syntheticEntry(msg, ts, 'u-syn-net')))).toBeUndefined();
+    expect(P.syntheticStallFromTail(jsonl(syntheticEntry(msg, ts, 'u-syn-net')))).toMatchObject({ tipo: 'rete', chiave: 'u-syn-net' });
+
+    // T849: voce `user` della conversazione principale dopo quella sintetica (`<task-notification>`, messaggio di altra
+    // sessione, prompt) -> il turno nuovo è cominciato, non più fermo.
+    const wakeupNotify = { type: 'user', timestamp: '2026-12-27T09:12:00.000Z', message: { role: 'user', content: '<task-notification>Command completed</task-notification>' } };
+    expect(P.syntheticNetworkFromTail(jsonl(syntheticEntry(msg, ts, 'u-syn-net'), wakeupNotify))).toBeUndefined();
+    expect(P.syntheticNetworkFromTail(jsonl(
+      syntheticEntry(msg, ts, 'u-syn-net'),
+      { type: 'user', timestamp: '2026-12-27T09:12:30.000Z', message: { role: 'user', content: 'Prompt successivo' } },
+    ))).toBeUndefined();
+
+    // Sintetica, sveglia, sintetica nuova -> torna fermo, con la chiave nuova.
+    expect(P.syntheticNetworkFromTail(jsonl(
+      syntheticEntry(msg, ts, 'u-syn-net'),
+      wakeupNotify,
+      syntheticEntry(msg, '2026-12-27T09:13:00.000Z', 'u-syn-net-2'),
+    ))).toMatchObject({ chiave: 'u-syn-net-2', dal: '2026-12-27T09:13:00.000Z', motivo: 'certificato/SSL' });
+
+    // Stessa frase scritta dal modello o in un tool_result -> ignorata (T423).
+    expect(P.syntheticNetworkFromTail(jsonl(modelEntry(msg, ts)))).toBeUndefined();
+    expect(P.syntheticNetworkFromTail(jsonl(modelEntry('Controllo i log.', ts), toolResultEntry(msg, ts)))).toBeUndefined();
+
+    // Modello che ha già ripreso dopo il <synthetic> -> ignorato.
+    expect(P.syntheticNetworkFromTail(jsonl(
+      syntheticEntry(msg, ts, 'u-syn-net'),
+      modelEntry('La rete è tornata, continuo.', '2026-12-27T09:15:00.000Z', 'u-m2'),
+    ))).toBeUndefined();
+
+    // Il limite continua ad avere precedenza sulla rete.
+    const lim = P.syntheticStallFromTail(jsonl(syntheticEntry("You've hit your 5-hour limit · resets 10pm", ts, 'u-lim')));
+    expect(lim?.tipo).toBe('limite');
+
+    // Prompt di ripresa: dice di controllare il file di uscita del comando prima di rilanciarlo.
+    expect(P.RESUME_STALLED_NETWORK).toMatch(/file di uscita del comando/i);
+    expect(P.resumeNetworkPrompt([{ kind: 'test', comando: 'npm test' }])).toMatch(/file di uscita del comando/i);
+  });
+
+  it('segnala una volta, attende rete giù e 3 min di stabilità, lascia finire la suite fino a 2h, riprende preview/sconosciuto liberando il turno e notando il riavvio', async () => {
+    const dir = tmp('quine-t847-unit-');
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'proj-t847');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+
+    const config = {
+      ...JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8')),
+      limiti: { provider: { claude: 3, agy: 2 }, conto: { claude: 1 }, modello: { claude: 3 } },
+    };
+    const t0 = Date.parse('2026-12-27T09:00:00.000Z');
+    const ts0 = new Date(t0).toISOString();
+    const convFor = (sess: string) => path.join(proj, `${sess}.jsonl`);
+
+    // Quattro task sul conto claude (conto pieno: limiti.conto.claude = 1!):
+    // T830: preview su turno browser; T831: suite su turno test; T832: comando sconosciuto (nessun turno); T833: riprende da solo.
+    for (const [id, sess] of [['T830', 's830'], ['T831', 's831'], ['T832', 's832'], ['T833', 's833']]) {
+      fs.writeFileSync(convFor(sess), jsonl(
+        syntheticEntry('API Error: Unable to connect to API: SSL certificate hostname mismatch', ts0, `u-${id}`),
+      ));
+    }
+    const runs: Record<string, any> = {
+      T829: { id: 'T829', provider: 'claude', stato: 'in corso', pid: 4000, sessione: 's829', stima: 2, tentativi: 1, dir },
+      T830: { id: 'T830', provider: 'claude', stato: 'in corso', pid: 4001, sessione: 's830', stima: 2, tentativi: 1, dir },
+      T831: { id: 'T831', provider: 'claude', stato: 'in corso', pid: 4002, sessione: 's831', stima: 2, tentativi: 1, dir },
+      T832: { id: 'T832', provider: 'claude', stato: 'in corso', pid: 4003, sessione: 's832', stima: 2, tentativi: 1, dir },
+      T833: { id: 'T833', provider: 'claude', stato: 'in corso', pid: 4004, sessione: 's833', stima: 2, tentativi: 1, dir },
+    };
+    const aliveSet = new Set([4000, 4001, 4002, 4003, 4004, 6001, 6002]);
+    const isAlive = (pid: number) => aliveSet.has(pid);
+    const kill = (pid: number) => { aliveSet.delete(pid); };
+    expect(P.tryTurn('browser', { chi: 'T830', pid: 6001, comando: 'npx vite preview --port 4173 --strictPort', arrivo: 100 }, { dir: lock, isAlive, nowMs: t0 }).taken).toBe(true);
+    expect(P.tryTurn('test', { chi: 'T831', pid: 6002, comando: 'npm test', arrivo: 100 }, { dir: lock, isAlive, nowMs: t0 }).taken).toBe(true);
+
+    // Rete giù in rete.json + sonda negativa.
+    R.recordNetworkDown('claude', 'certificato/SSL', { stateDir: dir, config, nowMs: t0 });
+    let netOnline = false;
+    const probe = async () => (netOnline ? { ok: true, status: 405 } : { ok: false, motivo: 'certificato/SSL' });
+    const said: string[] = [];
+    const relaunched: Array<{ id: string; released: any[]; prompt: string }> = [];
+    const relaunchRun = async (run: any, { hit }: any) => {
+      const rel = (await import(/* @vite-ignore */ pathToFileURL(SCRIPT).href) as any).releaseTaskTurns(run.id, { dir: lock, kill, isAlive });
+      const prompt = P.resumeNetworkPrompt(rel);
+      delete run.reteInCorso;
+      run.tentativi += 1;
+      run.pid = 7000 + run.tentativi;
+      run.reteRipreso = { chiave: hit.chiave, dal: hit.dal, alle: new Date().toISOString(), tentativo: run.tentativi };
+      relaunched.push({ id: run.id, released: rel, prompt });
+      return true;
+    };
+    const budgetOk = () => ({ claude: { residuo: 80, sessione: 80, letto: new Date(t0).toISOString(), contatori: [{ nome: 'session', finestra: '5h', residuo: 80 }] } });
+    const runCheck = (nowMs: number, activeIds = ['T830', 'T831', 'T832', 'T833']) => P.checkStalledLimits({
+      runs, activeIds, budget: budgetOk(), config, stateDir: dir, lock, home, nowMs, isAlive,
+      sayFn: (l: string) => said.push(l), relaunchRun, probe,
+    });
+
+    // 1) Rete ancora giù: segna ciascuno una volta sola in diario, stato e PIANO.md, niente riprese.
+    await runCheck(t0 + 10_000);
+    expect(said).toEqual([
+      'T830: fermo per la rete, riprende quando torna',
+      'T831: fermo per la rete, riprende quando torna',
+      'T832: fermo per la rete, riprende quando torna',
+      'T833: fermo per la rete, riprende quando torna',
+    ]);
+    expect(P.stalledNetworkLines(runs)).toEqual(said);
+    for (const line of said) expect(O.wakes(`[${ts0}] ${line}`)).toBe(false);
+    expect(O.wakes(`[${ts0}] riprendo T830 su claude (Opus 5.6, sforzo high) dopo la rete in sottofondo in x (liberati turni: browser)`)).toBe(false);
+
+    const q = { inCorso: [{ id: 'T830', title: 'Preview', provider: 'claude', estimate: 2 }], daIntegrare: [], pronti: [], daApprovare: [], daStimare: [], bloccati: [], inAttesa: [] };
+    P.writePlan(q, budgetOk(), { stateDir: dir, config, runs });
+    expect(fs.readFileSync(path.join(dir, 'PIANO.md'), 'utf8')).toContain('(fermo per la rete, riprende quando torna)');
+    const W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as { renderHtml(): string };
+    expect(W.renderHtml()).toContain('fermo per la rete · riprende quando torna');
+
+    // Seconda voce <synthetic> mentre è ancora fermo (es. notifica in coda offline) -> non duplica il diario.
+    fs.appendFileSync(convFor('s830'), jsonl(syntheticEntry('API Error: Connection error.', '2026-12-27T09:02:00.000Z', 'u-T830-2')));
+    await runCheck(t0 + 2 * M);
+    expect(said.filter((l) => l.startsWith('T830:'))).toHaveLength(1);
+    expect(runs.T830.reteInCorso.dal).toBe(ts0);
+    expect(relaunched).toEqual([]);
+
+    // 2) T833 riprende da solo -> pulisce reteInCorso e non viene toccato.
+    fs.appendFileSync(convFor('s833'), jsonl(modelEntry('Ripreso da solo!', '2026-12-27T09:03:00.000Z', 'u-auto')));
+    await runCheck(t0 + 3 * M);
+    expect(runs.T833.reteInCorso).toBeUndefined();
+
+    // 3) Rete torna a t0 + 10m -> checkNetwork passa, si registra tornataAlle; prima di 3 minuti NON riprende.
+    netOnline = true;
+    const tBack = t0 + 10 * M;
+    await R.checkNetwork('claude', { stateDir: dir, config, nowMs: tBack, probe, say: (l: string) => said.push(l) });
+    await runCheck(tBack);
+    expect(runs.T830.reteInCorso.tornataAlle).toBe(new Date(tBack).toISOString());
+    expect(relaunched).toEqual([]);
+
+    // Se la rete ricade prima dei 3 minuti, tornataAlle si azzera e riparte al prossimo ritorno.
+    netOnline = false;
+    await runCheck(tBack + 3 * M);
+    expect(relaunched).toEqual([]);
+    expect(runs.T830.reteInCorso.tornataAlle).toBeUndefined();
+
+    // Rete torna stabilmente a tBack2: aspetta 3 minuti.
+    netOnline = true;
+    const tBack2 = tBack + 5 * M;
+    await R.checkNetwork('claude', { stateDir: dir, config, nowMs: tBack2, probe, say: (l: string) => said.push(l) });
+    await runCheck(tBack2 + 2 * M);
+    expect(relaunched).toEqual([]);
+
+    // 4) Passati 3 minuti: T830 (preview su browser) e T832 (sconosciuto) riprendono una sola volta e liberano browser;
+    //    T831 (suite viva su turno test) è lasciato finire!
+    await runCheck(tBack2 + 3 * M);
+    expect(relaunched.map((x) => x.id)).toEqual(['T830', 'T832']);
+    expect(P.holderOf('browser', { dir: lock, isAlive, nowMs: tBack2 + 3 * M })).toBeUndefined();
+    expect(relaunched[0].prompt).toContain('turno browser (npx vite preview --port 4173 --strictPort)');
+    expect(P.holderOf('test', { dir: lock, isAlive, nowMs: tBack2 + 3 * M })?.chi).toBe('T831');
+
+    // Controllo subito dopo (prima che il modello scriva nel .jsonl): nessuna doppia ripresa su T830/T832.
+    await runCheck(tBack2 + 4 * M);
+    expect(relaunched.map((x) => x.id)).toEqual(['T830', 'T832']);
+
+    // 5) Passate due ore da fermo (t0 + 2h): anche T831 che tiene turno test riprende comunque e libera test!
+    await runCheck(t0 + 2 * H);
+    expect(relaunched.map((x) => x.id)).toEqual(['T830', 'T832', 'T831']);
+    expect(P.holderOf('test', { dir: lock, isAlive, nowMs: t0 + 2 * H })).toBeUndefined();
+    expect(relaunched[2].prompt).toContain('turno test (npm test)');
+  });
+
+  it('non considera valido un entry.ultimo di verifica anteriore allo stallo e rispetta turni in attesa (test/typecheck/build)', async () => {
+    const dir = tmp('quine-t847-attesa-');
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'proj-t847-2');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+
+    const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+    const tOld = Date.parse('2026-12-27T08:00:00.000Z');
+    const tDrop = Date.parse('2026-12-27T09:00:00.000Z');
+    // Preesistente stato 'verifica' di un'ora prima (tOld < tDrop).
+    R.writeNetworkState({ claude: { stato: 'verifica', caduta: new Date(tOld - M).toISOString(), ultimo: new Date(tOld).toISOString(), tentativi: 1, segnalataTornata: true } }, { stateDir: dir });
+
+    const sess = 's840';
+    fs.writeFileSync(path.join(proj, `${sess}.jsonl`), jsonl(
+      syntheticEntry('API Error: Unable to connect to API: SSL certificate hostname mismatch', new Date(tDrop).toISOString(), 'u-840'),
+    ));
+    const runs: Record<string, any> = {
+      T840: { id: 'T840', provider: 'claude', stato: 'in corso', pid: 4010, sessione: sess, stima: 1, tentativi: 1, dir },
+    };
+    const aliveSet = new Set([4010, 5000, 5001]);
+    const isAlive = (pid: number) => aliveSet.has(pid);
+    // Altro task tiene `typecheck`, T840 è in coda (`typecheck.attesa/`).
+    expect(P.tryTurn('typecheck', { chi: 'T800', pid: 5000, comando: 'npm run typecheck', arrivo: 100 }, { dir: lock, isAlive, nowMs: tDrop }).taken).toBe(true);
+    expect(P.tryTurn('typecheck', { chi: 'T840', pid: 5001, comando: 'npm run typecheck', arrivo: 200 }, { dir: lock, isAlive, nowMs: tDrop }).taken).toBe(false);
+
+    const relaunched: string[] = [];
+    const budget = { claude: { residuo: 90, sessione: 90, letto: new Date(tDrop).toISOString(), contatori: [{ nome: 'session', finestra: '5h', residuo: 90 }] } };
+    // Al primo controllo (tDrop): deve ignorare `ultimo` di tOld, sondare da capo e fissare tornataAlle a tDrop.
+    await P.checkStalledLimits({
+      runs, activeIds: ['T840'], budget, config, stateDir: dir, lock, home, nowMs: tDrop, isAlive,
+      sayFn: () => {}, relaunchRun: async (r: any) => { relaunched.push(r.id); return true; }, probe: async () => ({ ok: true }),
+    });
+    expect(runs.T840.reteInCorso.tornataAlle).toBe(new Date(tDrop).toISOString());
+    expect(relaunched).toEqual([]);
+
+    // Dopo 3 minuti aspetta ancora `typecheck` in coda -> lasciato finire.
+    const rWait = await P.checkStalledLimits({
+      runs, activeIds: ['T840'], budget, config, stateDir: dir, lock, home, nowMs: tDrop + 3 * M, isAlive,
+      sayFn: () => {}, relaunchRun: async (r: any) => { relaunched.push(r.id); return true; }, probe: async () => ({ ok: true }),
+    });
+    expect(rWait.actions).toEqual([expect.objectContaining({ id: 'T840', action: 'waiting_background_turn' })]);
+    expect(relaunched).toEqual([]);
+  });
+
+  it('T849: turno dei test appena liberato e sveglia già scritta -> nessun rilancio e segno tolto; senza sveglia, rilancio di oggi', async () => {
+    const dir = tmp('quine-t849-wake-');
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'proj-t849');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+
+    const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+    const t0 = Date.parse('2026-12-27T09:00:00.000Z');
+    const ts0 = new Date(t0).toISOString();
+    const msg = 'API Error: Unable to connect to API: SSL certificate hostname mismatch';
+
+    const convWake = path.join(proj, 's849-wake.jsonl');
+    const convNoWake = path.join(proj, 's849-nowake.jsonl');
+    fs.writeFileSync(convWake, jsonl(syntheticEntry(msg, ts0, 'u-849-wake')));
+    fs.writeFileSync(convNoWake, jsonl(syntheticEntry(msg, ts0, 'u-849-nowake')));
+
+    const runs: Record<string, any> = {
+      T849A: { id: 'T849A', provider: 'claude', stato: 'in corso', pid: 4101, sessione: 's849-wake', stima: 1, tentativi: 1, dir },
+      T849B: { id: 'T849B', provider: 'claude', stato: 'in corso', pid: 4102, sessione: 's849-nowake', stima: 1, tentativi: 1, dir },
+    };
+    const aliveSet = new Set([4101, 4102, 6101]);
+    const isAlive = (pid: number) => aliveSet.has(pid);
+    const kill = (pid: number) => { aliveSet.delete(pid); };
+    expect(P.tryTurn('test', { chi: 'T849A', pid: 6101, comando: 'npm test', arrivo: 100 }, { dir: lock, isAlive, nowMs: t0 }).taken).toBe(true);
+
+    const budget = { claude: { residuo: 90, sessione: 90, letto: ts0, contatori: [{ nome: 'session', finestra: '5h', residuo: 90 }] } };
+    const relaunched: string[] = [];
+    const runCheck = (nowMs: number) => P.checkStalledLimits({
+      runs, activeIds: ['T849A', 'T849B'], budget, config, stateDir: dir, lock, home, nowMs, isAlive,
+      sayFn: () => {}, probe: async () => ({ ok: true }),
+      relaunchRun: async (r: any, { hit }: any) => {
+        delete r.reteInCorso;
+        r.reteRipreso = { chiave: hit.chiave, dal: hit.dal, tentativo: ++r.tentativi };
+        relaunched.push(r.id);
+        return true;
+      },
+    });
+
+    // Rilevamento iniziale (tornataAlle fissata a t0).
+    await runCheck(t0);
+    expect(runs.T849A.reteInCorso?.chiave).toBe('u-849-wake');
+    expect(runs.T849B.reteInCorso?.chiave).toBe('u-849-nowake');
+
+    // La suite finisce poco prima dei 3 minuti: libera il turno `test` e scrive la sveglia `<task-notification>` in T849A.
+    P.releaseTaskTurns('T849A', { dir: lock, kill, isAlive });
+    expect(P.holderOf('test', { dir: lock, isAlive, nowMs: t0 + 3 * M })).toBeUndefined();
+    fs.appendFileSync(convWake, jsonl({
+      type: 'user',
+      timestamp: new Date(t0 + 3 * M - 1_000).toISOString(),
+      message: { role: 'user', content: '<task-notification>suite finished</task-notification>' },
+    }));
+
+    const res = await runCheck(t0 + 3 * M);
+    expect(res.actions).toEqual(expect.arrayContaining([
+      { id: 'T849A', action: 'cleared' },
+      expect.objectContaining({ id: 'T849B', action: 'resumed_network' }),
+    ]));
+    expect(runs.T849A.reteInCorso).toBeUndefined();
+    expect(relaunched).toEqual(['T849B']);
+
+    // Se la sveglia di T849A fallisce di nuovo sulla rete -> torna fermo con la nuova chiave!
+    fs.appendFileSync(convWake, jsonl(syntheticEntry(msg, new Date(t0 + 4 * M).toISOString(), 'u-849-wake-2')));
+    const res2 = await runCheck(t0 + 4 * M);
+    expect(res2.actions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'T849A', action: 'detected_network' }),
+    ]));
+    expect(runs.T849A.reteInCorso?.chiave).toBe('u-849-wake-2');
+    expect(relaunched).toEqual(['T849B']);
+  });
+
+  it('prova con processo vero (preview su turno browser, suite su turno test, riavvio di esegui)', async () => {
+    const dir = tmp('quine-t847-e2e-');
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'prova-t847');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+
+    let netOnline = false;
+    const srv = http.createServer((_req, res) => {
+      if (!netOnline) {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end('<!DOCTYPE html><html><body>Modem offline</body></html>');
+      } else {
+        res.writeHead(405, { 'Content-Type': 'application/json' });
+        res.end('{"type":"error"}');
+      }
+    });
+    servers.push(srv);
+    await new Promise<void>((res) => srv.listen(0, '127.0.0.1', res));
+    const probeUrl = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/v1/messages`;
+
+    const fakeCli = path.join(dir, 'fake-claude-net.cjs');
+    const sleeper = path.join(dir, 'sleeper.cjs');
+    const suiteJob = path.join(dir, 'suite-job.cjs');
+    const suiteFlag = path.join(dir, 'suite-done.flag');
+    fs.writeFileSync(sleeper, 'setTimeout(() => {}, 120000);\n');
+    fs.writeFileSync(suiteJob, `
+const fs = require('node:fs');
+const t = setInterval(() => {
+  if (fs.existsSync(${JSON.stringify(suiteFlag)})) { clearInterval(t); process.exit(0); }
+}, 100);
+`);
+    fs.writeFileSync(fakeCli, `
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const args = process.argv.slice(2);
+const task = process.env.PIPELINE_TASK || 'TX';
+const stateDir = process.env.PIPELINE_STATE;
+const projDir = ${JSON.stringify(proj)};
+const pipelineScript = ${JSON.stringify(SCRIPT)};
+const sleeperScript = ${JSON.stringify(sleeper)};
+const suiteScript = ${JSON.stringify(suiteJob)};
+const resumeIdx = args.indexOf('--resume');
+if (resumeIdx >= 0) {
+  const sess = args[resumeIdx + 1];
+  const promptIdx = args.indexOf('-p');
+  fs.writeFileSync(path.join(stateDir, 'resume-' + task + '.json'), JSON.stringify({ sess, prompt: args[promptIdx + 1], args, pid: process.pid }));
+  console.log(JSON.stringify({ type: 'result', is_error: false, session_id: sess, result: 'ESITO: fatto — ripreso dopo rete\\nCONFINE: infrastruttura' }));
+  process.exit(0);
+}
+const sidIdx = args.indexOf('--session-id');
+const sess = sidIdx >= 0 ? args[sidIdx + 1] : 'sess-' + task;
+const turnKind = process.env.FAKE_TURN_KIND || 'browser';
+const jobScript = turnKind === 'test' ? suiteScript : sleeperScript;
+const runTurnArgs = [pipelineScript, 'turno', turnKind, '--', '"' + process.execPath + '"', '"' + jobScript + '"'];
+let turnChild;
+if (process.env.FAKE_DETACH_TURN === '1') {
+  const launcher = path.join(stateDir, 'launch-turn-' + task + '.cjs');
+  fs.writeFileSync(launcher, \`
+    const fs = require('node:fs');
+    const { spawn } = require('node:child_process');
+    const c = spawn(process.execPath, \${JSON.stringify(runTurnArgs)}, { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, PIPELINE_TURNO_OGNI: '100' } });
+    fs.writeFileSync(\${JSON.stringify(path.join(stateDir, 'child-' + task + '.json'))}, JSON.stringify({ cliPid: \${process.pid}, turnPid: c.pid, sess: \${JSON.stringify(sess)} }));
+    c.unref();
+    process.exit(0);
+  \`);
+  spawn(process.execPath, [launcher], { stdio: 'ignore', windowsHide: true, env: process.env });
+} else {
+  turnChild = spawn(process.execPath, runTurnArgs, {
+    stdio: 'ignore',
+    windowsHide: true,
+    env: { ...process.env, PIPELINE_TURNO_OGNI: '100' },
+  });
+  fs.writeFileSync(path.join(stateDir, 'child-' + task + '.json'), JSON.stringify({ cliPid: process.pid, turnPid: turnChild.pid, sess }));
+}
+const conv = path.join(projDir, sess + '.jsonl');
+const lockFile = path.join(process.env.PIPELINE_LOCK, turnKind + '.json');
+const writeWhenHeld = () => {
+  try {
+    const h = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+    if (h.chi === task) {
+      const entry = {
+        type: 'assistant',
+        uuid: 'u-fake-net-' + task,
+        timestamp: new Date().toISOString(),
+        isApiErrorMessage: true,
+        message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: 'API Error: Unable to connect to API: SSL certificate hostname mismatch' }] },
+      };
+      fs.writeFileSync(conv, JSON.stringify(entry) + '\\n');
+      return;
+    }
+  } catch { /* attende acquisizione turno */ }
+  setTimeout(writeWhenHeld, 100);
+};
+writeWhenHeld();
+if (turnChild && turnKind === 'test') {
+  turnChild.on('close', () => {
+    fs.appendFileSync(conv, JSON.stringify({
+      type: 'assistant',
+      uuid: 'u-awake-' + task,
+      timestamp: new Date().toISOString(),
+      message: { model: 'claude-opus-5-6', role: 'assistant', content: [{ type: 'text', text: 'Suite finita, proseguo.' }] },
+    }) + '\\n');
+    console.log(JSON.stringify({ type: 'result', is_error: false, session_id: sess, result: 'ESITO: fatto — suite finita da sola\\nCONFINE: infrastruttura' }));
+    process.exit(0);
+  });
+}
+setInterval(() => {}, 1000);
+`);
+
+    const finto = {
+      cmd: process.execPath,
+      args: [fakeCli],
+      resume: ['--resume', '{sessione}'],
+      sessioneNuova: ['--session-id', '{sessione}'],
+      resetSettimanale: '',
+      browser: true,
+    };
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+      base: 'base-inesistente-t847',
+      orchestratore: 'nessuno',
+      maxParalleli: 4,
+      limiti: { provider: { [process.execPath]: 4 }, conto: { finto: 1 }, modello: { finto: 4 } },
+      riserva: 0,
+      sogliaUnSolo: 0,
+      attesaLimiteMinuti: 60,
+      controlloSecondi: 1,
+      usoSecondi: 3600,
+      intervalloLanciMinuti: 0,
+      approvazione: 'manuale',
+      prompt: 'prova {id}',
+      rete: { probeUrl, attesaInizialeMs: 250, attesaMassimaMs: 500 },
+      providers: { finto },
+    }));
+    const letto = new Date().toISOString();
+    fs.writeFileSync(path.join(dir, 'budget.json'), JSON.stringify({
+      finto: { residuo: 80, sessione: 80, letto, aggiornato: letto, contatori: [{ nome: 'session', finestra: '5h', residuo: 80 }] },
+    }));
+    fs.writeFileSync(path.join(dir, 'backlog.md'), [
+      '# Backlog', '',
+      '### T990 · Occupa il conto — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 1', '',
+      '### T993 · Preview fermo su rete — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 1', '',
+      '### T994 · Suite fermo su rete — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 2', '',
+      '### T995 · Preview adottato dopo riavvio — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 3', '',
+    ].join('\n'));
+
+    const env = {
+      ...process.env,
+      PIPELINE_STATE: dir,
+      PIPELINE_CONFIG: path.join(dir, 'config.json'),
+      PIPELINE_BACKLOG: path.join(dir, 'backlog.md'),
+      PIPELINE_LOCK: lock,
+      PIPELINE_TURNO: '',
+      PIPELINE_RETE_MARGINE_MS: '300',
+      USERPROFILE: home,
+      HOME: home,
+    };
+    const diary = () => { try { return fs.readFileSync(path.join(dir, 'diario.md'), 'utf8'); } catch { return ''; } };
+    const runs = () => JSON.parse(fs.readFileSync(path.join(dir, 'esecuzioni.json'), 'utf8'));
+    const until = async (ok: () => boolean, ms = 25_000) => {
+      for (const end = Date.now() + ms; !ok();) {
+        if (Date.now() > end) throw new Error(`tempo scaduto\nDIARIO:\n${diary()}\nRUNS:\n${JSON.stringify(runs(), null, 2)}`);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    };
+    const runCmd = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { env, encoding: 'utf8' }).stdout;
+    const spawnedPids: number[] = [];
+
+    try {
+      // --- Scenario A: processo vivo con preview su turno browser, rete prima giù poi su ---
+      fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify({
+        T993: { id: 'T993', provider: 'finto', stima: 1, tentativi: 0, stato: 'sospeso', inizio: letto, fermoFino: '2026-01-01T00:00:00.000Z', dir },
+      }));
+      let outA = '';
+      const childA = spawn(process.execPath, [SCRIPT, 'esegui', '--sempre', '--task', 'T993', '--max', '2'], {
+        env: { ...env, FAKE_TURN_KIND: 'browser' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      childA.stdout.on('data', (d) => { outA += d; });
+      childA.stderr.on('data', (d) => { outA += d; });
+      const endedA = new Promise<number>((resolve) => childA.on('close', (c) => resolve(c ?? -1)));
+
+      await until(() => fs.existsSync(path.join(dir, 'child-T993.json')));
+      const infoA = JSON.parse(fs.readFileSync(path.join(dir, 'child-T993.json'), 'utf8'));
+      spawnedPids.push(infoA.cliPid, infoA.turnPid);
+      await until(() => P.holderOf('browser', { dir: lock })?.chi === 'T993');
+      await until(() => diary().includes('T993: fermo per la rete, riprende quando torna'));
+      // Rete ancora giù per >1s: non uccide né riprende T993, `stato` lo segnala.
+      await new Promise((r) => setTimeout(r, 1200));
+      expect(P.alive(infoA.cliPid)).toBe(true);
+      expect(runs().T993.stato).toBe('in corso');
+      expect(runCmd('stato')).toContain('T993: fermo per la rete, riprende quando torna');
+
+      // Rete torna: passato il margine, ferma CLI+preview, libera turno browser e riprende con `--resume`.
+      netOnline = true;
+      await until(() => runs().T993?.stato === 'finito', 25_000);
+      expect(runs().T993.esito).toContain('ESITO: fatto — ripreso dopo rete');
+      expect(runs().T993.tentativi).toBe(2);
+      expect((diary().match(/T993: fermo per la rete, riprende quando torna/g) ?? []).length).toBe(1);
+      await until(() => !P.alive(infoA.cliPid) && !P.alive(infoA.turnPid), 5_000);
+      expect(P.holderOf('browser', { dir: lock })).toBeUndefined();
+      const resumedA = JSON.parse(fs.readFileSync(path.join(dir, 'resume-T993.json'), 'utf8'));
+      expect(resumedA.sess).toBe(infoA.sess);
+      expect(resumedA.prompt).toContain('turno browser');
+
+      runCmd('ferma', '--ora');
+      expect(await Promise.race([endedA, new Promise<number>((r) => setTimeout(() => r(-2), 15_000))]), outA).toBe(0);
+
+      // --- Scenario B + C (dopo riavvio di orchestra): T994 tiene `turno test` (lasciato finire), T995 tiene `turno browser` orfanato (ripreso con conto pieno T990) ---
+      const holder = spawn(process.execPath, [sleeper], { detached: true, stdio: 'ignore', windowsHide: true });
+      spawnedPids.push(holder.pid!);
+
+      const sess994 = 'sess-t994-suite';
+      const cli994 = spawn(process.execPath, [fakeCli, '--session-id', sess994], {
+        cwd: dir, detached: true, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+        env: { ...env, PIPELINE_TASK: 'T994', FAKE_TURN_KIND: 'test' },
+      });
+      spawnedPids.push(cli994.pid!);
+      let log994 = '';
+      cli994.stdout.on('data', (d) => { log994 += d; });
+      cli994.stderr.on('data', (d) => { log994 += d; });
+      await until(() => fs.existsSync(path.join(dir, 'child-T994.json')));
+      const info994 = JSON.parse(fs.readFileSync(path.join(dir, 'child-T994.json'), 'utf8'));
+      spawnedPids.push(info994.turnPid);
+      await until(() => P.holderOf('test', { dir: lock })?.chi === 'T994');
+
+      const sess995 = 'sess-t995-ext';
+      const cli995 = spawn(process.execPath, [fakeCli, '--session-id', sess995], {
+        cwd: dir, detached: true, stdio: 'ignore', windowsHide: true,
+        env: { ...env, PIPELINE_TASK: 'T995', FAKE_TURN_KIND: 'browser', FAKE_DETACH_TURN: '1' },
+      });
+      spawnedPids.push(cli995.pid!);
+      await until(() => fs.existsSync(path.join(dir, 'child-T995.json')));
+      const info995 = JSON.parse(fs.readFileSync(path.join(dir, 'child-T995.json'), 'utf8'));
+      spawnedPids.push(info995.turnPid);
+      await until(() => P.holderOf('browser', { dir: lock })?.chi === 'T995');
+
+      const log994File = path.join(dir, 'log', 'T994.1.log');
+      fs.mkdirSync(path.dirname(log994File), { recursive: true });
+      cli994.on('close', () => fs.writeFileSync(log994File, log994));
+
+      fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify({
+        T990: { id: 'T990', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: holder.pid, sessione: 's990', inizio: letto, dir },
+        T994: { id: 'T994', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: cli994.pid, sessione: sess994, log: log994File, inizio: letto, dir },
+        T995: { id: 'T995', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: cli995.pid, sessione: sess995, inizio: letto, dir },
+      }));
+
+      let outBC = '';
+      const childBC = spawn(process.execPath, [SCRIPT, 'esegui', '--sempre', '--max', '4'], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      childBC.stdout.on('data', (d) => { outBC += d; });
+      childBC.stderr.on('data', (d) => { outBC += d; });
+      const endedBC = new Promise<number>((resolve) => childBC.on('close', (c) => resolve(c ?? -1)));
+
+      // T995 (preview orfanato) viene fermato col suo figlio, libera `browser` e riprende anche con conto pieno!
+      await until(() => runs().T995?.stato === 'finito', 25_000);
+      expect(runs().T995.esito).toContain('ESITO: fatto — ripreso dopo rete');
+      expect(runs().T995.tentativi).toBe(2);
+      await until(() => !P.alive(cli995.pid!) && !P.alive(info995.turnPid), 5_000);
+      expect(P.holderOf('browser', { dir: lock })).toBeUndefined();
+      expect(JSON.parse(fs.readFileSync(path.join(dir, 'resume-T995.json'), 'utf8')).sess).toBe(sess995);
+
+      // T994 (suite su `turno test`) è ancora vivo e non è stato toccato!
+      expect(runs().T994.stato).toBe('in corso');
+      expect(runs().T994.tentativi).toBe(1);
+      expect(P.alive(cli994.pid!)).toBe(true);
+      expect(P.holderOf('test', { dir: lock })?.chi).toBe('T994');
+
+      // La suite finisce: sveglia il modello e chiude T994 da sé senza `--resume`.
+      fs.writeFileSync(suiteFlag, 'done');
+      await until(() => runs().T994?.stato === 'finito', 25_000);
+      expect(runs().T994.esito).toContain('ESITO: fatto — suite finita da sola');
+      expect(runs().T994.tentativi).toBe(1);
+      expect(fs.existsSync(path.join(dir, 'resume-T994.json'))).toBe(false);
+      expect(runs().T990.stato).toBe('in corso');
+
+      runCmd('ferma', '--ora');
+      expect(await Promise.race([endedBC, new Promise<number>((r) => setTimeout(() => r(-2), 15_000))]), outBC).toBe(0);
+    } finally {
+      spawnSync(process.execPath, [SCRIPT, 'ferma', '--ora'], { env });
+      for (const pid of spawnedPids) if (P.alive(pid)) P.killTree(pid);
+    }
+  }, 90_000);
 });

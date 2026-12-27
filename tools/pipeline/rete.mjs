@@ -88,7 +88,7 @@ export function probeUrlOf(keyOrProvider, config = {}) {
 
 const NET_CODE_RE = /\b(ENOTFOUND|EAI_AGAIN|EAI_NODATA|EAI_NONAME|ENETUNREACH|EHOSTUNREACH|ENETDOWN|ECONNREFUSED|ECONNRESET|ECONNABORTED|ETIMEDOUT|EPIPE|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_BODY_TIMEOUT|UND_ERR_SOCKET|ERR_SOCKET_CLOSED|ERR_SOCKET_CONNECTION_TIMEOUT|ERR_NETWORK|ERR_INTERNET_DISCONNECTED)\b/;
 const SSL_CODE_RE = /\b(UNABLE_TO_VERIFY_LEAF_SIGNATURE|CERT_HAS_EXPIRED|CERT_NOT_YET_VALID|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|ERR_TLS_CERT_ALTNAME_INVALID|HOSTNAME_MISMATCH|UNABLE_TO_GET_ISSUER_CERT(?:_LOCALLY)?|ERR_SSL_[A-Z0-9_]+)\b/;
-const SSL_TEXT_RE = /self[- ]signed certificate|unable to verify (?:the )?(?:first|leaf) certificate|unable to get local issuer certificate|certificate (?:has expired|is not yet valid|verify failed|verification failed|mismatch|altname|unknown)|tls (?:handshake|alert|connection|error)|ssl(?:_error| error| routines| handshake| certificate| connect)|routines:[^:\n]*ssl|x509:\s*certificate/i;
+const SSL_TEXT_RE = /self[- ]signed certificate|unable to verify (?:the )?(?:first|leaf) certificate|unable to get local issuer certificate|certificate (?:has expired|is not yet valid|verify failed|verification failed|(?:hostname )?mismatch|altname|unknown)|tls (?:handshake|alert|connection|error)|ssl(?:_error| error| routines| handshake| certificate| connect)|routines:[^:\n]*ssl|x509:\s*certificate/i;
 const HTML_RE = /<!doctype\s+html\b|<html[\s>]|<head[\s>]|unexpected token ['"`]?<['"`]?,?\s*(?:["']?<!|["']?<html|.*is not valid json)|expected json.*text\/html|content-type[:\s]+text\/html/i;
 const CONNECT_RE = /failed to connect|could not connect|unable to connect|connection (?:error|refused|reset|timed? ?out|closed|aborted|dropped|lost)|connect timeout|network error|network is unreachable|no internet|socket hang up|fetch failed|getaddrinfo\b|could not resolve host|temporary failure in name resolution|dns lookup failed|api ?connection ?(?:timeout)?error|request to https?:\/\/\S+ failed|\bUNAVAILABLE\b[^\n]*(?:connect|dns|name resolution|socket|tcp|tls|ssl|network|unavailable|goaway|reset|upstream|timeout)/i;
 const SERVER_5XX_RE = /\boverloaded_error\b|(?:api|service|model|server|claude|gemini)[\w\s-]{0,20}\boverloaded\b|\btemporarily overloaded\b|\b529\b[\s:,-]*(?:\{[^}]*overloaded|overloaded)|\b(?:500\s+Internal\s+Server\s+Error|502\s+Bad\s+Gateway|503\s+Service\s+Unavailable|504\s+Gateway\s+Time-?out|529\s+Overloaded)\b|\b(?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out|Upstream connect error|Upstream request timeout)\b|(?:HTTP(?:\/[\d.]+)?|status(?:\s*code)?|api\s+error|request\s+failed[^.\n]{0,30}status(?:\s*code)?)[\s:=]+(?:50[0234]|52[0-49])\b|"type"\s*:\s*"api_error"/i;
@@ -248,6 +248,14 @@ export function recordNetworkDown(key, motivo, { stateFile, stateDir, config = {
 
 const inFlightProbes = new Map();
 
+/** Runs the configured probe for `key` if probing is enabled and a URL (or custom probe) is present. */
+export async function probeKey(key, { config = {}, probe = probeNetwork } = {}) {
+  const conf = networkConf(config);
+  const url = probeUrlOf(key, config);
+  const shouldProbe = conf.probe && (Boolean(url) || probe !== probeNetwork);
+  return shouldProbe ? probe(url, { timeoutMs: conf.timeoutMs, key, config }) : { ok: true };
+}
+
 /**
  * Runs the lightweight probe for `key` when its backoff window has elapsed.
  * - If the probe fails: advances backoff (up to 30 min, unlimited attempts), writes NO diary line.
@@ -264,10 +272,7 @@ export function checkNetwork(key, { stateFile, stateDir, config = {}, nowMs = Da
   if (inFlightProbes.has(flightKey)) return inFlightProbes.get(flightKey);
 
   const run = (async () => {
-    const conf = networkConf(config);
-    const url = probeUrlOf(key, config);
-    const shouldProbe = conf.probe && (Boolean(url) || probe !== probeNetwork);
-    const res = shouldProbe ? await probe(url, { timeoutMs: conf.timeoutMs, key, config }) : { ok: true };
+    const res = await probeKey(key, { config, probe });
     const latest = file ? readNetworkState(file) : state;
     const nowEntry = latest[key] ?? cur;
     const at = new Date(nowMs).toISOString();
