@@ -146,7 +146,7 @@
     };
     const every = Math.round(0.5 / dt);
     const step = () => {
-      const until = performance.now() + 60;
+      const until = performance.now() + (document.hidden ? 900 : (T.slice ?? 60));
       while (n < total && performance.now() < until) {
         T.tick(dt);
         if (++n % every === 0) look();
