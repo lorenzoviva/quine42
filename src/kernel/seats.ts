@@ -467,11 +467,9 @@ const WALKER = { side: 0.22, step: 0.2, high: 0.9, reach: 1.2 } as const;
  * looking at the bow. Undefined for a model that marks none.
  */
 function pushing(s: Shape): ModelSeat | undefined {
-  const at = s.over('helm');
+  const at = helmOf(s);
   if (!at) return undefined;
-  let x = 0, y = 0, n = 0;
-  for (let i = 0; i < at.length; i++) if (at[i]) (x += (i % s.X) + 0.5), (y += Math.floor(i / s.X) + 0.5), n++;
-  (x /= n), (y /= n);
+  const { x, y } = at;
   const { v } = s, r = WALKER.side * v;
   const free = (cy: number): boolean => {
     for (let vy = Math.max(0, Math.floor(cy - r)); vy < Math.min(s.Y, Math.ceil(cy + r)); vy++)
@@ -480,6 +478,24 @@ function pushing(s: Shape): ModelSeat | undefined {
   };
   for (let d = 0; d <= WALKER.reach * v; d++) if (free(y - d)) return { posture: 'drive', x, y: y - d, z: 0, yaw: 0 };
   return { posture: 'drive', x, y: y - WALKER.reach * v, z: 0, yaw: 0 };
+}
+
+/** The middle of what one holds of a vehicle (the letters `area="helm"`), seen from above; undefined where its model says none. */
+function helmOf(s: Shape): { x: number; y: number } | undefined {
+  const at = s.over('helm');
+  let x = 0, y = 0, n = 0;
+  for (let i = 0; at && i < at.length; i++) if (at[i]) (x += (i % s.X) + 0.5), (y += Math.floor(i / s.X) + 0.5), n++;
+  return n ? { x: x / n, y: y / n } : undefined;
+}
+
+/**
+ * The places the letters of a vehicle say (T833), with who drives it at its controls: the nearest to them first, and one driver's seat alone, for a Sculptor gives the letter of the
+ * cushion to the back of the bench too, whose top is as flat. A second saddle is of who goes with them.
+ */
+function atControls(s: Shape, places: ModelSeat[]): ModelSeat[] {
+  const h = helmOf(s), far = (p: ModelSeat) => (h ? Math.hypot(p.x - h.x, p.y - h.y) : 0);
+  const drives = places.filter((p) => DRIVEN.has(p.posture)).sort((a, b) => far(a) - far(b));
+  return [...places.filter((p) => !DRIVEN.has(p.posture)), ...drives.filter((p, i) => i === 0 || p.posture !== 'drive')];
 }
 
 /** Where one lies on a flat piece: along it, the head where the pillow and the head of the bed are. */
@@ -578,7 +594,7 @@ export function seatsOf(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt
   // Who pushes it stands on the ground behind it, and what else its model says is of who goes with them (a bench over the wheels).
   const walks = ask.vehicle && ask.afoot ? pushing(s) : undefined;
   if (walks) return [walks, ...(own ? declared(s, g, palette).filter((p) => !DRIVEN.has(p.posture)) : [])].slice(0, SEAT_LIMITS.most);
-  if (own) return declared(s, g, palette);
+  if (own) return ask.vehicle ? atControls(s, declared(s, g, palette)) : declared(s, g, palette);
   if (ask.declared) return [];
   // On a vehicle, its benches; and the place of who drives it, for the one nobody can stand on (the kernel knows which).
   if (ask.vehicle) return [...sitting(s, 'deck').slice(0, SEAT_LIMITS.most - 1), controls(s)];

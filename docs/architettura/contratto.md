@@ -1118,7 +1118,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 ### I campi di un manifest
 
 `id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`, `events` (gli eventi che il suo `on_event` ascolta, al più 32: quelli del kernel col loro nome, quelli dei moduli come `lua:<nome>`, ADR-0421),
-`appearance` (`glyph`, `color`, `look`, `model`, `class` — `railcar` su rotaia, ADR-0420 —, `size`), `physics`
+`appearance` (`glyph`, `color`, `look`, `model`, `class` — `railcar` su rotaia, ADR-0420, `landcraft` su terra, ADR-0453 —, `size`), `physics`
 (`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` 0-1, la deriva al vento, ADR-0294), `components`, `singleton`, `persist`,
 `interaction` (`talk | read | lua`), `actions` (`id`, `label`, `requires`, `effects`), `container` (`size`, `loot`),
 `ui` (pannello: `title`, `elements`), `spawn`, `persona`, `unique`, `takeable` (si prende e si sposta, ADR-0168), `vehicle` (`medium` `water|land|void|rail`, `speed`, `accel`, `turn`, `draught` `shallow|deep`, ADR-0227; `sail` 0-1 sull'acqua, la spinta dal vento, ADR-0255; `toughness` 0,25-4 e `sink` 2-30 s, lo scafo e l'affondare, ADR-0333), `ladder` (`true` o `{ reach }`, ADR-0305), `net` (un tipo di rete, ADR-0390; `service.ride`, `service.vehicle`/`coach`, ADR-0420), `inventory` (id di oggetti), `item`, `context`, `lore`, `tags`, `role` e `weight` (il ruolo su un asse chiuso e il peso fra le cose del ruolo, anche nell'indice dei modelli, ADR-0345), `spot` (i posti, ADR-0399), `drops`,

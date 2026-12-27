@@ -301,6 +301,7 @@ posto di un pannello sul filo).
 | `braccio` | `arm` |
 | `apertura` | `opening` |
 | `carrozza` | `railcar` |
+| `mezzo` | `landcraft` |
 
 <a id="animazioni"></a>
 ### Animazioni delle classi (`animazioni`)

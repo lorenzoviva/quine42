@@ -159,6 +159,10 @@ describe('lo Scultore dei mezzi di terra', () => {
     expect(read(blocks('bicycle', [['P', 6, 1, 0, 13, 38, 14]]), 'bicycle').errors[0]).toMatch(/area="saddle"/);
     // A handcart whose handles are before it: who pushes walks behind.
     expect(read(blocks('handcart', [['P', 2, 1, 0, 17, 48, 14], ['H', 3, 46, 16, 4, 48, 17], ['H', 15, 46, 16, 16, 48, 17]]), 'handcart').errors.join()).toMatch(/stanghe.*davanti/);
+    // The letter of the driver's seat on the top of its back too, as a Sculptor writes it: one drives from one seat, the one before the wheel.
+    const bench = read(blocks('car', [...body, ['P', 22, 32, 8, 31, 34, 25], ['D', 22, 32, 26, 31, 34, 26]]), 'car');
+    expect(bench.errors).toEqual([]);
+    expect(bench.measure.driver).toMatchObject({ z: 9 });
     // As the Sculptor's own check says it, of a program in its box.
     expect(checkProgram(blocks('car', [['P', 1, 30, 0, 38, 48, 20]]), landcraftOf('car'), undefined).error).toMatch(/di traverso/);
     expect(checkProgram(xmlOf('car'), landcraftOf('car'), undefined).error).toBeUndefined();

@@ -350,7 +350,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     tipi di unità usano la funzione: `usedFunctions`). `FURNISHING` 8, `COMPLEX_VERSION` 16.
   - **Le famiglie** (`homeUnits`, `homeUnitOf`, `Kernel.homePoints`, `Places.placeFor`): chi abita il luogo vive in una casa della planimetria
     con la sua porta, una per luogo del blocco; di sopra aspetta nell'androne o nella sala (`wayHome`). **Il mezzo nel box** (`garageSpots`,
-    `Kernel.parkGarages` da `syncFitted`): un mezzo di terra della libreria che ci sta, al suo ormeggio, una volta per box.
+    `Kernel.parkGarages` da `syncFitted`): un mezzo di terra della libreria che ci sta, al suo ormeggio, una volta per box. Un box è di due caselle, la sua porta poco più di una (`Kernel.GARAGE_BOX`): a misura vera
+    (ADR-0453) ci stanno una bicicletta o una moto, non un'auto.
   - I test: `tests/arredo-unita.test.ts`, `tests/arredo-unita-mondo.test.ts`.
 - **L'Architetto e la planimetria, l'attico, i balconi praticabili** (ADR-0395, T728, C6 della catena; D7 B e C di T680).
   - **La planimetria di una tipologia** (`src/kernel/agents/plans.ts`, compito `typology.plan`, l'Architetto): in `writeTypology`, dopo le

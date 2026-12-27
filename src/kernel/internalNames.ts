@@ -57,6 +57,8 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       apertura: 'opening',
       // Born English with T770 (ADR-0420).
       carrozza: 'railcar',
+      // Born English with T833 (ADR-0453).
+      mezzo: 'landcraft',
     },
     note: 'il modello generico di una classe ha il suo id (`models/persona.xml`): si rinomina con la classe',
   }),

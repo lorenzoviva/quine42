@@ -74,7 +74,7 @@
   (`specialtyOf`, `src/kernel/agents/sculptor.ts`): Paesaggista (`landscaper`: alberi, cespugli, rocce, sassi), Mobiliere (`joiner`: mobili e
   oggetti), Sarto (`tailor`: ciò che si indossa, `worn`), Figurinista (`figurist`: persone, animali, bestie), Capomastro (`mason`: edifici,
   monumenti, strutture sotto la Grande), Architetto (`architect`: le strutture che crescono a regole, `procedural`), Carrozziere
-  (`coachbuilder`: le navi e le carrozze su rotaia) e le azioni (`actions`); i nomi italiani in `SPECIALTY_NAMES`, che il registro del Concilio dice accanto alla
+  (`coachbuilder`: le navi, le carrozze su rotaia e i mezzi di terra) e le azioni (`actions`); i nomi italiani in `SPECIALTY_NAMES`, che il registro del Concilio dice accanto alla
   classe. **Il prompt**: il nucleo `prompts/agents/sculptor.md` (la nota `<!-- core: … -->`, `CORE_MARK`, `hasCore`: chi sei, coordinate, il
   programma, la palette e i colori, i pattern, i nodi, `field` e `observe`, come scolpire bene, le trappole), uguale per ogni mestiere
   (`sculptorRole(files, specialità)`); la sezione `prompts/agents/sculptor/<specialità>.md` (`sculptorSection`, `sectionPath`: le righe delle

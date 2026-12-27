@@ -1306,6 +1306,41 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `carriage`, «carrozza» da sola per la classe (c'è quella di città, coi cavalli, un mezzo di terra), `wagon`
 - **Fermo**: `railcar` in `appearance.class` e in `models/index.json`.
 
+### Mezzo di terra
+- **Inglese**: `landcraft` (la classe), `LANDCRAFT`, `LandKind`, `landcraftOf`, `isLandcraft`, `measureLandcraft`, `landcraftErrors`, `LANDCRAFT_LEAST`, `landcraftIn`, `landKindIn`, `landStandIn`, `LANDCRAFT_GENERICS`
+- **Definizione**: ciò che va su terra e si guida: una bicicletta, un carro, un'auto. È la classe dei suoi modelli, lunga verso y grande, col posto di chi guida e i comandi detti da una lettera; quanto è grande e come ci si sta lo dice il suo **genere**, uno di otto (T833, ADR-0453). Finché lo Scultore non ne ha fatto uno suo veste il generico del suo genere.
+- **Dove vive**: `src/mj/classes.ts`, `src/kernel/landcraft.ts`, `src/kernel/vehicleclaim.ts`, `tools/generici/mezzi.ts`, `universe/models/landcraft*.xml`, `world.settings`
+- **Da non usare**: `cart` (è un genere), `wagon`, «mobile» (era la sua classe prima), «taglia» (non ne ha), «tipo» per il genere
+- **Fermo**: `landcraft` in `appearance.class` e in `models/index.json`; `vehicle.kind` con `bicycle`, `motorbike`, `handcart`, `cart`, `carriage`, `car`, `van`, `bus`; il campo `landcraft` di `world.settings`.
+
+### Ruote
+- **Inglese**: `wheels.ts`, `landStep`, `wheelsOf`, `WHEELS`, `axleOf`, `HelmWay`, `HELM_WAYS`
+- **Definizione**: il moto di un mezzo di terra: gira attorno all'asse dietro, non più stretto e non più veloce di quanto la sua lunghezza e la tenuta gli lasciano, e frena. Una barca vira, un mezzo di terra curva (T833, ADR-0453).
+- **Dove vive**: `src/kernel/wheels.ts`, `src/kernel/vehicle.ts`, `src/session/thin.ts`
+- **Da non usare**: «sterzo» per l'ordine (è `steer`, il timone di ogni veicolo)
+- **Fermo**: —
+
+### Chi guida guarda avanti
+- **Inglese**: `drive`, `Driver`, `Driving`, `driveBy`, `driveOrders`, `LOOK_AHEAD`, `lane`, `wayBack`
+- **Definizione**: ciò che fa chi tiene la guida di un mezzo di terra con una via detta dai tasti: tiene la **linea** in cui è, la sposta attorno a ciò che ha davanti, aspetta la svolta, torna indietro quanto basta per riprenderla. Non è una guida automatica: va solo dove il tasto dice, e un muro lo ferma (T833, ADR-0453).
+- **Dove vive**: `src/kernel/wheels.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «autopilota», `path` (è un cammino trovato), `lane` per un vicolo (nel codice dei mezzi è la linea)
+- **Fermo**: —
+
+### Striscio
+- **Inglese**: `grazed`, `GRAZE`, `squeeze`
+- **Definizione**: ciò che uno spigolo di un mezzo di terra tocca appena, un lampione, un angolo, lo scosta di lato e lo lascia passare piano; oltre sei decimi di casella è un urto, e lo ferma (T833, ADR-0453).
+- **Dove vive**: `src/kernel/wheels.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «scivolamento», `slide` (è di chi dorme)
+- **Fermo**: —
+
+### Passaggio accanto a un mezzo fermo
+- **Inglese**: `PASSAGE`, `parking`, `outWays`, `standsWithin`
+- **Definizione**: la larghezza, due caselle e mezza, che un mezzo parcheggiato lascia da un lato per tutta la sua lunghezza a un altro che passa. Dove non c'è, o da dove non si uscirebbe larghi quanto lui, il mezzo non nasce (T833, ADR-0453).
+- **Dove vive**: `src/kernel/vehicleclaim.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «varco» (è di un luogo), «corsia»
+- **Fermo**: —
+
 ### Ciò che manca a una linea
 - **Inglese**: `lineCarsLacking`, `LineCar`, `ServedNet`, `linesLacking`, `lineRequest`, `ForgeLine`, `growLineCar`, `nameLineCar`, `COACH`, `ride`
 - **Definizione**: la prima carrozza di una linea servita che non ha un mezzo suo, poi quella che la segue: una mancanza della libreria, che la Genesi e il direttore chiedono alla Fucina con le parole del tipo di rete (`ride`: che cosa vi corre, come lo dice la gente del mondo). Il tipo di rete poi nomina il modulo (T770, ADR-0420).
