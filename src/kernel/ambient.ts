@@ -220,6 +220,23 @@ export class Ambience {
   }
 }
 
+/**
+ * What the weather of a place is in a few plain words, for whoever is asked about it (T813): an individual of the world knows what the sky does
+ * over them. English, the internal language: who answers says it in the words of the world. The colours of the light and of the ground are left
+ * out, a module chooses them for reasons of its own. No look, or none of its weather, is a clear sky.
+ */
+export function weatherWords(look: AmbientLook | undefined): string {
+  const out: string[] = [];
+  if (look?.precip) {
+    const [kind, amount] = look.precip;
+    const how = amount < 0.35 ? 'light' : amount < 0.65 ? 'steady' : 'heavy';
+    out.push(kind === 'dust' ? `${how} dust driven by the wind` : kind === 'ash' ? `${how} ash falling from the sky` : `${how} ${kind}`);
+  }
+  if (look?.sky) out.push(look.sky === 'storm' ? 'a stormy sky' : look.sky === 'overcast' ? 'an overcast sky' : 'a dusky sky');
+  if (look?.fog) out.push(look.fog < 0.35 ? 'a light mist' : look.fog < 0.65 ? 'fog' : 'thick fog');
+  return out.join(', ') || 'a clear sky, dry';
+}
+
 /** The view of some places from what each looks like: each look once. Undefined when all of them look as the hour makes them. */
 export function ambientViewOf(places: Iterable<{ cx: number; cy: number }>, lookAt: (cx: number, cy: number) => AmbientLook | undefined): AmbientView | undefined {
   const looks: AmbientLook[] = [];

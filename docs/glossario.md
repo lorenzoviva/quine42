@@ -4410,6 +4410,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «ambiente» (è il programma che dà forma a un luogo), «meteo», «aria» (è se un corpo respira), «clima» (è della bozza di un luogo)
 - **Fermo**: `world/state.json → ambient` (`key`, `value`, `amount`, `tiles`, `region`, `land`, `until`, `by`), il campo `ambient` di `welcome` e `update` (`looks`, `at`), le chiavi e i valori di `world.ambient_set`.
 
+### Tempo che fa
+- **Inglese**: `weather`, `weatherAt`, `weatherWords`
+- **Definizione**: il cielo di ogni regione in un'ora del mondo (sereno, coperto, pioggia, neve, nebbia, polvere, cenere), dal clima dei suoi terreni, dal giorno e dal seme: un sistema del seme lo chiede al kernel come **atmosfera** (ADR-0455). Uno spazio di tempo dura qualche ora e sfuma nel successivo; il fronte è la parte dell'estrazione che tutte le terre hanno in comune.
+- **Dove vive**: `universe/modules/sys.weather/` (i componenti `weather`, `weather_now`, `weather_here`; uno spazio di tempo è `spell`, il fronte `front`), `src/kernel/ambient.ts` (`weatherWords`), `src/kernel/kernel.ts` (`weatherAt`); `docs/architettura/fisica.md`
+- **Da non usare**: «meteo», «clima» (è ciò da cui dipende: `climates`), «tempo» da solo dove si può confondere coi secondi del mondo (`time`)
+
 ### Effetto di un modulo
 - **Inglese**: `flash`, `LUA_FLASHES`, `WorldFlash`, `WorldCue`, `cues`, `world.flash`, `Flashes`, `cueSeen`
 - **Definizione**: ciò che un modulo mostra a chi è vicino per un momento, in un punto: scintille, fumo, polvere, uno schizzo, un bagliore, una scossa (ADR-0439, la primitiva `X` di T183). Solo aspetto: non è nella simulazione e non resta. Coi suoni che un modulo chiede forma ciò che va a un client una volta sola (`cues`).

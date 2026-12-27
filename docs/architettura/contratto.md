@@ -548,7 +548,8 @@ puro; il kernel in `hourNow`, `ambientAsked`, `ambientViewAt`, `ambientSeen`). �
 - **Mai nella corona né nello studio** (regola 8): `ambientSeen`, ciò che il renderer legge, è vuota appena la corona si mostra.
 - **In molti** chiede solo il server; ai client va `ambient` (`AmbientView`: `looks` e `at`), come appaiono i luoghi attorno e nient'altro (V-069).
 - Il disegno, → [`cartone.md`](cartone.md). **Come si usa**: `on_event` di `day:phase` chiede ciò che la stagione vuole per poco più di una fase, e quando nessuno lo
-  chiede più se ne va da sé (`tests/espressivita/moduli/mech.inverno`).
+  chiede più se ne va da sé (`tests/espressivita/moduli/mech.inverno`). Nel seme la usa [`sys.weather`](fisica.md#il-tempo-che-fa), il tempo di ogni regione (ADR-0455).
+- **Chi abita lo sa** (ADR-0455): `Kernel.weatherAt` dice in poche parole ciò che sta in piedi su un punto, di qualunque modulo sia, e le battute della gente ne hanno una riga.
 
 ### Le politiche della gente
 
