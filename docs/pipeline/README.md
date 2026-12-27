@@ -229,8 +229,11 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   comando tiene o aspetta un turno che finisce da solo (`test`, `typecheck`, `build`) lo lascia finire; negli altri casi
   (una preview / `browser`, un comando sconosciuto) — e comunque passate due ore da fermo (`STALLED_NETWORK_MAX_WAIT_MS`) —
   ferma l'albero (`killTree`), libera i turni (`releaseTaskTurns`) e rilancia `--resume` nella stessa conversazione **senza
-  passare dalla coda**, indicando nel prompt (`resumeNetworkPrompt`) che cosa è stato fermato. Vale anche dopo un riavvio di
-  `orchestra` (`recoverRuns`);
+  passare dalla coda**, indicando nel prompt (`resumeNetworkPrompt`) che cosa è stato fermato. Sia per la rete sia per il
+  limite, una voce `user` della conversazione principale dopo quella sintetica (`<task-notification>`, messaggio di un'altra
+  sessione o prompt; non `tool_result` né `isSidechain`) segnala che un turno nuovo è cominciato e toglie il fermo finché
+  non compaia un'altra voce sintetica, e il prompt di ripresa dice di guardare prima il file di uscita del comando (se è
+  arrivato in fondo, il risultato vale). Vale anche dopo un riavvio di `orchestra` (`recoverRuns`);
 - **rete che cade** (ADR-0331, `tools/pipeline/rete.mjs`, `.pipeline/rete.json`): se una CLI esce senza `ESITO` per un errore
   di rete o di accesso (`ENOTFOUND`, `ECONNRESET`, `ETIMEDOUT`, certificato/SSL, pagina HTML del modem al posto dell'API,
   «Failed to connect», 5xx/overloaded), il task non diventa `fallito`: torna `sospeso` (`motivoSospensione: "rete"`) con la sua

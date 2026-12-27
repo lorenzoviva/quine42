@@ -10949,7 +10949,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: aggiornato `tools/vesti/cdp.mjs` (`closeBrowser` con attesa processo e retry `maxRetries`/`retryDelay`, `sweepTempDirs` per `quine-*` >6h chiamata da `launch`), garantita la pulizia nei test `tests/pipeline.test.ts` e `tests/suite-temp.test.ts`, aggiunti `tests/vesti-cdp.test.ts` e la riga in `docs/pipeline/README.md`; rimosse 2 484 cartelle `quine-*` da `%TEMP%` liberando 3,765 GB (3,507 GiB) su C: (ora 10,4 GB liberi); test mirati (vesti-cdp, suite-temp, site-skin-futuristica, documenti: 46/46), `tests/pipeline*.test.ts` (289/289 senza cartelle `quine-*` residue) e `turno typecheck` verdi (suite intera non eseguita)
 
-### T849 · Pipeline: un task appena svegliato dalla fine del suo comando non viene fermato — `da fare`
+### T849 · Pipeline: un task appena svegliato dalla fine del suo comando non viene fermato — `fatto` (`480d3c49`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
 - Step: —
 - Riavvio: sì
@@ -10963,6 +10963,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; una frase in `docs/pipeline/README.md` accanto alla rete in sottofondo; commit su `task/T849`.
 - Dipende da: T847
+- Esito: `lastSyntheticAssistant` azzera il fermo su qualsiasi voce `user` principale non `tool_result` (non `isSidechain`) e ripristina lo stallo con chiave nuova su una successiva voce `<synthetic>`, `RESUME_STALLED`/`RESUME_STALLED_NETWORK`/`resumeNetworkPrompt` invitano a controllare prima il file di uscita del comando, aggiornati `docs/pipeline/README.md`, `tests/pipeline.test.ts` e `tests/pipeline-rete.test.ts` (commit `480d3c49`); typecheck nel turno e test mirati `tests/pipeline*.test.ts` + `tests/documenti.test.ts` (7/7 file, 319/319 test; poi `tests/pipeline-rete.test.ts` 16/16 dopo l'ultima riga di tipo nei test) verdi; suite intera del gioco non eseguita.
 
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
