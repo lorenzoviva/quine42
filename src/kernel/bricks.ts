@@ -73,6 +73,12 @@ export const MASSING_ROLES: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The letters only the massings of the walls and the towers have (T837): their bricks enter the wave of no other, and no task of the Council is told them
+ * (the great works are the author's; an Architect who writes a quarter of houses reads the letters it always read).
+ */
+export const WALL_LETTERS: ReadonlySet<string> = new Set([...'iIWpo']);
+
+/**
  * The letters of the massing of the underground (T611, U1; the study's § 3): the layers of bays under a complex, one letter a bay, so two
  * spaces under the ground never overlap. Some letters are the surface's with another sense: the layer of the set says which table holds.
  */

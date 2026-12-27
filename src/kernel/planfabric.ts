@@ -21,7 +21,7 @@
 // their place). A set this file cannot read (no room of one bay with a wall, with a door; a core of another shape) dresses no plan: its
 // complexes are woven as before (`planKit` undefined), plainer and never broken.
 
-import { BAY, FACE_STEP, STOREY, BrickVoxels, bottomFace, faceKey, patternsOf, rolesOf, setOfPatterns, sideFace, type Brick, type BrickSet, type Face, type Pattern } from './bricks';
+import { BAY, FACE_STEP, STOREY, WALL_LETTERS, BrickVoxels, bottomFace, faceKey, patternsOf, rolesOf, setOfPatterns, sideFace, type Brick, type BrickSet, type Face, type Pattern } from './bricks';
 import { cellMasks, type Masks, type MassingView } from './brickfabric';
 import type { ComplexPlan, PlanSide } from './complexplan';
 
@@ -109,8 +109,6 @@ const PLANNED_FAMILIES = new Set(['room', 'corridor', 'stair']);
 const LANDINGS = 'qkj';
 /** The landings of a stair that winds in one bay (T837). */
 const WINDING = 'iI';
-/** The letters of the walls and the towers (T837): a brick that stands only on them is among a complex's patterns only where its massing has them. */
-const WALL_LETTERS = new Set([...'iIWpo']);
 /** The front of a core as written (its landing at `0,0,0`, its flights at `0,1,0`): -y; its flanks -x and +x. */
 const FRONT = 3;
 const FLANKS = [2, 0] as const;

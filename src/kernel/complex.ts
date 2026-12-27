@@ -653,7 +653,7 @@ export function typologyErrors(t: TypologySpec): string[] {
   if (t.stacks && t.roof === 'dome') out.push('stacks: le ciminiere di ferro passano un tetto a falde o a padiglione, non una cupola');
   // What defends and what one lives in (T837): the merlons are of a building one enters from the court, a slit is no window of a shop.
   if (t.parapet === 'merlons' && t.entry !== 'court') out.push('parapet merlons: i merli stanno su ciò che difende un cortile (entry court)');
-  if (t.window === 'slit' && t.ground === 'shops') out.push('window slit: una bottega vuole una vetrina, non una feritoia');
+  if (t.window === 'slit' && (t.entry !== 'court' || t.ground === 'shops')) out.push('window slit: le feritoie stanno su ciò che difende un cortile (entry court), mai su una bottega né su una casa');
   const p = t.palette;
   const reads: Array<[string, string, boolean]> = [
     ['frame', p.frame, true],

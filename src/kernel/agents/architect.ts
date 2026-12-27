@@ -6,7 +6,7 @@
 // seeds of proof against those and the author's for the universe (`proveMassing`): what does not hold goes back once with the reason.
 
 import type { Schema } from '../ai/models';
-import { MASSING_ROLES } from '../bricks';
+import { MASSING_ROLES, WALL_LETTERS } from '../bricks';
 import { COMPLEX_LIMITS, GROUND_BAYS, PREMISE_KEYS, PREMISE_RANGE, premisesErrors, type ComplexModule, type MassingPremises, type MassingSpec } from '../complex';
 import { BUILDING_CLASSES, MASSING_WEAVE_SEEDS, measureText, premisesFor, premisesText, proveMassing, withChoice, type MassingMeasure } from '../massing';
 import type { Council } from './council';
@@ -111,7 +111,7 @@ the free ground is. A seed must give another quarter of the same kind. The stair
 landing of the core away from its flights, onto a room of its building; every room has a way in and a ceiling.`;
 
 /** The letters a massing leaves, as the Architect reads them. */
-const rolesText = () => Object.entries(MASSING_ROLES).map(([ch, r]) => `- \`${ch}\` ${r}`).join('\n');
+const rolesText = () => Object.entries(MASSING_ROLES).filter(([ch]) => !WALL_LETTERS.has(ch)).map(([ch, r]) => `- \`${ch}\` ${r}`).join('\n');
 
 /**
  * The program the local models write and the example of a universe whose module has none of its own: houses of two storeys apart in their
