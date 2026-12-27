@@ -10949,6 +10949,21 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: aggiornato `tools/vesti/cdp.mjs` (`closeBrowser` con attesa processo e retry `maxRetries`/`retryDelay`, `sweepTempDirs` per `quine-*` >6h chiamata da `launch`), garantita la pulizia nei test `tests/pipeline.test.ts` e `tests/suite-temp.test.ts`, aggiunti `tests/vesti-cdp.test.ts` e la riga in `docs/pipeline/README.md`; rimosse 2 484 cartelle `quine-*` da `%TEMP%` liberando 3,765 GB (3,507 GiB) su C: (ora 10,4 GB liberi); test mirati (vesti-cdp, suite-temp, site-skin-futuristica, documenti: 46/46), `tests/pipeline*.test.ts` (289/289 senza cartelle `quine-*` residue) e `turno typecheck` verdi (suite intera non eseguita)
 
+### T849 · Pipeline: un task appena svegliato dalla fine del suo comando non viene fermato — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: nasce da T847 (e dalla ripresa al limite di T794): `lastSyntheticAssistant` in `tools/pipeline/pipeline.mjs` guarda solo le voci `assistant`. Quando la suite in sottofondo finisce, la CLI sveglia il modello con una voce `user` (`<task-notification>`); fino alla prima risposta l'ultima voce `assistant` è ancora quella sintetica e la suite non tiene più il turno. Se `checkStalledLimits` passa in quel momento, ferma un task che ha già ripreso e gli dice che la suite è stata interrotta: lui la rilancia, 50 minuti. Misurato sulle 40 voci sintetiche nelle conversazioni dal 15 al 27/12: dalla sveglia alla prima risposta passano da 2 a 30 secondi, e il controllo gira ogni 60. Lo stesso per il limite, quando un comando finisce dopo il reset.
+- Cosa fare:
+  1. **Il modello svegliato non è fermo:** una voce `user` della conversazione principale dopo quella sintetica (una `<task-notification>`, un messaggio di un'altra sessione, un prompt; non un `tool_result`, non una `isSidechain`) vuol dire che un turno nuovo è cominciato, per la rete e per il limite. Se anche quel turno fallisce, la CLI scrive un'altra voce sintetica e il task torna fermo, con la chiave nuova.
+  2. **Il prompt della ripresa** (rete e limite) dice di guardare il file di uscita del comando prima di rilanciarlo: se è arrivato in fondo, il risultato vale.
+- Test: in `tests/pipeline.test.ts` e `tests/pipeline-rete.test.ts`: sintetica seguita da una `<task-notification>`, non fermo (rete e limite); sintetica, sveglia, sintetica nuova: fermo, con la chiave nuova; `checkStalledLimits` col turno dei test appena liberato e la sveglia già scritta: nessun rilancio e il segno tolto; senza la sveglia, il rilancio di oggi. Bastano `tests/pipeline*.test.ts`, `tests/documenti.test.ts` e il typecheck nel suo turno: niente suite intera.
+- Tetti di spesa: nessuna chiamata pagata; mai toccare la pipeline viva, i suoi processi né la sua `.pipeline/`.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; una frase in `docs/pipeline/README.md` accanto alla rete in sottofondo; commit su `task/T849`.
+- Dipende da: T847
+
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
