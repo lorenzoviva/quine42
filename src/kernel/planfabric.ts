@@ -71,10 +71,13 @@ function stripOf(b: BrickVoxels, side: number, depth: number): Strip {
   return { depth, cells };
 }
 
-/** A segment of a stair core the kernel varies: its brick (1 × 2 bays, the landing at its front, the flights behind), the letter of its landing. */
+/**
+ * A segment of a stair core the kernel varies: its brick (1 × 2 bays, the landing at its front, the flights behind; or one bay, T837, the stair
+ * winding behind the landing in the same bay), the letter of its landing.
+ */
 export interface KitCore {
   brick: Brick;
-  /** The massing's letter of its landing (`q` the ground, `k` a storey, `j` the top under a roof). */
+  /** The massing's letter of its landing (`q` the ground, `k` a storey, `j` the top under a roof; `i` `I` a winding stair's, T837). */
   letter: string;
   /** The columns of the door before its landing, frame included, along its front side. */
   cols: [number, number];
@@ -104,6 +107,10 @@ export interface PlanKit {
 /** The families a plan decides or leaves out: no pattern of them is the wave's own on a planned complex. */
 const PLANNED_FAMILIES = new Set(['room', 'corridor', 'stair']);
 const LANDINGS = 'qkj';
+/** The landings of a stair that winds in one bay (T837). */
+const WINDING = 'iI';
+/** The letters of the walls and the towers (T837): a brick that stands only on them is among a complex's patterns only where its massing has them. */
+const WALL_LETTERS = new Set([...'iIWpo']);
 /** The front of a core as written (its landing at `0,0,0`, its flights at `0,1,0`): -y; its flanks -x and +x. */
 const FRONT = 3;
 const FLANKS = [2, 0] as const;
@@ -164,6 +171,13 @@ function readKit(base: BrickSet): PlanKit | undefined {
     const front = sideFace(cut(b.voxels, 0), FRONT, true);
     if (front.k !== 'D') return undefined;
     cores.push({ brick: b, letter, cols: [front.u0 - 1, front.u1 + 1], down: !!b.shaft?.bottom });
+  }
+  // The winding stairs of one bay (T837): the same door before the same landing; a set without them dresses its plans as before.
+  for (const b of base.bricks) {
+    const letter = [...WINDING].find((l) => Object.values(b.roles).some((r) => r.includes(l)));
+    if (!letter || b.size.some((n) => n !== 1)) continue;
+    const front = sideFace(b.voxels, FRONT, true);
+    if (front.k === 'D') cores.push({ brick: b, letter, cols: [front.u0 - 1, front.u1 + 1], down: !!b.shaft?.bottom });
   }
   const kept: number[] = [];
   for (const p of base.patterns) if (!PLANNED_FAMILIES.has(p.brick.family) && !cores.some((c) => c.brick === p.brick)) kept.push(p.index);
@@ -306,6 +320,9 @@ function corePatterns(kit: PlanKit, core: KitCore, doors: CoreDoors): { brick: B
   return got;
 }
 
+/** The side a winding stair's landing looks to (T837) in a symmetry of its brick: its front as written, mirrored on x, then turned. */
+const frontAt = (t: number): number => (FRONT + (t % 4)) % 4;
+
 /** The doors of a landing as the plan says them, in the frame of a pattern of a core's landing: before it, on its flanks. */
 function doorsOf(sides: readonly PlanSide[], flights: number): { front: boolean; flanks: [boolean, boolean] } {
   const door = (d: number) => sides[d].kind === 'door';
@@ -335,7 +352,8 @@ export function dressPlan(kit: PlanKit, m: MassingView, plan: ComplexPlan): Dres
   const { X, Y, Z } = m;
   const plane = X * Y;
   const roomKeys = new Map<number, string>();
-  const landings = new Map<number, { letter: string; sides: PlanSide[]; flights: number }>();
+  const landings = new Map<number, { letter: string; sides: PlanSide[]; flights: number; winding?: true }>();
+  const letters = new Set<string>();
   const wanted = new Set<string>();
   let sealed = 0;
   const coreOf = (letter: string) => kit.cores.find((c) => c.letter === letter);
@@ -347,7 +365,18 @@ export function dressPlan(kit: PlanKit, m: MassingView, plan: ComplexPlan): Dres
   for (let i = 0; i < plane * Z; i++) {
     const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / plane);
     const L = m.letter(x, y, z);
+    letters.add(L);
     const sides = plan.sides(i);
+    // A winding stair (T837): the side it looks to is the plan's, behind it the stair in the same bay.
+    if (WINDING.includes(L)) {
+      const front = plan.fronts?.get(i % plane);
+      if (!sides || front === undefined) throw new Error(`la scala a chiocciola in ${x},${y},${z} non ha un verso`);
+      const flights = (front + 2) % 4;
+      const doors = doorsOf(sides, flights);
+      want(L, doors.front, doors.flanks[0], doors.flanks[1]);
+      landings.set(i, { letter: L, sides, flights, winding: true });
+      continue;
+    }
     if (L === 'H' || L === 'B') {
       // A bay of a room no unit holds is walled about: the plan could lay nothing there.
       if (!sides || plan.unitOf[i] < 0) sealed++;
@@ -375,7 +404,17 @@ export function dressPlan(kit: PlanKit, m: MassingView, plan: ComplexPlan): Dres
     if (!seen.has(p.brick)) (seen.add(p.brick), bricks.push(p.brick));
     return q;
   };
-  for (const k of kit.kept) add(kit.base.patterns[k]);
+  // The bricks of the walls and the towers (T837) only where the massing has their letters: the patterns of any other complex are those of before.
+  const late = new Map<Brick, boolean>();
+  const absent = (b: Brick): boolean => {
+    let v = late.get(b);
+    if (v === undefined) {
+      const on = [...new Set(Object.values(b.roles).join(''))];
+      late.set(b, (v = on.length > 0 && on.every((l) => WALL_LETTERS.has(l) && !letters.has(l))));
+    }
+    return v;
+  };
+  for (const k of kit.kept) if (!absent(kit.base.patterns[k].brick)) add(kit.base.patterns[k]);
   const roomAt = new Map<string, number>();
   for (const key of [...new Set(roomKeys.values())].sort()) roomAt.set(key, add(roomPattern(kit, key)).index);
   let cores = 0;
@@ -401,8 +440,9 @@ export function dressPlan(kit: PlanKit, m: MassingView, plan: ComplexPlan): Dres
     const mask = new Uint8Array(P);
     let any = false;
     for (const p of coreAt) {
-      if (p.orig !== '0,0,0' || !rolesOf(p).includes(l.letter) || p.faces[l.flights].k !== 'L') continue;
-      if (![0, 1, 2, 3].every((d) => d === l.flights || faceIs(p.faces[d], sideLetter(l.sides[d])))) continue;
+      if (p.orig !== '0,0,0' || !rolesOf(p).includes(l.letter)) continue;
+      if (l.winding ? frontAt(p.t) !== (l.flights + 2) % 4 : p.faces[l.flights].k !== 'L') continue;
+      if (![0, 1, 2, 3].every((d) => (d === l.flights && !l.winding) || faceIs(p.faces[d], sideLetter(l.sides[d])))) continue;
       mask[p.index] = 1;
       any = true;
     }
@@ -411,8 +451,9 @@ export function dressPlan(kit: PlanKit, m: MassingView, plan: ComplexPlan): Dres
   };
   // What the wave does not place by itself on a planned complex: an outdoor stair anywhere but where the massing says one (its foot and
   // its head): a stair the plan gave no door to would climb to a blind wall.
-  const banned = (p: Pattern, letter: string) => p.brick.family === 'xstair' && !'xuzZ'.includes(letter);
-  const masks = cellMasks(set, { X, Y, Z, letter: m.letter, building: m.building }, { decided, banned });
+  // And in a complex with a court (T837: a building one enters from it) a bay of yard is paved as a yard, never as a lane: the court is one floor.
+  const banned = (p: Pattern, letter: string) => (p.brick.family === 'xstair' && !'xuzZ'.includes(letter)) || (!!plan.court && letter === 'Y' && p.brick.family === 'street');
+  const masks = cellMasks(set, { X, Y, Z, letter: m.letter, building: m.building, ...(m.oneFloor ? { oneFloor: m.oneFloor } : {}) }, { decided, banned });
   return { set, masks, rooms: roomAt.size, cores, sealed };
 }
 

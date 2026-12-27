@@ -338,6 +338,81 @@ function core(kind: 'ground' | 'storey' | 'turret' | 'top', lid = 'C'): () => Bl
   };
 }
 
+/** The winding stair of a tower (T837): the radius of its newel, the thickness of its treads, the first row of the stair behind the landing. */
+export const WINDING = { newel: 4, tread: 3, back: 16 } as const;
+
+/**
+ * A segment of the winding stair of a tower, one bay a side (T837; the fort's towers are two tiles across, as a bay is): the front half of the
+ * bay is the landing of the storey, from a flank to the other, so a walk on the walls passes the tower and the stair is entered from any of
+ * three sides; behind it the stair turns half round its newel, a storey a half turn (32 voxels), and comes out on the other half of the landing
+ * above: going up one leaves the landing at +x and comes back at -x. Its height at a point is a function of the angle alone, so every line from
+ * the newel is level and two voxels side by side are never more than a step apart (the kernel's walk climbs it); a storey over it leaves a
+ * body its height. The ground's is solid under the treads. The top is a platform open to the sky round the well of the stair, with its
+ * parapet: the lookout of the tower. Its door is the set's (the front as written, the flanks composed by the kernel, planfabric.ts).
+ */
+function winding(kind: 'ground' | 'storey' | 'top'): () => Block {
+  return () => {
+    const b = bay();
+    const { newel, tread, back } = WINDING;
+    const top = kind === 'top';
+    // The walls of the tower, in the colour of the stair core's; over the platform a parapet, its cap the trim.
+    const wallTop = top ? 7 : H - 1;
+    for (let z = 0; z <= wallTop; z++) {
+      const ch = top && z === wallTop ? 'C' : 'T';
+      b.fill(0, 1, 0, C - 1, z, z, ch), b.fill(C - 2, C - 1, 0, C - 1, z, z, ch), b.fill(0, C - 1, 0, 1, z, z, ch), b.fill(0, C - 1, C - 2, C - 1, z, z, ch);
+    }
+    // The landing, or the platform.
+    b.fill(2, C - 3, 2, back - 1, 0, 1, top ? 'R' : 'k');
+    for (let y = back; y <= C - 3; y++)
+      for (let x = 2; x <= C - 3; x++) {
+        const dx = x - (C - 1) / 2, dy = y - (back - 0.5);
+        if (Math.hypot(dx, dy) < newel) {
+          b.fill(x, x, y, y, 0, top ? 7 : H - 1, 'T');
+          continue;
+        }
+        const up = 2 + Math.round((H * Math.atan2(dy, dx)) / Math.PI);
+        if (!top) b.fill(x, x, y, y, kind === 'ground' ? 0 : up - tread, Math.min(H - 1, up - 1), 'k');
+        // The end of the flight that comes up from the storey below, past its slab.
+        if (kind !== 'ground' && up - H > 0) b.fill(x, x, y, y, Math.max(0, up - H - tread), up - H - 1, 'k');
+      }
+    // The railing round the well, from the newel to the wall: the stair comes up on the other side of it.
+    if (top) b.fill((C >> 1) - newel, C - 3, back - 1, back - 1, 2, 7, 'Y');
+    if (!top) {
+      b.fill(9, 22, 0, 1, 2, 28, '.');
+      for (const x of [8, 23]) b.fill(x, x, 0, 0, 2, 29, 'N');
+      b.fill(8, 23, 0, 0, 29, 29, 'N');
+    }
+    return b;
+  };
+}
+
+/**
+ * The gate through a building (T837), a bay wide and two storeys high, as the fort's is: a covered passage between two blind walls, a round arch at each
+ * of its ends, and behind the first the grating of iron, drawn up over the head of who passes, its teeth down.
+ */
+function gate(paving: string): () => Block {
+  return () => {
+    const b = new Block(C, C, 2 * H);
+    b.fill(0, C - 1, 0, C - 1, 0, 0, paving);
+    for (const x of [0, C - 2]) b.fill(x, x + 1, 0, C - 1, 1, 2 * H - 1, 'W');
+    // The arch: straight jambs to its springing, then a half round; its ring of the trim.
+    const R = 12, spring = H;
+    const crown = (x: number) => {
+      const dx = Math.abs(x - (C - 1) / 2);
+      return dx >= R ? 0 : spring + Math.round(Math.sqrt(R * R - dx * dx));
+    };
+    for (const [y0, y1] of [[0, 1], [C - 2, C - 1]])
+      for (let x = 2; x < C - 2; x++) {
+        const c = crown(x);
+        for (let z = 1; z < 2 * H; z++) if (z > c) b.fill(x, x, y0, y1, z, z, (c > 0 && z <= c + 2) || (c === 0 && x > 2 && x < C - 3 && z <= spring) ? 'C' : 'W');
+      }
+    // The grating: bars every four voxels, a rail every five, the teeth of the bars a voxel under the last.
+    for (let x = 4; x < C - 4; x++)
+      for (let z = 29; z <= spring + R + 1; z++) if (x % 4 === 1 || (z > 29 && (z - 30) % 5 === 0)) b.set(x, 2, z, 'J');
+    return b;
+  };
+}
+
 /**
  * The mezzanine (T591, the author's «soppalco»): 2 × 1 bays and two storeys, a room the height of both with a gallery over the bay at +x,
  * reached by a straight stair along the -y wall (a voxel up every two, solid under it, as the stair of T522 the kernel's walk climbs). Walls
@@ -443,13 +518,15 @@ export interface GroundKit {
   edge?: 'wall' | 'iron';
   /** The bridge between two terraces (T616): T543's slab, or the arch of wrought iron of the steampunk. */
   bridge?: 'slab' | 'iron';
+  /** The bricks of walls and towers (T837): the winding stair in a bay (its foot, its storeys, its lookout) and the gate through a building. */
+  walls?: boolean;
 }
 
 export type Setting = 'neapolis' | 'aurora' | 'steampunk';
 
 export const KITS: Record<Setting, GroundKit> = {
   neapolis: { street: 'r', streetThings: [['lamp', 0.5], ['bench', 0.3]], yardThings: [['tree', 0.6], ['well', 0.5], ['laundry', 0.4]], gardenThings: [['tree', 0.8], ['fountain', 0.3], ['bush', 0.6]], roofThings: [['antenna', 0.5], ['laundry', 0.6], ['tank', 0.6], ['skylight', 0.3], ['plants', 0.4], ['pergola', 0.3], ['solar', 0.2]], deck: 'F', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.3, outdoorStair: 0.03 }, stairs: 'anywhere' },
-  aurora: { street: 'l', streetThings: [['cart', 0.15], ['well', 0.1]], yardThings: [['tree', 0.6], ['well', 0.4], ['laundry', 0.3]], gardenThings: [['tree', 1], ['bush', 0.8], ['grass', 0.6], ['well', 0.2]], roofThings: [], deck: 'w', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing' },
+  aurora: { street: 'l', streetThings: [['cart', 0.15], ['well', 0.1]], yardThings: [['tree', 0.6], ['well', 0.4], ['laundry', 0.3]], gardenThings: [['tree', 1], ['bush', 0.8], ['grass', 0.6], ['well', 0.2]], roofThings: [], deck: 'w', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing', walls: true },
   // The Victorian London of the steampunk (T616, the author's 29/11 and 30/11): the narrow houses of the rows, the terraces with their iron
   // railings, the bridges of wrought iron, the copper boilers, the iron stacks and the weather vanes on the roofs, the gas lamps on the streets.
   steampunk: { street: 'r', streetThings: [['lamp', 0.8], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['boiler', 0.6], ['stack', 0.5], ['vane', 0.3]], deck: 'J', outdoorStair: 'iron', weights: { mezzanine: 0.6, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing', narrow: true, edge: 'iron', bridge: 'iron' },
@@ -522,5 +599,12 @@ export function structuralSet(kit: GroundKit): ToolBrick[] {
   if (kit.bridge === 'iron') add('ponte', 'bridge', 1, ironBridge(), { roles: all('N'), spans: true, tags: ['bridge'], note: 'ponte ad arco di ferro battuto' });
   else add('ponte', 'bridge', 1, bridge(), { roles: all('N'), spans: true, tags: ['bridge'], note: 'ponte sulla strada' });
   B.push({ name: 'aria', family: 'air', size: [1, 1, 1], weight: 1, indoor: false, covered: false, roles: all('A'), tags: ['air'], note: 'aria', build: bay });
+  // The walls and the towers (T837), last of all: on letters of the massing no brick of before stands on, so what is woven without them is as it was.
+  if (kit.walls) {
+    B.push({ name: 'chiocciola-terra', family: 'core', size: [1, 1, 1], weight: 1, indoor: true, covered: true, shaft: { top: true }, roles: all('i'), tags: ['stairwell'], note: 'scala a chiocciola di una torre, pian terreno', build: winding('ground') });
+    B.push({ name: 'chiocciola-piano', family: 'core', size: [1, 1, 1], weight: 1, indoor: true, covered: true, shaft: { top: true, bottom: true }, roles: all('I'), tags: ['stairwell'], note: 'scala a chiocciola di una torre, un piano', build: winding('storey') });
+    B.push({ name: 'chiocciola-cima', family: 'turret', size: [1, 1, 1], weight: 1, indoor: true, covered: false, shaft: { bottom: true }, roles: all('W'), tags: ['stairwell', 'turret', 'terrace'], note: 'cima di una torre, col parapetto attorno al pozzo della scala', build: winding('top') });
+    B.push({ name: 'portone', family: 'portico', size: [1, 1, 2], weight: 1, indoor: false, covered: true, roles: { '0,0,0': 'p', '0,0,1': 'o' }, void: ['0,0,1'], tags: ['portico'], note: 'passaggio sotto la porta, con gli archi e la grata alzata', build: gate(kit.street) });
+  }
   return B;
 }

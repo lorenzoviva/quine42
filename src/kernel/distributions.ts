@@ -229,6 +229,19 @@ function readWeightMap(raw: unknown, keys?: readonly string[]): Map<string, numb
   return [...out.values()].some((w) => w > 0) ? out : undefined;
 }
 
+/**
+ * The role a distribution is led by (T837): the one whose structures weigh more than every other's, than none and than the voices of no role; undefined
+ * where two weigh the same or nothing is most. A region half of whose places want a defence asks one; a village with a watch tower among its houses does not.
+ */
+export function leadingRole(structures: ReadonlyMap<string, number> | undefined): Role | undefined {
+  let best: [string, number] | undefined, tied = false;
+  for (const [k, w] of structures ?? []) {
+    if (!best || w > best[1]) (best = [k, w]), (tied = false);
+    else if (w === best[1]) tied = true;
+  }
+  return best && !tied && best[1] > 0 ? readRole(best[0]) : undefined;
+}
+
 const weightsOf = (raw: Record<string, unknown>): PlaceWeights => {
   const structures = readWeightMap(raw.structures, STRUCTURE_KEYS);
   const things = readWeightMap(raw.things, THING_KEYS);

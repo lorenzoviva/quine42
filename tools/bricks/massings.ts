@@ -14,6 +14,7 @@
 //   the twins apart by a lane with the iron bridge between their terraces, the fire escapes of iron in the yards behind.
 
 import type { Setting } from './builders';
+import { CASTLE_TYPOLOGIES, CASTLE_WINGS, castleBlockXml, castleLotXml } from './castle';
 
 // The choice of the typologies is the kernel's (T594): the same node it adds to a massing the Architect writes.
 export { choiceXml, type Draw } from '../../src/kernel/massing';
@@ -524,7 +525,7 @@ export interface ToolTypology {
   name: string;
   use: 'dwelling' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'restaurant' | 'inn';
   palette: Record<'wall' | 'wall2' | 'trim' | 'frame' | 'shutter' | 'roof' | 'roof2' | 'terrace' | 'core' | 'slab' | 'accent' | 'sign', string> & { glass?: string };
-  window: 'shutters' | 'framed' | 'ribbon' | 'glazing' | 'small' | 'twin' | 'arched' | 'porthole';
+  window: 'shutters' | 'framed' | 'ribbon' | 'glazing' | 'small' | 'twin' | 'arched' | 'porthole' | 'slit';
   pitch: 1 | 2 | 0.5;
   sill: number;
   height: number;
@@ -559,6 +560,12 @@ export interface ToolTypology {
   storeys?: { min?: number; max?: number };
   /** The massings whose buildings it dresses besides those whose program draws it (T595); the precinct's typology says its massing (T742). */
   massings?: string[];
+  /** What defends (T837): a building that encloses, its roof a way; entered from its court; merlons on its parapets; the cells under it. */
+  walk?: boolean;
+  entry?: 'court';
+  parapet?: 'merlons';
+  relief?: number;
+  cellar?: string;
 }
 
 type RoomFunction = 'entrance' | 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'storeroom' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'dining-hall' | 'hotel-room';
@@ -659,9 +666,24 @@ const PRECINCT_TYPOLOGIES: Record<Setting, ToolTypology[]> = {
   steampunk: [],
 };
 
+/**
+ * The typologies of aurora's castle (T837; the author's fort, its stones and what it is made of), last of all, worn by the castle's massings by id
+ * (`CASTLE_TYPOLOGIES`): the curtain wall with the way on top, the towers and the gate in a darker stone, the keep; inside the court the hall, the
+ * guards' house, the chapel, of the same stone under steep roofs. What defends has slits and merlons, never a row of windows; what one lives in inside
+ * the walls has windows on the court and no merlon.
+ */
+const CASTLE: ToolTypology[] = [
+  { ...BASE, id: 'castello-cortina', name: 'cortina di grosse pietre grigie col camminatoio merlato e le feritoie', use: 'dwelling', window: 'slit', width: 4, height: 13, sill: 10, courses: false, cornice: 'none', plinth: 'stone', roof: 'hipped', slope: 0.5, chimneys: 0, texture: 'stone', mezzanine: false, walk: true, entry: 'court', parapet: 'merlons', palette: P({ wall: '8b8a85', wall2: '77756f', trim: 'b6b2a8', roof: '5a5f66', frame: '2e2a26', shutter: '4a3424', terrace: 'a8a294', core: '84827c', slab: '6a5a48', accent: '4a3424' }) },
+  { ...BASE, id: 'castello-torre', name: 'torre di pietra scura con la scala a chiocciola, merli sui beccatelli, feritoie; la porta con la grata di ferro', use: 'dwelling', window: 'slit', width: 4, height: 14, sill: 9, courses: false, cornice: 'none', plinth: 'none', roof: 'hipped', slope: 0.5, chimneys: 0, texture: 'stone', mezzanine: false, walk: true, entry: 'court', parapet: 'merlons', relief: 6, palette: P({ wall: '73716a', wall2: '65635d', trim: 'b6b2a8', roof: '4a4f56', frame: '2e2a26', shutter: '4a3424', terrace: 'a8a294', core: '73716a', slab: '6a5a48', accent: '4a3424' }) },
+  { ...BASE, id: 'castello-mastio', name: 'mastio a quattro piani di pietra chiara, feritoie strette, merli sui beccatelli, il terrazzo della vedetta', use: 'dwelling', window: 'slit', width: 4, height: 14, sill: 9, courses: false, cornice: 'none', plinth: 'stone', roof: 'hipped', slope: 0.5, chimneys: 0, texture: 'stone', mezzanine: false, entry: 'court', parapet: 'merlons', cellar: 'cell', palette: P({ wall: '9c968a', wall2: '7e7a70', trim: 'c0bbae', roof: '5a5f66', frame: '2e2a26', shutter: '4a3424', terrace: 'aca698', core: '928c80', slab: '6a5a48', accent: '4a3424' }) },
+  { ...BASE, id: 'castello-sala', name: 'sala grande di pietra col tetto ripido d’ardesia, alte finestre ad arco, il camino', use: 'dwelling', window: 'arched', width: 8, height: 17, sill: 8, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'pitched', slope: 1, chimneys: 2, texture: 'stone', mezzanine: false, entry: 'court', palette: P({ wall: 'a09a8c', wall2: '7e7a70', trim: 'ccc6b6', roof: '4f555d', roof2: '444a52', frame: '4a3424', shutter: '4a3424', core: '948e80', slab: '6a5a48', accent: '4a3424' }) },
+  { ...BASE, id: 'castello-guardia', name: 'casa delle guardie di pietra a due piani, finestrelle con gli scuri, tetto a falde di coppi', use: 'dwelling', window: 'small', width: 8, height: 10, sill: 10, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'pitched', slope: 1, chimneys: 1, texture: 'stone', mezzanine: false, entry: 'court', palette: P({ wall: '958f82', wall2: '7e7a70', trim: '4a3424', roof: 'a2553a', roof2: '8e4830', frame: '3a2a1e', shutter: '6b4a2e', core: '8a8478', slab: '6a5a48', accent: '4a3424' }) },
+  { ...BASE, id: 'castello-cappella', name: 'cappella del castello di pietra chiara, monofore alte, tetto ripido d’ardesia', use: 'dwelling', window: 'arched', width: 6, height: 19, sill: 7, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'pitched', slope: 1, chimneys: 0, texture: 'stone', mezzanine: false, entry: 'court', palette: P({ wall: 'b2ab9a', wall2: '8a8478', trim: 'd8d2c2', roof: '4f555d', roof2: '444a52', frame: '4a3424', shutter: '4a3424', core: 'a69f8e', slab: '6a5a48', accent: '4a3424' }) },
+];
+
 export const TYPOLOGIES: Record<Setting, ToolTypology[]> = {
   neapolis: [...NEAPOLIS, ...STATION.neapolis, ...PRECINCT_TYPOLOGIES.neapolis],
-  aurora: [...AURORA, ...STATION.aurora, ...PRECINCT_TYPOLOGIES.aurora],
+  aurora: [...AURORA, ...STATION.aurora, ...PRECINCT_TYPOLOGIES.aurora, ...CASTLE],
   steampunk: [...STEAMPUNK, ...STATION.steampunk, ...PRECINCT_TYPOLOGIES.steampunk],
 };
 
@@ -703,6 +725,9 @@ export interface ToolMassing {
   under?: string;
   /** The typology all its buildings wear, by id (T742: a precinct's, whatever index its choice holds in a universe's list). */
   typology?: string;
+  /** The typologies its symbols name, by id, and which are the wings of another's building (T837: a castle's). */
+  typologies?: string[];
+  wings?: Record<string, string>;
 }
 
 /** The station of a setting (T597): its hall and, where the setting lets a building be of one storey, the modules of its hull. */
@@ -763,6 +788,10 @@ export function massingsOf(setting: Setting): ToolMassing[] {
       { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5, stairs: 0 }), under: 'under-lot' },
       { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5, stairs: 1 }), under: 'under-block' },
       stationOf(setting, T),
+      // The castle (T837): never drawn for a place of houses (weight 0), the great work of a place that asks a defence (the quarter `castello`); on
+      // a block of places the author's fort at half its width, on the lot of one a small rocca; its dungeon under the keep and the guards' house.
+      { name: 'castle-block', concept: 'un castello con le mura, le torri e il mastio', ground: 'block', layers: 5, weight: 0, file: 'castle-block', xml: castleBlockXml(), landmark: true, premises: { storeys: { max: 4 }, footprint: { max: 64 }, buildings: { min: 3, max: 5 }, green: { max: 1 } }, typologies: CASTLE_TYPOLOGIES, wings: CASTLE_WINGS, under: 'under-castle' },
+      { name: 'castle-lot', concept: 'una rocca col mastio e la porta fra due torri', ground: 'lot', layers: 5, weight: 0, file: 'castle-lot', xml: castleLotXml(), landmark: true, premises: { storeys: { max: 4 }, footprint: { max: 24 }, buildings: { min: 2, max: 2 }, green: { max: 1 } }, typologies: CASTLE_TYPOLOGIES.slice(0, 3), wings: CASTLE_WINGS, under: 'under-castle' },
     ];
   }
   // The Victorian London of the rows (T616): the houses drawn among the brick, the plaster, the workshop and the hotel; the tower its own.
@@ -795,6 +824,8 @@ export const QUARTERS: Record<Setting, QuarterSpec[]> = {
     // The inn one building in ten (T689: a borgo has an inn or two, not a palazzo every five houses).
     { name: 'borgo', concept: 'il borgo delle case a graticcio', massings: { lot: 0.6, block: 0.4 }, typologies: { 'graticcio-bianco': 0.5, 'graticcio-ocra': 0.4, 'intonaco-rosa': 0.1 } },
     { name: 'contrada', concept: 'la contrada delle case di pietra', massings: { lot: 0.7, block: 0.3 }, typologies: { pietra: 0.65, 'graticcio-ocra': 0.25, 'intonaco-rosa': 0.1 } },
+    // The castle (T837): no quarter of houses, the great work of a place that asks a defence.
+    { name: 'castello', concept: 'il castello di pietra', role: 'defense', massings: { 'castle-block': 0.7, 'castle-lot': 0.3 }, typologies: Object.fromEntries(CASTLE_TYPOLOGIES.map((id) => [id, 1])) },
   ],
   steampunk: [
     { name: 'fabbriche', concept: 'il quartiere delle fabbriche', massings: { lot: 0.5, block: 0.5 }, typologies: { officina: 0.45, 'casa-mattoni': 0.35, 'casa-intonaco': 0.2, 'torre-orologio': 1 } },

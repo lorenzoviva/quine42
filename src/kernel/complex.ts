@@ -36,13 +36,15 @@ import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import { THEME_SETTINGS } from './themes';
 import type { FileMap } from './types';
-import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, UNDER_TAGS, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, PROP_TALL, type DressedProp, type PropLook, type PropsRun, type PropVoice } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
+import { layMerlons, layRelief } from './battlements';
 import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, PERSON_R, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
+import { readRole, ROLES, type Role } from './distributions';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, planZones, type ZoneKind, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
@@ -74,7 +76,7 @@ export const STOREY_RANGE = { min: STOREY, max: 48 } as const;
 export const FIRST_BUILDING_SYMBOL = 100;
 
 /** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof (massing.ts re-says them). */
-export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJ']);
+export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJiIpo']);
 
 /** The bounds of what a module says of its complexes (rule 7). */
 export const COMPLEX_LIMITS = { massings: 12, typologies: 16, layers: 12, program: 60_000, name: 40, concept: 80, quarters: 24 } as const;
@@ -121,6 +123,17 @@ export interface MassingSpec {
    * draws another. Only the seed's modules say it, as `landmark`.
    */
   typology?: string;
+  /**
+   * The typologies its symbols name (T837), ids of the module's `typologies`: the k of `#100 + 4k + h` counts in this list, not in the
+   * module's, so a massing of more typologies (walls, their towers, the halls inside) is the same in a universe whose list is another; no
+   * quarter nor storeys draw others. Beside it never `typology`.
+   */
+  typologies?: string[];
+  /**
+   * The wings of its buildings (T837): typology → the typology of the building it is a part of, both of `typologies`. The columns of the two
+   * side by side are one building (one plan, no party wall between them), each wearing its own typology: the towers of a wall, its gate.
+   */
+  wings?: Record<string, string>;
 }
 
 /** The bodies of the void a massing may be for (T597): the station. */
@@ -290,7 +303,8 @@ export function premisesErrors(raw: unknown, at = 'premises'): string[] {
   return out;
 }
 
-export const WINDOW_KINDS = ['shutters', 'framed', 'ribbon', 'glazing', 'small', 'twin', 'arched', 'porthole'] as const;
+/** The windows of a facade; the `slit` (T837) a narrow cut in a wall that is not lived behind: no glass, no frame. */
+export const WINDOW_KINDS = ['shutters', 'framed', 'ribbon', 'glazing', 'small', 'twin', 'arched', 'porthole', 'slit'] as const;
 export type WindowKind = (typeof WINDOW_KINDS)[number];
 
 /** The colours of a typology (hex, rrggbb). */
@@ -322,6 +336,12 @@ export const PALETTE_KEYS = ['wall', 'wall2', 'trim', 'frame', 'shutter', 'roof'
 /** How a building's stair core reads from outside (T593, the author's «tromba delle scale» of T543's palazzine). */
 export const STAIRWELLS = ['windows', 'strip', 'blind'] as const;
 export type Stairwell = (typeof STAIRWELLS)[number];
+
+/** The edge of a terrace (T837): the parapet of its bricks (absent), or merlons over it on a row of corbels (battlements.ts). */
+export const PARAPETS = ['merlons'] as const;
+/** The most a wall stands out of its bay (T837): never as far as a body is wide, so nothing it stands beside is shut. */
+export const RELIEF_MOST = 8;
+export type Parapet = (typeof PARAPETS)[number];
 
 /**
  * The functions of a building's rooms as its typology says them (T593, the author's 29/11: a tavern, a saloon, a hotel room...): on the
@@ -398,6 +418,26 @@ export interface TypologySpec {
   stacks?: number;
   lantern?: boolean;
   /**
+   * A building that encloses (T837: a wall round a court with its towers, a cloister, a caravanserai): its roof is a way, walked from a tower to
+   * the next and up from the court, so what stands on it is reached from it; it may be a bay deep, for nobody lives in it; its rooms open on the
+   * court, and every stair of it on whatever is beside. Absent, a building one lives in, its terraces the homes'.
+   */
+  walk?: boolean;
+  /**
+   * Where one enters it (T837): `court`, only from the open ground a gate leads to (`p` of the massing), never from the street nor from
+   * outside. Absent, the street first.
+   */
+  entry?: (typeof ENTRIES)[number];
+  /** The edge of its terraces and of its towers' tops (T837): merlons. Absent, the set's parapet. */
+  parapet?: Parapet;
+  /** How far its walls stand out toward the land outside (T837), in voxels, up to `RELIEF_MOST`: a tower out of the line of its wall. Absent, not at all. */
+  relief?: number;
+  /**
+   * What is under it (T837): a tag of the bricks of the underground (`UNDER_TAGS`) its cellars take where the set has them (the cells of a
+   * dungeon). Absent, any of the set's that no typology has to ask.
+   */
+  cellar?: string;
+  /**
    * The programs of its storeys (T723, C1 of docs/design/catena-delle-scale.md; ADR-0386), by the names of the module's `plans`: on the
    * ground, above, on the top storey (absent, as above), each one or a few in order; they divide a storey into units of the module's kinds
    * of unit (complexplan.ts). Absent, or where none holds, the kernel's rule lays the storey out. Its shape is the plans' to check
@@ -436,7 +476,16 @@ export interface QuarterSpec {
    * in two (`sparse`), `none`. Absent, what the environment of the region says.
    */
   grid?: 'every' | 'sparse' | 'none';
+  /**
+   * What it is for (T837): a role of the axis of the distributions (`ROLES`, distributions.ts). A quarter with one is the great work of a place
+   * that asks that role (`EnvironmentDef.role`, or a distribution led by it): one of a region, one of a ward, whatever the place is called; no
+   * settlement ever draws it. Absent, a quarter of houses.
+   */
+  role?: Role;
 }
+
+/** Where one enters a building (T837): from the court a gate leads to. */
+export const ENTRIES = ['court'] as const;
 
 /** The roofs a typology may have (T597: the dome). */
 export const ROOF_SHAPES = ['pitched', 'hipped', 'dome'] as const;
@@ -481,6 +530,16 @@ export function massingsErrors(raw: unknown): string[] {
       if (m.body !== undefined) out.push(`${at}: una stazione del vuoto non ha sottosuolo`);
     }
     if (m.typology !== undefined && (typeof m.typology !== 'string' || !NAME_RE.test(m.typology))) out.push(`${at}: typology, l'id della tipologia che vestono tutti i suoi edifici`);
+    // T837: the typologies its symbols name, and which of them are wings of another's building.
+    if (m.typologies !== undefined) {
+      const list = m.typologies;
+      if (!Array.isArray(list) || !list.length || list.length > COMPLEX_LIMITS.typologies || !list.every((t) => typeof t === 'string' && NAME_RE.test(t)) || new Set(list).size !== list.length) out.push(`${at}: typologies, gli id delle tipologie che i suoi simboli nominano, una volta ciascuno (al più ${COMPLEX_LIMITS.typologies})`);
+      if (m.typology !== undefined) out.push(`${at}: typology o typologies, non tutte e due`);
+    }
+    if (m.wings !== undefined) {
+      const list: unknown[] = Array.isArray(m.typologies) ? m.typologies : [];
+      if (!isObj(m.wings) || Object.entries(m.wings).some(([a, b]) => a === b || !list.includes(a) || !list.includes(b) || (m.wings as Record<string, unknown>)[b as string] !== undefined)) out.push(`${at}: wings, tipologia → la tipologia dell'edificio di cui è un'ala, tutte e due fra typologies, mai un'ala di un'ala`);
+    }
   }
   return out;
 }
@@ -515,10 +574,14 @@ export function typologiesErrors(raw: unknown): string[] {
     if (!whole(t.chimneys, 0, 4)) out.push(`${at}: chimneys da 0 a 4`);
     if (!oneOf(['smooth', 'stone', 'brick', 'concrete'], t.texture)) out.push(`${at}: texture smooth, stone, brick o concrete`);
     for (const f of ['courses', 'dormers', 'timber', 'signs'] as const) if (typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
-    for (const f of ['panels', 'fins', 'mezzanine', 'clock', 'gears', 'pipes', 'lantern'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+    for (const f of ['panels', 'fins', 'mezzanine', 'clock', 'gears', 'pipes', 'lantern', 'walk'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
     if (t.stacks !== undefined && !whole(t.stacks, 0, 3)) out.push(`${at}: stacks, le ciminiere di ferro, da 0 a 3`);
     if (t.storeys !== undefined && premisesErrors({ storeys: t.storeys }, at).length) out.push(`${at}: storeys { min, max }, i piani degli edifici che veste, interi da 1 a ${PREMISE_RANGE.storeys.hi}`);
     if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
+    if (t.entry !== undefined && !oneOf(ENTRIES, t.entry)) out.push(`${at}: entry, solo ${ENTRIES.join(', ')} (si entra dal cortile, mai dalla strada)`);
+    if (t.relief !== undefined && !whole(t.relief, 0, RELIEF_MOST)) out.push(`${at}: relief, i voxel di cui i suoi muri escono verso la campagna, da 0 a ${RELIEF_MOST}`);
+    if (t.parapet !== undefined && !oneOf(PARAPETS, t.parapet)) out.push(`${at}: parapet, solo ${PARAPETS.join(', ')}`);
+    if (t.cellar !== undefined && !oneOf(UNDER_TAGS, t.cellar)) out.push(`${at}: cellar, il tag dei tasselli del sottosuolo che vuole, uno tra ${UNDER_TAGS.join(', ')}`);
     if (t.massings !== undefined && (!Array.isArray(t.massings) || t.massings.length > COMPLEX_LIMITS.massings || !t.massings.every((m) => typeof m === 'string' && NAME_RE.test(m)))) out.push(`${at}: massings, i nomi delle masse che veste (al più ${COMPLEX_LIMITS.massings})`);
     if (t.rooms !== undefined) {
       const r = t.rooms;
@@ -579,6 +642,9 @@ export function typologyErrors(t: TypologySpec): string[] {
   // The ornaments (T616): the lantern stands on a dome, the iron stacks through a pitched or hipped roof.
   if (t.lantern && t.roof !== 'dome') out.push('lantern: la lanterna sta in cima a una cupola (roof dome)');
   if (t.stacks && t.roof === 'dome') out.push('stacks: le ciminiere di ferro passano un tetto a falde o a padiglione, non una cupola');
+  // What defends and what one lives in (T837): the merlons are of a building one enters from the court, a slit is no window of a shop.
+  if (t.parapet === 'merlons' && t.entry !== 'court') out.push('parapet merlons: i merli stanno su ciò che difende un cortile (entry court)');
+  if (t.window === 'slit' && t.ground === 'shops') out.push('window slit: una bottega vuole una vetrina, non una feritoia');
   const p = t.palette;
   const reads: Array<[string, string, boolean]> = [
     ['frame', p.frame, true],
@@ -629,6 +695,7 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
       if (!Object.values(w).some((v) => weightOk(v) && v > 0)) out.push(`${at}: ${field}, almeno uno con un peso`);
     }
     if (q.band !== undefined && !whole(q.band, 0, MAX_PLANETS)) out.push(`${at}: band, la fascia: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`);
+    if (q.role !== undefined && !readRole(q.role)) out.push(`${at}: role, uno tra ${ROLES.join(', ')}`);
     if (q.grid !== undefined && q.grid !== 'every' && q.grid !== 'sparse' && q.grid !== 'none') out.push(`${at}: grid, quanto è fitta la griglia delle vie: uno tra every, sparse, none`);
     if (q.variants !== undefined) {
       const w = q.variants;
@@ -660,6 +727,11 @@ export function complexErrors(m: { bricks?: unknown; massings?: unknown; typolog
     // The typology a massing's buildings all wear (T742) is the module's.
     const ids = new Set(m.typologies.flatMap((t) => (isObj(t) && typeof t.id === 'string' ? [t.id] : [])));
     for (const x of m.massings) if (isObj(x) && typeof x.typology === 'string' && !ids.has(x.typology)) out.push(`massa ${String(x.name)}: typology ${x.typology}, una tipologia che il modulo non ha`);
+    // And so are those its symbols name (T837).
+    for (const x of m.massings) {
+      const lost = isObj(x) && Array.isArray(x.typologies) ? x.typologies.filter((t) => typeof t === 'string' && !ids.has(t)) : [];
+      if (lost.length) out.push(`massa ${String((x as Record<string, unknown>).name)}: typologies che il modulo non ha: ${lost.slice(0, 4).join(', ')}`);
+    }
   }
   if (m.premises !== undefined) {
     if (m.massings === undefined) out.push('premises sta accanto a massings: le premesse delle masse del modulo');
@@ -962,6 +1034,8 @@ export interface ComplexBuilding {
   box: { x0: number; y0: number; x1: number; y1: number };
   /** An annex (T721): a building of one bay, never lived in, its rooms storerooms (`smallBuildings`). */
   annex?: true;
+  /** The columns (x + y·X) of its wings (T837, `MassingSpec.wings`) and what each wears in place of the building's typology. */
+  looks?: ReadonlyMap<number, TypologySpec>;
 }
 
 const massingPrograms = new Map<string, ReturnType<typeof compileMjx>>();
@@ -1061,8 +1135,12 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
+  // The typologies its symbols name (T837): by id in its own list, whatever the module's holds.
+  const named = m.typologies?.map((id) => mod.typologies.find((t) => t.id === id));
+  if (named?.some((t) => !t)) throw new Error(`la massa ${m.name} nomina tipologie che il modulo non ha`);
   // The buildings too small to live in (T721, ADR-0380): joined to the one beside, annexes, terraces; before the storeys, which draw on them.
-  const small = smallBuildings(grid, Z);
+  // A building that encloses (T837) is no small one: nobody lives in it, a bay deep.
+  const small = smallBuildings(grid, Z, named ? (n) => !!named[Math.floor(n / 4)]?.walk || m.wings?.[named[Math.floor(n / 4)]?.id ?? ''] !== undefined : undefined);
   // The universe's storeys (T689, ADR-0365): every building drawn from the shares of the premises, the taller lowered.
   const shares = storeySharesFor(mod, m);
   if (shares) storeysByShares(grid, Z, shares, seed, ownStoreys(mod, m, xml));
@@ -1088,10 +1166,10 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
       const name = symbolName(ch);
       const n = name.startsWith('#') ? Number(name.slice(1)) - FIRST_BUILDING_SYMBOL : -1;
       const k = n >= 0 ? Math.floor(n / 4) : -1;
-      if (k < 0 || (!own && k >= mod.typologies.length)) continue;
+      if (k < 0 || (!own && k >= (named ?? mod.typologies).length)) continue;
       let b = bySymbol.get(ch);
       if (!b) {
-        b = { index: buildings.length, typology: own ?? mod.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } };
+        b = { index: buildings.length, typology: own ?? named?.[k] ?? mod.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } };
         bySymbol.set(ch, b);
         buildings.push(b);
         drew.set(b, { k, h: n % 4 });
@@ -1107,8 +1185,10 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
     for (let z = 0; z < Z; z++) if (STOREY_LETTERS.has(letterAt(x, y, z))) n++;
     return n;
   };
-  // The massing's own typology (T742) is kept: neither the quarter nor the storeys draw another.
-  if (!own) {
+  // The massing's own typology (T742) is kept: neither the quarter nor the storeys draw another. Nor those its symbols name (T837): each
+  // building as one sees it, its wings with it.
+  if (named) ({ buildings, bmap } = namedBuildings(buildings, m.wings ?? {}, mod.typologies, X, Y));
+  else if (!own) {
     if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed, storeysAt));
     else refitStoreys(mod, m, xml, buildings, drew, seed, storeysAt);
   }
@@ -1143,6 +1223,41 @@ function withAnnexes(buildings: readonly ComplexBuilding[], annexes: readonly nu
     for (const c of b.columns) bmap[c.x + c.y * X] = index;
   });
   return { buildings: out, bmap };
+}
+
+/**
+ * The buildings of a massing whose symbols name their typologies (T837): every building as one sees it (the columns of one typology side by
+ * side, with those of its wings), in the order of its first column; the columns of a wing keep what they wear (`looks`). A wing that touches no
+ * building it is of stands alone, with its own typology.
+ */
+function namedBuildings(drawn: readonly ComplexBuilding[], wings: Readonly<Record<string, string>>, typologies: readonly TypologySpec[], X: number, Y: number): { buildings: ComplexBuilding[]; bmap: Int32Array } {
+  const byBody = new Map<string, Array<ComplexBuilding['columns'][number] & { wears: TypologySpec }>>();
+  for (const b of drawn) {
+    const body = wings[b.typology.id] ?? b.typology.id;
+    const list = byBody.get(body) ?? [];
+    for (const c of b.columns) list.push({ ...c, wears: b.typology });
+    byBody.set(body, list);
+  }
+  const parts: Array<{ typology: TypologySpec; columns: Array<ComplexBuilding['columns'][number] & { wears: TypologySpec }> }> = [];
+  for (const [body, columns] of byBody)
+    for (const part of apartColumns(columns)) {
+      const own = part.some((c) => c.wears.id === body) ? typologies.find((t) => t.id === body) : undefined;
+      parts.push({ typology: own ?? part[0].wears, columns: part });
+    }
+  const firstOf = (p: (typeof parts)[number]) => p.columns.reduce((n, c) => Math.min(n, c.x + c.y * X), Infinity);
+  parts.sort((a, b) => firstOf(a) - firstOf(b));
+  const bmap = new Int32Array(X * Y).fill(-1);
+  const buildings = parts.map((p, index): ComplexBuilding => {
+    const looks = new Map<number, TypologySpec>();
+    for (const c of p.columns) {
+      bmap[c.x + c.y * X] = index;
+      if (c.wears.id !== p.typology.id) looks.set(c.x + c.y * X, c.wears);
+    }
+    const columns = p.columns.map(({ x, y, top }) => ({ x, y, top }));
+    const xs = columns.map((c) => c.x), ys = columns.map((c) => c.y);
+    return { index, typology: p.typology, columns, storeys: Math.max(0, ...columns.map((c) => c.top)), box: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, ...(looks.size ? { looks } : {}) };
+  });
+  return { buildings, bmap };
 }
 
 /** Whether a typology dresses a building of `n` storeys (T689): its own bound on them, absent any. */
@@ -1517,9 +1632,10 @@ function holdsSquare(cells: ReadonlySet<number>, X: number, side: number): boole
  *    a building one bay wide and longer keeps, while there is room among the annexes, one room of it as an annex of one storey;
  * 3. else, and what an annex does not keep, **open ground**: a paved terrace on the ground (`Y`, where a body walks; the garden or the street
  *    where the program has no yard), the air above, a bridge that reached it gone.
- * By the order of the columns, never the clock: pure and stable. What it did.
+ * By the order of the columns, never the clock: pure and stable. What it did. `apart` (T837): the symbols (from `FIRST_BUILDING_SYMBOL`) of the
+ * buildings the rule does not look at, a wall round a court with its towers: never small, never a host.
  */
-export function smallBuildings(grid: Grid3, Z: number): SmallRun {
+export function smallBuildings(grid: Grid3, Z: number, apart?: (symbol: number) => boolean): SmallRun {
   const { X, Y } = grid;
   const plane = X * Y;
   const name = (x: number, y: number, z: number) => symbolName(grid.alphabet[grid.cells[x + y * X + z * plane]]);
@@ -1537,7 +1653,7 @@ export function smallBuildings(grid: Grid3, Z: number): SmallRun {
   for (let y = 0; y < Y; y++)
     for (let x = 0; x < X; x++) {
       const sym = name(x, y, Z);
-      if (!sym.startsWith('#') || Number(sym.slice(1)) < FIRST_BUILDING_SYMBOL) continue;
+      if (!sym.startsWith('#') || Number(sym.slice(1)) < FIRST_BUILDING_SYMBOL || apart?.(Number(sym.slice(1)) - FIRST_BUILDING_SYMBOL)) continue;
       const v = grid.cells[x + y * X + Z * plane];
       let list = bySymbol.get(v);
       if (!list) bySymbol.set(v, (list = []));
@@ -2000,7 +2116,9 @@ export function structureTable(set: BrickSet, cols: Colours, a: TypologySpec | u
     if (i === 0) return;
     const l = set.spec.letters[ch];
     const part = l?.own ? PART[l.own] : undefined;
-    if (part && a) out[i] = cols.code(`${a.id}:${ch}`, l.name, a.palette[part]);
+    // The railing of a stair up to the walls, of the well of a tower (T837), is of their stone.
+    if (a?.walk && ch === 'Y') out[i] = cols.code(`${a.id}:${ch}`, 'parapetto', a.palette.wall2);
+    else if (part && a) out[i] = cols.code(`${a.id}:${ch}`, l.name, a.palette[part]);
     else out[i] = cols.code(`set:${ch}`, l?.name ?? ch, l?.color ?? '888888');
   });
   return out;
@@ -2016,6 +2134,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
   for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) bmap[x + y * X] = m.building(x, y);
   const outside = structureTable(set, colours, undefined);
   const tables = buildings.map((b) => structureTable(set, colours, b.typology));
+  // The wings (T837) in their own palette.
+  const wings = new Map<string, Uint16Array>();
+  const walls = buildings.findIndex((b) => b.typology.walk);
+  for (const b of buildings) for (const t of new Set(b.looks?.values() ?? [])) if (!wings.has(t.id)) wings.set(t.id, structureTable(set, colours, t));
   for (let bz = 0; bz < Z; bz++)
     for (let by = 0; by < Y; by++)
       for (let bx = 0; bx < X; bx++) {
@@ -2031,7 +2153,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
               break;
             }
           }
-        const table = b >= 0 && p.brick.family !== 'bridge' ? tables[b] : outside;
+        // The stair up to the way on the walls (T837) is of the walls, whatever else it leans on.
+        if (p.brick.family === 'xstair' && walls >= 0) b = walls;
+        const wing = b >= 0 ? buildings[b].looks?.get(bx + by * X) : undefined;
+        const table = b >= 0 && p.brick.family !== 'bridge' ? (wing ? wings.get(wing.id)! : tables[b]) : outside;
         const v = p.voxels.cells;
         for (let z = 0; z < H; z++)
           for (let y = 0; y < C; y++) {
@@ -2540,7 +2665,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     ms.massing = performance.now() - ta;
     ta = performance.now();
     // An annex (T721) never has the shop's doors: a storeroom, a shed.
-    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => !buildings[b]?.annex && buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
+    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => !buildings[b]?.annex && buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings), oneFloor: (b: number) => !!buildings[b]?.typology.walk || !!buildings[b]?.typology.parapet };
     let masks: Masks;
     // The set the wave runs on: the module's, or on a plan the one that dresses it (the rooms by their walls, the cores with its doors).
     let woven = set;
@@ -2587,7 +2712,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     let renounced: string[] = [...(ask?.renounced ?? [])];
     if (underSet && underXml !== undefined) {
       try {
-        const woven = weaveUnderground(underSet, underXml, massing, fabric, s, Math.min(UNDER_TIME, left()), ask);
+        const woven = weaveUnderground(underSet, underXml, massing, fabric, s, Math.min(UNDER_TIME, left()), ask, (b) => buildings[b]?.typology.cellar);
         renounced = [...renounced, ...woven.um.dropped];
         dug = { cores: woven.um.cores, cellars: woven.um.nets.cellars, sewer: woven.um.nets.sewer, metro: woven.um.nets.metro };
         if (woven.fabric) under = { um: woven.um, fabric: woven.fabric };
@@ -2662,6 +2787,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         pause(yield);
         ta = performance.now();
         roofs = roofComplex(voxels, massing, plans, s, Math.min(10_000, left()));
+        // The merlons of what defends (T837), over the parapets the roofs left: only where a typology says them.
+        layRelief(voxels, massing, buildings);
+        layMerlons(voxels, massing, buildings, fab, plans);
         ms2.roofs = performance.now() - ta;
       }
       // The leaves of the doors from the pool (T725): open, beside their jambs; the proof walks them. Only where `only` lets a bay keep its
@@ -2895,11 +3023,11 @@ function underSetOf(mod: ComplexModule, files: Record<string, string>): BrickSet
  * reach every bay a body stands in (or the seams the next block feeds, T613). With the world's piece (`ask`, T613). No fabric where nothing is
  * dug (the massing says what the world offered and was not dug); throws why it does not hold.
  */
-export function weaveUnderground(set: BrickSet, xml: string, m: ComplexMassing, surface: Fabric, seed: number, deadline: number = UNDER_TIME, ask?: UnderAsk): { um: UnderMassing; fabric?: Fabric } {
+export function weaveUnderground(set: BrickSet, xml: string, m: ComplexMassing, surface: Fabric, seed: number, deadline: number = UNDER_TIME, ask?: UnderAsk, cellars?: (building: number) => string | undefined): { um: UnderMassing; fabric?: Fabric } {
   const until = performance.now() + deadline;
   const um = readUnder(xml, preparedUnder(m, surface, ask, programLetters(xml)), m, seed, deadline);
   if (!um.dug) return { um };
-  const masks = underMasks(set, um);
+  const masks = underMasks(set, um, cellars);
   let why = '';
   for (let k = 0; k < 3; k++) {
     if (k > 0 && performance.now() > until) break;
@@ -3050,7 +3178,7 @@ function withoutMouths(r: FabricRecord, mouths: ReadonlySet<number>, X: number):
 }
 
 /** The massing's letters of a stair core and its turret (the stairwell the measure sets apart, T593). */
-const CORE_ROLES = new Set([...'qQkKjJTV']);
+const CORE_ROLES = new Set([...'qQkKjJTViIW']);
 
 /** What a building's typology lets its bays take (T593): the mezzanine only where it does not refuse it. */
 export function allowsOf(buildings: readonly ComplexBuilding[]): ((b: number, p: Pattern) => boolean) | undefined {

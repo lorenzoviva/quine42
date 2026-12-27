@@ -58,7 +58,7 @@ import { NET_PREFIX, netErrors } from './worldnet';
 import { netPremisesFieldErrors } from './netgenesis';
 import { precinctErrors } from './precinct';
 import { delveModuleErrors } from './delve';
-import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
+import { biomeErrors, distributionsErrors, readRole, ROLES, voiceErrors } from './distributions';
 import { SETTINGS_FIELDS } from './settingsdata';
 import { PROPS_FILE, worldPropsFileErrors } from './worldprops';
 import { settingErrors, SETTINGS_MODULE } from './themes';
@@ -883,6 +883,9 @@ export class Validator {
     // The biomes it stands on (T661): of the closed axis.
     const biome = biomeErrors((def as { biome?: unknown }).biome).map((e) => `${id}: ${e}`);
     if (biome.length) return biome;
+    // What the whole place is for, where it is one great work (T837): a role of the axis.
+    const role = (def as { role?: unknown }).role;
+    if (role !== undefined && !readRole(role)) return [`${id}: role, ciò per cui è il luogo intero, uno tra ${ROLES.join(', ')}`];
     // The settings it is for (T780): names, an environment of the seed's.
     const setting = settingErrors((def as { setting?: unknown }).setting).map((e) => `${id}: ${e}`);
     if (setting.length) return setting;

@@ -294,6 +294,23 @@ const GALLERY_UPPER = `<sequence values="${STOREY}gsrpx" symmetry="(xy)">
   ${GALLERY_SHOPS}
 </sequence>`;
 
+/**
+ * The rooms inside a wall that encloses (T837), a bay deep between a tower and the next: first the one arms are kept in and the guards', then every two
+ * bays that look on the court a room, a bay left alone its own or its neighbour's, what looks on none (behind a house of the court) one room to the
+ * tower beside.
+ */
+const WALL_ROOMS = `<sequence values="${STOREY}agmx" symmetry="(xy)">
+  <union symbol="u" values="Ue"/>
+  <one steps="1" in="OO/uu" out="**/aa"/>
+  <one steps="1" in="OO/uu" out="**/gg"/>
+  <one steps="1" in="O/u" out="*/g"/>
+  <all><rule in="OO/uu" out="**/aa"/><rule in="OO/uu" out="**/gg"/><rule in="OO/uu" out="**/mm"/><rule in="OO/uu" out="**/mm"/></all>
+  ${grow('agm', 'u', 1)}
+  <all><rule in="O/u" out="*/m"/></all>
+  ${grow('agm', 'u', 1)}
+  <all in="u" out="x"/>
+</sequence>`;
+
 /** A storey that is one unit: a whole house, the public hall of a tavern. */
 const WHOLE = `<sequence values="${STOREY}c" symmetry="(xy)">
   <all in="U" out="c"/>
@@ -318,6 +335,7 @@ export const PLAN_PROGRAMS: Readonly<Record<string, string>> = {
   bagni: TOILETS,
   'terra-galleria': GALLERY_GROUND,
   'piano-galleria': GALLERY_UPPER,
+  'piano-mura': WALL_ROOMS,
 };
 
 const file = (name: keyof typeof PLAN_PROGRAMS & string) => `plans/${name}.xml`;
@@ -368,6 +386,19 @@ const MALL: UnitTypeSpec[] = [
 ];
 
 /**
+ * The kinds of unit of aurora's castle (T837): what stands in its walls, in its keep and round its court. The room of each is what it is for: where arms
+ * are kept, where the guards sleep, where one prays; the great hall and the guards' with their kitchen.
+ */
+const CASTLE_UNITS: UnitTypeSpec[] = [
+  { id: 'armeria', name: 'l’armeria', unit: 'hall', program: file('locale'), letters: { R: 'armoury' }, needs: { armoury: 1 }, tags: ['castle', 'arms'] },
+  { id: 'camerata', name: 'il dormitorio delle guardie', unit: 'hall', program: file('locale'), letters: { R: 'dormitory' }, needs: { dormitory: 1 }, tags: ['castle', 'guards'] },
+  { id: 'magazzino', name: 'un magazzino delle mura', unit: 'storage', program: file('locale'), letters: { R: 'storeroom' }, needs: { storeroom: 1 }, tags: ['castle', 'storage'] },
+  { id: 'cappella', name: 'la cappella', unit: 'hall', program: file('locale'), letters: { R: 'worship' }, needs: { worship: 1 }, tags: ['castle', 'chapel'] },
+  { id: 'sala-guardie', name: 'la sala delle guardie con la cucina', unit: 'hall', program: file('sala-ristoro'), letters: { P: 'dining-hall', K: 'kitchen', M: 'storeroom' }, needs: { 'dining-hall': 1, kitchen: 1 }, bays: { min: 3 }, tags: ['castle', 'guards'], zones: [] },
+  { id: 'sala-grande', name: 'la sala grande', unit: 'hall', program: file('locale'), letters: { R: 'dining-hall' }, needs: { 'dining-hall': 1 }, tags: ['castle', 'hall'], zones: [] },
+];
+
+/**
  * The kinds of unit of every setting (the author's of 6/12: on the ground of neapolis the garages, the shops with their windows, the vending
  * machines; a clothes shop with its fitting rooms; in aurora the shop with its counter, the cart shed; in the steampunk the workshop).
  */
@@ -379,7 +410,7 @@ export const UNITS: Record<Setting, UnitTypeSpec[]> = {
     publicHall('trattoria', 'una trattoria', 'dining-hall'),
     ...MALL,
   ],
-  aurora: [...shared('aurora'), publicHall('taverna', 'la sala della taverna', 'tavern')],
+  aurora: [...shared('aurora'), publicHall('taverna', 'la sala della taverna', 'tavern'), ...CASTLE_UNITS],
   steampunk: [
     ...shared('steampunk'),
     { id: 'officina', name: 'un’officina', unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop', 'workshop'], zones: [TILL] },
@@ -415,6 +446,16 @@ export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
     { name: 'terra-locanda', concept: 'il pian terreno di una locanda', program: file('piano-intero'), letters: { c: 'taverna' } },
     { name: 'piano-locanda', concept: 'le camere di una locanda lungo il ballatoio', program: file('piano-ballatoio'), letters: { g: 'ballatoio', ...rooms }, bays: { min: 6 } },
     { name: 'piano-camere', concept: 'le camere di una locanda', program: file('piano-appartamenti'), letters: rooms },
+    // The castle (T837).
+    { name: 'mura', concept: 'le stanze dentro le mura', program: file('piano-mura'), letters: { a: 'armeria', g: 'camerata', m: 'magazzino', x: 'magazzino' } },
+    { name: 'piano-guardie', concept: 'un piano delle guardie', program: file('piano-intero'), letters: { c: 'camerata' } },
+    { name: 'terra-armeria', concept: 'un pian terreno d’armi', program: file('piano-intero'), letters: { c: 'armeria' } },
+    { name: 'terra-guardie', concept: 'il pian terreno del mastio, con la cucina', program: file('piano-intero'), letters: { c: 'sala-guardie' } },
+    { name: 'piano-sala', concept: 'il piano della sala grande', program: file('piano-intero'), letters: { c: 'sala-grande' } },
+    { name: 'piano-cappella', concept: 'il piano della cappella e delle guardie', program: file('piano-appartamenti'), letters: { a: 'cappella', b: 'camerata', c: 'camerata', d: 'camerata', f: 'camerata', x: 'camerata' }, split: [4] },
+    { name: 'piano-signore', concept: 'le stanze del signore del castello', program: file('piano-intero'), letters: { c: 'appartamento' } },
+    { name: 'terra-sala', concept: 'la sala dei banchetti con la cucina', program: file('piano-intero'), letters: { c: 'sala-guardie' } },
+    { name: 'terra-cappella', concept: 'la cappella del castello', program: file('piano-intero'), letters: { c: 'cappella' } },
   ],
   steampunk: [
     { name: 'terra-botteghe', concept: 'un pian terreno di botteghe sotto le case', program: file('piano-botteghe'), letters: { h: 'androne', ...shops({ bottega: 0.75, officina: 0.25 }), x: 'casa' }, small: { rimessa: 0.35, ripostiglio: 0.65 } },
@@ -454,6 +495,12 @@ export const TYPOLOGY_PLANS: Record<Setting, Record<string, TypologyPlan>> = {
     'graticcio-ocra': { ground: 'casa', upper: 'casa' },
     pietra: { ground: 'casa', upper: 'casa' },
     'intonaco-rosa': { ground: 'terra-locanda', upper: ['piano-locanda', 'piano-camere'] },
+    'castello-cortina': { ground: 'mura', upper: 'terra-armeria' },
+    'castello-torre': { ground: 'mura', upper: 'terra-armeria' },
+    'castello-mastio': { ground: 'terra-guardie', first: 'piano-sala', upper: 'piano-cappella', top: 'piano-signore' },
+    'castello-sala': { ground: 'terra-sala', upper: 'piano-sala' },
+    'castello-guardia': { ground: 'terra-armeria', upper: 'piano-guardie' },
+    'castello-cappella': { ground: 'terra-cappella', upper: 'terra-cappella' },
   },
   steampunk: {
     'casa-mattoni': { ground: 'terra-botteghe', upper: 'casa' },
