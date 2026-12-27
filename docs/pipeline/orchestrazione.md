@@ -5345,3 +5345,4 @@
 - [2026-12-27T10:16:56.202Z] rete (claude): tornata (dopo 16 min, 3 tentativi)
 - [2026-12-27T10:19:52.024Z] rete (claude): caduta (certificato/SSL) — sospendo i lanci e riprovo a intervalli fino a 30 min
 - [2026-12-27T10:23:30.741Z] lancio T795 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t795 — lancia, rischio preso: slot pieni (1 di 1, tetto 3); sfora la finestra delle 5 ore: al reset delle 16:20 resterebbe il 0 % (sotto di 12 %) (minimo 20 %, sessione 100 %, ritmo conto 15.1 %/h, nuovo 15.1 %/h per 2.5 h)
+- [2026-12-27T10:29:44.805Z] lancio T848 su hydrogen (Gemini 4 Hydrogen, sforzo high) in H:\projects\rune\.claude\worktrees\t848 — lancia
