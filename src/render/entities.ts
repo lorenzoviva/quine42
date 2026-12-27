@@ -15,7 +15,7 @@ import { casts, clipped, MAT, rgbOf, solid } from './materials';
 import { geoOf, geometry, isSharedGeometry, modelMaterials, modelObject, showFrame, type ModelGeo } from './models';
 import { leavesMesh } from './leaves';
 import { isComplexModel } from '../kernel/complex';
-import type { Form, FormComp } from '../kernel/forms';
+import { drawnActions, type Form, type FormComp } from '../kernel/forms';
 import { overheadTurn, type Hand } from '../mj/hold';
 import { heldBy, heldSeedOf, hold, type Holding } from './held';
 import { dressedFor, wornBy } from './dressed';
@@ -276,7 +276,7 @@ export class Entities {
     const f = fc && k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
     const dressed = this.dressedOf(id, f, fc);
     const running = k.ecs.get(id, 'activity')?.kind === 'run' ? 'run' : '';
-    return `${k.ecs.get(id, 'glyph')?.color}|${f && geoOf(f) ? f.key : 'stand-in'}|${fc?.done?.join(',') ?? ''}|${k.ecs.get(id, 'structure')?.stage ?? ''}|${dressed?.key ?? ''}|${fc?.out?.join(',') ?? ''}|${running}`;
+    return `${k.ecs.get(id, 'glyph')?.color}|${f && geoOf(f) ? f.key : 'stand-in'}|${drawnActions(fc).join(',')}|${k.ecs.get(id, 'structure')?.stage ?? ''}|${dressed?.key ?? ''}|${fc?.out?.join(',') ?? ''}|${running}`;
   }
 
   private build(id: Id, sig: string): EntityView {

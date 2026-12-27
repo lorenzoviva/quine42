@@ -161,6 +161,8 @@ export class Talk {
       const social = identity
         ? `\nIl tuo mestiere: ${identity.job ?? '—'}. La tua famiglia: ${(identity.family ?? []).map((f) => `${f.bond} ${f.name}`).join(', ') || 'nessuno'}.${identity.story ? ` La tua storia: ${identity.story}` : ''} Adesso (${this.host.phase()}): ${this.doings.of(id).text}.`
         : '';
+      // Who lives there says the way (T835): what the signposts say, from where they stand.
+      const at = this.host.ecs.get(id, 'pos'), waysFromHere = at && this.host.waysFrom(at.x, at.y);
       // The Actor plays from the Narrator's sheet (T157): written at the first line, paid by who talks.
       const by = this.host.interpreter();
       const scheda = by.agent === 'actor' ? await this.people.ensureSheet(name, me.id) : undefined;
@@ -174,7 +176,7 @@ export class Talk {
         bond: individual ? bondWith(individual, me.id) : undefined,
         secrets: secretsOf(readPlots(this.host.files()), name, this.host.day()),
         sheet: scheda,
-        persona: (identity?.persona ?? m.persona) + social, mood: mind.mood, mode: mind.mode, carrying, place: this.host.chunkHere()?.name ?? '', history: mind.history.filter((t) => (t.con ?? SOLO) === me.id), facts: this.host.worldFacts(this.host.ecs.get(id, 'pos')), weather: this.weatherOver(id) }, text, this.host.focusOn([name], this.host.ecs.get(id, 'pos')), by);
+        persona: (identity?.persona ?? m.persona) + social, mood: mind.mood, mode: mind.mode, carrying, place: this.host.chunkHere()?.name ?? '', history: mind.history.filter((t) => (t.con ?? SOLO) === me.id), facts: { ...this.host.worldFacts(at), ...(waysFromHere ? { waysFromHere } : {}) }, weather: this.weatherOver(id) }, text, this.host.focusOn([name], this.host.ecs.get(id, 'pos')), by);
       this.host.council.say(by.agent, 'info', `${name} a ${me.name}: «${reply.say}»`, undefined, 'npc.reply');
     } catch (e) {
       return { say: `(${name} ti guarda in silenzio — ${(e as Error).message})`, action: 'none', mood: mind.mood };

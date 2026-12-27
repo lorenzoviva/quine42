@@ -1,0 +1,18 @@
+<!-- A bench for two: what stands for a long low thing of a kerb until the world has its own. -->
+<sequence values="BIW" size="40 20 20" name="Panca">
+  <color symbol="I" value="3d4247" name="ferro"/>
+  <color symbol="W" value="9a7048" name="legno"/>
+  <!-- Two iron sides, the slats of the seat, two slats for the back, toward y=0. -->
+  <box at="5 4.5 0" size="3 2 18" color="I"/>
+  <box at="5 14.5 0" size="3 2 9" color="I"/>
+  <box at="5 9.5 7" size="3 12 2" color="I"/>
+  <box at="34 4.5 0" size="3 2 18" color="I"/>
+  <box at="34 14.5 0" size="3 2 9" color="I"/>
+  <box at="34 9.5 7" size="3 12 2" color="I"/>
+  <box at="19.5 5.5 9" size="38 2 1" color="W"/>
+  <box at="19.5 8.5 9" size="38 2 1" color="W"/>
+  <box at="19.5 11.5 9" size="38 2 1" color="W"/>
+  <box at="19.5 14.5 9" size="38 2 1" color="W"/>
+  <box at="19.5 3 12" size="38 1 2" color="W"/>
+  <box at="19.5 3 16" size="38 1 2" color="W"/>
+</sequence>

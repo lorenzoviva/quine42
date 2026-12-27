@@ -76,7 +76,7 @@ function clearing(k: Kernel): { x: number; y: number } {
 describe('V-070 · ciò che i moduli mettono nel mondo', () => {
   it('V-070 i tetti sono questi: chi ne allarga uno lo dice qui', () => {
     expect(Object.fromEntries(Object.entries(T).map(([n, l]) => [n, l.value]))).toEqual({ asks: 8, minute: 120, hour: 60, place: 48, universe: 4000, state: 1024, alive: 256 });
-    expect(Object.fromEntries(Object.entries(F).map(([n, l]) => [n, l.value]))).toEqual({ changes: 8, reads: 16, minute: 240, voxels: 128_000 });
+    expect(Object.fromEntries(Object.entries(F).map(([n, l]) => [n, l.value]))).toEqual({ changes: 8, shows: 64, reads: 16, minute: 240, voxels: 128_000 });
     expect(Object.keys(LUA_PLACE_REASONS)).toEqual(['module', 'often', 'thing', 'unique', 'nowhere', 'ground', 'taken', 'lying', 'rune', 'someone', 'door', 'split', 'state', 'full', 'hour', 'world']);
   });
 

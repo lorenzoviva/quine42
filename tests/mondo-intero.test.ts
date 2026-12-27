@@ -22,7 +22,7 @@ import { netsOf } from './reti-luoghi-criteri';
 
 const S = 18;
 const RUNNER_SPOT = 'race.runner';
-const SPOT_THINGS = ['npc.cavallo', 'object.mine-cart', 'object.ore-vein', 'object.sarcophagus', 'object.shelter', 'object.timetable', 'object.wall-torch'];
+const SPOT_THINGS = ['npc.cavallo', 'object.mine-cart', 'object.mouth-sign', 'object.ore-vein', 'object.sarcophagus', 'object.shelter', 'object.signal', 'object.signpost', 'object.timetable', 'object.wall-torch'];
 
 const boot = (files: FileMap, chunks = new MemoryChunks(), seed?: FileMap, ai: MockAiModels = new MockAiModels()) => Kernel.boot({ files, seed, store: memoryStore(), ai, chunks });
 const without = (files: FileMap, ...dirs: string[]): FileMap => Object.fromEntries(Object.entries(files).filter(([p]) => !dirs.some((d) => p.startsWith(`modules/${d}/`))));
@@ -68,7 +68,7 @@ const things = (k: Kernel) => k.delvesBound().flatMap((b) => Object.values(b.mar
 
 describe('ciò che del mondo d’esempio resta alla Genesi (T831)', () => {
   it('si legge dai manifest e dal Lua di base: chi è nominato, chi ha un posto, il relitto; non le scene della Sala sistemi', () => {
-    expect([...neededExamples(bundledFiles)].sort()).toEqual([...SPOT_THINGS, 'object.wreck'].sort());
+    expect([...neededExamples(bundledFiles)].sort()).toEqual([...SPOT_THINGS, 'object.sign', 'object.wreck'].sort());
     // Named by a base module in its Lua, or in its manifest, but not in its cases.
     const lua = 'modules/sys.fire/logic.lua', man = 'modules/sys.fire/manifest.json';
     expect(neededExamples({ ...bundledFiles, [lua]: `${bundledFiles[lua]}\nlocal seat = "obj.bed"\n` })).toContain('obj.bed');
@@ -93,7 +93,7 @@ describe('ciò che del mondo d’esempio resta alla Genesi (T831)', () => {
     const k = await boot(bundledFiles);
     expect(await k.runGenesis(text)).toBe(true);
     const left = [...k.modules.values()].filter((m) => m.manifest.origin === EXAMPLE_ORIGIN).map((m) => m.manifest.id);
-    expect(left).toEqual(expect.arrayContaining([...SPOT_THINGS, 'object.wreck']));
+    expect(left).toEqual(expect.arrayContaining([...SPOT_THINGS, 'object.sign', 'object.wreck']));
     for (const gone of ['npc.villager', 'npc.cat', 'object.well', 'object.crate', 'obj.chest', 'items.base']) expect(left).not.toContain(gone);
     for (const spot of [RUNNER_SPOT, BOARD_SPOT, SHELTER_SPOT]) expect(madeFor(k, spot).length, spot).toBeGreaterThan(0);
     for (const v of readDelves(k.files)) for (const u of v.units.values()) for (const s of u.spots ?? []) expect(madeFor(k, s.name).length, s.name).toBeGreaterThan(0);
@@ -215,7 +215,7 @@ describe('un universo nato prima (T831)', () => {
     const files = bornBefore('aurora');
     const up = prepareUniverse(files, bundledFiles);
     const back = new Set(up.updated.filter((p) => p.startsWith('modules/')).map((p) => p.split('/')[1]));
-    expect([...back].sort()).toEqual([...SPOT_THINGS, 'object.wreck'].sort());
+    expect([...back].sort()).toEqual([...SPOT_THINGS, 'object.sign', 'object.wreck'].sort());
     expect(up.files['modules/object.ore-vein/logic.lua']).toBe(bundledFiles['modules/object.ore-vein/logic.lua']);
     expect(prepareUniverse(up.files, bundledFiles).updated).toEqual([]);
     expect(seedDrift(up.files, bundledFiles).deleted.some((p) => p.startsWith('modules/object.sarcophagus/'))).toBe(false);

@@ -27,7 +27,7 @@ import { LANDCRAFT_GENERICS } from './landcraft';
 import { isComplexModel } from './complex';
 import { structureStoreys } from './massing';
 import { placesOf } from './complexprops';
-import { propModelId, propsFor, propsOf, tooSmall, type WorldProp } from './worldprops';
+import { propModelId, propsFor, propsOf, SPOT_ACTS, SPOT_READ, tooSmall, type WorldProp } from './worldprops';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -152,9 +152,13 @@ export const propRequest = (id: string, t: WorldProp): SculptRequest => ({
   nome: t.name,
   aspetto: t.look,
   classe: t.class,
-  contesto: `outdoors in the towns of this world (${t.places.join(', ')})`,
+  contesto: t.spot ? `in the streets of this world (${t.spot}); the world writes what it says: no letter, no word on it.${SPOT_READ[t.spot] ? ` ${SPOT_READ[t.spot]}` : ''}` : `outdoors in the towns of this world (${t.places.join(', ')})`,
   tiles: [...t.tiles],
   ...(t.light ? { light: true } : {}),
+  // On a kerb a body and a half pass behind it (T835).
+  ...(t.places.includes('street') && t.class !== 'tree' ? { kerb: true } : {}),
+  // What the kernel shows doing its work (T835) is sculpted for it: no model of the library has those actions.
+  ...(t.spot && SPOT_ACTS[t.spot] ? { acts: SPOT_ACTS[t.spot] } : {}),
   approved: true,
 });
 
@@ -285,6 +289,12 @@ export class ModelDirector {
         if (this.skip.has(id) || (k.forms.info(id) ? !tooSmall(t, k.forms.modelTiles(id)) : !lacks(id))) continue;
         out.push(propRequest(id, t));
       }
+    // Those along the streets (T835): a hydrant, a bench, the world's own signpost; what stands for each is of the seed until then.
+    for (const t of k.streetThings(all)) {
+      const id = k.propModel(t);
+      if (this.skip.has(id) || out.some((r) => r.id === id) || (k.forms.info(id) ? !tooSmall(t, k.forms.modelTiles(id)) : !lacks(id))) continue;
+      out.push(propRequest(id, t));
+    }
     for (const [code, t] of Object.entries(k.palette)) {
       if (code === '?' || !lacks(t.model)) continue;
       // A line (T549, ADR-0280): its model is the arm, half of a piece from the middle of a tile to its edge, which the kernel turns toward the neighbours.
@@ -350,7 +360,7 @@ export class ModelDirector {
    */
   reuseOptions(req: SculptRequest): Array<{ id: string; name: string }> {
     // A request to sculpt again (what it had, what is wished: maybe a wanderer's words) and a thing worn or tinted are the Sculptor's.
-    if (!REUSE_CLASSES.includes(req.classe) || req.previous !== undefined || req.desiderio !== undefined || req.worn || req.tinta) return [];
+    if (!REUSE_CLASSES.includes(req.classe) || req.previous !== undefined || req.desiderio !== undefined || req.worn || req.tinta || req.acts) return [];
     const k = this.k;
     const models = Object.entries(k.forms.models());
     const eligible = models.filter(([id, info]) => {
@@ -414,6 +424,7 @@ export class ModelDirector {
       if (id === req.id || info.class !== req.classe || !xml || !sameName(info.name, req.nome) || own(info.size) !== own(req.taglia)) continue;
       // With a measure of its own (T834) only one about as large, or it would be asked for again at once; a land vehicle (T833) only in its kind's box.
       if (req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) continue;
+      if (req.acts && !Object.keys(req.acts).every((n) => k.forms.compiled(id)?.actions.some((a) => a.name === n))) continue;
       if (req.land && String(k.forms.modelTiles(id)) !== String(LANDCRAFT[req.land.kind].tiles)) continue;
       if (req.classe === 'structure' && !k.habitableStructure(id)) continue;
       const { floor: _f, ...rest } = info;

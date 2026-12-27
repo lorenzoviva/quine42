@@ -87,6 +87,7 @@ export function fakeHost() {
     form_do: () => false,
     form_actions: () => [],
     form_reset: () => false,
+    form_show: () => false,
     say: (m) => logs.push(m),
     speak: () => {},
     inv_add: () => 0,

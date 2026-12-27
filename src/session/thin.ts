@@ -26,6 +26,7 @@ import { isThing } from '../kernel/moving';
 import { ENTITY_PARTS, isMove, readFeet, readRune, type OnDeck } from './protocol';
 import { readWreckView } from '../kernel/wreck';
 import { outList, readFitted } from '../kernel/fitted';
+import { shownWords } from '../kernel/netspots';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
 import { readCarrierView, type CarrierView } from '../kernel/carrier';
 import { sanePosture } from '../kernel/posture';
@@ -779,6 +780,8 @@ export class ThinClient {
       parts.form = k.worn({ ...form, ...(gone ? { out: gone } : {}), ...(flips ? { doors: flips } : {}) });
     }
     // A piece of an interior (T514): what it is and where, numbers and short texts, or nothing.
+    // The words of the things of the streets (T835), read as they are sent and nothing else.
+    for (const name of ['spot', 'sign', 'status'] as const) if (name in parts) parts[name] = shownWords(parts[name]);
     if ('fitted' in parts) {
       const piece = readFitted(parts.fitted);
       if (piece) parts.fitted = piece;

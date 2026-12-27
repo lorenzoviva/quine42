@@ -167,6 +167,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.form_do(id, action)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | 8 a tick for a module, 240 a minute of the world for all of them; a building counts for more |
 | `world.form_actions(id)` | a list of names | Ingegnere | 0.14 | 16 a tick for a module; a building counts for more |
 | `world.form_reset(id)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | as `world.form_do` |
+| `world.form_show(id, actions)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | 64 a tick for a module |
 
 **Ciò che dura**
 
@@ -270,7 +271,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-94 funzioni in 8 tabelle, 93 per l'Ingegnere.
+95 funzioni in 8 tabelle, 94 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -355,6 +356,9 @@ Ciò che `world.spawn` crea non è di nessun luogo e non c'è più alla prossima
 - **La toglie solo chi l'ha messa** (`world.unplace`), e ciò che il contenitore teneva resta a terra. Presa da un viandante, è sua.
 - **Le azioni di forma** sono quelle del menu: `world.form_actions(id)` dice quali cambierebbero la cosa adesso, `form_do` ne fa una, `form_reset` la rimette come
   il suo programma la fa. Durano se la cosa resta. Mai il corpo di un viandante, un pezzo d'interno, un treno in corsa.
+- **Mostrare non è fare** (T835, ADR-0456): `world.form_show(id, azioni)` disegna una cosa con alcune azioni del suo programma fatte finché non se ne dicono altre (`FormComp.show`): niente si salva, il pavimento
+  e ciò che blocca restano, il menu non le offre. È per ciò che cambia spesso e da sé (un segnale, una lampada, una tavola); al più 64 a tick per modulo, senza un tetto al minuto: la stessa forma si fa una volta. Il componente
+  `status` dice a parole che cosa la cosa fa adesso, a chi la guarda.
 - **Nessun corpo murato**: chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies` → `safereturn.ts`), chiunque l'abbia cambiata: un
   modulo, il menu, «Altro…», una persona a una porta.
 - **I tetti** in `LUA_LIMITS.things` e `LUA_LIMITS.forms` (V-070), compreso quello alle **entità vive** di `world.spawn` e `ecs.spawn`, 256 per modulo (`madeByLua`; non `core.*`). I
@@ -689,6 +693,7 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `things.alive` | 256 | the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn` |
 | `forms.changes` | 8 | the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form` |
 | `forms.reads` | 16 | the `world.form_actions` of a module in a tick |
+| `forms.shows` | 64 | the `world.form_show` of a module in a tick |
 | `forms.minute` | 240 | the changes of form the modules make in a minute of the world, in the whole universe |
 | `forms.voxels` | 128000 | the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done) |
 | `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`, `precincts`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
@@ -792,6 +797,9 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `container` | — | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`. |
 | `vehicle` | `{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` | solo il kernel | mai | A copy: ask with `world.vehicle_set`. |
 | `carrier` | `{by, lx, ly, lz, yaw, leave, trail, seat}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`. |
+| `signal` | `{x, y, left}` | un modulo | sì | A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `left`, the seconds until it changes. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`. |
+| `spot` | `{name, about}` | solo il kernel | sì | A thing that stands along a street: its name and what one reads of it, as the list of the universe says. |
+| `status` | `{text}` | un modulo | sì | What a thing is doing now, a short line under its name for who looks at it (at most 80 characters, in the language of the world): "green for who goes north", "open until evening". |
 | `posture` | `{kind, up, long, yaw}` | solo il kernel | mai | How a body is when it does not just stand: `kind` is `"sit"`, `"straddle"`, `"drive"` or `"lie"`, `up` how high over the floor what it rests on is; a copy, none for who stands: ask with `world.posture`. |
 | `fitted` | `{of, key, model, name, yaw, hx, hy, z, top}` | solo il kernel | mai | A piece of furniture of an interior. |
 | `wreck` | `{of, vessel, water, sink, left}` | solo il kernel | mai | A wreck; a copy. |

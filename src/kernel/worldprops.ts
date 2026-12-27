@@ -24,6 +24,40 @@ export type PropPlace = (typeof PROP_PLACES)[number];
 export const PROP_CLASSES = ['furniture', 'monument', 'object', 'tree', 'bush', 'building'] as const;
 export type PropClass = (typeof PROP_CLASSES)[number];
 
+/**
+ * The spots of a street a thing of the list may be made for (T835, ADR-0456; the spots of the nets, netspots.ts): what stands there does something the
+ * kernel makes work, whatever it looks like. The rest of what the list puts along the streets is furniture (`road.furniture`), a lamp what gives light.
+ *
+ * - `road.sign`: it carries the names of the streets at their corners, of a line, of a shop (without one, the seed's sign);
+ * - `road.signpost`: it says what is where, and its boards point there (`signposts.ts`; without one, the seed's);
+ * - `road.signal`: it says who goes at a crossing and who waits, and changes by itself: only in a world whose list has one;
+ * - `metro.sign`: the tall sign over the mouth of an underground railway (without one, the seed's).
+ */
+export const PROP_SPOTS = ['road.sign', 'road.signpost', 'road.signal', 'metro.sign'] as const;
+export type PropSpot = (typeof PROP_SPOTS)[number];
+
+/** How large what a street reads of such a thing is, for the Sculptor (T835): it is read from the carriageway. */
+export const SPOT_READ: Readonly<Partial<Record<PropSpot, string>>> = {
+  'road.signpost': 'It is read from across the street: each board at least 9 voxels long toward its way, 6 tall and 2 thick, over 30 voxels of height, in a colour well apart from the post.',
+  'road.signal': 'It is read from across the street: its head at least 10 voxels wide on every side, each lamp at least 4 × 4 voxels of its face, the three of a face well apart.',
+};
+
+/** What the program of a thing made for one of those spots does by itself: the actions the kernel shows it with (`FormComp.show`), and what each is. */
+export const SPOT_ACTS: Readonly<Partial<Record<PropSpot, Readonly<Record<string, string>>>>> = {
+  'road.signpost': {
+    north: 'a board pointing toward y=0 appears',
+    east: 'a board pointing toward large x appears',
+    south: 'a board pointing toward large y appears',
+    west: 'a board pointing toward x=0 appears',
+  },
+  'road.signal': {
+    'go-x': 'the lamps on the two faces x=0 and large x say go, those on the faces y=0 and large y say stop',
+    'wait-x': 'the lamps on the faces x=0 and large x say that it is about to change, the others say stop',
+    'go-y': 'the lamps on the faces y=0 and large y say go, those on the faces x=0 and large x say stop',
+    'wait-y': 'the lamps on the faces y=0 and large y say that it is about to change, the others say stop',
+  },
+};
+
 /** An outdoor thing of a universe. */
 export interface WorldProp {
   /** Its own name, in English: its model says it (`propModelId`). */
@@ -44,6 +78,8 @@ export interface WorldProp {
   tall?: true;
   /** It gives light at night: its model has letters that glow. */
   light?: true;
+  /** The spot of a street it is made for (`PROP_SPOTS`): it stands there and nowhere else, one of its kind in a world. */
+  spot?: PropSpot;
 }
 
 /** The list of a universe, in its library. */
@@ -53,8 +89,9 @@ export const PROPS_FILE = 'world/props.json';
  * The ceilings of a list: each thing is a model to sculpt, so at most twenty, those of the streets among them. The measures are what a bay of a
  * complex and two in a row hold (complexprops.ts), a way beside them: three tiles long, one deep, three high, by halves; one and a half deep only what
  * one goes under (a crown, a pergola), from two tiles up; on a roof no higher than one and a half (nothing of the grid may stand over the last terrace).
+ * What is made for a spot of a street (`spot`) is over the twenty, one for each at most, and stands on one tile; the sign of a mouth is seen from afar (`mouth`).
  */
-export const PROPS_LIMITS = { most: 20, least: 8, eachPlace: 2, name: 40, description: 200, look: 300, width: 3, depth: 1.5, solid: 1, over: 2, height: 3, roof: 1.5, weight: 5 } as const;
+export const PROPS_LIMITS = { most: 20, least: 8, eachPlace: 2, name: 40, description: 200, look: 300, width: 3, depth: 1.5, solid: 1, over: 2, height: 3, roof: 1.5, weight: 5, mouth: 5 } as const;
 
 /** The key of the list of a theme written by hand (as `OWN_RIDES`). */
 export const OWN_PROPS = 'own';
@@ -79,8 +116,14 @@ function propErrors(p: unknown, at: string): string[] {
   if (!(PROP_CLASSES as readonly unknown[]).includes(p.class)) out.push(`${at}.class: una tra ${PROP_CLASSES.join(', ')}`);
   const places = Array.isArray(p.places) ? p.places : [];
   if (!places.length || new Set(places).size !== places.length || !places.every((x) => (PROP_PLACES as readonly unknown[]).includes(x))) out.push(`${at}.places: uno o più tra ${PROP_PLACES.join(', ')}, uno per volta`);
+  const spot = (PROP_SPOTS as readonly unknown[]).includes(p.spot) ? (p.spot as PropSpot) : undefined;
+  if (p.spot !== undefined && !spot) out.push(`${at}.spot: uno tra ${PROP_SPOTS.join(', ')}, o niente`);
+  if (spot && (places.length !== 1 || places[0] !== 'street')) out.push(`${at}.places: ciò che è fatto per un posto della strada («${spot}») sta solo in "street"`);
   const t = p.tiles;
-  if (!Array.isArray(t) || t.length !== 3 || !half(t[0], L.width) || !half(t[1], L.depth) || !half(t[2], L.height) || t[1] > t[0]) out.push(`${at}.tiles: [larghezza, profondità, altezza] in caselle, a mezzi: al più ${L.width} × ${L.depth} × ${L.height}, la larghezza è il lato lungo`);
+  const tall = spot === 'metro.sign' ? L.mouth : L.height;
+  if (spot && SPOT_ACTS[spot] && Array.isArray(t) && (t[0] !== 1 || t[1] !== 1)) out.push(`${at}.tiles: ciò che parla a ogni strada prende la sua casella intera (1 × 1)`);
+  if (spot && Array.isArray(t) && (t[0] > 1 || t[1] > 1)) out.push(`${at}.tiles: ciò che è fatto per un posto della strada sta in una casella`);
+  if (!Array.isArray(t) || t.length !== 3 || !half(t[0], L.width) || !half(t[1], L.depth) || !half(t[2], tall) || t[1] > t[0]) out.push(`${at}.tiles: [larghezza, profondità, altezza] in caselle, a mezzi: al più ${L.width} × ${L.depth} × ${tall}, la larghezza è il lato lungo`);
   else if (t[1] > L.solid && t[2] < L.over) out.push(`${at}.tiles: più profondo di ${L.solid} casella solo ciò sotto cui si passa (una chioma, un pergolato), alto almeno ${L.over}`);
   else if (places.includes('roof') && t[2] > L.roof) out.push(`${at}.tiles: su un tetto al più ${L.roof} caselle di altezza (o togli "roof" dai suoi posti)`);
   if (p.weight !== undefined && (!Number.isInteger(p.weight) || (p.weight as number) < 1 || (p.weight as number) > L.weight)) out.push(`${at}.weight: intero da 1 a ${L.weight}`);
@@ -100,10 +143,16 @@ export function worldPropsErrors(raw: unknown, needs: readonly PropPlace[] = [])
   const list = listOf(raw);
   if (!Array.isArray(list)) return ['props: una lista di cose'];
   const out: string[] = [];
-  if (list.length > L.most) out.push(`props: al più ${L.most} cose (sono ${list.length}): ognuna è un modello da scolpire`);
-  if (needs.length && list.length < L.least) out.push(`props: almeno ${L.least} cose (sono ${list.length})`);
-  const seen = new Set<string>();
+  // What is made for a spot of the streets is counted apart: one of each, whatever else the world has.
+  const plain = list.filter((p) => !isObj(p) || p.spot === undefined).length;
+  if (plain > L.most) out.push(`props: al più ${L.most} cose (sono ${plain}): ognuna è un modello da scolpire`);
+  if (needs.length && plain < L.least) out.push(`props: almeno ${L.least} cose (sono ${plain})`);
+  const seen = new Set<string>(), spots = new Set<unknown>();
   list.slice(0, L.most * 2).forEach((p, i) => {
+    if (isObj(p) && p.spot !== undefined) {
+      if (spots.has(p.spot)) out.push(`props: per il posto «${String(p.spot).slice(0, 40)}» una cosa sola`);
+      spots.add(p.spot);
+    }
     const key = isObj(p) && typeof p.key === 'string' ? p.key : '';
     out.push(...propErrors(p, key ? `props.${key.slice(0, 40)}` : `props[${i}]`));
     if (key && seen.has(key)) out.push(`props.${key.slice(0, 40)}: due volte`);
@@ -112,7 +161,7 @@ export function worldPropsErrors(raw: unknown, needs: readonly PropPlace[] = [])
   // Said only of a list whose things hold: the places of a thing that does not are nothing yet.
   if (!out.length)
     for (const place of needs) {
-      const n = (list as WorldProp[]).filter((p) => p.places.includes(place)).length;
+      const n = (list as WorldProp[]).filter((p) => !p.spot && p.places.includes(place)).length;
       if (n < L.eachPlace) out.push(`props: per il posto "${place}" almeno ${L.eachPlace} cose (sono ${n})`);
     }
   return out.slice(0, MAX_REASONS);
@@ -145,6 +194,7 @@ export function plainProp(p: WorldProp): WorldProp {
     ...(p.weight !== undefined && p.weight !== 1 ? { weight: p.weight } : {}),
     ...(p.tall ? { tall: true as const } : {}),
     ...(p.light ? { light: true as const } : {}),
+    ...(p.spot ? { spot: p.spot } : {}),
   };
 }
 
@@ -226,8 +276,11 @@ export const tooSmall = (p: Pick<WorldProp, 'tiles'>, box: readonly [number, num
   return long * k < PROP_LEAST * p.tiles[0] || box[2] * k < PROP_LEAST * p.tiles[2];
 };
 
-/** The things of a list that stand in some of these places (what a world asks the Sculptor for), in the list's order. */
+/** The things of a list that stand in some of these places (what a world asks the Sculptor for), in the list's order; never what is made for a spot of the streets. */
 export const propsFor = (list: readonly WorldProp[], places: Iterable<PropPlace>): WorldProp[] => {
   const at = new Set(places);
-  return list.filter((p) => p.places.some((x) => at.has(x)));
+  return list.filter((p) => !p.spot && p.places.some((x) => at.has(x)));
 };
+
+/** The thing of a list made for a spot of the streets (T835), if the world has one. */
+export const propForSpot = (list: readonly WorldProp[], spot: PropSpot): WorldProp | undefined => list.find((p) => p.spot === spot);

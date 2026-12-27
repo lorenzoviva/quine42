@@ -914,6 +914,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/pose.test.ts`, `tests/sedersi-molti.test.ts`
 - Esito: chiusa alla nascita da T832 (ADR-0451), 27/12/2026, branch `task/T832`. Da sapere: ci si trova seduti senza vedere la camminata fino al posto (la strada è controllata, non percorsa); un posto dentro una cosa coi suoi muri (una garitta) si prende anche da fuori, ma alzandosi si torna fuori
 
+### V-082 · Ciò che sta lungo le strade parla a tutti: quanto un modulo può far mostrare, le parole che escono, ciò che il kernel sa di un palo
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: `world.form_show` (`Kernel.formShown`), i componenti `status`, `spot` e `sign` nella vista dei client (`ENTITY_PARTS`, `shownWords`), `FormView.show`, il campo `spot` di `world/props.json`
+- Proprietà violata: un modulo non consuma il mondo degli altri (8e): ogni cosa mostrata rifà la forma in ogni client; ciò che esce è un elenco (8f): di un palo il testo, non da che cosa è scritto né le regioni che il master tiene per sé; ciò che il Concilio scrive passa dal validatore (regola 2)
+- Prova: test (T835)
+- Contromisura: `world.form_show` al più 64 volte a tick per modulo, poi non cambia niente e il modulo ha il guasto `module:<id>:form`; mai su un viandante, su un edificio, in uno specchio; al più otto nomi di azioni, puliti; una forma mostrata si fa una volta sola (`changedBody`) e non si salva. Delle parole escono `name`, `about` e `text`, tagliati, e lo specchio le legge allo stesso modo; `status` a schermo è una riga di 80 caratteri. Le regioni trattenute dal master non sono fra ciò che un palo nomina (`landmarks`). Un posto della strada fuori elenco, due cose per lo stesso posto, un testo fuori dal mondo tornano indietro
+- Task: T835
+- Test: `tests/sicurezza/strada.test.ts`
+- Esito: chiusa alla nascita da T835 (ADR-0456), 27/12/2026, branch `task/T835`
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -1001,6 +1012,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-079 | — | — | `timbri-a-programma.test.ts` | i disegni dei timbri come programmi si provano sul motore, sul layout, sul validatore, sul kernel e sui file che escono: tests/sicurezza/timbri-a-programma.test.ts |
 | V-080 | — | — | `ingegnere-turni.test.ts` | l'Ingegnere a turni e il pacchetto di moduli si provano sul kernel con un Ingegnere a copione, sulle funzioni pure e sul banco in miniatura (nessun modello è chiamato): tests/sicurezza/ingegnere-turni.test.ts |
 | V-081 | — | — | `pose.test.ts` | le pose e i posti si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/pose.test.ts |
+| V-082 | — | — | `strada.test.ts` | ciò che sta lungo le strade si prova sul kernel, nella sandbox, sul validatore e sul server di sessione coi collegamenti finti: tests/sicurezza/strada.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

@@ -1,0 +1,61 @@
+<!-- The signal of a crossing (T835), its lamps unlit: `sys.signals` shows one of its four actions at a time. The faces x=0 and large x are read by who goes east or west, y=0 and large y by who goes north or south. -->
+<sequence values="BSIHRAGragXYZ" size="20 20 66" name="Segnale di incrocio">
+  <color symbol="S" value="9a948a" name="base"/>
+  <color symbol="I" value="7b8288" name="palo"/>
+  <color symbol="H" value="2c3034" name="testa"/>
+  <color symbol="R" value="5a2622" name="rosso spento, facce lungo x"/>
+  <color symbol="A" value="5c4a22" name="ambra spenta, facce lungo x"/>
+  <color symbol="G" value="22452f" name="verde spento, facce lungo x"/>
+  <color symbol="r" value="5a2622" name="rosso spento, facce lungo y"/>
+  <color symbol="a" value="5c4a22" name="ambra spenta, facce lungo y"/>
+  <color symbol="g" value="22452f" name="verde spento, facce lungo y"/>
+  <color symbol="X" value="ff4a3a" glow="True" name="rosso acceso"/>
+  <color symbol="Y" value="ffb52e" glow="True" name="ambra accesa"/>
+  <color symbol="Z" value="3fe07a" glow="True" name="verde acceso"/>
+  <!-- The post, the head with its four faces, a hood over each lamp. -->
+  <box at="9.5 9.5 0" size="8 8 3" color="S"/>
+  <box at="9.5 9.5 3" size="4 4 39" color="I"/>
+  <box at="9.5 9.5 42" size="10 10 22" color="H"/>
+  <box at="9.5 9.5 64" size="8 8 1" color="I"/>
+  <!-- The lamps, unlit: red over amber over green; on the faces along x the letters R A G, on those along y the letters r a g. -->
+  <box at="4 9.5 57" size="1 6 5" color="R"/>
+  <box at="9.5 4 57" size="6 1 5" color="r"/>
+  <box at="15 9.5 57" size="1 6 5" color="R"/>
+  <box at="9.5 15 57" size="6 1 5" color="r"/>
+  <box at="3 9.5 62" size="1 6 1" color="H"/>
+  <box at="9.5 3 62" size="6 1 1" color="H"/>
+  <box at="16 9.5 62" size="1 6 1" color="H"/>
+  <box at="9.5 16 62" size="6 1 1" color="H"/>
+  <box at="4 9.5 62" size="1 6 1" color="H"/>
+  <box at="9.5 4 62" size="6 1 1" color="H"/>
+  <box at="15 9.5 62" size="1 6 1" color="H"/>
+  <box at="9.5 15 62" size="6 1 1" color="H"/>
+  <box at="4 9.5 50" size="1 6 5" color="A"/>
+  <box at="9.5 4 50" size="6 1 5" color="a"/>
+  <box at="15 9.5 50" size="1 6 5" color="A"/>
+  <box at="9.5 15 50" size="6 1 5" color="a"/>
+  <box at="3 9.5 55" size="1 6 1" color="H"/>
+  <box at="9.5 3 55" size="6 1 1" color="H"/>
+  <box at="16 9.5 55" size="1 6 1" color="H"/>
+  <box at="9.5 16 55" size="6 1 1" color="H"/>
+  <box at="4 9.5 55" size="1 6 1" color="H"/>
+  <box at="9.5 4 55" size="6 1 1" color="H"/>
+  <box at="15 9.5 55" size="1 6 1" color="H"/>
+  <box at="9.5 15 55" size="6 1 1" color="H"/>
+  <box at="4 9.5 43" size="1 6 5" color="G"/>
+  <box at="9.5 4 43" size="6 1 5" color="g"/>
+  <box at="15 9.5 43" size="1 6 5" color="G"/>
+  <box at="9.5 15 43" size="6 1 5" color="g"/>
+  <box at="3 9.5 48" size="1 6 1" color="H"/>
+  <box at="9.5 3 48" size="6 1 1" color="H"/>
+  <box at="16 9.5 48" size="1 6 1" color="H"/>
+  <box at="9.5 16 48" size="6 1 1" color="H"/>
+  <box at="4 9.5 48" size="1 6 1" color="H"/>
+  <box at="9.5 4 48" size="6 1 1" color="H"/>
+  <box at="15 9.5 48" size="1 6 1" color="H"/>
+  <box at="9.5 15 48" size="6 1 1" color="H"/>
+</sequence>
+<action name="go-x" label="Via libera lungo x"><all><rule in="G" out="Z"/><rule in="r" out="X"/></all></action>
+<action name="wait-x" label="Cambia lungo x"><all><rule in="A" out="Y"/><rule in="r" out="X"/></all></action>
+<action name="go-y" label="Via libera lungo y"><all><rule in="g" out="Z"/><rule in="R" out="X"/></all></action>
+<action name="wait-y" label="Cambia lungo y"><all><rule in="a" out="Y"/><rule in="R" out="X"/></all></action>

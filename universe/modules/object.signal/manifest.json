@@ -1,0 +1,30 @@
+{
+  "id": "object.signal",
+  "name": "Segnale dell’incrocio",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un palo con le lampade verso ogni strada: dice chi passa e chi aspetta.",
+  "tags": [
+    "signal"
+  ],
+  "context": "incroci delle strade carrabili",
+  "lore": "Di notte, quando non passa nessuno, qualcuno aspetta lo stesso.",
+  "appearance": {
+    "model": "street-signal",
+    "class": "monument",
+    "glyph": "!",
+    "color": "#3a3f44",
+    "look": "un palo scuro con una testa a quattro facce, tre lampade per faccia"
+  },
+  "physics": {
+    "solid": true,
+    "radius": 0.25
+  },
+  "components": {
+    "signal": {}
+  },
+  "spot": [
+    "road.signal"
+  ]
+}

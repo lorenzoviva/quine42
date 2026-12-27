@@ -1666,5 +1666,48 @@
   "name": "Portalance con spade e scudi",
   "author": "procedurale, a mano (Claude, T837)",
   "vpt": 12
+ },
+ "street-post": {
+  "class": "monument",
+  "name": "Colonnina",
+  "author": "a mano (Claude Code, T835)",
+  "seeds": 3
+ },
+ "street-bench": {
+  "class": "furniture",
+  "name": "Panca",
+  "author": "a mano (Claude Code, T835)"
+ },
+ "street-rail": {
+  "class": "furniture",
+  "name": "Ringhiera bassa",
+  "author": "a mano (Claude Code, T835)",
+  "seeds": 3
+ },
+ "street-board": {
+  "class": "monument",
+  "name": "Tavola delle affissioni",
+  "author": "a mano (Claude Code, T835)",
+  "seeds": 3
+ },
+ "street-lamp": {
+  "class": "monument",
+  "name": "Lampione",
+  "author": "a mano (Claude Code, T835)"
+ },
+ "street-signpost": {
+  "class": "monument",
+  "name": "Palo dei cartelli",
+  "author": "a mano (Claude Code, T835)"
+ },
+ "street-signal": {
+  "class": "monument",
+  "name": "Segnale di incrocio",
+  "author": "a mano (Claude Code, T835)"
+ },
+ "street-mouth": {
+  "class": "monument",
+  "name": "Insegna della stazione sotto la strada",
+  "author": "a mano (Claude Code, T835)"
  }
 }

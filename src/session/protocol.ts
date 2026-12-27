@@ -133,6 +133,8 @@ export interface FormView {
   yaw?: number;
   tint?: string;
   done?: string[];
+  /** What it is shown doing now (T835): a signal, a signpost. */
+  show?: string[];
   /** The stratum this building's cellar is dug into (T479, ADR-0253), when it has a cellar. */
   stratum?: string;
   /** The pieces of its interior taken away (T514, ADR-0272): their keys, which the client's form of the building draws without. */
@@ -185,7 +187,7 @@ export interface EntityView extends OnDeck {
  * (`shownFitted`: never who it is), which the mirror finds by its box on its storey and does not draw. `wreck` (T444): a wreck going down,
  * whether in the water, how long it takes and how much is left (`shownWreck`: never the vehicle it was).
  */
-export const ENTITY_PARTS = ['pickup', 'rune', 'body', 'interact', 'light', 'fire', 'activity', 'wander', 'container', 'identity', 'mind', 'placed', 'below', 'fitted', 'wreck'] as const;
+export const ENTITY_PARTS = ['pickup', 'rune', 'body', 'interact', 'light', 'fire', 'activity', 'wander', 'container', 'identity', 'mind', 'placed', 'below', 'fitted', 'wreck', 'spot', 'sign', 'status'] as const;
 
 /**
  * A rune on the ground as it goes on the wire (T604): its token, its tile and whether the world or a wanderer wrote it, what the renderer

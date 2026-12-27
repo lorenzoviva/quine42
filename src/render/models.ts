@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { Kernel } from '../kernel/kernel';
-import { instanceGrid, type Form, type FormComp } from '../kernel/forms';
+import { drawnActions, instanceGrid, type Form, type FormComp } from '../kernel/forms';
 import { handsOf, type Hand } from '../mj/hold';
 import { meshVoxels, stageGrid, type MeshData } from '../mj/mesh';
 import { casts, MAT } from './materials';
@@ -201,8 +201,8 @@ export function modelObject(k: Kernel, f: Form, fc: FormComp | undefined, materi
   const root = new THREE.Group();
   const rising = !dressed && typeof stadio === 'number' && Number.isFinite(stadio) && stadio < 1;
   // A dressed body was made from the instance's grid, its actions done.
-  const changedNow = !!(fc?.done?.length || fc?.out?.length);
-  const bodyMesh = mesh(dressed ? g.body : rising ? stagedBody(k, f, fc?.done ?? [], stadio) : changedNow ? changedBody(k, f, fc?.done ?? [], fc?.out) : g.body);
+  const changedNow = !!(fc?.done?.length || fc?.show?.length || fc?.out?.length);
+  const bodyMesh = mesh(dressed ? g.body : rising ? stagedBody(k, f, fc?.done ?? [], stadio) : changedNow ? changedBody(k, f, drawnActions(fc), fc?.out) : g.body);
   const body = new THREE.Group();
   body.add(bodyMesh);
   root.add(body);

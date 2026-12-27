@@ -36,6 +36,7 @@ import { OPENING_FILL, type OpeningTags } from '../openings';
 import { LANDCRAFT_LEAST, landcraftErrors, measureLandcraft } from '../landcraft';
 import { carriesLine, measureRailcar, RAILCAR_LEAST, railcarErrors, SILL } from '../railcar';
 import { hash32, hashStr, instanceSeed } from '../rng';
+import { KERB_DEPTH } from '../streetthings';
 import { HELM_REACH } from '../vehicle';
 import type { Council } from './council';
 
@@ -181,6 +182,13 @@ export interface SculptRequest {
   tiles?: [number, number, number];
   /** It gives light at night (T834): its program has a letter that glows, or it does not come in. */
   light?: boolean;
+  /** It may stand on the kerb of a street (T835): what of it stops a body is no deeper than leaves the way behind it. */
+  kerb?: boolean;
+  /**
+   * What the kernel shows it doing (T835, `SPOT_ACTS`): the names of the actions its program must have and what each does: a signal that says go, a
+   * signpost with a board toward a way. As it is made, none is done; without one of them it does not come in.
+   */
+  acts?: Readonly<Record<string, string>>;
   /** An opening of the complexes (T725, ADR-0392): its tags, the kernel's (the type, the light, how it opens, the setting), written in its entry. */
   opening?: OpeningTags;
   /**
@@ -1004,6 +1012,10 @@ export interface CheckOptions {
   /** The request says its measure, which it has to fill (T834), or that it gives light. */
   measured?: boolean;
   light?: boolean;
+  /** It may stand on a kerb (T835): under a body's height no deeper than `KERB_VOXELS`. */
+  kerb?: boolean;
+  /** The actions its program must have (T835), each changing it, no two the same. */
+  acts?: readonly string[];
 }
 
 /** The box a program is checked in: its class's at its size, `base` voxels deeper for a cellar (T417), as the library runs it (`sizeFor`). */
@@ -1050,7 +1062,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
     const cells = result.grid.X * result.grid.Y * result.grid.Z;
-    if ((opts.measured || opts.light) && !notes.length) notes.push(...measureErrors(result, model.program.palette, opts));
+    if ((opts.measured || opts.light || opts.kerb) && !notes.length) notes.push(...measureErrors(result, model.program.palette, opts));
+    if (opts.acts?.length && !notes.length) notes.push(...actsErrors(result, model, opts.acts, seed));
     if (a.voxels > cells * 0.85) notes.push(`riempie il ${Math.round((a.voxels / cells) * 100)}% della scatola: qualcosa cresce senza limite (manca steps?) o la prima lettera di values non è la cella vuota`);
     // A vessel (T440): the hull at its waterline, long and with the bow toward large y; from Medium up a deck reached from where one boards, the helm on it.
     if (isVessel(cls) && !notes.length) notes.push(...vesselNotes(xml, result, model.program.palette, cls, taglia));
@@ -1173,13 +1186,19 @@ function styleLine(req: SculptRequest, cls: AssetClass): string | undefined {
 /** The share of its width and of its height a thing asked with its measure fills (T834): under it the bench for three is a stool in a long box. */
 export const MEASURE_FILL = 0.75;
 
+/** How deep a thing of a kerb may be under the height of a body, in voxels (T835): `KERB_DEPTH` of streetthings.ts, a body and a half pass behind it. */
+export const KERB_VOXELS = Math.floor(KERB_DEPTH * TILE);
+
 /** What the request of a thing with a measure of its own says (T834), and that it gives light. */
 function measureLine(req: SculptRequest, cls: AssetClass): string | undefined {
-  if (!req.tiles && !req.light) return undefined;
+  if (!req.tiles && !req.light && !req.acts) return undefined;
   const box = boxOf(cls, req.taglia);
   return [
     req.tiles && `Its box is its own, ${req.tiles.join(' × ')} tiles: ${box[0]} voxels wide along x, ${box[1]} deep along y, ${box[2]} tall. Write size="${box.join(' ')}" on the root and fill at least ${Math.round(MEASURE_FILL * 100)}% of its width and of its height: the kernel shows it as large as it is, never larger. Its front toward large y, its back toward y=0 (it stands against walls).`,
     req.light && 'It gives light at night: the letter of what shines (a flame, a bulb, a screen) has glow="True"; behind a glass, the glass has alpha="0.35".',
+    req.kerb && (req.tiles?.[1] ?? 0) >= 1 && `It may stand on a kerb, its back to the carriageway, and people pass behind it: under 30 voxels of height it is at most ${KERB_VOXELS} voxels deep along y.`,
+    req.acts &&
+      `The kernel shows it doing these, one or more at a time, each on the finished model as it was made: beside the root, one <action name="…" label="…"> for each, with exactly these names:\n${Object.entries(req.acts).map(([name, what]) => `- "${name}": ${what}`).join('\n')}\nAn action swaps letters (<all in="…" out="…"/>), so give each part it changes a letter of its own, those not seen yet hidden="True" (an unlit lamp and its lit letter, with glow="True"; the empty shape of a board and the board). As it is made none is done: every lamp unlit, no board there. Not turned: what faces each side stays on that side at every seed.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -1188,18 +1207,55 @@ function measureLine(req: SculptRequest, cls: AssetClass): string | undefined {
 /** Why a run is not the thing asked with its measure (T834): it fills too little of its box, or nothing of it shines. */
 function measureErrors(result: RunResult, palette: Record<string, PaletteEntry>, opts: CheckOptions): string[] {
   const g = result.grid;
-  let x0 = g.X, x1 = -1, z1 = -1, glows = false;
+  let x0 = g.X, x1 = -1, z1 = -1, y0 = g.Y, y1 = -1, glows = false;
   for (let i = 0; i < g.cells.length; i++) {
     const e = g.cells[i] ? palette[g.alphabet[g.cells[i]]] : undefined;
     if (!e?.color || e.hidden) continue;
     const x = i % g.X;
-    (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, Math.floor(i / (g.X * g.Y))));
+    const y = Math.floor(i / g.X) % g.Y, z = Math.floor(i / (g.X * g.Y));
+    (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
+    if (z < 1.5 * TILE) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
     if (e.glow) glows = true;
   }
   const out: string[] = [];
   if (opts.measured && x1 - x0 + 1 < MEASURE_FILL * g.X) out.push(`misura: largo ${Math.max(0, x1 - x0 + 1)} voxel su ${g.X} (almeno ${Math.ceil(MEASURE_FILL * g.X)}: riempie la sua scatola lungo x)`);
   if (opts.measured && z1 + 1 < MEASURE_FILL * g.Z) out.push(`misura: alto ${z1 + 1} voxel su ${g.Z} (almeno ${Math.ceil(MEASURE_FILL * g.Z)})`);
+  if (opts.kerb && y1 - y0 + 1 > KERB_VOXELS) out.push(`cordolo: sotto i 30 voxel è profondo ${y1 - y0 + 1} voxel lungo y (al più ${KERB_VOXELS}: dietro passa la gente)`);
   if (opts.light && !glows) out.push('luce: fa luce di notte, e nessuna sua lettera ha glow="True"');
+  return out;
+}
+
+/**
+ * Why the actions a request asks for do not hold (T835): each there, ended, changing the finished model, no two leaving it the same (a signal that says go
+ * to both ways says nothing), and none taking away what stood.
+ */
+function actsErrors(result: RunResult, model: MjxModel, names: readonly string[], seed: number): string[] {
+  const out: string[] = [], seen = new Map<string, string>();
+  const g = result.grid, pal = model.program.palette;
+  const drawn = (cells: ArrayLike<number>, alphabet: readonly string[]) => {
+    let n = 0;
+    for (let i = 0; i < cells.length; i++) if (cells[i] && pal[alphabet[cells[i]]]?.color && !pal[alphabet[cells[i]]]?.hidden) n++;
+    return n;
+  };
+  const before = drawn(g.cells, g.alphabet);
+  for (const name of names) {
+    const a = model.actions.find((x) => x.name === name);
+    if (!a) {
+      out.push(`azioni: manca <action name="${name}">`);
+      continue;
+    }
+    const copy = { ...g, cells: new Uint8Array(g.cells), alphabet: [...g.alphabet], log: [] as number[], epoch: 0 };
+    const res = act(copy, a, instanceSeed(seed), new StallWatch(a.program.program, { maxSteps: ACT_STEPS, deadline: ACT_MS }));
+    if (!res.finished) out.push(`azione "${name}": non finisce`);
+    else if (copy.cells.every((c, i) => c === g.cells[i])) out.push(`azione "${name}": non cambia niente nel modello finito`);
+    else if (drawn(copy.cells, copy.alphabet) < before * 0.8) out.push(`azione "${name}": porta via parti del modello`);
+    else {
+      const print = String(hashStr(copy.cells.join(',')));
+      const same = seen.get(print);
+      if (same) out.push(`azioni "${same}" e "${name}": lasciano lo stesso modello`);
+      seen.set(print, name);
+    }
+  }
   return out;
 }
 
@@ -1598,7 +1654,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
       calls++;
       xml = await call(i === 0 ? prompt : `${prompt}\n\nThe program you wrote:\n${last!.xml.slice(0, proc ? 24_000 : 6000)}\nIt does not pass: ${proc ? withMeaning(last!.error!) : last!.error}${seen(last!)}\nFix it and answer with the whole program.`);
     }
-    last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}), ...(req.tiles ? { measured: true } : {}), ...(req.light ? { light: true } : {}) });
+    last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}), ...(req.tiles ? { measured: true } : {}), ...(req.light ? { light: true } : {}), ...(req.kerb ? { kerb: true } : {}), ...(req.acts ? { acts: Object.keys(req.acts) } : {}) });
     if (!last.error) {
       // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
       if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');

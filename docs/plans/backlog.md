@@ -10756,7 +10756,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `strutture-modulari.md`, `concilio.md`, `costi.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T834`.
 - Esito: arredi all'aperto di ogni universo in `world/props.json` (campo `props` di `genesis.style`, compito `library.props`, elenchi di partenza nel seme), a misura vera anche su due vani, con nome, menu e luce di notte; complessi già visti rifatti uguali con gli arredi nuovi; kernel 0.14.70, ADR-0450, `3d` fuso. Manca: sedersi (aspetta T832), gli arredi lungo le strade (T835), gli ornamenti (T836). Non provato: il multigiocatore a schermo (solo i test degli elenchi) e «Altro…» col Concilio vero. Sicurezza: nessuna superficie nuova.
 
-### T835 · L'arredo di strada di ogni mondo, e i cartelli che dicono dove si va — `da fare`
+### T835 · L'arredo di strada di ogni mondo, e i cartelli che dicono dove si va — `fatto` (`d4c1f1c7`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 8
 - Step: 47
 - Confine: seme e Concilio (cose della libreria per i posti delle reti, che ci sono già); nel kernel solo ciò che un cartello deve sapere dell'atlante (K5) → espone: i posti nuovi, nel Contratto
@@ -10776,6 +10776,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `reti-del-mondo.md`, `concilio.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T835`.
 - Dipende da: T834, T831
+- Esito: arredo di strada di ogni universo, semaforo in Lua, cartelli con direzione e passi, targhe, insegne e nomi delle linee nei mondi nuovi; kernel 0.14.77, ADR-0456; suite intera prima della fusione con `T813`, test mirati dopo
 
 ### T836 · Le case singole portano il segno del loro mondo — `da fare`
 - Pipeline: claude · sforzo high · stima 1.5% · approvato · priorità 10

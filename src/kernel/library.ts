@@ -189,6 +189,11 @@ export interface LibraryState {
   riverNamesWanted?: number;
   lakeNames?: number;
   lakeNamesWanted?: number;
+  /** Free names of streets and of lines in the commons of the reserve, and how many the world wants (T835; absent or 0: a world without streets, without lines). */
+  roadNames?: number;
+  roadNamesWanted?: number;
+  lineNames?: number;
+  lineNamesWanted?: number;
   /** Whether a session of the Council is due. */
   session: boolean;
   promises: readonly PromiseState[];
@@ -218,6 +223,8 @@ export const LONE_LACK = 0.75;
 export const COMMONS_TARGET = 'commons';
 /** The waters' target (T706: river and lake names in the reserve). */
 export const WATERS_TARGET = 'waters';
+/** The ways' target (T835: the names of streets and of lines in the reserve). */
+export const WAYS_TARGET = 'ways';
 
 const cheb = (a: readonly [number, number], b: readonly [number, number]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
@@ -267,6 +274,12 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
     const want = Math.max(0, rnw - rn) + Math.max(0, lnw - ln);
     const total = rnw + lnw;
     add('names', WATERS_TARGET, Infinity, want, total > 0 ? Math.min(1, want / total) : 1);
+  }
+  // Streets and lines (T835): the same, for the signs at the corners and the boards of the stops.
+  const sn = s.roadNames ?? 0, snw = s.roadNamesWanted ?? 0, tn = s.lineNames ?? 0, tnw = s.lineNamesWanted ?? 0;
+  if ((snw > 0 && sn < Math.max(1, Math.ceil(snw * NAMES_LOW))) || (tnw > 0 && tn < Math.max(1, Math.ceil(tnw * NAMES_LOW)))) {
+    const want = Math.max(0, snw - sn) + Math.max(0, tnw - tn);
+    add('names', WAYS_TARGET, Infinity, want, Math.min(1, want / (snw + tnw)));
   }
   // A role: as near as the nearest land that weighs it; none weighs it, it has no place.
   const roleDistance = (role: Role) => Math.min(Infinity, ...s.lands.filter((l) => l.roles.includes(role)).map((l) => distances.get(l) ?? Infinity));
