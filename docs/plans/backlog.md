@@ -11007,7 +11007,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T839 (gli stessi file: le carrozze a schermo, i mezzi di linea; l'autore il 27/12: forse prima dei mondi nuovi, si vede il 28)
 
 ### T852 · Una terra calda non nasce sulla neve: la regione dell'atlante sta sul terreno del suo ambiente — `da fare`
-- Pipeline: claude · sforzo high · stima 1% · browser · priorità 42
+- Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 42
 - Step: 47
 - Confine: kernel (K2 invariante e K4 derivazione: dove sta una regione lo dice il kernel dalla bozza, come per i climi del mondo di ADR-0261) → espone: il bioma di un luogo in `world.places`, nel Contratto
 - Contesto: visto da `T813` in `aurora` (`dossier T813`). La regione «Sabbie di Kesh-Amar» (centro `0,13`, ambiente `sabbie-del-sud`, `biome: ["sand"]`, «terre calde») cade dove la bozza è gelata; il programma dell'ambiente cambia in sabbia solo `g` e `t`, quindi la terra resta in gran parte neve, e da `T813` ci nevica. Fuori dalle regioni un ambiente si sorteggia già per il bioma della bozza (`src/kernel/compose.ts`, `distributions.ts`); dentro una regione dell'atlante no. Può succedere in ogni Genesi.
@@ -11024,7 +11024,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T813, T842
 
 ### T853 · Quando piove forte si ripara anche chi non ha un mestiere a programma — `da fare`
-- Pipeline: claude · sforzo high · stima 1% · browser · priorità 27
+- Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 27
 - Step: 47
 - Confine: kernel (K5 primitiva: un modulo offre dove passare una fase della giornata, sul modello di `people:fork`; un modulo legge l'atmosfera che c'è, chiunque l'abbia chiesta) e seme (chi risponde all'offerta) → espone: `people:step` e quella lettura, nel Contratto
 - Contesto: lasciato aperto da `T813` (ADR-0455, «Che cosa manca al kernel»: `dossier T813`). Quando viene giù forte chi ha un mestiere a programma e starebbe solo in piazza va a casa (`sys.work`); scolari, pensionati e chiunque non abbia un programma seguono la giornata del kernel (`npc/walks.ts`) e restano sotto l'acqua. La gente sa che tempo fa e lo dice, ma non fa niente.
