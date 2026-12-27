@@ -10879,6 +10879,24 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: il server parte col comando della guida, i mondi si aprono senza Genesi né guasti; commit della guida sul branch della run e una riga nell'esito col comando.
 - Dipende da: T840, T841
 
+### T845 · La gente sale le scale di casa: chi ha il letto di sopra ci dorme — `da fare`
+- Pipeline: claude · sforzo extra · stima 2% · browser · priorità 14
+- Step: 47
+- Confine: kernel (K2 invariante: la regola 10 vale per la gente come per il viandante) → espone: niente
+- Contesto: lasciato aperto da `T830` e `T832` (`dossier T832`; nota dell'autore sulla run 5, `orichalcum`: «Gli NPC dormono mezzo alle porte»). Un letto dei piani di sopra non è di nessuno: `Places` (`src/kernel/npc/places.ts`) scarta quelli più di una casella sopra il pavimento di chi cerca, perché la gente non sale. A `orichalcum` tutte le camere dei complessi stanno di sopra, quindi dormono tutti sul pavimento del piano terra; a `neapolis` e ad `aurora` una parte. C'è già metà della strada: nelle case piccole i punti dove si cammina sono divisi per piano e uniti dalle scale (`HouseWays` di `npc/houses.ts`, `SAME_FLOOR`, `T821`), e il viandante sale (`stepWanderer`). Nei complessi la via della gente è per caselle, a un piano solo (`routeStep`).
+- Cosa fare:
+  1. **La via fra due piani**, in una casa e in un complesso: dalla scala, con la quota della meta e di ogni punto; il passo segue il pavimento come per il viandante, mai attraverso un solaio. Una scala ingombra o troppo stretta non è una via.
+  2. **I letti di sopra tornano di qualcuno** (`npc/bedding.ts`): la sera si sale, la mattina si scende. Il resto della giornata di sopra (leggere, mangiare, lavorare) solo se viene da sé.
+  3. **Chi sta a un altro piano non si vede né si sente** attraverso il solaio: corpo, etichetta e fumetto seguono il taglio dei piani come i mobili, da soli e in molti.
+  4. **Fuori vista e alla riapertura** chi dorme di sopra è di sopra; se la via non c'è si dorme come oggi.
+  5. **Il costo:** le vie restano in cache; il tick non sale oltre ciò che `docs/architettura/costi.md` concede, misurato in un quartiere di `orichalcum` la sera.
+- Test: salire, dormire e scendere in una casa piccola e in un complesso; due persone sulla stessa scala; una scala ingombra; un vicino del piano di sotto che non cambia via; il fumetto di chi sta di sopra; ciò che esce a un client; una riapertura di notte. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): una notte in un complesso di `orichalcum` e una in una casa di `neapolis`, dalla sera alla mattina; foto in `docs/catture/T845/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; `societa.md`, `pose.md`, `rete.md` se la regola cambia; righe `CONFINE:` e Sicurezza; commit su `task/T845`.
+- Dipende da: T832 (gli stessi file: `src/kernel/npc/`)
+
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
