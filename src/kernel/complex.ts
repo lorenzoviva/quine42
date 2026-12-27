@@ -134,6 +134,11 @@ export interface MassingSpec {
    * side by side are one building (one plan, no party wall between them), each wearing its own typology: the towers of a wall, its gate.
    */
   wings?: Record<string, string>;
+  /**
+   * How much stands outdoors (T837), where it is not as much as among houses (complexprops.ts): the share of the places left empty (`bare`, 0-1), at
+   * most how many of the same thing (`most`). A court of arms is not a yard of eleven wells, the land under a wall no kitchen garden.
+   */
+  props?: { bare?: number; most?: number };
 }
 
 /** The bodies of the void a massing may be for (T597): the station. */
@@ -535,6 +540,10 @@ export function massingsErrors(raw: unknown): string[] {
       const list = m.typologies;
       if (!Array.isArray(list) || !list.length || list.length > COMPLEX_LIMITS.typologies || !list.every((t) => typeof t === 'string' && NAME_RE.test(t)) || new Set(list).size !== list.length) out.push(`${at}: typologies, gli id delle tipologie che i suoi simboli nominano, una volta ciascuno (al più ${COMPLEX_LIMITS.typologies})`);
       if (m.typology !== undefined) out.push(`${at}: typology o typologies, non tutte e due`);
+    }
+    if (m.props !== undefined) {
+      const p = m.props as Record<string, unknown>;
+      if (!isObj(p) || Object.keys(p).some((k) => k !== 'bare' && k !== 'most') || (p.bare !== undefined && !(typeof p.bare === 'number' && p.bare >= 0 && p.bare <= 1)) || (p.most !== undefined && !whole(p.most, 1, 64))) out.push(`${at}: props { bare, most }: la quota dei posti all'aperto che restano vuoti (0-1), quante al più della stessa cosa (1-64)`);
     }
     if (m.wings !== undefined) {
       const list: unknown[] = Array.isArray(m.typologies) ? m.typologies : [];
@@ -2258,8 +2267,11 @@ export interface ComplexInfo {
   seed: number;
   /** Voxels a storey (D3 A). */
   storey: number;
-  /** The buildings: the typology each drew, its use, its storeys, its box in bays; an annex (T721) of one bay, its rooms storerooms. */
-  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number]; annex?: true }>;
+  /**
+   * The buildings: the typology each drew, its use, its storeys, its box in bays; an annex (T721) of one bay, its rooms storerooms; the bricks of the
+   * underground its cellar asked (T837, `TypologySpec.cellar`: the cells of a dungeon), which nothing of a cellar furnishes.
+   */
+  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number]; annex?: true; cellar?: string }>;
   /** The rooms with their function (`fabricRecord`), and the bays with their tags and props, boxes in the complex's voxels. */
   record: FabricRecord;
   /**
@@ -2760,7 +2772,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
           const x = bay % massing.X, y = Math.floor(bay / massing.X) % massing.Y;
           return !!m.landmark || (buildings[massing.building(x, y)]?.storeys ?? Math.floor(bay / (massing.X * massing.Y))) >= PROP_TALL;
         };
-        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code }, o.props ?? [], s, { tall, shut, kept, ...(only ? { only } : {}) });
+        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code }, o.props ?? [], s, { tall, shut, kept, ...(only ? { only } : {}), ...m.props });
       }
       // The balconies whose room nothing of the ground rises into (T728): the guard, before the facades leave their walls without windows.
       const balconies = places.filter((p) => balconyClear(voxels.grid, p));
@@ -2853,7 +2865,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         ...(small.before.small ? { small: { merged: small.merged, opened: walls, annexes: small.annexes.length, terraces: small.terraces } } : {}),
         seed: s,
         storey,
-        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}) })),
+        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}), ...(b.typology.cellar ? { cellar: b.typology.cellar } : {}) })),
         record,
         ...(plan ? { plan: { ...planInfo(withBalconies(plan), mended, openings, lib), ...(balconies.length ? { balconies: balconies.map((p) => ({ at: [...p.at] as BayAt, d: p.d, building: p.building, unit: p.unit })) } : {}) } } : {}),
         ...(openings ? { openings: { placed: openings.placed, bare: openings.bare, models: openings.models } } : {}),

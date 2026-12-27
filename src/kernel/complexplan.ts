@@ -408,6 +408,9 @@ export function outerGround(m: Pick<ComplexMassing, 'X' | 'Y' | 'letter' | 'buil
   return out;
 }
 
+/** The bays from which a room of a building that encloses has the door of a tower's stair too (T837): enough walls are left. */
+const WIDE_ROOM = 4;
+
 /** A door of a landing of the stair core: on its front (opposite its flights) or on a flank, toward a room bay of its building. */
 interface Way {
   landing: number;
@@ -1355,8 +1358,9 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       drafts[k].entrance = got.entrance;
       drafts[k].from = got.common !== undefined ? { common: drafts[got.common] } : got.core !== undefined ? { core: got.core } : { open: true };
       // The stair inside a public hall: its door, the front of a landing before a flank. Not where the hall is itself entered from that stair (T837,
-      // the hall of a keep whose rooms look on no court): the stair keeps a door of its own.
-      if (u.kind === 'hall')
+      // the hall of a keep whose rooms look on no court): the stair keeps a door of its own; nor in a building that encloses, whose stairs have
+      // their own rule (the way on the walls, below).
+      if (u.kind === 'hall' && !s.b.typology.walk)
         for (const w of waysOf(k)) {
           if (served.has(w.landing) || got.core === w.landing % g.plane) continue;
           served.add(w.landing);
@@ -1873,21 +1877,59 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
         }
         headList.push({ bay: h.bay, d: h.d, door: doorAt.has(`${h.bay}|${h.d}`) });
       }
-    // A building that encloses is one way all round (T837): every winding stair opens on whatever its landing looks to, the rooms of its storey, the
-    // terrace one walks, the court on the ground.
-    if (b.typology.walk)
-      for (const s of reads)
-        for (const i of s.landings) {
-          if (!WINDING.has(g.letter(i))) continue;
-          const front = g.frontOf(i % g.plane);
-          const off = front >= 2 ? ('lo' as const) : ('hi' as const);
-          for (const d of [front, (front + 3) % 4, (front + 1) % 4]) {
-            const j = g.step(i, d);
-            if (doorAt.has(`${i}|${d}`)) continue;
-            if (j >= 0 && g.building(j) === b.index && (unitOf[j] >= 0 || g.letter(j) === 'R')) addDoor(i, d, 'stair', d === front ? undefined : off);
-            else if (g.doorOn(i, d)) addDoor(i, d, 'main', d === front ? undefined : off);
+    // A building that encloses is one way all round (T837): every winding stair opens on the terraces one walks and on the court beside it. On a room,
+    // which has a door of its own, only where the room is large, or where nobody would come to the stair along the walls: one more door is one
+    // less wall to stand a bed against, and the foot of a tower at a corner is reached from above.
+    if (b.typology.walk) {
+      const wound = reads.flatMap((s) => s.landings).filter((i) => WINDING.has(g.letter(i)));
+      const looksOf = (i: number) => { const f = g.frontOf(i % g.plane); return [f, (f + 3) % 4, (f + 1) % 4]; };
+      const own = (i: number, d: number) => { const j = g.step(i, d); return j >= 0 && g.building(j) === b.index ? j : -1; };
+      const open = (i: number, d: number, type: DoorType) => {
+        const front = g.frontOf(i % g.plane);
+        addDoor(i, d, type, d === front ? undefined : front >= 2 ? 'lo' : 'hi');
+      };
+      for (const i of wound)
+        for (const d of looksOf(i)) {
+          const j = own(i, d);
+          if (j >= 0 && g.letter(j) === 'R') open(i, d, 'stair');
+          else if (j < 0 && g.doorOn(i, d)) open(i, d, 'main');
+        }
+      const shut = (i: number) => !looksOf(i).some((d) => doorAt.has(`${i}|${d}`));
+      const beside = (i: number) => looksOf(i).filter((d) => own(i, d) >= 0 && roomOf[own(i, d)] >= 0);
+      for (const i of wound) {
+        const d = shut(i) ? beside(i).find((e) => rooms[roomOf[own(i, e)]].bays.length >= WIDE_ROOM) : undefined;
+        if (d !== undefined) open(i, d, 'stair');
+      }
+      // Who comes to a stair: from the court, from a room, along the terraces from another stair or from the head of the one up from the court.
+      const come = (): ReadonlySet<number> => {
+        const seen = new Set<number>(), stack: number[] = [];
+        const enter = (i: number) => void (i >= 0 && !seen.has(i) && (seen.add(i), stack.push(i)));
+        for (const i of wound) if (looksOf(i).some((d) => doorAt.has(`${i}|${d}`) && (own(i, d) < 0 || roomOf[own(i, d)] >= 0))) enter(i);
+        for (const c of b.columns) {
+          const t = g.idx(c.x, c.y, c.top);
+          if (t < N && g.letter(t) === 'R' && [0, 1, 2, 3].some((d) => { const j = g.step(t, d); return j >= 0 && g.letter(j) === 'Z' && g.letter(j - g.plane) === 'u'; })) enter(t);
+        }
+        while (stack.length) {
+          const i = stack.pop()!;
+          if (WINDING.has(g.letter(i))) {
+            for (const j of [i - g.plane, i + g.plane]) if (j >= 0 && j < N && WINDING.has(g.letter(j))) enter(j);
+            for (const d of looksOf(i)) if (doorAt.has(`${i}|${d}`) && own(i, d) >= 0 && g.letter(own(i, d)) === 'R') enter(own(i, d));
+            continue;
+          }
+          for (let d = 0; d < 4; d++) {
+            const j = own(i, d);
+            if (j >= 0 && (g.letter(j) === 'R' || (WINDING.has(g.letter(j)) && doorAt.has(`${j}|${(d + 2) % 4}`)))) enter(j);
           }
         }
+        return seen;
+      };
+      for (let round = 0; round < wound.length; round++) {
+        const seen = come();
+        const i = wound.find((k) => !seen.has(k) && shut(k) && beside(k).length);
+        if (i === undefined) break;
+        open(i, beside(i)[0], 'stair');
+      }
+    }
   }
 
   // The terraces: whose they are. The turret of a stair core opens on the common one; a terrace beside a room of a home of the same building

@@ -728,6 +728,8 @@ export interface ToolMassing {
   /** The typologies its symbols name, by id, and which are the wings of another's building (T837: a castle's). */
   typologies?: string[];
   wings?: Record<string, string>;
+  /** How much stands outdoors, where it is less than among houses (T837). */
+  props?: { bare?: number; most?: number };
 }
 
 /** The station of a setting (T597): its hall and, where the setting lets a building be of one storey, the modules of its hull. */
@@ -790,8 +792,8 @@ export function massingsOf(setting: Setting): ToolMassing[] {
       stationOf(setting, T),
       // The castle (T837): never drawn for a place of houses (weight 0), the great work of a place that asks a defence (the quarter `castello`); on
       // a block of places the author's fort at half its width, on the lot of one a small rocca; its dungeon under the keep and the guards' house.
-      { name: 'castle-block', concept: 'un castello con le mura, le torri e il mastio', ground: 'block', layers: 5, weight: 0, file: 'castle-block', xml: castleBlockXml(), landmark: true, premises: { storeys: { max: 4 }, footprint: { max: 64 }, buildings: { min: 3, max: 5 }, green: { max: 1 } }, typologies: CASTLE_TYPOLOGIES, wings: CASTLE_WINGS, under: 'under-castle' },
-      { name: 'castle-lot', concept: 'una rocca col mastio e la porta fra due torri', ground: 'lot', layers: 5, weight: 0, file: 'castle-lot', xml: castleLotXml(), landmark: true, premises: { storeys: { max: 4 }, footprint: { max: 24 }, buildings: { min: 2, max: 2 }, green: { max: 1 } }, typologies: CASTLE_TYPOLOGIES.slice(0, 3), wings: CASTLE_WINGS, under: 'under-castle' },
+      { name: 'castle-block', concept: 'un castello con le mura, le torri e il mastio', ground: 'block', layers: 5, weight: 0, file: 'castle-block', xml: castleBlockXml(), landmark: true, premises: { storeys: { max: 4 }, footprint: { max: 64 }, buildings: { min: 3, max: 5 }, touching: { min: 0.5 }, green: { max: 0.7 } }, typologies: CASTLE_TYPOLOGIES, wings: CASTLE_WINGS, under: 'under-castle', props: { bare: 0.5, most: 2 } },
+      { name: 'castle-lot', concept: 'una rocca col mastio e la porta fra due torri', ground: 'lot', layers: 5, weight: 0, file: 'castle-lot', xml: castleLotXml(), landmark: true, premises: { storeys: { max: 4 }, footprint: { max: 24 }, buildings: { min: 2, max: 2 }, touching: { min: 0.5 }, green: { max: 0.2 } }, typologies: CASTLE_TYPOLOGIES.slice(0, 3), wings: CASTLE_WINGS, under: 'under-castle', props: { bare: 0.5, most: 2 } },
     ];
   }
   // The Victorian London of the rows (T616): the houses drawn among the brick, the plaster, the workshop and the hotel; the tower its own.

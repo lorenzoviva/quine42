@@ -371,10 +371,13 @@ function readNewStamps(raw: unknown, max: number): Array<{ id: string; def: Stam
   });
 }
 
-/** The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on. */
 /** What the Cartographer is told of a great work by its role (T837), where the role's own note says less than a whole work of it is. */
 const GREAT_WORK_NOTE: Partial<Record<Role, string>> = { defense: 'a castle, a citadel, a fortress with its walls and its keep: never a village with a watch tower nor a barracks' };
 
+/**
+ * The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on; with `works` (T837, the roles
+ * of the great works the world's complexes can build) one that is such a work, whole, says which.
+ */
 const layoutsSchema = (planets: number, works: readonly string[] = []): Schema => ({
   type: 'OBJECT',
   properties: {

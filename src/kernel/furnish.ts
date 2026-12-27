@@ -76,6 +76,8 @@ export interface InteriorRule {
   zone?: ZoneKind;
   /** Ids of furniture of the library; for each piece one of them at random (an id said twice is chosen twice as often). */
   furniture: string[];
+  /** Of them, those a room takes one of, however large it is (T837, `FurnitureSpec.once`: the altar of a chapel). The kernel says it (`onceOnly`), never an answer. */
+  once?: string[];
   count: number;
 }
 
@@ -701,7 +703,7 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
   // two, and with the rule's count a round the caps of a building were reached by the rooms of its first storeys before those above had
   // their first piece (a tower's top storeys stayed bare). One a round, every room has its bed before any has its wardrobe. A cellar's
   // pieces come in the order of before (it is the last room of its building); a room without a function has its count in one round.
-  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; distinct: string[]; count: number; stride: number; inRoom: Set<number>; box: [number, number, number, number]; bays?: Map<number, { all: number; left: number }> }> = [];
+  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; more: string[]; distinct: string[]; count: number; stride: number; inRoom: Set<number>; box: [number, number, number, number]; bays?: Map<number, { all: number; left: number }> }> = [];
   /** The bay of a centre, where the building says its bays (a complex's). */
   const bayAt = of.bayOf ? (i: number) => of.bayOf!(i % X, Math.floor(i / X)) : undefined;
   for (const room of interiorRooms(plan, undefined, stratum, of)) {
@@ -733,11 +735,13 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
         b.left++;
       }
     }
-    jobs.push({ room, rule, list, distinct, count, stride: round ? 1 : rule.count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1], ...(bays ? { bays } : {}) });
+    // What a room takes one of (T837) goes in once, among the first; the rest is drawn from the others.
+    const more = round && rule.once?.length ? list.filter((id) => !rule.once!.includes(id)) : list;
+    jobs.push({ room, rule, list, more, distinct, count: more.length ? count : Math.min(count, distinct.length),  stride: round ? 1 : rule.count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1], ...(bays ? { bays } : {}) });
   }
   const rounds = Math.max(0, ...jobs.map((j) => Math.ceil(j.count / j.stride)));
   rounds: for (let round = 0; round < rounds; round++)
-  for (const { room, list, distinct, count, stride, inRoom, box, bays } of jobs) {
+  for (const { room, more, distinct, count, stride, inRoom, box, bays } of jobs) {
     if (tried >= FURNISH_CAPS.pieces || walks >= FURNISH_CAPS.guard) break rounds;
     const p: StoreyPlan = plan.storeys[room.at];
     const animals = p === plan.ground ? plan.animals : undefined;
@@ -747,8 +751,8 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
     for (let k = round * stride; k < Math.min(count, (round + 1) * stride) && tried < FURNISH_CAPS.pieces && walks < FURNISH_CAPS.guard; k++) {
       tried++;
       // The draws in the order of before (T410): the piece, then its turn.
-      const drawn = list[rng.int(list.length)];
-      const pick = k < distinct.length ? distinct[k] : drawn;
+      const drawn = more.length ? more[rng.int(more.length)] : undefined;
+      const pick = k < distinct.length ? distinct[k] : drawn!;
       const quarter = rng.int(4);
       const chosen = turned(pieces.get(pick)!, quarter);
       // Its back (the side away from its front, y = 0 before it turns): in the cellar it goes against the wall (T419), a shelf or a rack

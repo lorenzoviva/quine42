@@ -257,6 +257,8 @@ export interface NamePlaceInput {
   shop?: { role: string; sign: string };
   /** The water of the place (it has water one swims): the key of its water (`water:<region>`), and the name already given to it, if any. */
   water?: { key: string; given?: string };
+  /** The land of a great work outside the regions (T837): one name for all its places, its key (`land:<ward>`), its middle (what the draw is of) and the name already given to it, if any. */
+  land?: { key: string; at: [number, number]; given?: NameEntry };
 }
 
 /** What naming a place gave: the plan with its names, and the names taken from the reserve with where they went. */
@@ -276,14 +278,16 @@ export function namePlace(input: NamePlaceInput): NamedPlace {
   const at = (salt: number) => hash32(seed, cx, cy, salt);
   const plan: ChunkPlan = { ...input.plan, place: { ...input.plan.place }, objects: [...input.plan.objects] };
   const taken: NamedPlace['taken'] = [];
+  const land = input.land;
   const named =
-    (input.complex ? drawName(entries, { kind: 'complex', region: input.region, fits: input.fits }, at(NAME_SALTS.complex)) : undefined) ??
-    drawName(entries, { kind: 'place', region: input.region, fits: input.fits }, at(NAME_SALTS.place));
+    land?.given ??
+    (input.complex && !land ? drawName(entries, { kind: 'complex', region: input.region, fits: input.fits }, at(NAME_SALTS.complex)) : undefined) ??
+    drawName(entries, { kind: 'place', region: input.region, fits: input.fits }, land ? hash32(seed, land.at[0], land.at[1], NAME_SALTS.place) : at(NAME_SALTS.place));
   if (named) {
     plan.place.name = named.name;
     if (named.description) plan.place.description = named.description;
     delete plan.unnamed;
-    taken.push({ name: named.name, at: key });
+    if (!land?.given) taken.push({ name: named.name, at: land?.key ?? key });
   } else plan.unnamed = true;
   if (input.shop) {
     const shop = drawName(entries, { kind: 'shop', region: input.region, fits: [input.shop.role] }, at(NAME_SALTS.shop));
@@ -313,6 +317,11 @@ export function markTaken(entries: readonly NameEntry[], taken: ReadonlyArray<{ 
     if (e) e.at = t.at;
   }
   return out;
+}
+
+/** The name already given to the land of a great work (T837, `at` its key), if any. */
+export function givenLand(entries: readonly NameEntry[], key: string): NameEntry | undefined {
+  return entries.find((e) => e.kind === 'place' && e.at === key);
 }
 
 /** The name of a water already given (`at` its key), if any. */

@@ -1,0 +1,47 @@
+<!-- Altar (T837, the chapel of a castle): a stone table on its step, a cloth over it with a band at the foot, two candles, and between them what
+     the seed picks: a closed book, a cup, a small wooden shrine. Its back (small y) is the wall it stands against. -->
+<sequence values="BSDTKWFLPGNUefg" size="20 20 20" symmetry="(xy)" name="Altare di pietra">
+  <color symbol="S" value="9a9284" name="pietra"/>
+  <color symbol="D" value="6e685d" name="pietra in ombra"/>
+  <color symbol="T" value="efe6d2" name="tovaglia"/>
+  <color symbol="K" value="8f3a33" name="fascia della tovaglia"/>
+  <color symbol="W" value="e6d9b4" name="cera"/>
+  <color symbol="F" value="ffc04a" name="fiamma" glow="True"/>
+  <color symbol="L" value="4a3020" name="cuoio"/>
+  <color symbol="P" value="eadcb4" name="pagine"/>
+  <color symbol="G" value="c49a3a" name="ottone"/>
+  <color symbol="N" value="6b4a2e" name="legno"/>
+  <color symbol="U" hidden="True" name="il posto di mezzo"/>
+  <color symbol="e" hidden="True" name="in mezzo: il libro"/>
+  <color symbol="f" hidden="True" name="in mezzo: la coppa"/>
+  <color symbol="g" hidden="True" name="in mezzo: l'edicola"/>
+  <!-- The step, the body, the table -->
+  <box at="10 5 0" size="20 10 1" color="D"/>
+  <box at="10 5 1" size="14 6 7" color="S"/>
+  <box at="10 5 1" size="10 7 5" color="D"/>
+  <box at="10 5 8" size="18 8 2" color="S"/>
+  <!-- The cloth: over the table, down the front, its band -->
+  <box at="10 5 10" size="8 8 1" color="T"/>
+  <box at="10 9 5" size="8 1 6" color="T"/>
+  <box at="10 9 4" size="8 1 1" color="K"/>
+  <!-- Two candles, their flames -->
+  <box at="3 5 10" size="2 2 4" color="W"/>
+  <box at="17 5 10" size="2 2 4" color="W"/>
+  <box at="3 5 14" size="1 1 1" color="F"/>
+  <box at="17 5 14" size="1 1 1" color="F"/>
+  <!-- Between them, one of three -->
+  <box at="10 4 11" size="6 5 7" color="U"/>
+  <one steps="1"><rule in="U" out="e"/><rule in="U" out="f"/><rule in="U" out="g"/></one>
+  <all symmetry="(xyz)"><rule in="eU" out="ee"/><rule in="fU" out="ff"/><rule in="gU" out="gg"/></all>
+  <box at="10 4 11" size="5 4 1" color="P" on="e"/>
+  <box at="10 4 12" size="6 5 1" color="L" on="e"/>
+  <box at="10 4 11" size="3 3 1" color="G" on="f"/>
+  <box at="10 4 12" size="1 1 1" color="G" on="f"/>
+  <box at="10 4 13" size="3 3 2" color="G" on="f"/>
+  <box at="10 3 11" size="6 2 6" color="N" on="g"/>
+  <box at="10 4 12" size="4 1 4" color="G" on="g"/>
+  <box at="10 3 17" size="4 2 1" color="N" on="g"/>
+  <all in="[Uefg]" out="B"/>
+  <!-- The stone chipped here and there -->
+  <prl steps="1" in="S" out="D" p="0.05"/>
+</sequence>

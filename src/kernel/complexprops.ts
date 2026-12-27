@@ -521,6 +521,9 @@ export interface PropsAt {
   shut?: (bay: number) => boolean;
   /** The voxels of the grid no thing takes: the room of the balconies. */
   kept?: ReadonlySet<number>;
+  /** The share of the places with nothing (T837, `MassingSpec.props`), in place of `PROP_NOTHING`; and the most of the same thing. */
+  bare?: number;
+  most?: number;
 }
 
 /** The longest side of a piece that stands in one bay, off the bands of its sides; and in two in a row. */
@@ -576,12 +579,13 @@ export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, voices: re
   const taken = new Set<number>();
   const used = new Map<string, number>();
   const free = (i: number) => !taken.has(i) && !o.shut?.(i) && (!o.only || o.only(i));
+  const nothing = o.bare ?? PROP_NOTHING, most = o.most ?? Infinity;
   for (const { bay: i, prop: k } of places) {
     const p = set.patterns[w.at[i]];
     const place = propPlace(p.brick)!;
-    const box = free(i) && hash32(seed, 5960, i, k) / 2 ** 32 >= PROP_NOTHING ? propBox(set.spec, p.voxels, p.brick.props![k].letters) : undefined;
+    const box = free(i) && hash32(seed, 5960, i, k) / 2 ** 32 >= nothing ? propBox(set.spec, p.voxels, p.brick.props![k].letters) : undefined;
     const high = !!o.tall?.(i);
-    const left = box ? voices.filter((v) => v.places.includes(place) && (!v.tall || high) && Math.max(v.piece.X, v.piece.Y) <= TWO_BAYS && Math.min(v.piece.X, v.piece.Y) <= ONE_BAY) : [];
+    const left = box ? voices.filter((v) => v.places.includes(place) && (!v.tall || high) && (used.get(v.key) ?? 0) < most && Math.max(v.piece.X, v.piece.Y) <= TWO_BAYS && Math.min(v.piece.X, v.piece.Y) <= ONE_BAY) : [];
     const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
     const h = hash32(seed, 5963, i, k) % 4;
     let stands: DressedProp | undefined;

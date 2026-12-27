@@ -43,13 +43,15 @@ export interface FurnitureSpec {
    * living room, the fitting rooms and the vending machines of the kinds of unit of a world of complexes (`usedFunctions`).
    */
   used?: boolean;
+  /** One of it in a room, however large the room is (T837): the altar of a chapel. Absent, as many as the count of the room draws. */
+  once?: boolean;
 }
 
 /** What a function of a room (`use`) or a zone of any room (`zone`) takes (`Manifest.rooms`): one of each thing first, then the second of each. */
 export interface RoomSpec {
   use?: RoomUse;
   zone?: ZoneKind;
-  /** The things it takes, in order: a kind of `furniture` by its key, or words of its own. */
+  /** The things it takes, in order: a kind of `furniture` by its key, or words of its own; a kind said twice is drawn twice as often (T837). */
   things: Array<string | WordsByLanguage>;
   /** How many pieces a room takes. */
   count: number;

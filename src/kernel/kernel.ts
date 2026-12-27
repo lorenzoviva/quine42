@@ -127,7 +127,7 @@ import { AGENTS, bibleHead, Council, CouncilAbsent, KeptRoute, readBible, strang
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { alikeNames, drawHydroName, drawName, fitRegion, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { alikeNames, drawHydroName, drawName, fitRegion, givenLand, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, leadingRole, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, WARD_SPACING, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeLine, type ForgeOrigin, type ForgePiece } from './agents/forge';
@@ -7022,13 +7022,12 @@ export class Kernel {
     // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it takes names from the reserve (T672).
     if (!region && this.bandOf(ch.cx) > 0) return plan;
     const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
-    // The great work of a region is what the region is called after (T837); outside the regions it takes a name of its kind of place, never of a block of houses.
-    const work = plan.land === true && !!quarterOf(this.complexModule() ?? { quarters: [] }, plan.structures?.find((st) => st.quarter !== undefined)?.quarter)?.role;
-    if (work && region) {
+    // The great work of a region is what the region is called after (T837); outside the regions its whole land has one name, never of a block of houses.
+    if (region && this.workOf(plan)) {
       const { unnamed: _none, ...own } = plan;
       return own;
     }
-    const complex = !work && (plan.structures ?? []).some((st) => st.complex !== undefined);
+    const complex = (plan.structures ?? []).some((st) => st.complex !== undefined);
     const first = plan.structures?.[0];
     const firstRole = first && first.complex === undefined ? this.reusable().find((r) => r.concept === first.concept)?.role : undefined;
     const sign = this.signModule();
@@ -7036,6 +7035,7 @@ export class Kernel {
     const wet = [...new Set(ch.draft)].some((c) => crossingOf(this.palette[c]) === 'swim');
     const ward = region ? undefined : wardOf(this.config.seed, ch.cx, ch.cy);
     const waterKey = region ? `water:${region.id}` : `water:ward:${ward!.i},${ward!.j}`;
+    const landKey = ward && plan.land === true ? `land:ward:${ward.i},${ward.j}` : undefined;
     const named = namePlace({
       plan,
       entries,
@@ -7047,6 +7047,7 @@ export class Kernel {
       complex,
       ...(shop ? { shop } : {}),
       ...(wet ? { water: { key: waterKey, given: givenWater(entries, waterKey) } } : {}),
+      ...(landKey ? { land: { key: landKey, at: [ward!.cx, ward!.cy], given: givenLand(entries, landKey) } } : {}),
     });
     // An island of an archipelago nobody named yet (T441): a name `island` of the reserve, the region of the island written as the Cartographer's.
     const under = keep ? this.islandUnder(ch) : undefined;
@@ -7066,12 +7067,12 @@ export class Kernel {
   /** The names a plan took from the reserve, until it is saved or dropped (T662). */
   private reserveHeld = new WeakMap<ChunkPlan, ReadonlyArray<{ name: string; at: string }>>();
 
-  /** A composed plan that is not saved (its place went meanwhile): the names it took are free again, never lost; the water and the island, of a region, stay. */
+  /** A composed plan that is not saved (its place went meanwhile): the names it took are free again, never lost; those of a region or of a land (a water, an island, the land of a great work) stay. */
   private releaseNames(plan: ChunkPlan): void {
     const taken = this.reserveHeld.get(plan);
     if (!taken?.length || this.mirror) return;
     this.reserveHeld.delete(plan);
-    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water|river|lake):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
+    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water|river|lake|land):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
     const text = writeNames(next);
     this.repo.write(NAMES_FILE, text);
     this.files = { ...this.files, [NAMES_FILE]: text };
@@ -7185,7 +7186,9 @@ export class Kernel {
     need = Math.max(0, need - taken.size);
     plan.awaits = need;
     if (!need) return plan;
-    const roles = [...new Set([...homes.flatMap((h) => (h.role ? [h.role] : ['dwelling'])), ...((plan.structures ?? []).some((st) => st.complex !== undefined) ? this.complexRoles() : [])])];
+    // In the great work of a land (T837) who is written for what it is for, the guards of a castle, before all.
+    const work = this.workOf(plan)?.role;
+    const roles = [...new Set([...(work ? [work] : []), ...homes.flatMap((h) => (h.role ? [h.role] : ['dwelling'])), ...((plan.structures ?? []).some((st) => st.complex !== undefined) ? this.complexRoles() : [])])];
     const lived = homes.some((h) => !h.post) || !homes.length;
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found.id : undefined;
@@ -7923,6 +7926,13 @@ export class Kernel {
   }
 
   // --- The great works of the land (T837, ADR-0451) --------------------------------------------------------------------------------------
+
+  /** The quarter of the great work a plan has on it (T837): the castle's, not that of the houses at its feet. */
+  private workOf(plan: ChunkPlan): QuarterSpec | undefined {
+    const st = plan.land === true ? plan.structures?.find((s) => s.complex !== undefined) : undefined;
+    const quarter = st && quarterOf(this.complexModule() ?? { quarters: [] }, st.quarter);
+    return quarter?.role ? quarter : undefined;
+  }
 
   /** How often a place round a great work has the houses at its feet (T837): the rest is its land. */
   static GREAT_FEET = 0.5;

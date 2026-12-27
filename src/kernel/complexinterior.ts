@@ -230,7 +230,8 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     const buildingAt = new Map<string, number>();
     for (const r of info.record.bays) if (r.building !== undefined && r.building >= 0 && r.at[2] === 0) buildingAt.set(`${r.at[0]},${r.at[1]}`, r.building);
     const over = new Set(base ? (info.under?.stairs ?? []).filter((s) => s.kind === 'cellar').map((s) => buildingAt.get(`${s.at[0]},${s.at[1]}`) ?? -1).filter((k) => k >= 0) : []);
-    const cellars = cellarRule ? over : new Set<number>();
+    // Never one of bricks its building asked (T837): the cells of a dungeon have what they have.
+    const cellars = cellarRule ? new Set([...over].filter((k) => !info.buildings[k]?.cellar)) : new Set<number>();
     const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => cellars.has(k) || furnished.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
     const above = i.rules.filter((r) => r.room !== 'cellar');
     const below = i.rules.filter((r) => r.room === 'cellar');
@@ -498,14 +499,35 @@ export function complexSeedInterior(catalogue: readonly CataloguedPiece[], furni
     // the bed and the wardrobe, not two beds of the library.
     const byThing = room.things.map((words) => list.filter((p) => namesOne(p.tokens, words)).map((p) => p.id));
     const furniture: string[] = [];
-    for (let n = 0; byThing.some((ids) => n < ids.length); n++) for (const ids of byThing) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
+    // A thing the room says twice is there twice (T837, a dormitory's beds): the first round has one of each, the rest is drawn from all.
+    const again = room.things.map((words, t) => room.things.indexOf(words) < t);
+    for (let n = 0; byThing.some((ids) => n < ids.length); n++) byThing.forEach((ids, t) => { if (n < ids.length && (again[t] || !furniture.includes(ids[n]))) furniture.push(ids[n]); });
     if (!furniture.length) continue;
     const named = furniture.slice(0, INTERIOR_LIMITS.furniture);
     // One of each thing the function asks first (T711): a kitchen with its stove, cupboard, table and chair takes four, not three.
-    const kinds = byThing.filter((ids) => ids.length).length;
+    const kinds = byThing.filter((ids, t) => ids.length && !again[t]).length;
     rules.push(room.zone ? { zone: room.zone, furniture: named, count: room.count } : { use: room.use, furniture: named, count: Math.min(INTERIOR_LIMITS.count, Math.max(room.count, kinds)) });
   }
   return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;
+}
+
+/**
+ * The rules with what a room takes one of (T837, `FurnitureSpec.once`), whoever wrote them: of a kind of which one is enough a rule keeps its first
+ * piece alone, and says it (`InteriorRule.once`). The rules without one are the same (the same form, the same key).
+ */
+export function onceOnly(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], furnishing: Furnishing = SEED_FURNISHING): InteriorRule[] {
+  const kinds = furnishing.kinds.filter((k) => k.once);
+  const name = new Map(catalogue.map((p) => [p.id, p.name]));
+  return rules.map((rule) => {
+    const drop = new Set<string>(), once: string[] = [];
+    for (const kind of kinds) {
+      const [first, ...others] = rule.furniture.filter((id) => isKind(kind, { id, name: name.get(id) ?? id }));
+      if (first === undefined) continue;
+      once.push(first);
+      for (const id of others) if (id !== first) drop.add(id);
+    }
+    return once.length ? { ...rule, furniture: rule.furniture.filter((id) => !drop.has(id)), once } : rule;
+  });
 }
 
 /** Who the seed's interior of a complex says wrote it (T646): the kernel, never a model; the Scenografo replaces it. */

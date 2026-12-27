@@ -2257,8 +2257,11 @@
           "min": 3,
           "max": 5
         },
+        "touching": {
+          "min": 0.5
+        },
         "green": {
-          "max": 1
+          "max": 0.7
         }
       },
       "landmark": true,
@@ -2273,6 +2276,10 @@
       ],
       "wings": {
         "castello-torre": "castello-cortina"
+      },
+      "props": {
+        "bare": 0.5,
+        "most": 2
       }
     },
     {
@@ -2293,8 +2300,11 @@
           "min": 2,
           "max": 2
         },
+        "touching": {
+          "min": 0.5
+        },
         "green": {
-          "max": 1
+          "max": 0.2
         }
       },
       "landmark": true,
@@ -2306,6 +2316,10 @@
       ],
       "wings": {
         "castello-torre": "castello-cortina"
+      },
+      "props": {
+        "bare": 0.5,
+        "most": 2
       }
     }
   ],

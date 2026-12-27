@@ -54,7 +54,7 @@ const LADDER_FIELDS = ['reach'];
  * rooms that must have it, and what every function of a room takes. The rooms of the complexes it weaves are furnished by them as the server's
  * are; what is asked of the Forge, the vehicles of the settings and the themes stay home.
  */
-const FURNITURE_FIELDS = ['words', 'essential', 'used'];
+const FURNITURE_FIELDS = ['words', 'essential', 'used', 'once'];
 const ROOM_FIELDS = ['use', 'zone', 'things', 'count'];
 /**
  * What a client reads of the outdoor things of the universe (T834, `world/props.json`): it weaves the complexes they stand in, and says what each is
