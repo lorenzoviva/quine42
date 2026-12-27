@@ -5344,3 +5344,9 @@
 - [2026-12-27T10:02:59.246Z] rete (claude): caduta (certificato/SSL) — sospendo i lanci e riprovo a intervalli fino a 30 min
 - [2026-12-27T10:16:56.202Z] rete (claude): tornata (dopo 16 min, 3 tentativi)
 - [2026-12-27T10:19:52.024Z] rete (claude): caduta (certificato/SSL) — sospendo i lanci e riprovo a intervalli fino a 30 min
+- [2026-12-27T10:23:30.741Z] lancio T795 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t795 — lancia, rischio preso: slot pieni (1 di 1, tetto 3); sfora la finestra delle 5 ore: al reset delle 16:20 resterebbe il 0 % (sotto di 12 %) (minimo 20 %, sessione 100 %, ritmo conto 15.1 %/h, nuovo 15.1 %/h per 2.5 h)
+- [2026-12-27T10:29:44.805Z] lancio T848 su hydrogen (Gemini 4 Hydrogen, sforzo high) in H:\projects\rune\.claude\worktrees\t848 — lancia
+- [2026-12-27T10:30:54.065Z] rete (claude): tornata (dopo 5 min, 2 tentativi)
+- [2026-12-27T10:30:54.113Z] orchestratore: epoca 1303 su claude (contesto a 42 % della finestra)
+- [2026-12-27T10:38:07.212Z] T848: ESITO: fatto — aggiornato `tools/vesti/cdp.mjs` (`closeBrowser` con attesa processo e retry `maxRetries`/`retryDelay`, `sweepTempDirs` per `quine-*` >6h chiamata da `launch`), garantita la pulizia nei test `tests/pipeline.test.ts` e `tests/suite-temp.test.ts`, aggiunti `tests/vesti-cdp.test.ts` e la riga in `docs/pipeline/README.md`; rimosse 2 484 cartelle `quine-*` da `%TEMP%` liberando 3,765 GB (3,507 GiB) su C: (ora 10,4 GB liberi); test mirati (vesti-cdp, suite-temp, site-skin-futuristica, documenti: 46/46), `tests/pipeline*.test.ts` (289/289 senza cartelle `quine-*` residue) e `turno typecheck` verdi (suite intera non eseguita) · confine: kernel +0/-0 (0 file) · seme +0/-0 (0 file) · test/docs/lab +387/-98 (4 file) · altro +161/-23 (1 file) — CONFINE: infrastruttura (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia T848)
+- [2026-12-27T10:38:57.472Z] task/T848 integrato in 3d; worktree e branch tolti.

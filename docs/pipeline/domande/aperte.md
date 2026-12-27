@@ -2,8 +2,9 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T846 (aperta, 27/12: il castello di `aurora` è l'unica grande opera di una terra, nessun compito del Concilio ne scrive altre. A, consiglio: `T846` dopo la run 6, circa 2 punti; B: restano disegnate a mano):** `domande/T846.md`.
 - **D/T845 (aperta, 27/12: la gente non sale le scale, a `orichalcum` dormono tutti sul pavimento del piano terra. A, consiglio: `T845` prima della run 6, circa 2 punti, accanto alle Genesi; B: dopo la run 6):** `domande/T845.md`.
-- **D/rete (aperta, 26/12: un task fermo per la rete mentre aspetta un comando in sottofondo, la pipeline non lo riprende da sola. A, consiglio: un task piccolo su `hydrogen` dopo la run 6; B: lo sveglia a mano l'orchestratore):** `domande/rete-in-sottofondo.md`.
+- **D/rete (aperta, 26/12, riproposta il 27/12: un task fermo per la rete mentre aspetta un comando in sottofondo, la pipeline non lo riprende da sola, e la rete è caduta sei volte in dodici ore. A, consiglio: `T847` adesso, su `hydrogen`; B: dopo la run 6; C: lo sveglia a mano l'orchestratore):** `domande/rete-in-sottofondo.md`.
 - **D/T788 (chiusa, autore 26/12: B → il tetto di una richiesta all'Ingegnere a `max` è 1 $, punto 6 di `T831`):** `domande/T788.md`.
 - **D/T823 (chiusa, autore 26/12: A → `T823` riscritto, mezzi, mobili e stanze di ogni universo: il Concilio parte dall'elenco del tema, aggiunge e toglie; dal 27/12 entra prima di `T840`, quindi nei mondi della run 6):** `domande/T823.md`.
 - **D/T828 (chiusa, autore 26/12: A → `T828`, allargato alla stazione della metropolitana dalle note della run 5: le rotaie intere e la pendenza):** `domande/T828.md`.

@@ -10914,6 +10914,40 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `strutture-modulari.md`, `concilio.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T846`.
 - Dipende da: T795, T842
 
+### T847 · Pipeline: un task fermo sulla rete mentre aspetta un comando in sottofondo riprende quando la rete torna — `da fare`
+- Pipeline: hydrogen · sforzo extra · stima 1% · priorità 3
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: `docs/pipeline/domande/rete-in-sottofondo.md`. È il caso di `T794` (ADR-0418, `dossier T794`) con la rete al posto del limite: il 26/12 `T830` è rimasto fermo quasi un'ora, col turno finito su «API Error» e la suite viva in sottofondo. Fra la sera del 26 e la mattina del 27 la rete è caduta sei volte. Una suite finisce e sveglia da sé l'agente; una preview non finisce mai, e il task tiene fermi il suo posto e il turno del browser.
+- Cosa fare:
+  1. **Riconoscerlo** dove `T794` riconosce il limite (`syntheticLimitFromTail` in `tools/pipeline/pipeline.mjs`): l'ultima voce `assistant` è della CLI (`model: "<synthetic>"`), il suo testo passa `networkError` (`rete.mjs`; il messaggio del 27/12 è «API Error: Unable to connect to API: SSL certificate hostname mismatch») e non c'è altro lavoro del modello più avanti. Mai dal testo del modello né dal risultato di uno strumento (T423).
+  2. **Dirlo:** una riga nel diario, una volta sola, e in `stato` («Txx: fermo per la rete, riprende quando torna»). Il task tiene il suo posto e il suo conto.
+  3. **Riprenderlo** quando la rete è tornata da tre minuti e il modello non ha ripreso da sé. Se il comando in sottofondo tiene o aspetta un turno che finisce da solo (`test`, `typecheck`, `build`) si lascia finire. Negli altri casi (una preview, un comando sconosciuto) `killTree` e `--resume` nella stessa conversazione, senza passare dalla coda, come fa `T794` al reset. Passate due ore da fermo si riprende comunque.
+  4. **Il turno** tenuto dal processo fermato si libera, e il prompt della ripresa dice che cosa è stato fermato.
+- Test: `tests/pipeline.test.ts` e `tests/pipeline-rete.test.ts`: processo vivo con la rete in coda; la stessa frase scritta dal modello o in un risultato, ignorata; modello che ha già ripreso, non toccato; rete ancora giù, niente; suite viva, lasciata finire; preview, una ripresa sola col turno del browser liberato; lo stesso con un task ripreso da un riavvio di `orchestra`. Una prova con un processo vero usa e getta, in una cartella di stato propria. Bastano `tests/pipeline*.test.ts`, `tests/documenti.test.ts` e il typecheck nel suo turno: il gioco non cambia, niente suite intera.
+- Tetti di spesa: nessuna chiamata pagata; mai toccare la pipeline viva, i suoi processi né la sua `.pipeline/`.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; `docs/pipeline/README.md` accanto alla ripresa di `T794` e una riga in `orchestra.md`; l'esito dice in quanto tempo dal ritorno della rete riparte un task; commit su `task/T847`.
+- Dipende da: —
+
+### T848 · Le cartelle temporanee di Chrome e dei test si tolgono da sole — `fatto` (`30a3a9d6`)
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 2
+- Step: —
+- Confine: infrastruttura
+- Contesto: il 27/12 il disco C: ha 6,2 GB liberi, il 26/12 erano 7,4. Nella cartella temporanea del sistema ci sono 2 485 cartelle `quine-*` per 3,5 GB: quasi tutto il peso è in 19 profili di Chrome `quine-vesti-*`, i più grandi (da 300 a 580 MB) tutti del 26/12. Li crea `launch` in `tools/vesti/cdp.mjs`, che li toglie in chiusura: ma `rmSync` fallisce se Chrome tiene ancora i file, e non ci si arriva se lo script viene ucciso. Le altre 2 400 circa sono dei test della pipeline (`quine-turni-`, `quine-ferma-`, `quine-traccia-`). A questo ritmo il disco si riempie attorno alla run 6 e ferma tutto.
+- Cosa fare:
+  1. **La chiusura** in `cdp.mjs` aspetta che Chrome sia uscito, poi toglie la cartella riprovando (`maxRetries`, `retryDelay`). Se non ci riesce lo dice in una riga, senza far fallire chi l'ha chiamata.
+  2. **La pulizia:** una funzione sola toglie dalla cartella temporanea le cartelle `quine-*` ferme da più di sei ore, saltando quelle che un processo tiene aperte. La chiama `launch` prima di partire. Mai un altro prefisso, mai un'altra cartella, mai un collegamento seguito fuori di lì.
+  3. **I test** che lasciano la loro cartella la tolgono alla fine, anche quando una prova fallisce.
+  4. Alla fine la funzione gira una volta sulle cartelle di oggi: l'esito dice quante ne ha tolte e quanto è tornato libero su C:. Le cartelle senza il prefisso `quine-` non si toccano.
+- Test: su una cartella temporanea finta: vecchia tolta, recente tenuta, con un file aperto da un altro processo tenuta e senza errore, altro prefisso tenuto, collegamento non seguito; la chiusura che riprova; i test della pipeline che non lasciano cartelle. Bastano i file toccati, `tests/pipeline*.test.ts`, `tests/documenti.test.ts` e il typecheck nel suo turno: il gioco non cambia, niente suite intera.
+- Tetti di spesa: nessuna chiamata pagata.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; una riga in `docs/pipeline/README.md`; commit su `task/T848`.
+- Dipende da: —
+- Esito: aggiornato `tools/vesti/cdp.mjs` (`closeBrowser` con attesa processo e retry `maxRetries`/`retryDelay`, `sweepTempDirs` per `quine-*` >6h chiamata da `launch`), garantita la pulizia nei test `tests/pipeline.test.ts` e `tests/suite-temp.test.ts`, aggiunti `tests/vesti-cdp.test.ts` e la riga in `docs/pipeline/README.md`; rimosse 2 484 cartelle `quine-*` da `%TEMP%` liberando 3,765 GB (3,507 GiB) su C: (ora 10,4 GB liberi); test mirati (vesti-cdp, suite-temp, site-skin-futuristica, documenti: 46/46), `tests/pipeline*.test.ts` (289/289 senza cartelle `quine-*` residue) e `turno typecheck` verdi (suite intera non eseguita)
+
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
