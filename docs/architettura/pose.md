@@ -39,7 +39,8 @@
   Una siepe, una finestra, un bancone, una rete si vedono oltre e non si passano. **Alzarsi** (`offSeat`) porta a uno di quei punti, di quelli a cui si sarebbe arrivati da dove si era venuti;
   se no da dove si era venuti; se no al rientro sicuro. Ci si alza sempre.
 - **La gente** (`src/kernel/npc/rests.ts`, uno sguardo al secondo): chi dorme sta sul materasso del suo letto (`Places.bedOf`; senza letto per terra), chi
-  mangia, legge o chiacchiera si siede su un posto libero a portata (`SEATED`); a casa ci va (`bySeat`: a ognuno il suo, da un tavolo solo). Chi cambia faccenda si
+  mangia, legge o chiacchiera si siede su un posto libero a portata (`SEATED`); a casa ci va (`bySeat`: a ognuno il suo, da un tavolo solo, mai quello sotto le
+  ginocchia di un altro né quello che nessuno raggiunge, nel punto da cui ci si siede: `standBy`). Chi cambia faccenda si
   alza prima. Un letto a castello è di due, un letto matrimoniale di una coppia. → [`societa.md`](societa.md)
 - **Il viandante**: «Siediti» e «Sdraiati» nel menu delle cose che hanno un posto (`restActions`; il perché di no in `POSTURE_SAYS`) e di una casella
   libera, «Alzati» in cima finché è giù; una direzione premuta lo rialza (`upByKeys`), non chi guida. «Altro…» ha l'effetto `posture` (`KERNEL_EFFECTS`): su una

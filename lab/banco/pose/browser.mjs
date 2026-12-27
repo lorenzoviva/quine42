@@ -5,7 +5,8 @@
 //               a photo from each). More hours one after the other (--ora night,morning --secondi 100,50): the photos are of the last
 //     panchina  the wanderer on the nearest bench to a point, from its menu, with the mouse; then lying on it; then up with a key
 //     mezzo     the wanderer drives the nearest vehicle of a kind (--cosa vespa)
-//     treno     the wanderer waits for a run beside its stop (--a), gets on, sits («Altro…» where the Council is there, else the menu), and goes with it
+//     treno     the wanderer waits for a run beside its stop (--a), sits in its last car by the effect the judge of «Altro…: mi siedo sulla panca» gives (offline nobody
+//               judges), and goes with it, the carpet on as in the game
 //     prato     the wanderer sits and lies on the ground
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ const flag = (name, or) => {
   return i < 0 ? or : argv.splice(i, 2)[1];
 };
 const at = flag('--a')?.split(',').map(Number), hours = flag('--ora', 'evening').split(','), seconds = flag('--secondi', '70').split(',').map(Number), name = flag('--nome'), zoom = Number(flag('--zoom', 9)), who = flag('--chi'), thing = flag('--cosa', 'panchina');
+const piece = argv.includes('--mobile') && !!argv.splice(argv.indexOf('--mobile'), 1);
 const turn = Number(flag('--giro', 0)), views = flag('--viste')?.split(';').map((v) => v.split(',').map(Number));
 const [base, scene, universe, out] = argv;
 checkLocal(base);
@@ -89,9 +91,9 @@ try {
       phase(when) { const day = k.daySeconds?.() ?? 600, n = Math.floor(k.time / day + 0.12) + 1; k.time = (n + { morning: 0, day: 0.12, evening: 0.42, night: 0.58 }[when] - 0.12) * day + 1; },
       people: () => k.ecs.query('mind', 'pos').filter((id) => !k.ecs.has(id, 'player')),
       rows: (x, y, r) => P.people().map((id) => { const p = e(id, 'pos'), a = e(id, 'activity'), h = k.postureOf(id); return { id, name: e(id, 'identity')?.name ?? '?', x: r2(p.x), y: r2(p.y), away: r2(Math.hypot(p.x - x, p.y - y)), act: (a?.kind ?? '-') + (a?.still ? ' still' : ''), how: h.kind, on: h.seated ? P.name(e(id, 'carrier').by) : undefined, up: r2(h.up) }; }).filter((q) => q.away < r).sort((a, b) => a.away - b.away),
-      things: (re, x, y, r) => k.ecs.query('pos', 'form').filter((id) => re.test(P.name(id) + ' ' + e(id, 'form').model)).map((id) => { const p = e(id, 'pos'); return { id, name: P.name(id), x: r2(p.x), y: r2(p.y), away: r2(Math.hypot(p.x - x, p.y - y)), seats: k.seatsAt(id).map((s) => s.posture + (s.taken === undefined ? '' : '!')).join(' ') }; }).filter((q) => q.away < r).sort((a, b) => a.away - b.away),
-      /** A free point beside a thing, by its seats, to come to it from: nearest its front. */
-      beside(id, d = 1.1) { const p = e(id, 'pos'), s = k.seatsAt(id)[0], yaw = s?.yaw ?? 0, o = s ?? p; for (let r = d; r < 2; r += 0.2) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.14]) { const x = o.x + Math.sin(yaw + a) * r, y = o.y + Math.cos(yaw + a) * r; if (k.bodyFree(x, y, 0.22, k.floorAt(x, y, p.z)) && Math.abs(k.floorAt(x, y, p.z) - k.floorAt(o.x, o.y, p.z - 0.2)) < 0.6) return [x, y]; } return [p.x, p.y + 1.2]; },
+      things: (re, x, y, r) => k.ecs.query('pos', 'form').filter((id) => re.test(P.name(id) + ' ' + e(id, 'form').model)).map((id) => { const p = e(id, 'pos'); return { id, name: P.name(id), ...(k.ecs.has(id, 'fitted') ? { of: 'a building' } : {}), x: r2(p.x), y: r2(p.y), away: r2(Math.hypot(p.x - x, p.y - y)), seats: k.seatsAt(id).map((s) => s.posture + (s.taken === undefined ? '' : '!')).join(' ') }; }).filter((q) => q.away < r).sort((a, b) => a.away - b.away),
+      /** Where one gets on the first seat of a thing from, as the kernel says; else a free point near its front. */
+      beside(id, d = 1.1) { const own = k.ecs.has(id, 'vehicle') ? undefined : k.standBy(k.wandererEntity, id, 1); if (own) return [own.x, own.y]; const p = e(id, 'pos'), s = k.seatsAt(id)[0], yaw = s?.yaw ?? 0, o = s ?? p; for (let r = d; r < 2; r += 0.2) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.14]) { const x = o.x + Math.sin(yaw + a) * r, y = o.y + Math.cos(yaw + a) * r; if (k.bodyFree(x, y, 0.22, k.floorAt(x, y, p.z)) && Math.abs(k.floorAt(x, y, p.z) - k.floorAt(o.x, o.y, p.z - 0.2)) < 0.6) return [x, y]; } return [p.x, p.y + 1.2]; },
       free(x, y) { for (let r = 0; r < 3; r += 0.25) for (let a = 0; a < 6.28; a += 0.4) { const u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (k.bodyFree(u, v, 0.22, k.floorAt(u, v))) return [u, v]; } return [x, y]; },
     };
     setInterval(P.keep, 1000); k.daylight = () => 1;
@@ -138,7 +140,8 @@ try {
       await shot(`${name ?? `casa-${hour}`}${views && views.length > 1 ? `-${n + 1}` : ''}`);
     }
   } else if (scene === 'panchina') {
-    const near = await js(`P.things(/${thing}/i, ${x}, ${y}, 40)`);
+    // --mobile: only the pieces of a building or of its courtyards (T834).
+    const near = (await js(`P.things(/${thing}/i, ${x}, ${y}, 40)`)).filter((q) => q.seats && (!piece || q.of));
     console.log('   ', JSON.stringify(near.slice(0, 6)));
     const id = near[0].id, p = await js(`P.beside(${id})`);
     await go(p[0], p[1]);
@@ -147,10 +150,11 @@ try {
     await sleep(1500);
     console.log('   sat', JSON.stringify(await me()), JSON.stringify(await js('said.slice(-2)')));
     await shot(`${name ?? 'panchina'}-seduto`);
-    await choose(id, 'Sdraiati');
-    await sleep(1500);
-    console.log('   lay', JSON.stringify(await me()));
-    await shot(`${name ?? 'panchina'}-sdraiato`);
+    if (await choose(id, 'Sdraiati')) {
+      await sleep(1500);
+      console.log('   lay', JSON.stringify(await me()));
+      await shot(`${name ?? 'panchina'}-sdraiato`);
+    } else await key('Escape', 'Escape');
     await key('KeyS', 's');
     console.log('   up', JSON.stringify(await me()));
     await sleep(600);
@@ -164,6 +168,9 @@ try {
     await choose(id, 'Sali');
     await sleep(1500);
     console.log('   at', JSON.stringify(await me()), JSON.stringify(await js('said.slice(-2)')));
+    // The camera draws back at the helm: near again.
+    await js(`view.zoomTo(${zoom}), 1`);
+    await sleep(500);
     await shot(`${name ?? 'mezzo'}-alla-guida`);
     await page.send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyD', key: 'd' });
     await sleep(1800);
@@ -179,23 +186,17 @@ try {
     const p = await js(`(() => { const p = quine.ecs.get(${coach}, 'pos'), h = quine.ecs.get(${coach}, 'vehicle').heading; for (const d of [1.7, -1.7, 2, -2, 2.3, -2.3]) { const x = p.x + Math.cos(h) * d, y = p.y - Math.sin(h) * d; if (quine.bodyFree(x, y, 0.22, quine.floorAt(x, y))) return [x, y]; } return [p.x + 2, p.y]; })()`);
     await go(p[0], p[1]);
     console.log('   carriage', coach, JSON.stringify(await js(`quine.actionsFor(${coach}).map((o) => o.label + (o.enabled ? '' : ' (' + o.reason + ')'))`)), JSON.stringify(await js(`quine.seatsAt(${coach}).map((s) => s.posture)`)));
-    await js(`quine.freeAction(${coach}, 'mi siedo sulla panca della carrozza').then(() => 1)`);
+    await js(`quine.applyEffects([{ type: 'posture', posture: 'sit' }], ${coach}), quine.carpet().active = true, 1`);
     await sleep(800);
-    let now = await me();
-    console.log('   «mi siedo sulla panca»', JSON.stringify(now), JSON.stringify(await js('said.slice(-2)')));
-    if (now.kind !== 'sit') {
-      await js(`quine.perform(${coach}, 'sit').then(() => 1)`);
-      await sleep(800);
-      now = await me();
-      console.log('   «Siediti»', JSON.stringify(now), JSON.stringify(await js('said.slice(-2)')));
-    }
+    console.log('   «Altro…: mi siedo»', JSON.stringify(await me()), JSON.stringify(await js('said.slice(-2)')));
     await shot(`${name ?? 'treno'}-seduto-alla-fermata`);
-    await until(`(quine.ecs.get(${coach}, 'vehicle').speed ?? 0) > 1.5`, 200);
     const from = await js(`(() => { const p = quine.ecs.get(${coach}, 'pos'); return [p.x, p.y]; })()`);
+    const gone = `Math.hypot(quine.ecs.get(${coach}, 'pos').x - ${from[0]}, quine.ecs.get(${coach}, 'pos').y - ${from[1]})`;
+    await until(`${gone} > 3`, 400);
     for (let i = 1; i <= 3; i++) {
       await sleep(3500);
-      const q = await js(`(() => { const p = quine.ecs.get(${coach}, 'pos'); return [p.x, p.y, quine.ecs.get(${coach}, 'vehicle').speed]; })()`);
-      console.log(`   on its way ${i}: ${Math.hypot(q[0] - from[0], q[1] - from[1]).toFixed(1)} tiles, speed ${q[2].toFixed(2)}`, JSON.stringify(await me()));
+      const q = await js(`(() => { const p = quine.ecs.get(${coach}, 'pos'), c = quine.wandererCarpet(), s = quine.seatsAt(${coach}).find((s) => s.taken === quine.wandererEntity); return [${gone}, s ? Math.hypot(c.x - s.x, c.y - s.y) : -1, quine.runsSeen().find((r) => r.cars.includes(${coach}))?.now.speed ?? 0]; })()`);
+      console.log(`   on its way ${i}: ${q[0].toFixed(1)} tiles from the stop, speed ${q[2].toFixed(2)}, ${q[1] < 0 ? 'on no seat' : `${q[1].toFixed(3)} from their seat`}`, JSON.stringify(await me()));
       await shot(`${name ?? 'treno'}-in-corsa-${i}`);
     }
     await js(`quine.perform(${coach}, 'release').then(() => 1)`);

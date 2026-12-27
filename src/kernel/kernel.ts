@@ -22353,9 +22353,9 @@ export class Kernel {
 
   /**
    * The free seats of a posture around a point (T832), on its storey, the nearest first; a bed is a seat for who finds no chair. Not those of the vehicles: who is on
-   * one asks for it.
+   * one asks for it. `who` asks: the seat they are on, and what only they are in the way of, is free to them.
    */
-  seatsNear(x: number, y: number, z: number, r: number, posture: 'sit' | 'lie'): Array<{ id: Id; seat: WorldSeat; bed: boolean }> {
+  seatsNear(x: number, y: number, z: number, r: number, posture: 'sit' | 'lie', who?: Id): Array<{ id: Id; seat: WorldSeat; bed: boolean }> {
     const out: Array<{ id: Id; seat: WorldSeat; bed: boolean; d: number }> = [];
     for (const id of this.ecs.query('form', 'pos')) {
       const p = this.ecs.get(id, 'pos');
@@ -22365,7 +22365,7 @@ export class Kernel {
       const bed = all[0]?.posture === 'lie';
       for (const seat of all) {
         const d = Math.hypot(seat.x - x, seat.y - y);
-        if (seat.posture === posture && seat.taken === undefined && d <= r && seat.z - z <= POSTURE_LIMITS.up && z - seat.z <= POSTURE_LIMITS.down) out.push({ id, seat, bed, d: d + (bed && posture === 'sit' ? r : 0) });
+        if (seat.posture === posture && (seat.taken === undefined || seat.taken === who) && d <= r && seat.z - z <= POSTURE_LIMITS.up && z - seat.z <= POSTURE_LIMITS.down) out.push({ id, seat, bed, d: d + (bed && posture === 'sit' ? r : 0) });
       }
     }
     return out.sort((a, b) => a.d - b.d).map(({ id, seat, bed }) => ({ id, seat, bed }));
@@ -22408,6 +22408,12 @@ export class Kernel {
       if (!reached || reached({ x, y, z })) return { x, y, z };
     }
     return undefined;
+  }
+
+  /** Where a body gets on a seat of a thing from (T832), for who looks for one to go to, among the points `goes` says one gets to: none for a chair in a corner, or under a table. */
+  standBy(id: Id, by: Id, n: number, goes?: (p: { x: number; y: number }) => boolean): { x: number; y: number } | undefined {
+    const s = this.seatsAt(by)[n - 1], at = this.seatFrame(by);
+    return s && at && this.besideSeat(id, by, { posture: s.posture, x: s.x, y: s.y, z: s.z, yaw: s.yaw, ...(s.long ? { long: s.long } : {}) }, at.z, goes);
   }
 
   /**
@@ -29283,7 +29289,8 @@ export class Kernel {
       },
       putOut: (id) => k.putOut(id),
       seatsAt: (id) => k.seatsAt(id),
-      seatsNear: (x, y, z, r, posture) => k.seatsNear(x, y, z, r, posture),
+      seatsNear: (x, y, z, r, posture, who) => k.seatsNear(x, y, z, r, posture, who),
+      standBy: (id, by, n, goes) => k.standBy(id, by, n, goes),
       takeSeat: (id, by, posture, n) => k.takeSeat(id, by, { postures: [posture], ...(n !== undefined ? { n } : {}) }),
       restHere: (id, posture) => k.restHere(id, posture),
       standUp: (id) => k.standUp(id),

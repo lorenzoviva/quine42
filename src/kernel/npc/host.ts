@@ -139,8 +139,10 @@ export interface NpcHost {
   putOut(id: Id): void;
   /** The seats of a thing where they are in the world (T832: of a chair, a bed, a bench), and who is on each. */
   seatsAt?(id: Id): readonly WorldSeat[];
-  /** The free seats of a posture around a point, on its storey, the nearest first (T832); `bed`, of a thing made to lie on. */
-  seatsNear?(x: number, y: number, z: number, r: number, posture: 'sit' | 'lie'): ReadonlyArray<{ id: Id; seat: WorldSeat; bed: boolean }>;
+  /** The free seats of a posture around a point, on its storey, the nearest first (T832); `bed`, of a thing made to lie on; `who` asks, whose own seat is free to them. */
+  seatsNear?(x: number, y: number, z: number, r: number, posture: 'sit' | 'lie', who?: Id): ReadonlyArray<{ id: Id; seat: WorldSeat; bed: boolean }>;
+  /** Where a body gets on a seat of a thing from (T832): the first point beside it that `goes` says one gets to; undefined where there is none (a chair in a corner, under a table). */
+  standBy?(id: Id, by: Id, n: number, goes: (p: { x: number; y: number }) => boolean): { x: number; y: number } | undefined;
   /** Someone takes the nearest free seat of a thing (or the one of number `n`), and is held there; undefined when they have, else why not. */
   takeSeat?(id: Id, by: Id, posture: 'sit' | 'lie', n?: number): PostureRefusal | undefined;
   /** Someone sits or lies on the floor where they are, turned where there is room; undefined when they have, else why not. */

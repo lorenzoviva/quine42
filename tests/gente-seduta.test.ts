@@ -27,8 +27,8 @@ function home(door = { x: 4, y: 6 }) {
     floorAt: () => 0, ticks: 0, doorDistance: (x: number, y: number) => Math.hypot(x - door.x, y - door.y),
     freeAsWay: (x: number, y: number) => !blocked.has(`${x.toFixed(1)},${y.toFixed(1)}`),
     seatsAt: (id: Id) => seats.get(id) ?? [],
-    seatsNear: (x: number, y: number, _z: number, r: number, posture: 'sit' | 'lie') =>
-      [...seats].flatMap(([id, list]) => list.filter((s) => s.posture === posture && s.taken === undefined && Math.hypot(s.x - x, s.y - y) <= r).map((s) => ({ id, seat: s, bed: list[0].posture === 'lie' }))),
+    seatsNear: (x: number, y: number, _z: number, r: number, posture: 'sit' | 'lie', who?: Id) =>
+      [...seats].flatMap(([id, list]) => list.filter((s) => s.posture === posture && (s.taken === undefined || s.taken === who) && Math.hypot(s.x - x, s.y - y) <= r).map((s) => ({ id, seat: s, bed: list[0].posture === 'lie' }))),
   };
   const put = (module: string | undefined, x: number, y: number, list: WorldSeat[], more: object = {}) => {
     const id = ecs.spawn({ ...(module ? { module: { id: module } } : {}), pos: { x, y, z: 0 }, chunk: { key: '0,0' }, ...more });
@@ -75,6 +75,30 @@ describe('una famiglia a tavola', () => {
     expect(far(goes(ada, 'eat'), { x: 7.2, y: 5 })).toBeLessThan(0.6);
     put('chair', 9.4, 7.6, [seat('sit', 9.4, 7.6)]);
     expect(far(goes(bruno, 'eat'), { x: 9.4, y: 7.6 })).toBeLessThan(0.6);
+  });
+
+  it('una sedia che non si raggiunge (sotto il tavolo, in un angolo) non è di nessuno; all’altra si va dal punto da cui ci si siede', () => {
+    const { host, put, people, goes, seats } = home();
+    const under = put('chair', 7.2, 5, [seat('sit', 7.2, 5)]), open = put('chair', 7.2, 6.6, [seat('sit', 7.2, 6.6)]);
+    type Goes = (p: Spot) => boolean;
+    const from = (where: (by: Id) => Spot[]) => ((host as { standBy?: unknown }).standBy = (_id: Id, by: Id, _n: number, ok: Goes) => where(by).find(ok));
+    from((by) => (by === under ? [] : [{ x: 7.6, y: 6.6 }]));
+    const [ada] = people('Ada');
+    expect(goes(ada, 'eat')).toEqual({ x: 7.6, y: 6.6 });
+    // Who sits on it already and goes on with something else has it still.
+    const [carla] = people('Carla');
+    from((by) => (by === under ? [{ x: 7.6, y: 5 }] : []));
+    seats.set(under, [{ ...seat('sit', 7.2, 5), taken: carla }]);
+    expect(goes(carla, 'read')).toEqual({ x: 7.6, y: 5 });
+    seats.set(under, [seat('sit', 7.2, 5)]);
+    // Off the floor of the home (the room beyond the wall): not theirs.
+    from((by) => (by === open ? [{ x: 12, y: 6.6 }] : []));
+    const [bruno] = people('Bruno');
+    expect(far(goes(bruno, 'eat'), { x: 12, y: 6.6 })).toBeGreaterThan(1.5);
+    // The first of its points is a pocket nobody walks to: the next one, a step from the floor.
+    (host as { freeAsWay: unknown }).freeAsWay = (x: number, y: number) => Math.hypot(x - 7.55, y - 6.6) > 0.2;
+    from((by) => (by === open ? [{ x: 7.55, y: 6.6 }, { x: 6.8, y: 6.6 }] : []));
+    expect(goes(ada, 'eat')).toEqual({ x: 6.8, y: 6.6 });
   });
 
   it('un letto non è una sedia: dove c’è solo quello si cena dove si cenava, lontano dalla porta', () => {

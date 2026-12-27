@@ -313,6 +313,26 @@ describe('in un mezzo coi pavimenti si sta dentro (T832)', () => {
     expect(k.wandererPos().z! - k.groundAt(me().x, me().y)).toBeGreaterThan(0.9);
   }, 120_000);
 
+  it('le parole di «Altro…» arrivano dal giudice alla posa: «mi siedo», «mi sdraio», «mi alzo», su una carrozza, un masso, il prato', async () => {
+    const { k, x0, y0, stand, put, me } = await room({ 'obj-carrozza-verde-del-treno': { vehicle: { medium: 'land', speed: 4, accel: 3, turn: 1.5 } } });
+    const coach = await put(COACH, x0 + 7.5, y0 + 5);
+    stand(x0 + 5.6, y0 + 5);
+    await k.freeAction(coach, 'mi siedo sulla panca');
+    k.tick(DT);
+    expect(me().how).toMatchObject({ kind: 'sit', seated: true });
+    expect(k.seatsAt(coach).some((s) => s.taken === k.wandererEntity)).toBe(true);
+    await k.freeAction(coach, 'mi alzo');
+    k.tick(DT);
+    expect(me().how.kind).toBe('stand');
+    expect(k.aboard()).toBe(coach);
+    // On the grass: where one stands.
+    stand(x0 + 2.5, y0 + 8.5);
+    const { x, y } = me();
+    await k.freeTileAction(Math.floor(x), Math.floor(y), 'mi sdraio sul prato');
+    k.tick(DT);
+    expect(me().how).toMatchObject({ kind: 'lie', seated: false, up: 0 });
+  }, 120_000);
+
   it('ogni panca è di uno; piena, ci si siede sul pianale; ci si sdraia dove c’è posto', async () => {
     const { k, x0, y0, stand, put, me, spawn } = await room({ 'obj-carrozza-verde-del-treno': { vehicle: { medium: 'land', speed: 4, accel: 3, turn: 1.5 } } });
     const coach = await put(COACH, x0 + 7.5, y0 + 5);

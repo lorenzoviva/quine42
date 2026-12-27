@@ -68,7 +68,7 @@ const namesBed = (text: string, beds: readonly string[]): boolean => text.toLowe
 
 /** Where one stands beside a bed (tiles from its middle), the first side first. */
 const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]] as const;
-/** How far the side of a bed may be from a point of the floor of the home (tiles). */
+/** How far the side of a bed, or of a chair, may be from a point of the floor of the home (tiles). */
 const BEDSIDE_FLOOR = 0.5;
 /** How far a seat is from the point of the floor one goes to it from (T832, tiles), and how far apart two mattresses are, one over the other. */
 const BY_SEAT = 1.1;
@@ -127,21 +127,34 @@ export class Places {
     if (!host.seatsNear || !points.length) return undefined;
     const [x0, x1, y0, y1] = points.reduce(([a, b, c, d], p) => [Math.min(a, p.x), Math.max(b, p.x), Math.min(c, p.y), Math.max(d, p.y)], [Infinity, -Infinity, Infinity, -Infinity]);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const seats = [...host.seatsNear(cx, cy, host.floorAt(points[0].x, points[0].y), Math.hypot(x1 - x0, y1 - y0) / 2 + BY_SEAT, 'sit')].filter((s) => !s.bed).sort((a, b) => a.id - b.id || a.seat.n - b.seat.n);
+    const seats = [...host.seatsNear(cx, cy, host.floorAt(points[0].x, points[0].y), Math.hypot(x1 - x0, y1 - y0) / 2 + BY_SEAT, 'sit', id)].filter((s) => !s.bed).sort((a, b) => a.id - b.id || a.seat.n - b.seat.n);
     const first = seats[0];
     if (!first) return undefined;
     // From the first of them on, whoever asks: a household sits at one table.
     seats.sort((a, b) => Math.hypot(a.seat.x - first.seat.x, a.seat.y - first.seat.y) - Math.hypot(b.seat.x - first.seat.x, b.seat.y - first.seat.y));
     for (const e of this.claims.keys()) if (!host.ecs.alive.has(e)) this.claims.delete(e);
     const theirs = [...this.claims].filter(([e]) => e !== id).map(([, c]) => c);
-    for (const s of seats) {
-      const key = `${s.id}#${s.seat.n}`;
-      if (theirs.some((c) => c.key === key || clash(c.seat, s.seat))) continue;
-      const near = points.map((p) => ({ p, d: Math.hypot(p.x - s.seat.x, p.y - s.seat.y) })).filter((q) => q.d <= BY_SEAT && !this.atDoor(q.p.x, q.p.y)).sort((a, b) => a.d - b.d)[0];
-      if (!near) continue;
-      this.claims.set(id, { key, seat: s.seat });
-      return { x: near.p.x, y: near.p.y };
-    }
+    // Where one gets on it from: a step from the floor one walks at home, with nothing between; as far as the points say, where nobody else can.
+    const z = host.floorAt(points[0].x, points[0].y);
+    const goes = (p: Spot) =>
+      points.some((q) => {
+        const d = Math.hypot(p.x - q.x, p.y - q.y), n = Math.ceil(d / 0.12);
+        if (d >= BEDSIDE_FLOOR) return false;
+        for (let i = 1; i < n; i++) if (!host.freeAsWay(q.x + ((p.x - q.x) * i) / n, q.y + ((p.y - q.y) * i) / n, ROUTE_BODY, z)) return false;
+        return true;
+      });
+    const nearest = (s: WorldSeat, ok: (p: Spot) => boolean) =>
+      points.filter((p) => Math.hypot(p.x - s.x, p.y - s.y) <= BY_SEAT && ok(p)).sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y))[0];
+    // By a doorway only for want of another: one steps there to sit down, and does not stay.
+    for (const ok of [(p: Spot) => !this.atDoor(p.x, p.y), () => true])
+      for (const s of seats) {
+        const key = `${s.id}#${s.seat.n}`;
+        if (theirs.some((c) => c.key === key || clash(c.seat, s.seat))) continue;
+        const at = host.standBy ? host.standBy(id, s.id, s.seat.n, (p) => ok(p) && goes(p)) : nearest(s.seat, ok);
+        if (!at) continue;
+        this.claims.set(id, { key, seat: s.seat });
+        return { x: at.x, y: at.y };
+      }
     return undefined;
   }
 
