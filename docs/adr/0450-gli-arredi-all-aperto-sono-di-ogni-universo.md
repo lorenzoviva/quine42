@@ -1,4 +1,4 @@
-# ADR-0449 — Gli arredi all'aperto sono di ogni universo, alla loro misura, e sono cose
+# ADR-0450 — Gli arredi all'aperto sono di ogni universo, alla loro misura, e sono cose
 
 Data: 2026-12-27 · Stato: accettato (task T834) · Riferimenti: ADR-0302 (i props dai tag), ADR-0327 (i props a posteriori), ADR-0350 (l'arricchimento
 della libreria), ADR-0363 (i vicoli dei complessi lasciano passare), ADR-0272 (i mobili degli interni sono cose), ADR-0399 (i posti delle reti), ADR-0415

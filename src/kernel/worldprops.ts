@@ -1,4 +1,4 @@
-// The outdoor things of a universe (T834, ADR-0449; the author's 26/12: «ogni universo deve avere i propri»): what stands on the flat roofs, in
+// The outdoor things of a universe (T834, ADR-0450; the author's 26/12: «ogni universo deve avere i propri»): what stands on the flat roofs, in
 // the yards, in the gardens, along the lanes and the streets of its towns. Until here one list in the kernel served every world (a well, a
 // wash-house, a cart, the laundry), so a city of the nineties had the wells of a village. Now the list is the universe's: the Council writes it at
 // the Genesis from the bible and the style guide of that world (`genesis.style`) and keeps it in `world/props.json`; a world born before asks for

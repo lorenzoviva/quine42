@@ -129,7 +129,7 @@ const STYLE_SCHEMA: Schema = {
     rules: { type: 'ARRAY', items: { type: 'STRING' } },
     protagonist: { type: 'STRING', description: 'what the wanderer (the one who plays) looks like' },
     common_houses: { type: 'STRING', description: 'what the common houses look like, if they are not cottages of stone, wood and straw; empty otherwise' },
-    // The outdoor things of this universe (T834, ADR-0449): with the guide, so a birth has no call more.
+    // The outdoor things of this universe (T834, ADR-0450): with the guide, so a birth has no call more.
     props: PROPS_FIELD_SCHEMA,
   },
   required: ['style', 'shapes', 'palette', 'accents', 'buildings', 'light', 'rules', 'protagonist', 'props'],
@@ -631,7 +631,7 @@ async function bornGenesis(
     }
   }
 
-  // The outdoor things of this universe (T834, ADR-0449): the list that came with the guide, checked; one that does not hold is asked once more with
+  // The outdoor things of this universe (T834, ADR-0450): the list that came with the guide, checked; one that does not hold is asked once more with
   // the reasons (the guide stays the one approved), and the second time the world has the seed's to start from: a shortfall. The local models
   // write none: theirs are the seed's.
   let props: WorldProp[] | undefined;

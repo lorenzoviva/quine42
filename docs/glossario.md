@@ -2000,14 +2000,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Prop di un tassello
 - **Inglese**: `BrickProp`, `BRICK_PROPS`, `propBox`, `PropRecord`, `propShown`, `replaceable`, `propPlace`, `placesOf`
-- **Definizione**: una cosa che un tassello porta, detta per genere e per le sue lettere: il kernel la trova nei voxel e ne scrive il riquadro (T591). Il voxel non si disegna mai (T645, ADR-0327) e il genere non decide niente (T834, ADR-0449): dice solo che lì c'è un **posto** (tetto, cortile, giardino, vicolo, strada), e che cosa ci sta lo dice l'elenco degli **arredi all'aperto** dell'universo. Il lucernario solo resta del suo tetto.
+- **Definizione**: una cosa che un tassello porta, detta per genere e per le sue lettere: il kernel la trova nei voxel e ne scrive il riquadro (T591). Il voxel non si disegna mai (T645, ADR-0327) e il genere non decide niente (T834, ADR-0450): dice solo che lì c'è un **posto** (tetto, cortile, giardino, vicolo, strada), e che cosa ci sta lo dice l'elenco degli **arredi all'aperto** dell'universo. Il lucernario solo resta del suo tetto.
 - **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`, `src/kernel/complexprops.ts`
 - **Da non usare**: «decoro», «oggetto» (gli oggetti sono gli `items`), «prop» per ciò che si vede nel posto (è un arredo all'aperto)
 - **Fermo**: i valori di `props.kind` nei manifest.
 
 ### Arredo all'aperto
 - **Inglese**: `WorldProp`, `PROPS_FILE`, `PropPlace`, `PropVoice`, `propsOf`, `ownProps`, `SEED_PROPS`, `propModelId`, `propPieceOf`, `propFit`, `dressProps`, `complexThings`, `PROP_WAY`, `PROP_NOTHING`, `propStandIn`
-- **Definizione**: una cosa che sta fuori negli abitati di un universo (una panchina, un cassonetto, un pozzo, un lampione), della lista che quel mondo ha di suo e che l'Artista scrive alla Genesi: nome e parole, aspetto, posti, misura in caselle, peso, se fa luce (ADR-0449). Nei complessi sta in un posto di un tassello, alla sua misura, in un vano o in due in fila, e lascia le vie; è una cosa del mondo, col menu e, di notte, la sua luce. Uno per tema nel seme, solo come punto di partenza.
+- **Definizione**: una cosa che sta fuori negli abitati di un universo (una panchina, un cassonetto, un pozzo, un lampione), della lista che quel mondo ha di suo e che l'Artista scrive alla Genesi: nome e parole, aspetto, posti, misura in caselle, peso, se fa luce (ADR-0450). Nei complessi sta in un posto di un tassello, alla sua misura, in un vano o in due in fila, e lascia le vie; è una cosa del mondo, col menu e, di notte, la sua luce. Uno per tema nel seme, solo come punto di partenza.
 - **Dove vive**: `world/props.json`; `src/kernel/worldprops.ts`, `src/kernel/complexprops.ts`, `src/kernel/agents/props.ts`
 - **Da non usare**: «props» nei testi, «arredo urbano» (vale anche in campagna), «variante» (era la tabella del kernel, tolta), «mobile» (sta al chiuso)
 - **Fermo**: i campi di `world/props.json` (`key`, `name`, `description`, `look`, `class`, `places`, `tiles`, `weight`, `tall`, `light`) e i valori di `places`.

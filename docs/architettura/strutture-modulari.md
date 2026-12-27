@@ -415,7 +415,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   del tassello nella stessa simmetria coi voxel della variante, quindi grafo, maschere e ricucitura restano; un complesso senza quartiere o di
   un altro quartiere non la indossa mai. L'Architetto la scrive per una regione (`writeBrick`, la base `variantBase`, i controlli
   `brickProblems`: la forma, il programma, le facce, il cammino, i props).
-- **Gli arredi all'aperto** (ADR-0449, T834; prima ADR-0302 e ADR-0327: i props dai tag, poi a posteriori; `src/kernel/worldprops.ts` l'elenco,
+- **Gli arredi all'aperto** (ADR-0450, T834; prima ADR-0302 e ADR-0327: i props dai tag, poi a posteriori; `src/kernel/worldprops.ts` l'elenco,
   `src/kernel/complexprops.ts` la posa): che cosa sta nei cortili, nei giardini, nei vicoli, lungo le strade e sui terrazzi dei complessi.
   - **L'elenco è dell'universo**: `world/props.json`, scritto dall'Artista (→ `concilio.md`), al più `PROPS_LIMITS.most` cose. Una cosa (`WorldProp`): `key`, `name` e
     `description` (ciò che si legge), `look` (lo Scultore, mai mostrato), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (larghezza, il lato lungo,

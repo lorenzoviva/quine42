@@ -1,4 +1,4 @@
-// The outdoor things in the complexes (T595, T645, T834; ADR-0302, ADR-0327, ADR-0449): the set of a complex only says the places, its voxels of a
+// The outdoor things in the complexes (T595, T645, T834; ADR-0302, ADR-0327, ADR-0450): the set of a complex only says the places, its voxels of a
 // prop are never drawn; what stands in a place is drawn from the list of the universe, at its measure (one of three tiles in two bays in a row),
 // never made smaller, with its light and its glass, off the doors and leaving the ways; nothing where nothing fits, or no model is. Offline.
 

@@ -1,4 +1,4 @@
-// The Artist writes the outdoor things of its universe (T834, ADR-0449): what stands on the roofs, in the yards, in the gardens and along the
+// The Artist writes the outdoor things of its universe (T834, ADR-0450): what stands on the roofs, in the yards, in the gardens and along the
 // streets of this world and of no other (worldprops.ts). At the Genesis the list comes with the style guide (`genesis.style`: whoever says how the
 // houses look says what stands before them), so a birth has no call more; a world born before asks for its own once, with the deferred generation,
 // and a world that plays may be given more for a place its towns have and its list does not (`library.props`). A list that does not hold goes back

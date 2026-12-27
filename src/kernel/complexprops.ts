@@ -1,7 +1,7 @@
 // The outdoor things of a complex (T595, M5 of docs/design/strutture-modulari.md § 11; the author's 29/11, 1/12 and 26/12). Every brick of a
 // structural set says the props it carries, by kind and by letters (`BrickSpec.props`, T591): the kernel finds them in its voxels and never draws
 // them (T645, ADR-0327). A prop of a bay of one bay (a yard, a garden, a street, a terrace) only says that there is a **place** there; what stands in
-// it is drawn from the list of the universe (worldprops.ts, T834, ADR-0449) among the things of that place whose model the library has, by weight
+// it is drawn from the list of the universe (worldprops.ts, T834, ADR-0450) among the things of that place whose model the library has, by weight
 // from the seed and the bay, or nothing.
 //
 // A thing has the measure its universe gives it, the same everywhere: it is never made smaller to fit. One of a tile and a half at most stands in

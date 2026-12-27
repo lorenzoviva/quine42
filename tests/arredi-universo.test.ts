@@ -1,4 +1,4 @@
-// The outdoor things of every universe are its own (T834, ADR-0449; the author's 26/12: «ogni universo deve avere i propri»): the list the Artist
+// The outdoor things of every universe are its own (T834, ADR-0450; the author's 26/12: «ogni universo deve avere i propri»): the list the Artist
 // writes at the Genesis with the style guide, checked, sent back once with the reasons, the seed's to start from the second time; a universe born
 // before asks for its own once, with the deferred generation, and the world pays; the Sculptor is asked each in the box of its measure; in a
 // complex they are things of the world, with a name and words under the cursor, a menu, a light at night. Offline: no model is called.

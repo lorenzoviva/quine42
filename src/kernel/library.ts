@@ -281,7 +281,7 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   // The furniture of the rooms by function (T711): each kind the library lacks while it has fewer than the world wants, the most needed first.
   const pieces = s.furnitureKinds ?? 0, piecesWanted = s.furnitureKindsWanted ?? 0;
   if (piecesWanted > 0 && pieces < piecesWanted) (s.furnitureLacking ?? []).forEach((key, i) => add('furniture', key, Infinity, 1, 1 - pieces / piecesWanted - i / 1000));
-  // The outdoor things of the world's towns (T834, ADR-0449): its own list, or more of them for a place it has and the list does not.
+  // The outdoor things of the world's towns (T834, ADR-0450): its own list, or more of them for a place it has and the list does not.
   (s.propsLacking ?? []).forEach((key, i) => add('props', key, Infinity, 1, 1 - i / 1000));
   // An opening without voices (T725, ADR-0392): a type of door of the world's complexes the pool has no model of, the Sculptor asked for it.
   (s.openingsLacking ?? []).forEach((key, i) => add('openings', key, Infinity, 1, 1 - i / 1000));

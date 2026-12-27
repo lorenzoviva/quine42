@@ -1082,7 +1082,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 
 I cataloghi delle ambientazioni (`themes`, `timeless`, `rides`, `props`, `furniture`, `rooms`, ADR-0443) stanno solo nel modulo dati `world.settings`: ovunque altrove il
 validatore li rifiuta (→ [`concilio.md`](concilio.md)). `props` è solo il punto di partenza: l'elenco di un universo è `world/props.json`, una voce per arredo nella stessa forma,
-scritto da `genesis.style` e `library.props` e controllato da `worldPropsFileErrors` (ADR-0449).
+scritto da `genesis.style` e `library.props` e controllato da `worldPropsFileErrors` (ADR-0450).
 
 ### L'API Lua
 
