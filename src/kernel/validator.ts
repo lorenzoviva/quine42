@@ -533,7 +533,7 @@ export class Validator {
     if (m.logic !== undefined && typeof m.logic !== 'string') err('logic deve essere un percorso relativo');
     // The events its `on_event` listens to (T773, ADR-0421): of the kernel's closed list, or `lua:<name>` for what a module says.
     if (m.events !== undefined) for (const e of eventErrors(m.events)) err(e);
-    // The libraries its code calls, and those that are one (T789, ADR-0456): functions with no world of their own.
+    // The libraries its code calls, and those that are one (T789, ADR-0457): functions with no world of their own.
     if (m.uses !== undefined) for (const e of usesErrors(m.uses)) err(e);
     if (m.kind === 'library') for (const e of libraryErrors(m)) err(e);
     else if (m.exports !== undefined || (typeof m.id === 'string' && m.id.startsWith(LIBRARY_PREFIX))) err(`exports e un id ${LIBRARY_PREFIX}<nome> sono di una libreria (kind library)`);

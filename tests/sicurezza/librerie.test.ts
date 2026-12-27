@@ -1,4 +1,4 @@
-// V-082 (T789, ADR-0456): the libraries. Code many modules call, so it must reach nothing by itself (rule 1), be nobody's to rewrite from
+// V-083 (T789, ADR-0457): the libraries. Code many modules call, so it must reach nothing by itself (rule 1), be nobody's to rewrite from
 // outside, lead to no other library, and never carry what one module does to another; what the validator lets in is what it says it is (rule 2).
 
 import { describe, expect, it } from 'vitest';
@@ -35,8 +35,8 @@ async function sandbox() {
 const library = (more: Partial<Manifest> = {}): Manifest => ({ id: 'lib.prova', name: 'Prova', kind: 'library', logic: 'logic.lua', exports: [{ name: 'f', args: 'n', returns: 'a number', doc: 'the same' }], ...more });
 const F = 'local M = {} function M.f(n) return n end return M';
 
-describe('V-082 le librerie', () => {
-  it('V-082 una libreria non raggiunge l’Host: né le tabelle dell’API, né log, né i simboli delle rune, né ciò che è proibito', async () => {
+describe('V-083 le librerie', () => {
+  it('V-083 una libreria non raggiunge l’Host: né le tabelle dell’API, né log, né i simboli delle rune, né ciò che è proibito', async () => {
     const { sb, run, calls } = await sandbox();
     const names = [...LUA_TABLES.filter((t) => t !== 'lib'), 'log', 'print', 'time', 'x', 'y', 'speed', 'carpet', ...LUA_FORBIDDEN, '_G', 'setmetatable', 'rawset', 'rawget', 'collectgarbage', 'coroutine', '__host', 'host'];
     expect(names).toEqual(expect.arrayContaining(LUA_GLOBALS.filter((g) => g.for === 'runes').map((g) => g.name)));
@@ -57,14 +57,14 @@ describe('V-082 le librerie', () => {
     expect(calls).toEqual([]);
   });
 
-  it('V-082 non ne usa un’altra, e ciò che scrive fra i suoi nomi resta suo', async () => {
+  it('V-083 non ne usa un’altra, e ciò che scrive fra i suoi nomi resta suo', async () => {
     const { sb, run } = await sandbox();
     expect(sb.loadLibrary('lib.one', 'local M = {} secret = 7 math.floor = nil string.rep = nil function M.f() return 1 end return M')).toBeNull();
     expect(sb.loadLibrary('lib.two', 'local M = {} function M.f() return lib.one == nil and secret == nil and math.floor(2.5) == 2 and lib.clamp(5, 0, 1) == 1 end return M')).toBeNull();
     expect(run('return lib.two.f() and lib.one.f() == 1 and secret == nil and math.floor(1.5) == 1 and ("a"):rep(2) == "aa"', ['lib.one', 'lib.two']).result).toBe(true);
   });
 
-  it('V-082 non si scrive da fuori, sopra e dentro, con nessuna funzione della sandbox', async () => {
+  it('V-083 non si scrive da fuori, sopra e dentro, con nessuna funzione della sandbox', async () => {
     const { sb, run } = await sandbox();
     expect(sb.loadLibrary('lib.cards', 'local M = { SUITS = { "a", "b" }, DEEP = { inner = { n = 1 } } } function M.f() return M.SUITS[1] .. #M.SUITS .. M.DEEP.inner.n end return M')).toBeNull();
     const ways = [
@@ -96,14 +96,14 @@ describe('V-082 le librerie', () => {
     expect(run('return lib.clamp(5, 0, 1)').result).toBe(1);
   });
 
-  it('V-082 ciò che un modulo ne fa non arriva a un altro: ognuno ha la sua copia', async () => {
+  it('V-083 ciò che un modulo ne fa non arriva a un altro: ognuno ha la sua copia', async () => {
     const { sb, run } = await sandbox();
     expect(sb.loadLibrary('lib.keeper', 'local M, kept, n = {}, { 1 }, 0 function M.count() n = n + 1 return n end function M.list() return kept end return M')).toBeNull();
     expect(run('lib.keeper.count() lib.keeper.list()[1] = "spoiled" return lib.keeper.count()', ['lib.keeper'], 'prova.first').result).toBe(2);
     expect(run('return lib.keeper.count() == 1 and lib.keeper.list()[1] == 1', ['lib.keeper'], 'prova.second').result).toBe(true);
   });
 
-  it('V-082 una libreria che non finisce, o che non smette di allocare, è un guasto, mai un mondo fermo', async () => {
+  it('V-083 una libreria che non finisce, o che non smette di allocare, è un guasto, mai un mondo fermo', async () => {
     const { sb, run } = await sandbox();
     expect(sb.loadLibrary('lib.loop', 'while true do end')).toMatch(/budget/);
     expect(sb.loadLibrary('lib.deep', 'local M = {} local t = M for i = 1, 1e9 do t.n = {} t = t.n end return M')).toBeTypeOf('string');
@@ -117,7 +117,7 @@ describe('V-082 le librerie', () => {
     expect(run('return lib.clamp(3, 0, 1)').result).toBe(1);
   });
 
-  it('V-082 il validatore: un uses che non esiste, i tetti, chi non può essere una libreria, un codice che cerca il mondo', async () => {
+  it('V-083 il validatore: un uses che non esiste, i tetti, chi non può essere una libreria, un codice che cerca il mondo', async () => {
     const k = await Kernel.boot({ files: { ...bundledFiles }, store: memoryStore(), ai: new MockAiModels() });
     const parse = (m: unknown) => k.validator.parseManifest('modules/x/manifest.json', JSON.stringify(m)).errors.join('; ');
     const thing = (more: Partial<Manifest> = {}): Manifest => ({ id: 'obj.prova', name: 'Prova', kind: 'entity', appearance: { glyph: 'p', color: '#ffffff' }, logic: 'logic.lua', ...more });
@@ -154,7 +154,7 @@ describe('V-082 le librerie', () => {
     expect(enters('local M = {} function M.f(n) return n end function M.hidden() end return M')).toMatch(/ha M\.hidden ma exports non la dice/);
   });
 
-  it('V-082 il Concilio ne scrive solo in un pacchetto', () => {
+  it('V-083 il Concilio ne scrive solo in un pacchetto', () => {
     for (const t of ['forge.concept', 'forge.physics', 'forge.code', 'content.items']) expect(taskMayWrite(t, 'modules/lib.text/manifest.json'), t).toBe(false);
     expect(taskMayWrite('mechanic.design', 'modules/lib.nuova/logic.lua')).toBe(true);
   });

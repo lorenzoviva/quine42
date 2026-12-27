@@ -94,7 +94,7 @@ export const BUNDLE_GOOD: Schema = {
   required: ['name', 'description', 'category'],
 };
 
-/** The library of a bundle (T789, ADR-0456): the rules its modules share, written once. */
+/** The library of a bundle (T789, ADR-0457): the rules its modules share, written once. */
 export const BUNDLE_LIBRARY: Schema = {
   type: 'OBJECT',
   description: 'only if two or more of your modules need the same rules (what a hand is worth, whether a move is allowed): their functions, written once; your modules call them as lib.<name>.<function>(…). Pure: they take values and give values back, no ecs, world, items nor any other table of the API but lib',

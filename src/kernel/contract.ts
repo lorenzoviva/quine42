@@ -371,6 +371,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.form_do', since: '0.14', args: 'id, action', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_do'], limits: '8 a tick for a module, 240 a minute of the world for all of them; a building counts for more', doc: 'Does one of the actions of the program of a thing, as a wanderer does from its menu: the door opens, the sail is furled. A thing that stays keeps the form it was given. Whoever stood where the form is solid now is put on the nearest free floor. `false` when the thing has no such action, when it would change nothing (opening what is open), when its form is not ready yet, and for what is not changed so (a wanderer, a piece of the furniture of a building, a train on its line).' },
   { name: 'world.form_actions', since: '0.14', args: 'id', returns: 'a list of names', for: 'engineer', section: 'placed', host: ['form_actions'], limits: '16 a tick for a module; a building counts for more', doc: 'The actions of the program of a thing that would change it now (`"open"` when it is shut, `"close"` when it is open), for `world.form_do`; empty when there are none, or its form is not ready yet.' },
   { name: 'world.form_reset', since: '0.14', args: 'id', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_reset'], limits: 'as `world.form_do`', doc: 'Puts the form of a thing back as its program makes it, as if no action had ever been done on it, from Lua or from the menu.' },
+  { name: 'world.form_show', since: '0.14', args: 'id, actions', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_show'], limits: '64 a tick for a module', doc: 'Draws a thing with some of the actions of its program done, one name or a list, until you say others; `nil` puts it back. Only how it looks: a signal that says go, a lamp that is lit, a board turned over. Nothing is kept, where one walks does not change, the menu does not offer them; ask again in `on_spawn`. For a door that opens use `world.form_do`.' },
   // --- what lasts
   { name: 'world.store_get', since: '0.1', args: 'key', returns: 'the value kept, or `nil`', for: 'engineer', section: 'store', host: ['store_get'], doc: 'The module\'s store, which lasts from one game to the next (prices, counters, boards, agreements: what is not a tile). What you get is a copy: change it and put it back with `world.store_set`. Each module sees only its own; components and `singleton`s instead come back as they were at the start when the world opens again.' },
   { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`, or a `world.origin`), values made of data (numbers, texts, tables); `nil` removes the key.' },
@@ -569,6 +570,7 @@ export const LUA_LIMITS = {
   forms: {
     changes: limit(8, 'the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form`'),
     reads: limit(16, 'the `world.form_actions` of a module in a tick'),
+    shows: limit(64, 'the `world.form_show` of a module in a tick'),
     minute: limit(240, 'the changes of form the modules make in a minute of the world, in the whole universe'),
     voxels: limit(128_000, 'the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done)'),
   },
@@ -649,7 +651,7 @@ export const LUA_LIMITS = {
     glows: limit(6, 'the glows a client draws at once'),
     pieces: limit(400, 'the sparks, the puffs and the drops a client draws at once'),
   },
-  // The libraries (T789, ADR-0456).
+  // The libraries (T789, ADR-0457).
   libraries: {
     uses: limit(8, 'the libraries a module uses (`uses` of its manifest)'),
     exports: limit(24, 'the functions a library gives (`exports`)'),
@@ -933,6 +935,9 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'container', fields: '{inv, loot, filled}', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container.' },
   { name: 'vehicle', fields: '{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}', owner: 'kernel', set: 'no', doc: 'A copy: ask with `world.vehicle_set`.' },
   { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail, seat}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`.' },
+  { name: 'signal', fields: '{x, y, left}', owner: 'module', set: 'yes', doc: 'A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `left`, the seconds until it changes. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`.' },
+  { name: 'spot', fields: '{name, about}', owner: 'kernel', set: 'yes', doc: 'A thing that stands along a street: its name and what one reads of it, as the list of the universe says.' },
+  { name: 'status', fields: '{text}', owner: 'module', set: 'yes', doc: 'What a thing is doing now, a short line under its name for who looks at it (at most 80 characters, in the language of the world): "green for who goes north", "open until evening".' },
   { name: 'posture', fields: '{kind, up, long, yaw}', owner: 'kernel', set: 'no', doc: 'How a body is when it does not just stand: `kind` is `"sit"`, `"straddle"`, `"drive"` or `"lie"`, `up` how high over the floor what it rests on is; a copy, none for who stands: ask with `world.posture`.' },
   { name: 'fitted', fields: '{of, key, model, name, yaw, hx, hy, z, top}', owner: 'kernel', set: 'no', doc: 'A piece of furniture of an interior.' },
   { name: 'wreck', fields: '{of, vessel, water, sink, left}', owner: 'kernel', set: 'no', doc: 'A wreck; a copy.' },

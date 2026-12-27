@@ -60,7 +60,7 @@ const ROOM_FIELDS = ['use', 'zone', 'things', 'count'];
  * What a client reads of the outdoor things of the universe (T834, `world/props.json`): it weaves the complexes they stand in, and says what each is
  * under the cursor. What the Sculptor is told of their look stays home; the lists the seed starts from the client has with its own kernel.
  */
-const PROP_FIELDS = ['key', 'name', 'description', 'class', 'places', 'tiles', 'weight', 'tall', 'light'];
+const PROP_FIELDS = ['key', 'name', 'description', 'class', 'places', 'tiles', 'weight', 'tall', 'light', 'spot'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
 const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];

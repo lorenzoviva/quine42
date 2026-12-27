@@ -226,6 +226,8 @@ export interface Host {
   form_actions(id: unknown): unknown;
   /** The form of a thing as its program makes it, without the actions done on it (T775): whether it changed. */
   form_reset(id: unknown): boolean;
+  /** `world.form_show` (T835): a thing drawn with some of its actions done, for as long as it is said. */
+  form_show(id: unknown, actions: unknown): boolean;
   say(text: string): void;
   speak(id: number, text: string): void;
   inv_add(id: number, item: string, n: number): number;
@@ -962,6 +964,7 @@ function emptyHost(): Host {
     form_do: () => false,
     form_actions: () => [],
     form_reset: () => false,
+    form_show: () => false,
     say: () => {},
     speak: () => {},
     inv_add: () => 0,
@@ -1063,7 +1066,7 @@ export class Sandbox {
     return this.enter(`module:${id}:load`, 'la sandbox non risponde', () => this.K.load_module(id, src, chunkname, usesText(uses)) ?? null);
   }
 
-  /** A library (T789, ADR-0456): Lua without the Host, of which every module that uses it gets a copy of its own at its next load. */
+  /** A library (T789, ADR-0457): Lua without the Host, of which every module that uses it gets a copy of its own at its next load. */
   loadLibrary(id: string, src: string, chunkname = id): string | null {
     return this.enter(`module:${id}:load`, 'la sandbox non risponde', () => this.K.load_library(id, src, chunkname) ?? null);
   }

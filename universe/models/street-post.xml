@@ -1,0 +1,18 @@
+<!-- A pillar of the street: what stands for a small tall thing of a kerb until the world has its own. -->
+<sequence values="BSIPabc" size="20 20 30" name="Colonnina">
+  <color symbol="S" value="9a948a" name="pietra"/>
+  <color symbol="I" value="3d4247" name="ferro"/>
+  <color symbol="P" value="5d6d62" name="vernice"/>
+  <color symbol="a" value="4f6a5a" name="verde"/>
+  <color symbol="b" value="566579" name="azzurro cupo"/>
+  <color symbol="c" value="7c5a4a" name="bruno"/>
+  <!-- A squat pillar on its foot: a ring at the waist, a cap. -->
+  <box at="9.5 9.5 0" size="10 10 3" color="S"/>
+  <box at="9.5 9.5 3" size="8 8 20" color="P"/>
+  <box at="9.5 9.5 14" size="10 10 2" color="I"/>
+  <box at="9.5 9.5 23" size="10 10 3" color="I"/>
+  <box at="9.5 9.5 26" size="6 6 3" color="P"/>
+  <!-- The paint: the seed chooses one. -->
+  <one steps="1"><rule in="P" out="a"/><rule in="P" out="b"/><rule in="P" out="c"/></one>
+  <all symmetry="(xyz)"><rule in="aP" out="*a"/><rule in="bP" out="*b"/><rule in="cP" out="*c"/></all>
+</sequence>

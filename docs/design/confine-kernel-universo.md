@@ -779,7 +779,7 @@ La più delicata: è l'unica che spende soldi senza che un viandante abbia scrit
 
 ### 5.12 Le librerie `lib.*`
 
-> **Fatte** (T789, ADR-0456). Diverso da qui: ogni modulo ha una copia sua della libreria, oltre alla vista che non si scrive; le librerie del
+> **Fatte** (T789, ADR-0457). Diverso da qui: ogni modulo ha una copia sua della libreria, oltre alla vista che non si scrive; le librerie del
 > mondo l'Ingegnere le legge nella richiesta, non nel riferimento.
 
 - **Che cosa c'è da condividere, misurato**: nei 148 moduli scritti dal Concilio, 100 hanno funzioni d'aiuto loro. Le più ripetute sono l'ora

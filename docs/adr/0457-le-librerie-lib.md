@@ -1,4 +1,4 @@
-# ADR-0456 — Le librerie `lib.*`: poche funzioni pure per tutti, e un tipo di modulo che altri moduli chiamano senza vedere il mondo
+# ADR-0457 — Le librerie `lib.*`: poche funzioni pure per tutti, e un tipo di modulo che altri moduli chiamano senza vedere il mondo
 
 Data: 2026-12-27 · Stato: accettato · Riferimenti: ADR-0101 (il confine della sandbox), ADR-0415 (prima nel seme), ADR-0417 (il Contratto),
 ADR-0423 (il seme che non segue più), ADR-0435 (ciò che il kernel dà a Lua è una tabella), ADR-0437 (il contesto dell'Ingegnere), ADR-0447 (il
@@ -70,11 +70,11 @@ Più piccola, vista nelle stesse voci: `inventory.add`, `remove` e `count` non v
 
 ## Conseguenze
 
-- **Versione**: `Z` (0.14.77). Un kernel di prima che apre un universo con una libreria ne rifiuta il manifest e il modulo che la usa ha un
+- **Versione**: `Z` (0.14.78). Un kernel di prima che apre un universo con una libreria ne rifiuta il manifest e il modulo che la usa ha un
   guasto; nessun formato di prima cambia senso.
-- **Costi**: il ruolo e il riferimento dell'Ingegnere passano da 65 700 a 67 530 caratteri (+1 830, compreso ciò che è entrato dopo T795), il contesto sul seme da
-  2 691 a 3 132. `CALL_TOKENS`: `forge.code` 35 000 token, `forge.fix` 35 200, `prefix` 28 000; `lua.write` 690 in uscita, non 480 (→ `costi.md`).
+- **Costi**: il ruolo e il riferimento dell'Ingegnere passano da 65 700 a 68 720 caratteri (+1 830, e +1 190 di T835, ADR-0456), il contesto sul seme da
+  2 691 a 3 250. `CALL_TOKENS`: `forge.code` 35 400 token, `forge.fix` 35 600, `prefix` 28 400; `lua.write` 690 in uscita, non 480 (→ `costi.md`).
 - **Misure** (`lab/scripts/librerie-costo.ts`): caricare un modulo vuoto 74 µs, con `lib.text` 317; `lib.clamp` 0,23 µs contro 0,17 di una funzione del modulo;
   `lib.contents` di una borsa di 24 posti 0,2 ms, perché legge una vista: da un'azione o da un evento, non da ogni tick.
-- **Sicurezza**: V-082, chiusa alla nascita (`tests/sicurezza/librerie.test.ts`).
+- **Sicurezza**: V-083, chiusa alla nascita (`tests/sicurezza/librerie.test.ts`).
 - **Non provato**: se un modello vero scrive bene una libreria in un pacchetto (il compito la offre, i test usano un Ingegnere a copione).

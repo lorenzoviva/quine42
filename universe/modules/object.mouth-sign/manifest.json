@@ -1,0 +1,31 @@
+{
+  "id": "object.mouth-sign",
+  "name": "Insegna della stazione",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un’insegna alta e luminosa sopra la scala che scende alla stazione sotto la strada.",
+  "tags": [
+    "stazione",
+    "cartello"
+  ],
+  "context": "bocche delle stazioni sotto il suolo",
+  "lore": "Si vede da tre strade più in là: chi si perde la cerca con gli occhi e poi scende.",
+  "appearance": {
+    "model": "street-mouth",
+    "class": "monument",
+    "glyph": "¶",
+    "color": "#c0392b",
+    "look": "un palo alto con un disco luminoso in cima"
+  },
+  "physics": {
+    "solid": true,
+    "radius": 0.25
+  },
+  "interaction": {
+    "type": "read"
+  },
+  "spot": [
+    "metro.sign"
+  ]
+}

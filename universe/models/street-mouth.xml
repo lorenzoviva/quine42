@@ -1,0 +1,33 @@
+<!-- The sign over the mouth of an underground station (T835), tall enough to be seen three streets off: what stands there until the world has its own. -->
+<sequence values="BSIRL" size="26 26 104" name="Insegna della stazione sotto la strada">
+  <color symbol="S" value="9a948a" name="pietra"/>
+  <color symbol="I" value="7b8288" name="palo"/>
+  <color symbol="R" value="b23a30" name="smalto rosso"/>
+  <color symbol="L" value="fff0c8" glow="True" name="pannello luminoso"/>
+  <!-- A tall post; a lantern of four panes on its top, seen from every street, with the sign of a stair that goes down. -->
+  <box at="12.5 12.5 0" size="10 10 4" color="S"/>
+  <box at="12.5 12.5 4" size="4 4 76" color="I"/>
+  <box at="12.5 12.5 40" size="6 6 2" color="I"/>
+  <box at="12.5 12.5 80" size="22 22 2" color="R"/>
+  <box at="12.5 12.5 82" size="22 22 17" color="L"/>
+  <box at="12.5 12.5 82" size="20 20 17" color="B"/>
+  <box at="12.5 12.5 99" size="22 22 2" color="R"/>
+  <box at="12.5 12.5 101" size="10 10 2" color="R"/>
+  <box at="2.5 2.5 82" size="2 2 17" color="R"/>
+  <box at="22.5 2.5 82" size="2 2 17" color="R"/>
+  <box at="2.5 22.5 82" size="2 2 17" color="R"/>
+  <box at="22.5 22.5 82" size="2 2 17" color="R"/>
+  <!-- Three steps down on each pane. -->
+  <box at="8.5 2 93" size="6 1 2" color="R"/>
+  <box at="2 8.5 93" size="1 6 2" color="R"/>
+  <box at="8.5 23 93" size="6 1 2" color="R"/>
+  <box at="23 8.5 93" size="1 6 2" color="R"/>
+  <box at="12.5 2 89" size="6 1 2" color="R"/>
+  <box at="2 12.5 89" size="1 6 2" color="R"/>
+  <box at="12.5 23 89" size="6 1 2" color="R"/>
+  <box at="23 12.5 89" size="1 6 2" color="R"/>
+  <box at="16.5 2 85" size="6 1 2" color="R"/>
+  <box at="2 16.5 85" size="1 6 2" color="R"/>
+  <box at="16.5 23 85" size="6 1 2" color="R"/>
+  <box at="23 16.5 85" size="1 6 2" color="R"/>
+</sequence>

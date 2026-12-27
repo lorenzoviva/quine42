@@ -1,4 +1,4 @@
-// The libraries (T789, ADR-0456; docs/architettura/contratto.md#le-librerie): modules of kind `library`, named `lib.<name>`, whose Lua returns
+// The libraries (T789, ADR-0457; docs/architettura/contratto.md#le-librerie): modules of kind `library`, named `lib.<name>`, whose Lua returns
 // functions other modules call. The sandbox runs them where no table of the API is (`library_env`, prelude.lua): nothing leads from one to the
 // Host, nor from one to another. A module says which it uses (`uses`) and finds each as `lib.<name>`, read only and a copy of its own.
 // Here is what the validator, the Forge and the kernel share about them; the pure functions every module has (`lib.clamp`…) are rows of the

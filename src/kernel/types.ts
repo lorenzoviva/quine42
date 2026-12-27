@@ -421,7 +421,7 @@ export interface Manifest {
    */
   aim?: boolean;
   /**
-   * The libraries its code calls (T789, ADR-0456; `src/kernel/libraries.ts`): ids of modules of kind `library`, each found as `lib.<name>`. The
+   * The libraries its code calls (T789, ADR-0457; `src/kernel/libraries.ts`): ids of modules of kind `library`, each found as `lib.<name>`. The
    * kernel writes it when the Council's code calls one (`librariesIn`); one that is not there is why the module does not load.
    */
   uses?: string[];

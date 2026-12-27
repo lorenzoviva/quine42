@@ -510,15 +510,15 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
    * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
    * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role and reference grew since
-   * those runs (15 976 characters then, 67 530 with the reference of 27/12, the pure functions of T789 in it, `npm run contratto -- --riferimento`,
-   * some 14 700 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
-   * context in the prompt (`engineerContext`: 3 132 characters on the seed with its library, ~900 tokens, up to 1 370 at the 4 800-character ceiling, never in the
+   * those runs (15 976 characters then, 68 720 with the reference of 27/12, the pure functions of T789 and what T835 shows of a form in it, `npm run contratto -- --riferimento`,
+   * some 15 100 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
+   * context in the prompt (`engineerContext`: 3 250 characters on the seed with its library, ~930 tokens, up to 1 370 at the 4 800-character ceiling, never in the
    * prefix). Reckoned, not measured again.
    */
-  'forge.code': { prompt: 35000, prefix: 28000, output: 2259, measured: true },
+  'forge.code': { prompt: 35400, prefix: 28400, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
   /** Never called in those universes: the same system and world context as `forge.code`, the module to repair and its answer (T777), a guess. */
-  'forge.fix': { prompt: 35200, prefix: 28000, output: 1100 },
+  'forge.fix': { prompt: 35600, prefix: 28400, output: 1100 },
   'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },

@@ -1,0 +1,343 @@
+{
+ "props": [
+  {
+   "key": "tree",
+   "name": "platano",
+   "description": "Un platano dal tronco chiaro a chiazze e la chioma larga che fa ombra ai tavolini.",
+   "look": "Plane tree: pale beige-hazel trunk with darker patches, wide round warm-green crown, squat, crown to trunk about 8:5.",
+   "class": "tree",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1.5,
+    3
+   ],
+   "weight": 5
+  },
+  {
+   "key": "bench",
+   "name": "panchina",
+   "description": "Una panchina di legno e ghisa dove i pensionati leggono il giornale.",
+   "look": "Three-seat bench, dark wood slats on dark cast-iron legs.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    3,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "lamp",
+   "name": "lampione",
+   "description": "Un lampione dal palo scuro che si accende al tramonto e resta acceso nella nebbia.",
+   "look": "Tall dark grey pole with a rounded lantern head, warm light.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    3
+   ],
+   "weight": 4,
+   "light": true
+  },
+  {
+   "key": "bush",
+   "name": "cespuglio dei giardini",
+   "description": "Un cespuglio tondo e potato ai bordi dei vialetti.",
+   "look": "Round sage-green bush, plump.",
+   "class": "bush",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "flowers",
+   "name": "aiuola fiorita",
+   "description": "Un'aiuola di fiori curata dal giardiniere del Comune.",
+   "look": "Low bed with stone curb, green leaves and muted flower dots in clean patches.",
+   "class": "bush",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    0.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "fountain",
+   "name": "fontanella",
+   "description": "La fontanella di ghisa verde dove ci si rinfresca d'estate.",
+   "look": "Small dark bottle-green cast-iron column with a spout and a stone drain grate.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "bin",
+   "name": "cestino",
+   "description": "Un cestino dei rifiuti attaccato a un paletto.",
+   "look": "Dark green metal basket on a short grey post.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "dumpster",
+   "name": "cassonetto",
+   "description": "Il cassonetto grigio dell'immondizia col coperchio che non chiude mai bene.",
+   "look": "Squat grey plastic bin with rounded dark lid and four small dark wheels.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "planter",
+   "name": "vasi di piante",
+   "description": "Vasi di gerani e piante grasse messi in fila dai condomini.",
+   "look": "Terracotta-muted pots with round green plants.",
+   "class": "furniture",
+   "places": [
+    "roof",
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "laundry",
+   "name": "filo dei panni stesi",
+   "description": "Lenzuola e camicie stese ad asciugare tra due pali.",
+   "look": "Two dark poles with a line, off-white sheets and muted cloth blocks hanging.",
+   "class": "object",
+   "places": [
+    "roof",
+    "yard"
+   ],
+   "tiles": [
+    1.5,
+    0.5,
+    1.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "antenna",
+   "name": "antenna sul tetto",
+   "description": "L'antenna della televisione, un po' storta dopo l'ultimo temporale.",
+   "look": "Thin dark grey mast with horizontal rod rows, on a small base.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 5,
+   "tall": true
+  },
+  {
+   "key": "tank",
+   "name": "cisterna sul tetto",
+   "description": "Una vecchia cisterna dell'acqua sui tetti dei casermoni.",
+   "look": "Pale concrete-grey cylinder on short legs, darker rim.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "chimney",
+   "name": "comignolo",
+   "description": "Un comignolo di mattoni con il cappello di coppi.",
+   "look": "Small muted brick stack with a tiny pitched tile cap, plaster base.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "phone-box",
+   "name": "cabina telefonica",
+   "description": "Una piccola colonnina telefonica a gettoni con la cornetta appesa.",
+   "look": "Short grey post with half-hood of muted blue-glass and dark handset box; no lettering.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    2.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "fire-hydrant",
+   "name": "colonnina dei pompieri",
+   "description": "L'idrante rosso all'angolo, dove i cani si fermano sempre.",
+   "look": "Squat bright red hydrant with rounded cap and two side outlets.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "parking-meter",
+   "name": "colonnina del parcheggio",
+   "description": "Il parchimetro grigio che mangia le monete e non dà mai il resto.",
+   "look": "Thin grey post with rounded dark head box and a plain pale panel.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "billboard",
+   "name": "cartellone pubblicitario",
+   "description": "Un grande cartellone con il manifesto del film in arrivo all'Odeon.",
+   "look": "Wide panel on two dark posts, clean flat muted color fields, white frame, no text.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    3,
+    0.5,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "key": "street-sign",
+   "name": "targa della via",
+   "description": "La targa di marmo col nome della via, sull'angolo.",
+   "look": "Off-white rectangular plate with dark border on a grey post, blank face.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    0.5,
+    2.5
+   ],
+   "weight": 4,
+   "spot": "road.sign"
+  },
+  {
+   "key": "signpost",
+   "name": "segnaletica verticale",
+   "description": "Il palo coi cartelli che indicano centro, stazione e tangenziale.",
+   "look": "Grey pole with several arrow-shaped boards in muted blue and white, blank.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    3
+   ],
+   "weight": 4,
+   "spot": "road.signpost"
+  },
+  {
+   "key": "traffic-light",
+   "name": "semaforo",
+   "description": "Il semaforo dell'incrocio, col giallo che lampeggia di notte.",
+   "look": "Dark grey pole with black rounded box of three lamps red, yellow, green.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    3
+   ],
+   "weight": 5,
+   "light": true,
+   "spot": "road.signal"
+  }
+ ]
+}

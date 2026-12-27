@@ -682,6 +682,9 @@ export const COMMONS_NAMES = 10;
 /** The river and lake names the world asks at the Genesis, and when the enrichment fills them again (T706). */
 export const COMMONS_RIVERS = 12;
 export const COMMONS_LAKES = 6;
+/** The names of streets and of lines the commons ask (T835), at the Genesis and when the enrichment fills them again: a region whose own are spent draws there. */
+export const COMMONS_ROADS = 16;
+export const COMMONS_LINES = 4;
 
 /**
  * How many names of each kind a region asks (§ 5: a name for every place it has, a few complexes, signs and waters), the commons a few more;
@@ -710,6 +713,10 @@ export async function drawNames(
     commons?: boolean;
     /** Only rivers and lakes (T706, enrichment `names:waters`). */
     watersOnly?: boolean;
+    /** Only streets and lines (T835, enrichment `names:ways`). */
+    waysOnly?: boolean;
+    /** Whether the world has streets, and lines on rails (T835): where it has none no name of one is asked. */
+    ways?: { roads: boolean; lines: boolean };
     /** A world without ground rivers or lakes (the void, T706). */
     noWaters?: boolean;
     /** Hydrography traits for river and lake names (T706: dry beds / salt lakes / frozen rivers). */
@@ -718,12 +725,13 @@ export async function drawNames(
   opts: { task?: string; chi?: string } = {},
 ): Promise<Array<{ name: string; kind: string; region?: string; fits?: string; description?: string }>> {
   const commons = input.commons !== false;
-  const watersOnly = input.watersOnly === true;
+  const watersOnly = input.watersOnly === true, waysOnly = input.waysOnly === true;
+  const { roads, lines } = input.ways ?? { roads: false, lines: false };
   const askWaters = !input.noWaters;
   const kinds: NameKind[] = watersOnly
     ? ['river', 'lake']
-    : NAME_KINDS.filter((k) => (k !== 'island' || input.islands) && ((k !== 'river' && k !== 'lake') || (askWaters && commons)));
-  const regionNames = watersOnly ? [] : input.regions.map((r) => r.name);
+    : NAME_KINDS.filter((k) => (k === 'road' ? roads : k === 'line' ? lines : !waysOnly) && (k !== 'island' || input.islands) && ((k !== 'river' && k !== 'lake') || (askWaters && commons)));
+  const regionNames = watersOnly || waysOnly ? [] : input.regions.map((r) => r.name);
   const fits = [...new Set([...input.environments.map((e) => e.id), ...ROLES])];
   const schema: Schema = {
     type: 'OBJECT',
@@ -735,8 +743,8 @@ export async function drawNames(
           properties: {
             name: { type: 'STRING', description: 'the whole proper name, in the language of the world, at most 48 characters' },
             kind: { type: 'STRING', enum: kinds },
-            region: { type: 'STRING', enum: [...regionNames, ...(commons || watersOnly ? [COMMONS_REGION] : [])], description: `the region it belongs to${commons || watersOnly ? `; "${COMMONS_REGION}" for the land outside the regions (and for rivers and lakes)` : ''}` },
-            fits: { type: 'STRING', enum: fits, description: 'a place: the environment it fits; a shop: its role (shop, craft, inn); a complex or a water: the environment; omit for rivers and lakes' },
+            region: { type: 'STRING', enum: [...regionNames, ...(commons || watersOnly || waysOnly ? [COMMONS_REGION] : [])], description: `the region it belongs to${commons || watersOnly || waysOnly ? `; "${COMMONS_REGION}" for the land outside the regions (and for rivers and lakes)` : ''}` },
+            fits: { type: 'STRING', enum: fits, description: 'a place: the environment it fits; a shop: its role (shop, craft, inn); a complex or a water: the environment; omit for rivers, lakes, streets and lines' },
             description: { type: 'STRING', description: 'only for a place: one line of what one sees there, in the language of the world' },
           },
           required: ['name', 'kind', 'region'],
@@ -762,18 +770,22 @@ export async function drawNames(
     'cartographer',
     opts.task ?? NAMES_TASK,
     [
-      watersOnly
+      waysOnly
+        ? 'Write proper names for the streets and the lines of this world (reserve of the ways): whole names the kernel writes on the signs at the corners and on the boards of the stops, never combining or inventing one of its own. All different: no name may sound like another, nor like any name already written.'
+        : watersOnly
         ? 'Write proper names for the rivers and lakes of this world (reserve of the waters): whole names the kernel gives to rivers and lakes as they are mapped, never combining or inventing one of its own. All different: no name may sound like another, nor like any name already written.'
         : 'Write the reserve of the proper names of this world: whole names the kernel will give to the places, rivers and lakes as wanderers reach them, never combining or inventing one of its own. When the reserve runs out a place is called just as its region, so write many, all different: no name may sound like another, nor like a region, a person or a planet already named.',
       `Kinds:\n${kinds.map((k) => `- ${k}: ${NAME_KIND_NOTE[k]}`).join('\n')}`,
-      watersOnly ? '' : `Signs only for the roles ${[...SIGN_ROLES].join(', ')} (say which in "fits").`,
+      watersOnly || waysOnly ? '' : `Signs only for the roles ${[...SIGN_ROLES].join(', ')} (say which in "fits").`,
       worldLexNote,
       hydroNote,
-      !watersOnly && input.regions.length ? `Regions (how many names each wants):\n${input.regions.map((r) => { const w = want(r); return `- ${r.name} [${r.environment}]: ${r.description} — ${w.place} places, ${w.complex} complexes, ${w.shop} shops, a water if its land has one`; }).join('\n')}` : '',
-      watersOnly
+      !watersOnly && !waysOnly && input.regions.length ? `Regions (how many names each wants):\n${input.regions.map((r) => { const w = want(r); return `- ${r.name} [${r.environment}]: ${r.description} — ${w.place} places, ${w.complex} complexes, ${w.shop} shops, a water if its land has one${roads ? `, ${w.road} streets` : ''}${lines ? `, ${w.line} line` : ''}`; }).join('\n')}` : '',
+      waysOnly
+        ? `Write (region "${COMMONS_REGION}") ${[roads && `${COMMONS_ROADS} names of streets and roads (kind "road")`, lines && `${COMMONS_LINES} names of lines (kind "line")`].filter(Boolean).join(' and ')}.`
+        : watersOnly
         ? `Write ${COMMONS_RIVERS} river names (kind "river", region "${COMMONS_REGION}") and ${COMMONS_LAKES} lake names (kind "lake", region "${COMMONS_REGION}").`
         : commons
-          ? `The commons (region "${COMMONS_REGION}"): ${COMMONS_NAMES} places, each fitting one of these environments${askWaters ? `, ${COMMONS_RIVERS} rivers (kind "river"), ${COMMONS_LAKES} lakes (kind "lake")` : ''}, and 2 minor waters (kind "water"):\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}`
+          ? `The commons (region "${COMMONS_REGION}"): ${COMMONS_NAMES} places, each fitting one of these environments${askWaters ? `, ${COMMONS_RIVERS} rivers (kind "river"), ${COMMONS_LAKES} lakes (kind "lake")` : ''}${roads ? `, ${COMMONS_ROADS} streets and roads (kind "road")` : ''}${lines ? `, ${COMMONS_LINES} lines (kind "line")` : ''}, and 2 minor waters (kind "water"):\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}`
           : '',
       input.taken.length ? `Names already written (none may be like them): ${input.taken.slice(0, 120).join(', ')}` : '',
       input.feedback && `SOME NAMES WERE INVALID, write others in their place: ${input.feedback}`,
@@ -781,7 +793,7 @@ export async function drawNames(
       .filter(Boolean)
       .join('\n\n'),
     schema,
-    { data: { regions: input.regions, environments: input.environments, taken: input.taken, kinds, commons, watersOnly, hydro: input.hydro }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
+    { data: { regions: input.regions, environments: input.environments, taken: input.taken, kinds, commons, watersOnly, waysOnly, hydro: input.hydro }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   const byName = new Map(input.regions.map((r) => [r.name, r]));
   return (Array.isArray(raw.names) ? raw.names : []).flatMap((n) => {

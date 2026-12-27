@@ -1,0 +1,338 @@
+{
+ "props": [
+  {
+   "key": "tree",
+   "name": "albero dei cortili",
+   "description": "Un platano dalla chioma tonda, un po' ingrigita dalla fuliggine, che fa ombra al cortile.",
+   "look": "Thick dark brown trunk, rounded muted warm-green crown slightly greyed by soot, crown to trunk about 8 to 5.",
+   "class": "tree",
+   "places": [
+    "yard",
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1.5,
+    2.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "bush",
+   "name": "cespuglio dei giardini",
+   "description": "Un cespuglio di bosso potato tondo, ai bordi dei vialetti.",
+   "look": "Squat rounded mound of muted warm green, two flat tones, dark outline at the base.",
+   "class": "bush",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "flowers",
+   "name": "aiuola fiorita",
+   "description": "Un'aiuola bordata di mattoni con gerani e calendule.",
+   "look": "Low brick-edged bed of dark soil with clumps of muted green leaves and a few small ochre and soft red flowers.",
+   "class": "furniture",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    0.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "bench",
+   "name": "panchina di ghisa",
+   "description": "Una panchina di assi con i fianchi di ghisa, lucidata dai pantaloni degli operai.",
+   "look": "Dark wood slat seat and back on two heavy blued-iron scrolled side frames, chunky shapes.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    2,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "lamp",
+   "name": "lampione",
+   "description": "Un lampione a gas che il lampionaio accende al tramonto.",
+   "look": "Tall blued-iron fluted post with a square glass lantern on top glowing warm flame yellow, small crossbar for the ladder.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    3
+   ],
+   "weight": 5,
+   "light": true
+  },
+  {
+   "key": "pump",
+   "name": "pompa a mano di ghisa",
+   "description": "Una pompa di ghisa con la leva lunga, dove si riempiono i secchi la mattina.",
+   "look": "Squat blued-iron cylinder column with a thick curved spout and a long handle lever, on a pale grey stone slab.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "well",
+   "name": "pozzo",
+   "description": "Un vecchio pozzo di pietra con l'arco di ferro e la carrucola.",
+   "look": "Round pale grey stone curb, blued-iron arch with a pulley and a dark wooden bucket.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1.5,
+    2
+   ],
+   "weight": 2
+  },
+  {
+   "key": "fountain",
+   "name": "fontanella",
+   "description": "Una fontanella di ghisa che gocciola acqua fresca all'angolo della strada.",
+   "look": "Squat blued-iron column with a rounded cap and a small spout over a stone grate basin.",
+   "class": "furniture",
+   "places": [
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "barrels",
+   "name": "botti",
+   "description": "Botti di rovere cerchiate di ferro, piene di birra o di olio da macchina.",
+   "look": "Two stout barrels of dark brown wood with blued-iron hoops, barrel bodies bulging.",
+   "class": "object",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "crates",
+   "name": "casse di legno",
+   "description": "Casse inchiodate in attesa del carrettiere, con le merci della bottega.",
+   "look": "Stacked plain wooden crates in light and dark brown planks, plank lines drawn in a dark tone, no marks.",
+   "class": "object",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "coal-bin",
+   "name": "cassone del carbone",
+   "description": "Un cassone di assi colmo di carbone per la stufa e la caldaia di casa.",
+   "look": "Low open dark wooden bin with iron corners, heaped with black-grey coal lumps, a shovel leaning on it.",
+   "class": "object",
+   "places": [
+    "yard"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "cart",
+   "name": "carretto",
+   "description": "Un carretto a mano di ambulante, lasciato all'angolo con le stanghe a terra.",
+   "look": "Dark wood flatbed with low sides, two large spoked wheels with iron rims, shafts resting on the ground.",
+   "class": "object",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "laundry",
+   "name": "filo dei panni stesi",
+   "description": "Lenzuola e camicie stese tra due pali, che si anneriscono se tira vento dalle ciminiere.",
+   "look": "Two thin dark wooden poles with a line hung with cream and linen sheets and shirts.",
+   "class": "object",
+   "places": [
+    "roof",
+    "yard"
+   ],
+   "tiles": [
+    1.5,
+    0.5,
+    1.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "washhouse",
+   "name": "lavatoio con la tettoia",
+   "description": "Una vasca di pietra sotto una tettoia d'ardesia, dove le donne del cortile lavano i panni.",
+   "look": "Long pale grey stone basin under a low slate-grey pitched roof on four dark wooden posts.",
+   "class": "building",
+   "places": [
+    "yard"
+   ],
+   "tiles": [
+    3,
+    1.5,
+    2
+   ],
+   "weight": 2
+  },
+  {
+   "key": "tank",
+   "name": "cisterna sul tetto",
+   "description": "Una cisterna di lamiera rivettata che raccoglie l'acqua piovana per il palazzo.",
+   "look": "Stout blued-iron cylinder on short iron legs, rivet rows drawn as dark lines, one thick pipe down.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "chimney-pot",
+   "name": "comignolo fumante",
+   "description": "Un grosso comignolo di mattoni da cui esce il fumo delle stufe a carbone.",
+   "look": "Chunky blackened red-brick stack with a pale stone cap and two clay pots, a soft grey smoke puff.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 5
+  },
+  {
+   "key": "dovecote",
+   "name": "piccionaia",
+   "description": "Una piccionaia di assi dove i colombofili tengono i piccioni viaggiatori.",
+   "look": "Small dark wooden house box on a post with a slate pitched roof and a row of round holes.",
+   "class": "furniture",
+   "places": [
+    "roof",
+    "garden"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "weathervane",
+   "name": "banderuola a gallo",
+   "description": "Un gallo di ferro sul tetto che gira col vento e annuncia la pioggia.",
+   "look": "Thin blued-iron pole with compass cross arms and a flat iron rooster silhouette on top.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "road-sign",
+   "name": "targa della via",
+   "description": "Una targa smaltata su un palo di ghisa che porta il nome della via all'angolo.",
+   "look": "Blued-iron post with a rectangular plate, dark iron frame, plain pale face with no marks.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    0.5,
+    2.5
+   ],
+   "weight": 3,
+   "spot": "road.sign"
+  },
+  {
+   "key": "signpost",
+   "name": "palo delle direzioni",
+   "description": "Un palo di legno con le frecce verso la stazione, il fiume e la piazza.",
+   "look": "Dark wooden post with three pointed boards at different angles, pale boards with no marks, iron cap.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    2.5
+   ],
+   "weight": 2,
+   "spot": "road.signpost"
+  }
+ ]
+}

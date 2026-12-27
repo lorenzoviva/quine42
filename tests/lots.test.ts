@@ -93,7 +93,8 @@ describe('lots and structures', () => {
     expect(structures.filter((sid) => (k.ecs.get(sid, 'form') as FormComp).model === 'structure').length).toBeGreaterThan(0);
     kk.rebuildSolids();
     // What the plan put inside a structure stands on its floor, where nothing else stands (itself out of the way).
-    const inside = k.ecs.query('pos', 'chunk').filter((id) => !k.ecs.has(id, 'structure') && k.ecs.get(id, 'chunk').key === ch.key && k.structureAt(k.ecs.get(id, 'pos').x, k.ecs.get(id, 'pos').y) !== undefined);
+    // (A well of the plan is a structure by its model: it is inside itself, and stands on nothing's floor.)
+    const inside = k.ecs.query('pos', 'chunk').filter((id) => !k.ecs.has(id, 'structure') && k.ecs.get(id, 'chunk').key === ch.key && ![undefined, id].includes(k.structureAt(k.ecs.get(id, 'pos').x, k.ecs.get(id, 'pos').y)));
     expect(inside.length).toBeGreaterThan(0);
     for (const id of inside) {
       const p = k.ecs.get(id, 'pos');

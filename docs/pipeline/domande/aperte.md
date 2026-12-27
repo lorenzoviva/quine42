@@ -2,8 +2,8 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T853 (aperta, 27/12, numero 18: quando piove forte chi non ha un mestiere a programma resta sotto l'acqua. A, consiglio: `T853` prima della run 6, accanto alle Genesi, circa 0,7 punti; B: dopo la run 6; C: no):** `domande/T853.md`.
-- **D/T852 (aperta, 27/12, numero 17: una regione calda può cadere sulla neve, come le «Sabbie di Kesh-Amar» di `aurora`. A, consiglio: la regola nel kernel, `T852`, dopo la run 6, e i sei mondi si correggono nei dati; B: prima di `T840`; C: no):** `domande/T852.md`.
+- **D/T853 (chiusa, autore 27/12: A → `T853` approvato dalla pagina: prima della run 6, dopo `T845`, quando piove forte si ripara anche chi non ha un mestiere a programma):** `domande/T853.md`.
+- **D/T852 (chiusa, autore 27/12: A → `T852` approvato dalla pagina: dopo la run 6 il kernel mette una regione sul terreno del suo ambiente; i sei mondi si correggono nei dati, in `T840` e `T841`):** `domande/T852.md`.
 - **D/T851 (aperta, rimandata dall'autore al 28/12: la metropolitana ha le rotaie ma nessun treno. Consiglio: `T851` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T851.md`.
 - **D/T850 (aperta, rimandata dall'autore al 28/12: i mezzi di terra vanno a ruote e zampe ferme. Consiglio: `T850` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T850.md`.
 - **D/T846 (chiusa, autore 27/12: A → `T846` approvato dalla pagina: il Concilio scrive la grande opera di una terra; il 28/12 si vede se passa prima di `T840`, con `T850` e `T851`):** `domande/T846.md`.

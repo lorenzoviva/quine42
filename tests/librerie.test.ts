@@ -1,4 +1,4 @@
-// The libraries (T789, ADR-0456): the pure functions every module finds in `lib`, the modules of kind `library` and who uses them, from the
+// The libraries (T789, ADR-0457): the pure functions every module finds in `lib`, the modules of kind `library` and who uses them, from the
 // sandbox to a bundle of the Council. What a library must never do is in tests/sicurezza/librerie.test.ts.
 
 import { describe, expect, it } from 'vitest';

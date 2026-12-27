@@ -1,4 +1,4 @@
-// What a library costs (T789, ADR-0456): a copy of it for each module that uses it, when the module loads; a call, which never crosses; the bag
+// What a library costs (T789, ADR-0457): a copy of it for each module that uses it, when the module loads; a call, which never crosses; the bag
 // read by `lib.contents`. Medians, on the VM of the game with the Host of the tests: `npx vite-node lab/scripts/librerie-costo.ts`.
 import { bundledFiles } from '../../src/kernel/bundle';
 import { Sandbox, type Host } from '../../src/kernel/sandbox';

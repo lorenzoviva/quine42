@@ -58,7 +58,7 @@
 - **Le cose che restano e le forme** (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md); → [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)): `world.place` 0,6 ms per ciò che non ferma nessuno, 8-9 per
   una cosa solida (la prova che nessuna via si chiude), `world.unplace` 0,2-0,5, `world.form_do` 5 ms su una cosa di 25 000 voxel e 15-25 su una casa, `world.form_actions` 0,2 su ciò
   che non è cambiato: sono da eventi e da azioni, non da `update`, e i tetti le tengono lì. Ciò che `world.spawn` e `ecs.spawn` creano è contato per modulo (`madeByLua`): 256 vive.
-- **Le librerie** (T789, [ADR-0456](../adr/0456-le-librerie-lib.md); → [`contratto.md`](contratto.md#le-librerie)): `K.load_library` tiene il sorgente e lo prova una
+- **Le librerie** (T789, [ADR-0457](../adr/0457-le-librerie-lib.md); → [`contratto.md`](contratto.md#le-librerie)): `K.load_library` tiene il sorgente e lo prova una
   volta, `K.load_module(id, src, nome, uses)` ne esegue una copia per ogni modulo che la usa, nell'ambiente senza Host (`library_env`), ognuna col budget di una
   chiamata. `frozen` fa la tabella che non si scrive: vuota, con ciò che mostra nel campo `__data` della sua metatabella, dove lo trovano `next` e `Crossing` (`behind`)
   e mai un modulo (niente `getmetatable`, e `pairs` non la consegna). Misurato (`lab/scripts/librerie-costo.ts`): un modulo vuoto si carica in 74 µs, con `lib.text` in 317;

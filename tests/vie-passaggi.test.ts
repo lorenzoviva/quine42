@@ -75,6 +75,7 @@ async function riverBendWorld(crossing: 'none' | 'bridge' | 'ford') {
       ch.tiles = tiles.join('');
       ch.lots = [];
       ch.ramps = undefined;
+      ch.street = undefined;
       ch.pins = undefined;
       ch.works = undefined;
       ch.seat = bridges.length
@@ -209,10 +210,13 @@ describe('T821 — Chi non ha una via passa al prossimo impegno della giornata',
     const places = (k.npc as any).places;
     places.placeFor = (_id: number, _who: unknown, where: string) => (where === 'work' ? goal : where === 'square' ? reachable : undefined);
 
-    let arrived = false;
+    let arrived = false, off = false;
     for (let t = 0; t < 40; t += STEP_DT) {
+      // Until they set off they are at the start: where a stroll takes them before is of the seed and of their number, and each tile walked asks again.
+      if (!off) Object.assign(k.ecs.get(id, 'pos'), start);
       k.tick(STEP_DT);
       const act = k.ecs.get(id, 'activity');
+      off ||= act?.kind === 'work';
       if (act?.kind === 'chat' && act.still === true) {
         arrived = true;
         break;

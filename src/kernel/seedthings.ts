@@ -7,7 +7,7 @@
 //     Systems Room, which are no part of the world;
 //   - what is made for a spot (`spot`) nothing of the world's own is made for: a thing of the world, whoever wrote it, takes the place of the
 //     seed's (`madeFor` draws among the world's own first; a creature the Council wrote stands for the seed's by its tags, `standsFor`);
-//   - what the kernel itself makes by name (the wreck of a vehicle).
+//   - what the kernel itself makes by name (the wreck of a vehicle, the sign a name is written on).
 //
 // The same rule gives them back to a universe born before it, when it is opened (`upgradeFromSeed`). Pure: files in, ids out.
 
@@ -15,11 +15,14 @@ import { platformSpot } from './stations';
 import type { FileMap, Manifest } from './types';
 import { WRECK } from './wreck';
 
+/** The seed's sign (T662, T835): what carries the name of a shop, of a street, of a line; in the look the list of the world gives it, where it has one. */
+export const SEED_SIGN = 'object.sign';
+
 /** The origin of what is of the example world. */
 export const EXAMPLE_ORIGIN = 'esempio';
 
 /** The modules of the example world the kernel makes by name. */
-const KERNEL_MAKES: readonly string[] = [WRECK];
+const KERNEL_MAKES: readonly string[] = [WRECK, SEED_SIGN];
 
 /** The spots a module is made for: those its manifest says, and the one its name says (a tram shelter, a board of the trains: `platformSpot`). */
 export function spotsOf(m: Partial<Manifest>): string[] {

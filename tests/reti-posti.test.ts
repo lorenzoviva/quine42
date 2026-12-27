@@ -64,7 +64,7 @@ async function townWorld(seed: number): Promise<{ files: Files; town: [number, n
   return { files, town };
 }
 
-const SPOT_ORIGIN = /#k\d+$/;
+const SPOT_ORIGIN = /#[kt]\d+$/;
 
 describe('i posti delle sedi sui marciapiedi (T731)', () => {
   it('in città: niente in carreggiata, il marciapiede sempre percorso, la via libera accanto a ogni cosa, i cartelli letti senza chiamate', async () => {
@@ -140,7 +140,7 @@ describe('i posti delle sedi sui marciapiedi (T731)', () => {
     expect(sidewalk.size).toBeGreaterThan(100);
     expect(parts(new Set([...sidewalk].filter((c) => !occupied.has(c))))).toBe(parts(sidewalk));
     // The signs: read without a call, the names of the reserve, kept where they went.
-    const signs = things.filter((id) => k.ecs.has(id, 'sign'));
+    const signs = things.filter((id) => k.ecs.get(id, 'module')?.id === Kernel.SIGN_MODULE);
     expect(signs.length).toBeGreaterThan(0);
     const roads = new Set(ROADS.map((r) => r.name));
     let said = '';
@@ -230,7 +230,7 @@ describe('i posti, puri (T731)', () => {
       // The kerb tile: row 2 of the north sidewalk, column 2 of the west one; never the row or column 3, the wall's.
       expect(r === 2 || c === 2, `${c},${r}`).toBe(true);
       expect(r !== 3 && c !== 3).toBe(true);
-      expect(['road.lamp', 'road.furniture']).toContain(s.name);
+      expect(['road.lamp', 'road.furniture', 'road.prop']).toContain(s.name);
     }
     // The lamps along the north sidewalk at their step, counted on the coordinate of the world: a place further along goes on with them.
     const lamps = spots.filter((s) => s.name === 'road.lamp' && Math.floor(s.tile / S) === 2).map((s) => 3 * S + (s.tile % S));

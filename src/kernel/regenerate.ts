@@ -15,7 +15,7 @@ import type { DeferredStep } from './deferred';
 import type { TerrainDef } from './types';
 import { procedural, sculpt, STRUCTURE_SEEDS, type SculptorAiModels, type SculptRequest, type SculptResult } from './agents/sculptor';
 import { cellarFor, commonHouseModel, GENERIC, hasCellar, MEDIUM_HOUSE, modelSize, propRequest } from './modeldirector';
-import { propModelId, propsOf, type WorldProp } from './worldprops';
+import { propsOf, type WorldProp } from './worldprops';
 import { cellarOf } from './forms';
 import { LARGE_LOT, SMALL_LOT } from './stamps';
 import { readStrata, sampleLotStrata, strataDepthOf, type LotStratum } from './strata';
@@ -163,7 +163,7 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
   if (house) for (const kind of ['structure', MEDIUM_HOUSE, 'building']) add(commonHouseModel(house, kind), { kind: 'house', name: house });
   // The outdoor things of its towns (T834), as its list says them.
   const setting = k.complexModule()?.setting;
-  if (setting) for (const t of propsOf(k.files, setting)) add(propModelId(setting, t.key), { kind: 'prop', name: t.name, look: t.look, prop: t });
+  if (setting || k.netKinds().length) for (const t of propsOf(k.files, setting)) add(k.propModel(t), { kind: 'prop', name: t.name, look: t.look, prop: t });
   return out;
 }
 

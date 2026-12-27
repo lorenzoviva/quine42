@@ -207,6 +207,8 @@ export interface NpcHost {
   speak(id: Id, text: string): void;
   recordRule(rule: Rule, commit?: boolean): void;
   directionsAt(x: number, y: number): string[];
+  /** The way on foot to the stops, the precincts and the delves around a point, in a line (T835); undefined where none is known. */
+  waysFrom(x: number, y: number): string | undefined;
   /** What a local knows of the moment (the hour, the place, the waters, the wanderer's state), for a reply. */
   worldFacts(at?: { x: number; y: number }): Record<string, unknown>;
   /** The weather over a point, in a few English words for a prompt (T813); undefined where there is none to speak of. */

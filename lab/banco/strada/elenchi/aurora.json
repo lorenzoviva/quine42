@@ -1,0 +1,347 @@
+{
+ "props": [
+  {
+   "key": "well",
+   "name": "pozzo",
+   "description": "Il pozzo di pietra dove all'alba si fa la fila coi secchi e si scambiano le notizie.",
+   "look": "Round squat well of warm grey stone blocks with darker plinth, two dark chestnut posts carrying a small ocra thatch or terracotta roof, wooden windlass and a wooden bucket.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "lane"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "washhouse",
+   "name": "lavatoio con la tettoia",
+   "description": "La vasca di pietra coperta dove le donne battono i panni e cantano.",
+   "look": "Long stone basin with slanted washing edge, muted blue-grey water, four dark beams holding an overhanging ocra thatch roof.",
+   "class": "furniture",
+   "places": [
+    "yard"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "tree",
+   "name": "albero dei cortili",
+   "description": "Un vecchio albero dalla chioma tonda che fa ombra a mezzo cortile.",
+   "look": "Short thick chestnut-brown trunk, crown of stacked round balls in dark forest green and sage, about 8 to 5 crown on trunk.",
+   "class": "tree",
+   "places": [
+    "yard",
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1.5,
+    2.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "bush",
+   "name": "cespuglio dei giardini",
+   "description": "Un cespuglio fitto e tondo lungo il muretto dell'orto.",
+   "look": "Soft rounded clump of two overlapping balls, dark green with sage top band, no trunk visible.",
+   "class": "bush",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "flowers",
+   "name": "aiuola fiorita",
+   "description": "Un'aiuola di fiori di campo tenuta con cura davanti alla porta.",
+   "look": "Low bed bordered by grey stones, warm green leaves with a few clean cream and muted yellow flower marks.",
+   "class": "furniture",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    0.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "vegetables",
+   "name": "orticello",
+   "description": "File di cavoli, porri e zucche che sfamano la famiglia d'inverno.",
+   "look": "Rectangular plot of dark brown tilled earth with three rows of chunky green cabbages and a single dull orange squash, small wooden edge.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    0.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "laundry",
+   "name": "filo dei panni stesi",
+   "description": "Lenzuola e camicie di lino che asciugano al sole tra due pali.",
+   "look": "Two chestnut posts with a dark rope, three hanging squarish cloths in off-white cream, beige and taupe.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    0.5,
+    1.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "beehives",
+   "name": "arnie di paglia",
+   "description": "Le arnie a cupola intrecciate di paglia, ronzanti d'estate, da cui viene il miele del mercato.",
+   "look": "Two domed straw skeps in pale ocra with ring bands spiralling up, small dark entrance mark, on a low dark wooden plank.",
+   "class": "furniture",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    0.5,
+    1
+   ],
+   "weight": 2
+  },
+  {
+   "key": "haystack",
+   "name": "pagliaio",
+   "description": "Il mucchio di fieno attorno al palo, scorta per le bestie d'inverno.",
+   "look": "Squat rounded cone of pale straw ocra with darker lower band, a dark wooden pole tip sticking from the top.",
+   "class": "furniture",
+   "places": [
+    "yard"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "woodpile",
+   "name": "catasta di legna",
+   "description": "Ciocchi di quercia impilati sotto la gronda per il camino e il forno.",
+   "look": "Neat stacked block of round log ends in chestnut brown with lighter cut faces, small slanted plank cover on top, axe-stump beside.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "lane"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "trough",
+   "name": "abbeveratoio",
+   "description": "La lunga vasca di pietra dove buoi e cavalli bevono al passaggio.",
+   "look": "Long low hewn trough of warm grey stone with rounded edges, muted blue-grey water surface.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    2,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "bench",
+   "name": "panca di legno",
+   "description": "Una panca di assi accanto alla porta dove i vecchi siedono la sera.",
+   "look": "Thick chestnut plank seat on two squat block legs, simple backless, darker plank lines.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    2,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "barrels",
+   "name": "botti",
+   "description": "Botti di vino dei Colli e di acqua piovana davanti alle botteghe.",
+   "look": "Two stacked squat barrels of chestnut staves with dark iron hoops, rounded silhouette.",
+   "class": "object",
+   "places": [
+    "yard",
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "cart",
+   "name": "carretto",
+   "description": "Un carretto a mano carico di sacchi di farina lasciato davanti al mulino.",
+   "look": "Small two-wheeled wooden handcart, chestnut boards, chunky darker wheels, two beige sacks on it, handles resting on ground.",
+   "class": "object",
+   "places": [
+    "yard",
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "fountain",
+   "name": "fontanella",
+   "description": "Una fontanella di pietra dove l'acqua scorre giorno e notte in una piccola vasca.",
+   "look": "Squat stone pillar with a spout and a round basin below, warm grey with darker plinth, muted blue water.",
+   "class": "furniture",
+   "places": [
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "lantern",
+   "name": "lanterna sul palo",
+   "description": "Una lanterna di ferro appesa a un palo, accesa al tramonto dal garzone della locanda.",
+   "look": "Chestnut wooden post with short arm, small dark iron lantern with a tiny warm orange flame glow, stone foot.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    2
+   ],
+   "weight": 2,
+   "light": true
+  },
+  {
+   "key": "pergola",
+   "name": "pergolato di vite",
+   "description": "Il pergolato di travi coperto di vite dove si mangia all'ombra d'estate.",
+   "look": "Four dark chestnut posts and crossbeams, top covered by rounded sage and green leaf masses with a few dark purple grape clusters.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden"
+   ],
+   "tiles": [
+    3,
+    1.5,
+    2
+   ],
+   "weight": 2
+  },
+  {
+   "key": "shrine",
+   "name": "edicola della strada",
+   "description": "Un piccolo tabernacolo di pietra all'incrocio, con un lumino e fiori freschi lasciati dai viandanti.",
+   "look": "Squat stone pillar with darker plinth, small arched niche on top under a tiny terracotta tiled roof, cream inside, a tiny warm candle mark.",
+   "class": "monument",
+   "places": [
+    "lane",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    2
+   ],
+   "weight": 2
+  },
+  {
+   "key": "shop-sign",
+   "name": "insegna di bottega",
+   "description": "Un'insegna di legno sagomata appesa sopra la bottega, che si riconosce dalla forma dell'attrezzo.",
+   "look": "Chestnut post with iron bracket arm holding a hanging wooden board cut in a simple tool shape, plain, no lettering.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    0.5,
+    2.5
+   ],
+   "weight": 3,
+   "spot": "road.sign"
+  },
+  {
+   "key": "signpost",
+   "name": "palo delle direzioni",
+   "description": "Un palo di legno al crocicchio con le tavole a punta rivolte verso ogni borgo.",
+   "look": "Thick weathered chestnut post on a stone base, three or four pointed plain boards in lighter wood angled in different directions, no lettering.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    2.5
+   ],
+   "weight": 3,
+   "spot": "road.signpost"
+  }
+ ]
+}

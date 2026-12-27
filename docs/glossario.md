@@ -1625,11 +1625,31 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «fronte» da solo (è anche il fronte di una sede su un lato, `NetFront`, e un fronte d'acqua), «facciata» (è dei voxel di un edificio)
 
 ### Posto di una sede
-- **Inglese**: `SpotRule`, `SPOT_PLACES`, `seatSpots`, `SeatSpot`, `PlanSpot`, `ChunkPlan.spots`, `DEFAULT_SPOTS`, `placeSpots`, `composeSpots`, `Manifest.spot`
+- **Inglese**: `SpotRule`, `SPOT_PLACES`, `standTiles`, `seatSpots`, `SeatSpot`, `PlanSpot`, `ChunkPlan.spots`, `DEFAULT_SPOTS`, `placeSpots`, `composeSpots`, `Manifest.spot`
 - **Definizione**: un punto della sede dove il kernel posa una cosa della libreria: il bordo di un marciapiede di due caselle verso la carreggiata (mai quello verso il muro), l'angolo interno del marciapiede di un nodo, il ciglio, la sosta. Nasce dalla geometria a passo fisso sulla coordinata del mondo; vi sta, col seme, niente o ciò che il suo nome chiede (il cartello con il nome della via, un mezzo, una cosa fatta per quel posto, il prop dell'ambientazione); tre garanzie del kernel: mai in carreggiata né davanti a una porta, un corpo e mezzo libero, l'origine `#k` (T731, ADR-0399).
 - **Dove vive**: `src/kernel/netspots.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «slot» (è di un pannello o di un indumento), «posizione», «props» per i posti (i props sono dei tasselli di un complesso)
 - **Fermo**: `spots` nel piano e nel tipo di rete, `spot` nel manifest, i nomi dei posti (`road.lamp`, `road.sign`, `line.sign`, `road.parking`).
+
+### Cosa di strada
+- **Inglese**: `StreetRec`, `placeStreet`, `raiseStreet`, `streetStandIn`, `kerbRow`, `kerbPoint`, `KERB_DEPTH`, `streetThings`, `SpotComp`, `PROP_SPOTS`, `PropSpot`, `SPOT_ACTS`
+- **Definizione**: ciò che l'elenco dell'universo mette lungo le sue strade, sul cordolo, lungo quante caselle è, e i quattro lavori che una cosa può fare lì (portare i nomi, dire dove si va, dire chi passa, segnare una bocca). Si ricava ogni volta che il luogo si posa, mai scritta nel piano; finché il mondo non ha il suo modello ne tiene il posto un generico del seme scelto dalla misura (T835, ADR-0456).
+- **Dove vive**: `src/kernel/streetthings.ts`, `src/kernel/worldprops.ts`, `src/kernel/kernel.ts`, `tools/generici/strada.ts`
+- **Da non usare**: «arredo urbano» (vale anche in un borgo), «prop» nei testi
+- **Fermo**: l'origine `#t<casella>`, il campo `spot` di `world/props.json` e i suoi valori, il posto `road.prop`.
+
+### Palo dei cartelli
+- **Inglese**: `Landmark`, `signLines`, `signText`, `boardFor`, `cornerWork`, `waysidePosts`, `road.signpost`
+- **Definizione**: il palo di un incrocio, di una strada che finisce, di un sentiero: dice i nomi delle vie e, di ciò che il mondo ha di notevole, la direzione e i passi; ha una tavola verso ogni strada che ci va. Lo scrive il kernel con ciò che il mondo sa, senza chiamate (T835, ADR-0456).
+- **Dove vive**: `src/kernel/signposts.ts`, `src/kernel/netspots.ts`, `src/kernel/kernel.ts`, `universe/modules/object.signpost`
+- **Da non usare**: «cartello» (è quello coi nomi delle vie, delle botteghe e delle linee, `object.sign`), «insegna» (è il nome che un cartello porta)
+
+### Segnale di un incrocio
+- **Inglese**: `signal`, `road.signal`, `form_show`, `showForm`, `status`
+- **Definizione**: ciò che agli angoli di due strade carrabili dice chi passa e chi aspetta (il semaforo di una città), solo nei mondi che ne hanno uno nel loro elenco; cambia con l'ora del mondo, uguale per tutti, e chi guida lo legge nel componente `signal` (T835, ADR-0456).
+- **Dove vive**: `universe/modules/sys.signals`, `universe/modules/object.signal`
+- **Da non usare**: «semaforo» fuori dal mondo che lo chiama così
+- **Fermo**: i campi di `signal` (`x`, `y`, `left`) e i loro valori (`go`, `wait`, `stop`), le azioni `go-x`, `wait-x`, `go-y`, `wait-y`.
 
 ### Passo carraio
 - **Inglese**: `complexFronts`, `applyFronts`, `STREET_DOORS`
@@ -2066,7 +2086,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: una cosa che sta fuori negli abitati di un universo (una panchina, un cassonetto, un pozzo, un lampione), della lista che quel mondo ha di suo e che l'Artista scrive alla Genesi: nome e parole, aspetto, posti, misura in caselle, peso, se fa luce (ADR-0450). Nei complessi sta in un posto di un tassello, alla sua misura, in un vano o in due in fila, e lascia le vie; è una cosa del mondo, col menu e, di notte, la sua luce. Uno per tema nel seme, solo come punto di partenza.
 - **Dove vive**: `world/props.json`; `src/kernel/worldprops.ts`, `src/kernel/complexprops.ts`, `src/kernel/agents/props.ts`
 - **Da non usare**: «props» nei testi, «arredo urbano» (vale anche in campagna), «variante» (era la tabella del kernel, tolta), «mobile» (sta al chiuso)
-- **Fermo**: i campi di `world/props.json` (`key`, `name`, `description`, `look`, `class`, `places`, `tiles`, `weight`, `tall`, `light`) e i valori di `places`.
+- **Fermo**: i campi di `world/props.json` (`key`, `name`, `description`, `look`, `class`, `places`, `tiles`, `weight`, `tall`, `light`, `spot`) e i valori di `places` e di `spot`.
 
 ### Vano aperto di un complesso
 - **Inglese**: `openGround`, `OPEN_FAMILIES`, `openOut`, `PERSON_R`
@@ -3936,7 +3956,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Libreria di funzioni
 - **Inglese**: `library` (il tipo di modulo), `lib`, `uses`, `exports`, `librariesIn`, `PURE_FUNCTIONS`
-- **Definizione**: un modulo `lib.<nome>` fatto solo di funzioni che altri moduli chiamano (T789, ADR-0456): riceve valori e ne restituisce, non vede il mondo né un'altra libreria. Chi la usa lo dice in `uses`, ne ha una copia sua e non la può scrivere. `exports` dice le sue funzioni. Accanto, `lib` ha poche **funzioni pure** del kernel che ogni modulo trova (`lib.clamp`, `lib.contents`…). Il Concilio ne scrive solo dentro un pacchetto.
+- **Definizione**: un modulo `lib.<nome>` fatto solo di funzioni che altri moduli chiamano (T789, ADR-0457): riceve valori e ne restituisce, non vede il mondo né un'altra libreria. Chi la usa lo dice in `uses`, ne ha una copia sua e non la può scrivere. `exports` dice le sue funzioni. Accanto, `lib` ha poche **funzioni pure** del kernel che ogni modulo trova (`lib.clamp`, `lib.contents`…). Il Concilio ne scrive solo dentro un pacchetto.
 - **Dove vive**: `src/kernel/libraries.ts`, `src/kernel/prelude.lua`, `universe/modules/lib.text/`
 - **Da non usare**: «libreria» da sola dove può voler dire la libreria del mondo (ciò che il Concilio scrive e il kernel compone), «pacchetto», «include», «require»
 - **Fermo**: il tipo `library`, i campi `uses` ed `exports` dei manifest, la tabella `lib` e i nomi delle sue funzioni.
