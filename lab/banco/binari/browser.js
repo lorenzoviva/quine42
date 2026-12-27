@@ -88,3 +88,78 @@
     return [quine.wandererCarpet().x, quine.wandererCarpet().y, quine.dead];
   };
 })();
+// T828.pass(key, x, y, d)  films the first car of a run within `d` tiles of a point, a frame at a time: [seconds, x, y, height in the kernel, height
+//                          drawn]; at the point itself the world stands still (T828.still(false) and it goes on)
+(() => {
+  const T = window.T828;
+  T.still = (on) => {
+    T.tick ??= quine.tick.bind(quine);
+    quine.tick = on ? () => {} : T.tick;
+    return on;
+  };
+  T.pass = (key, x, y, d = 6, stop = true) => {
+    const log = (T.log = []), t0 = performance.now();
+    let near = Infinity, held = false;
+    const step = () => {
+      const id = quine.runsSeen().find((r) => r.key === key)?.cars[0], p = id && quine.ecs.get(id, 'pos');
+      const e = p ? Math.hypot(p.x - x, p.y - y) : Infinity;
+      if (e <= d) log.push([(performance.now() - t0) / 1000, p.x, p.y, quine.railHeight(id, p) ?? quine.groundAt(p.x, p.y), window.view.entities.views.get(id)?.root.position.y].map((v) => Math.round(v * 1000) / 1000));
+      if (stop && !held && e < 0.6 && e > near) (held = true), T.still(true);
+      near = e;
+      if (log.length < 5000 && !(log.length && e > d + 4)) requestAnimationFrame(step);
+      else T.over = true;
+    };
+    T.over = false;
+    step();
+    return 'ok';
+  };
+})();
+// T828.live(minutes)       the world goes on by itself for so many minutes, as fast as it can, still drawn; of everybody: how far they walked, the tiles
+//                          they passed over (by terrain), how long they stood with a goal further than a tile and a half away, and where. T828.lived when done
+(() => {
+  const T = window.T828;
+  T.live = (minutes, dt = 1 / 30) => {
+    const k = quine, e = (id, c) => k.ecs.get(id, c);
+    const by = new Map(), t0 = k.time, wall = performance.now();
+    T.lived = undefined;
+    T.tick ??= k.tick.bind(k);
+    k.tick = () => {};
+    let n = 0;
+    const total = Math.round((minutes * 60) / dt);
+    const look = () => {
+      for (const id of k.ecs.query('mind', 'pos')) {
+        if (!e(id, 'module')) continue;
+        const p = e(id, 'pos'), a = e(id, 'activity'), g = e(id, 'goal');
+        const o = by.get(id) ?? by.set(id, { id, name: e(id, 'identity')?.name ?? e(id, 'module').id, x: p.x, y: p.y, path: 0, over: {}, stuck: 0, worst: 0, where: undefined, run: 0 }).get(id);
+        const d = Math.hypot(p.x - o.x, p.y - o.y);
+        o.path += d;
+        const name = k.palette[k.tileAt(Math.floor(p.x), Math.floor(p.y))]?.name ?? '?';
+        if (d > 0.01) o.over[name] = (o.over[name] ?? 0) + 1;
+        const far = g?.x !== undefined ? Math.hypot(g.x - p.x, g.y - p.y) : 0;
+        if (far > 1.5 && d < 0.01 && !a?.still) {
+          o.run += 0.5;
+          if (o.run > o.worst) (o.worst = o.run), (o.where = [p.x, p.y, g.x, g.y].map((v) => Math.round(v * 10) / 10)), (o.when = Math.round(k.time - t0)), (o.act = a?.kind);
+          if (o.run > 5) o.stuck += 0.5;
+        } else o.run = 0;
+        Object.assign(o, { x: p.x, y: p.y });
+      }
+    };
+    const every = Math.round(0.5 / dt);
+    const step = () => {
+      const until = performance.now() + 60;
+      while (n < total && performance.now() < until) {
+        T.tick(dt);
+        if (++n % every === 0) look();
+      }
+      T.at_ = n * dt;
+      if (n < total && !T.halt) setTimeout(step, 0);
+      else {
+        k.tick = T.tick;
+        T.halt = false;
+        T.lived = { world: Math.round(k.time - t0), wall: Math.round((performance.now() - wall) / 1000), dead: k.dead, people: [...by.values()].map((o) => ({ ...o, path: Math.round(o.path), x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 })) };
+      }
+    };
+    step();
+    return total;
+  };
+})();
