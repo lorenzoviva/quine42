@@ -61,8 +61,10 @@ describe('le regole del seme per funzione', () => {
     expect(of('storeroom')).toEqual(['barile', 'furniture']);
     expect(of('entrance')).toBeUndefined();
     expect(spec.rules.flatMap((r) => r.furniture)).not.toContain('part-leaf');
-    expect(spec.rules.flatMap((r) => r.furniture)).not.toContain('fantasy-trono-di-pietra');
-    expect(complexSeedInterior([{ id: 'fantasy-trono-di-pietra', name: 'Trono di pietra' }])).toBeUndefined();
+    // A throne (T837) is of the great hall of a castle, and of no other room.
+    expect(of('great-hall')).toEqual(['fantasy-trono-di-pietra', 'credenza']);
+    expect(spec.rules.filter((r) => r.use !== 'great-hall').flatMap((r) => r.furniture)).not.toContain('fantasy-trono-di-pietra');
+    expect(complexSeedInterior([{ id: 'sarcofago', name: 'Sarcofago' }])).toBeUndefined();
   });
 
   it('un complesso senza l’interno dello Scenografo prende quelle del kernel; lo Scenografo resta da chiamare', async () => {

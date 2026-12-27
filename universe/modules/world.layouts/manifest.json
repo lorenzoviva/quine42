@@ -215,6 +215,7 @@
       "name": "Castello",
       "description": "un castello di pietra con fossato, ponte levatoio, mura e torri; un mastio nel cortile",
       "environment": "mixed",
+      "role": "defense",
       "program": {
         "type": "sequence",
         "children": [
@@ -245,6 +246,7 @@
       "name": "Fortezza",
       "description": "una fortezza a doppia cinta di mura, con caserma interna",
       "environment": "mixed",
+      "role": "defense",
       "program": {
         "type": "sequence",
         "children": [

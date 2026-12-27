@@ -1,0 +1,118 @@
+<!-- Massing "castle-block" of the complexes of aurora (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUOYGHBRFPqQkKTVjJxuzZiIWpolwtygedDscbmMv#100#104#108#112#116#120" symmetry="(xy)">
+  <color symbol="#100" value="808080"/>
+  <color symbol="#104" value="808080"/>
+  <color symbol="#108" value="808080"/>
+  <color symbol="#112" value="808080"/>
+  <color symbol="#116" value="808080"/>
+  <color symbol="#120" value="808080"/>
+  <union symbol="%" values="UlO"/>
+  <union symbol="~" values="wt"/>
+  <union symbol="?" values="Yv"/>
+  <union symbol="^" values="Ul"/>
+  <!-- the lot is one ground: where the court may grow (l), two bays from the edge, the wall takes the next -->
+  <prl in="S" out="U"/>
+  <prl in="^^^/^U^/^^^" out="***/*l*/***"/>
+  <!-- the court: a rectangle, then three more from its sides, never a corridor nor a notch left between them -->
+  <one steps="1">
+    <rule in="llllllll/llllllll/llllllll/llllllll/llllllll/llllllll/llllllll" out="YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY"/>
+    <rule in="lllllllll/lllllllll/lllllllll/lllllllll/lllllllll/lllllllll" out="YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY"/>
+    <rule in="llllllll/llllllll/llllllll/llllllll/llllllll/llllllll" out="YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY"/>
+    <rule in="lllllll/lllllll/lllllll/lllllll/lllllll/lllllll/lllllll" out="YYYYYYY/YYYYYYY/YYYYYYY/YYYYYYY/YYYYYYY/YYYYYYY/YYYYYYY"/>
+    <rule in="lllllllll/lllllllll/lllllllll/lllllllll/lllllllll/lllllllll/lllllllll" out="YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY/YYYYYYYYY"/>
+    <rule in="llllllllll/llllllllll/llllllllll/llllllllll/llllllllll" out="YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY"/>
+    <rule in="llllllllll/llllllllll/llllllllll/llllllllll/llllllllll/llllllllll" out="YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY/YYYYYYYYYY"/>
+    <rule in="llllllll/llllllll/llllllll/llllllll/llllllll" out="YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY/YYYYYYYY"/>
+  </one>
+  <one steps="3">
+    <rule in="YYYY/llll/llll" out="****/YYYY/YYYY"/>
+    <rule in="YYYYY/lllll/lllll" out="*****/YYYYY/YYYYY"/>
+    <rule in="YYYYYY/llllll/llllll" out="******/YYYYYY/YYYYYY"/>
+    <rule in="YYY/lll/lll/lll" out="***/YYY/YYY/YYY"/>
+    <rule in="YYYY/llll/llll/llll" out="****/YYYY/YYYY/YYYY"/>
+    <rule in="YYYYY/lllll/lllll/lllll" out="*****/YYYYY/YYYYY/YYYYY"/>
+    <rule in="YYYY/llll/llll/llll/llll" out="****/YYYY/YYYY/YYYY/YYYY"/>
+    <rule in="YYYYY/lllll/lllll/lllll/lllll" out="*****/YYYYY/YYYYY/YYYYY/YYYYY"/>
+  </one>
+  <all in="YlY" out="YYY"/>
+  <all in="YllY" out="YYYY"/>
+  <!-- the curtain wall all round it, a bay deep, its corners filled -->
+  <prl in="Y[Ul]" out="*w"/>
+  <prl in="Y*/*[Ul]" out="**/*w"/>
+  <!-- the gate between two towers, on a straight stretch, a bay of wall either side; the road a way in, and out to the edge -->
+  <one in="%%%%%/wwwww/*YYY*" out="*****/*ygy*/*****" steps="1"/>
+  <prl in="g/Y/Y" out="*/v/v" steps="1"/>
+  <all in="%/g" out="v/*"/>
+  <all><rule in="%/v/g" out="v/*/*"/><rule in="%/v/v" out="v/*/*"/></all>
+  <!-- the towers: on every outer corner, and in the middle of what is left of a long stretch -->
+  <all in="*%*/%ww/*wY" out="***/*t*/***"/>
+  <one in="wwwwwww" out="***t***"/>
+  <!-- the keep, as far as the court lets it from the gate -->
+  <one steps="1">
+    <rule in="*~~~*/~YYY?/~YYY?/~YYY?/*????" out="*****/*eee*/*dee*/*Dee*/*****"/>
+    <rule in="*~~~*/?YYY?/?YYY?/?YYY?/?????" out="*****/*eee*/*dee*/*Dee*/*****"/>
+    <rule in="?????/?YYY?/?YYY?/?YYY?/?????" out="*****/*eee*/*dee*/*Dee*/*****"/>
+    <field for="e" from="g" on="Yv"/>
+  </one>
+  <!-- the stair of stone up to the way on the walls, along a wall to the one across its end, its foot free -->
+  <one steps="1">
+    <rule in="*~~*/wYY?/*???" out="****/*uxv/****"/>
+    <rule in="*w*/?Y?/?Y?/???" out="***/*u*/*x*/*v*"/>
+  </one>
+  <!-- the hall, the guards' house, the chapel against the walls -->
+  <one steps="1">
+    <rule in="*~~~~*/?YYYY?/?YYYY?/??????" out="******/*ssss*/*ssss*/******"/>
+    <rule in="*~~~~*/~YYYY?/~YYYY?/*?????" out="******/*ssss*/*ssss*/******"/>
+    <rule in="*~~*/~YY?/~YY?/~YY?/~YY?/*???" out="****/*ss*/*ss*/*ss*/*ss*/****"/>
+  </one>
+  <one steps="1">
+    <rule in="*~~~*/?YYY?/?YYY?/?????" out="*****/*bbb*/*bmM*/*****"/>
+    <rule in="*~~~*/~YYY?/~YYY?/*????" out="*****/*bbb*/*bmM*/*****"/>
+    <rule in="*~~*/~YY?/~YY?/~YY?/*???" out="****/*bb*/*mb*/*Mb*/****"/>
+  </one>
+  <one steps="1">
+    <rule in="*~~~*/?YYY?/?YYY?/?????" out="*****/*ccc*/*ccc*/*****"/>
+    <rule in="*~~*/?YY?/?YY?/?YY?/????" out="****/*cc*/*cc*/*cc*/****"/>
+    <rule in="*~~~*/~YYY?/~YYY?/*????" out="*****/*ccc*/*ccc*/*****"/>
+    <rule in="*~~*/?YY?/?YY?/????" out="****/*cc*/*cc*/****"/>
+  </one>
+  <!-- the layer of the buildings: what every column wears -->
+  <prl>
+    <rule in="A A A A A w" out="#100 A A A A w"/>
+    <rule in="A A A A A t" out="#104 A A A A t"/>
+    <rule in="A A A A A y" out="#104 A A A A y"/>
+    <rule in="A A A A A g" out="#104 A A A A g"/>
+    <rule in="A A A A A e" out="#108 A A A A e"/>
+    <rule in="A A A A A d" out="#108 A A A A d"/>
+    <rule in="A A A A A D" out="#108 A A A A D"/>
+    <rule in="A A A A A s" out="#112 A A A A s"/>
+    <rule in="A A A A A c" out="#120 A A A A c"/>
+    <rule in="A A A A A b" out="#116 A A A A b"/>
+    <rule in="A A A A A m" out="#116 A A A A m"/>
+    <rule in="A A A A A M" out="#116 A A A A M"/>
+  </prl>
+  <!-- up: the walls with their way on top, the towers round their winding stair, the gate and its chamber, the keep to its lookout, the houses of the court -->
+  <prl>
+    <rule in="A w" out="R H"/>
+    <rule in="A A t" out="W I i"/>
+    <rule in="A A A y" out="W I I i"/>
+    <rule in="A A g" out="R o p"/>
+    <rule in="A A A A e" out="R B B B H"/>
+    <rule in="A A A A d" out="T k k k q"/>
+    <rule in="A A A A D" out="V K K K Q"/>
+    <rule in="A s" out="F H"/>
+    <rule in="A c" out="F H"/>
+    <rule in="A A b" out="F B H"/>
+    <rule in="A A m" out="F j q"/>
+    <rule in="A A M" out="F J Q"/>
+    <rule in="A x" out="z x"/>
+    <rule in="A u" out="Z u"/>
+  </prl>
+  <!-- the court paved, the land outside a green, the road through it to the gate -->
+  <prl in="v" out="Y"/>
+  <prl in="U" out="G"/>
+  <prl in="l" out="G"/>
+  <prl in="O" out="G"/>
+</sequence>

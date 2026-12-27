@@ -36,8 +36,8 @@ import { propModelId, PROPS_LIMITS, propsFor, propsOf, type WorldProp } from './
 import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type OpeningTags } from './openings';
 import { complexDoors, type DoorLeaf } from './doors';
 import { BRICK_VPT } from './bricks';
-import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
-import { SEED_FURNISHING, type Furnishing } from './furniture';
+import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps, onceOnly } from './complexinterior';
+import { isKind, SEED_FURNISHING, type Furnishing } from './furniture';
 import { furnishingOf } from './settingsdata';
 import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, houseCellar } from './cellar';
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
@@ -1961,13 +1961,19 @@ export class Forms {
   /**
    * The furniture a building may hold (T410): the library's class `furniture`, as it is worn now, never the corona's own (the studio's
    * lamp posts, benches and train are not things of the world, rule 0); in the order of their ids, the same on every machine whatever order the
-   * files came in (the rules are read against it), at most `INTERIOR_LIMITS.catalogue`.
+   * files came in (the rules are read against it), at most `INTERIOR_LIMITS.catalogue`: of a larger library the first of them, but never without the
+   * first piece of a kind some function must have (T837, `FurnitureSpec.essential`: a chapel's altar, an armoury's rack), wherever its id falls.
    */
   furniture(): string[] {
-    return (this.offered ??= Object.keys(this.models())
+    if (this.offered) return this.offered;
+    const all = Object.keys(this.models())
       .filter((id) => this.library[id]?.class === 'furniture' && !id.startsWith('corona-') && this.usable(id))
-      .sort()
-      .slice(0, INTERIOR_LIMITS.catalogue));
+      .sort();
+    const most = INTERIOR_LIMITS.catalogue;
+    if (all.length <= most) return (this.offered = all);
+    const must = new Set(this.furnishing.kinds.flatMap((k) => (k.essential.length ? all.filter((id) => isKind(k, { id, name: this.library[id]?.name ?? id })).slice(0, 1) : [])).slice(0, most));
+    const kept = new Set([...must, ...all.filter((id) => !must.has(id)).slice(0, most - must.size)]);
+    return (this.offered = all.filter((id) => kept.has(id)));
   }
 
   /**
@@ -2070,7 +2076,7 @@ export class Forms {
       // The Scenografo's rules of a complex take what a function must have from the library as it is now (T711, `completeUseRules`): the
       // table and the chairs of a kitchen it chose before the library had them.
       const own = fallback.length && this.complexAt(model) ? completeUseRules(spec.rules, this.catalogue(), fallback, this.furnishing) : spec.rules;
-      const rules = [...own, ...fallback, ...below];
+      const rules = onceOnly([...own, ...fallback, ...below], this.catalogue(), this.furnishing);
       const furniture: Record<string, FormRequest> = {};
       for (const id of furnitureOf(rules)) {
         const q = this.request(id, 1, undefined, { bare: true });

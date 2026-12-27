@@ -1230,6 +1230,102 @@
         ],
         "note": "aria",
         "program": "bricks/aria.xml"
+      },
+      {
+        "name": "chiocciola-terra",
+        "family": "core",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "*": "i"
+        },
+        "tags": [
+          "stairwell"
+        ],
+        "note": "scala a chiocciola di una torre, pian terreno",
+        "program": "bricks/chiocciola-terra.xml"
+      },
+      {
+        "name": "chiocciola-piano",
+        "family": "core",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true,
+          "bottom": true
+        },
+        "roles": {
+          "*": "I"
+        },
+        "tags": [
+          "stairwell"
+        ],
+        "note": "scala a chiocciola di una torre, un piano",
+        "program": "bricks/chiocciola-piano.xml"
+      },
+      {
+        "name": "chiocciola-cima",
+        "family": "turret",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": false,
+        "shaft": {
+          "bottom": true
+        },
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "stairwell",
+          "turret",
+          "terrace"
+        ],
+        "note": "cima di una torre, col parapetto attorno al pozzo della scala",
+        "program": "bricks/chiocciola-cima.xml"
+      },
+      {
+        "name": "portone",
+        "family": "portico",
+        "size": [
+          1,
+          1,
+          2
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "0,0,0": "p",
+          "0,0,1": "o"
+        },
+        "void": [
+          "0,0,1"
+        ],
+        "tags": [
+          "portico"
+        ],
+        "note": "passaggio sotto la porta, con gli archi e la grata alzata",
+        "program": "bricks/portone.xml"
       }
     ]
   },
@@ -1256,6 +1352,10 @@
       "N": {
         "name": "telaio",
         "color": "5c4632"
+      },
+      "J": {
+        "name": "ferro",
+        "color": "3e4247"
       }
     },
     "bricks": [
@@ -1838,6 +1938,276 @@
         ],
         "note": "piede della tromba delle scale, in cantina",
         "program": "under/scala-cantina.xml"
+      },
+      {
+        "name": "segreta-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-oooo.xml"
+      },
+      {
+        "name": "segreta-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-ooow.xml"
+      },
+      {
+        "name": "segreta-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell",
+          "door"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-dooo.xml"
+      },
+      {
+        "name": "segreta-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-ooww.xml"
+      },
+      {
+        "name": "segreta-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell",
+          "door"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-doow.xml"
+      },
+      {
+        "name": "segreta-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-owow.xml"
+      },
+      {
+        "name": "segreta-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell",
+          "door"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-dowo.xml"
+      },
+      {
+        "name": "segreta-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-owww.xml"
+      },
+      {
+        "name": "segreta-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell",
+          "door"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-doww.xml"
+      },
+      {
+        "name": "segreta-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell",
+          "door"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-dwow.xml"
+      },
+      {
+        "name": "segreta-wwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-wwww.xml"
+      },
+      {
+        "name": "segreta-dwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "cell",
+          "door"
+        ],
+        "note": "segreta di pietra con le celle e le sbarre di ferro",
+        "program": "under/segreta-dwww.xml"
       }
     ]
   },
@@ -1868,6 +2238,89 @@
       "layers": 5,
       "weight": 1,
       "body": "station"
+    },
+    {
+      "name": "castle-block",
+      "concept": "un castello con le mura, le torri e il mastio",
+      "ground": "block",
+      "program": "massings/castle-block.xml",
+      "layers": 5,
+      "weight": 0,
+      "premises": {
+        "storeys": {
+          "max": 4
+        },
+        "footprint": {
+          "max": 64
+        },
+        "buildings": {
+          "min": 3,
+          "max": 5
+        },
+        "touching": {
+          "min": 0.5
+        },
+        "green": {
+          "max": 0.7
+        }
+      },
+      "landmark": true,
+      "under": "massings/under-castle.xml",
+      "typologies": [
+        "castello-cortina",
+        "castello-torre",
+        "castello-mastio",
+        "castello-sala",
+        "castello-guardia",
+        "castello-cappella"
+      ],
+      "wings": {
+        "castello-torre": "castello-cortina"
+      },
+      "props": {
+        "bare": 0.5,
+        "most": 2
+      }
+    },
+    {
+      "name": "castle-lot",
+      "concept": "una rocca col mastio e la porta fra due torri",
+      "ground": "lot",
+      "program": "massings/castle-lot.xml",
+      "layers": 5,
+      "weight": 0,
+      "premises": {
+        "storeys": {
+          "max": 4
+        },
+        "footprint": {
+          "max": 24
+        },
+        "buildings": {
+          "min": 2,
+          "max": 2
+        },
+        "touching": {
+          "min": 0.5
+        },
+        "green": {
+          "max": 0.2
+        }
+      },
+      "landmark": true,
+      "under": "massings/under-castle.xml",
+      "typologies": [
+        "castello-cortina",
+        "castello-torre",
+        "castello-mastio"
+      ],
+      "wings": {
+        "castello-torre": "castello-cortina"
+      },
+      "props": {
+        "bare": 0.5,
+        "most": 2
+      }
     }
   ],
   "typologies": [
@@ -2116,6 +2569,267 @@
         "trim": "4a3424",
         "roof": "b5562f"
       }
+    },
+    {
+      "pitch": 1,
+      "sill": 10,
+      "height": 13,
+      "width": 4,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "castello-cortina",
+      "name": "cortina di grosse pietre grigie col camminatoio merlato e le feritoie",
+      "use": "dwelling",
+      "window": "slit",
+      "mezzanine": false,
+      "walk": true,
+      "entry": "court",
+      "parapet": "merlons",
+      "palette": {
+        "wall2": "77756f",
+        "frame": "2e2a26",
+        "shutter": "4a3424",
+        "roof2": "5a5f66",
+        "terrace": "a8a294",
+        "core": "84827c",
+        "slab": "6a5a48",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "8b8a85",
+        "trim": "b6b2a8",
+        "roof": "5a5f66"
+      },
+      "plan": {
+        "ground": "mura",
+        "upper": "terra-armeria"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 14,
+      "width": 4,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "castello-torre",
+      "name": "torre di pietra scura con la scala a chiocciola, merli sui beccatelli, feritoie; la porta con la grata di ferro",
+      "use": "dwelling",
+      "window": "slit",
+      "mezzanine": false,
+      "walk": true,
+      "entry": "court",
+      "parapet": "merlons",
+      "relief": 6,
+      "palette": {
+        "wall2": "65635d",
+        "frame": "2e2a26",
+        "shutter": "4a3424",
+        "roof2": "4a4f56",
+        "terrace": "a8a294",
+        "core": "73716a",
+        "slab": "6a5a48",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "73716a",
+        "trim": "b6b2a8",
+        "roof": "4a4f56"
+      },
+      "plan": {
+        "ground": "mura",
+        "upper": "terra-armeria"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 14,
+      "width": 4,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "castello-mastio",
+      "name": "mastio a quattro piani di pietra chiara, feritoie strette, merli sui beccatelli, il terrazzo della vedetta",
+      "use": "dwelling",
+      "window": "slit",
+      "mezzanine": false,
+      "entry": "court",
+      "parapet": "merlons",
+      "cellar": "cell",
+      "palette": {
+        "wall2": "7e7a70",
+        "frame": "2e2a26",
+        "shutter": "4a3424",
+        "roof2": "5a5f66",
+        "terrace": "aca698",
+        "core": "928c80",
+        "slab": "6a5a48",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "9c968a",
+        "trim": "c0bbae",
+        "roof": "5a5f66"
+      },
+      "plan": {
+        "ground": "terra-guardie",
+        "first": "piano-sala",
+        "upper": "piano-cappella",
+        "top": "piano-signore"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 17,
+      "width": 8,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "eaves",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "pitched",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 2,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "castello-sala",
+      "name": "sala grande di pietra col tetto ripido d’ardesia, alte finestre ad arco, il camino",
+      "use": "dwelling",
+      "window": "arched",
+      "mezzanine": false,
+      "entry": "court",
+      "palette": {
+        "wall2": "7e7a70",
+        "frame": "4a3424",
+        "shutter": "4a3424",
+        "roof2": "444a52",
+        "terrace": "cbbfae",
+        "core": "948e80",
+        "slab": "6a5a48",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "a09a8c",
+        "trim": "ccc6b6",
+        "roof": "4f555d"
+      },
+      "plan": {
+        "ground": "terra-sala",
+        "upper": "piano-sala"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 10,
+      "height": 10,
+      "width": 8,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "eaves",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "pitched",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "castello-guardia",
+      "name": "casa delle guardie di pietra a due piani, finestrelle con gli scuri, tetto a falde di coppi",
+      "use": "dwelling",
+      "window": "small",
+      "mezzanine": false,
+      "entry": "court",
+      "palette": {
+        "wall2": "7e7a70",
+        "frame": "3a2a1e",
+        "shutter": "6b4a2e",
+        "roof2": "8e4830",
+        "terrace": "cbbfae",
+        "core": "8a8478",
+        "slab": "6a5a48",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "958f82",
+        "trim": "4a3424",
+        "roof": "a2553a"
+      },
+      "plan": {
+        "ground": "terra-armeria",
+        "upper": "piano-guardie"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 7,
+      "height": 19,
+      "width": 6,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "eaves",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "pitched",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "castello-cappella",
+      "name": "cappella del castello di pietra chiara, monofore alte, tetto ripido d’ardesia",
+      "use": "dwelling",
+      "window": "arched",
+      "mezzanine": false,
+      "entry": "court",
+      "palette": {
+        "wall2": "8a8478",
+        "frame": "4a3424",
+        "shutter": "4a3424",
+        "roof2": "444a52",
+        "terrace": "cbbfae",
+        "core": "a69f8e",
+        "slab": "6a5a48",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "b2ab9a",
+        "trim": "d8d2c2",
+        "roof": "4f555d"
+      },
+      "plan": {
+        "ground": "terra-cappella",
+        "upper": "terra-cappella"
+      }
     }
   ],
   "premises": {
@@ -2162,6 +2876,23 @@
         "pietra": 0.65,
         "graticcio-ocra": 0.25,
         "intonaco-rosa": 0.1
+      }
+    },
+    {
+      "name": "castello",
+      "concept": "il castello di pietra",
+      "role": "defense",
+      "massings": {
+        "castle-block": 0.7,
+        "castle-lot": 0.3
+      },
+      "typologies": {
+        "castello-cortina": 1,
+        "castello-torre": 1,
+        "castello-mastio": 1,
+        "castello-sala": 1,
+        "castello-guardia": 1,
+        "castello-cappella": 1
       }
     }
   ],
@@ -2353,6 +3084,110 @@
           "at": "door"
         }
       ]
+    },
+    {
+      "id": "armeria",
+      "name": "l’armeria",
+      "unit": "hall",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "armoury"
+      },
+      "needs": {
+        "armoury": 1
+      },
+      "tags": [
+        "castle",
+        "arms"
+      ]
+    },
+    {
+      "id": "camerata",
+      "name": "il dormitorio delle guardie",
+      "unit": "hall",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "dormitory"
+      },
+      "needs": {
+        "dormitory": 1
+      },
+      "tags": [
+        "castle",
+        "guards"
+      ]
+    },
+    {
+      "id": "magazzino",
+      "name": "un magazzino delle mura",
+      "unit": "storage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "storeroom"
+      },
+      "needs": {
+        "storeroom": 1
+      },
+      "tags": [
+        "castle",
+        "storage"
+      ]
+    },
+    {
+      "id": "cappella",
+      "name": "la cappella",
+      "unit": "hall",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "worship"
+      },
+      "needs": {
+        "worship": 1
+      },
+      "tags": [
+        "castle",
+        "chapel"
+      ]
+    },
+    {
+      "id": "sala-guardie",
+      "name": "la sala delle guardie con la cucina",
+      "unit": "hall",
+      "program": "plans/sala-ristoro.xml",
+      "letters": {
+        "P": "dining-hall",
+        "K": "kitchen",
+        "M": "storeroom"
+      },
+      "needs": {
+        "dining-hall": 1,
+        "kitchen": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "tags": [
+        "castle",
+        "guards"
+      ],
+      "zones": []
+    },
+    {
+      "id": "sala-grande",
+      "name": "la sala grande",
+      "unit": "hall",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "great-hall"
+      },
+      "needs": {
+        "great-hall": 1
+      },
+      "tags": [
+        "castle",
+        "hall"
+      ],
+      "zones": []
     }
   ],
   "plans": [
@@ -2404,6 +3239,89 @@
         "d": "camera",
         "f": "camera",
         "x": "camera"
+      }
+    },
+    {
+      "name": "mura",
+      "concept": "le stanze dentro le mura",
+      "program": "plans/piano-mura.xml",
+      "letters": {
+        "a": "armeria",
+        "g": "camerata",
+        "m": "magazzino",
+        "x": "magazzino"
+      }
+    },
+    {
+      "name": "piano-guardie",
+      "concept": "un piano delle guardie",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "camerata"
+      }
+    },
+    {
+      "name": "terra-armeria",
+      "concept": "un pian terreno d’armi",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "armeria"
+      }
+    },
+    {
+      "name": "terra-guardie",
+      "concept": "il pian terreno del mastio, con la cucina",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "sala-guardie"
+      }
+    },
+    {
+      "name": "piano-sala",
+      "concept": "il piano della sala grande",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "sala-grande"
+      }
+    },
+    {
+      "name": "piano-cappella",
+      "concept": "il piano della cappella e delle guardie",
+      "program": "plans/piano-appartamenti.xml",
+      "letters": {
+        "a": "cappella",
+        "b": "camerata",
+        "c": "camerata",
+        "d": "camerata",
+        "f": "camerata",
+        "x": "camerata"
+      },
+      "split": [
+        4
+      ]
+    },
+    {
+      "name": "piano-signore",
+      "concept": "le stanze del signore del castello",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "appartamento"
+      }
+    },
+    {
+      "name": "terra-sala",
+      "concept": "la sala dei banchetti con la cucina",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "sala-guardie"
+      }
+    },
+    {
+      "name": "terra-cappella",
+      "concept": "la cappella del castello",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "cappella"
       }
     }
   ]

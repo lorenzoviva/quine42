@@ -28,7 +28,7 @@ import { runOn, type Grid3 } from '../mj/engine';
 import { FORM_LIMITS } from '../mj/run';
 import { DX, DY } from '../mj/wfc';
 import { hash32 } from './rng';
-import { BAY, STOREY, UNDER_ROLES, faceKey, rolesOf, walkable, type BrickSet, type Face, type Fabric, type Pattern } from './bricks';
+import { ASKED_TAGS, BAY, STOREY, UNDER_ROLES, faceKey, rolesOf, walkable, type BrickSet, type Face, type Fabric, type Pattern } from './bricks';
 import { downTwin } from './planfabric';
 import type { Masks } from './brickfabric';
 import type { ComplexMassing } from './complex';
@@ -617,9 +617,10 @@ export function underWant(um: UnderMassing): (x: number, y: number, z: number, d
  * The patterns every bay of the underground may hold (T612, the study's `underMasks`): those whose roles have its letter, whose sides are
  * what the massing wants (open, closed, a door), the foot of a cellar's stair turned as its core, no brick of two bays out of the grid. As
  * `cellMasks` does for the surface; a bay nothing fits keeps what its letter allows (the wave says no, and the seed is the next one). Throws if
- * a letter of the massing has no brick in the set.
+ * a letter of the massing has no brick in the set. `asks` (T837): the tag of the bricks the building over a bay wants under it; a brick only who
+ * asks for has (`ASKED_TAGS`) stands under no other, and where none of them fits the bay is as any.
  */
-export function underMasks(set: BrickSet, um: UnderMassing): Masks {
+export function underMasks(set: BrickSet, um: UnderMassing, asks?: (building: number) => string | undefined): Masks {
   const { X, Y, Z } = um;
   const P = set.patterns;
   const want = underWant(um);
@@ -628,6 +629,7 @@ export function underMasks(set: BrickSet, um: UnderMassing): Masks {
   const distinct: Uint8Array[] = [];
   const keyOf = new Map<string, number>();
   const byRole = new Map<string, Uint8Array>();
+  const asked = (p: Pattern) => p.brick.tags.some((t) => ASKED_TAGS.includes(t));
   const fits = (p: Pattern, x: number, y: number, z: number, wants: Want[], t?: number): boolean => {
     if (t !== undefined && p.t !== t) return false;
     for (let d = 0; d < 4; d++) {
@@ -650,13 +652,15 @@ export function underMasks(set: BrickSet, um: UnderMassing): Masks {
         const l = um.letter(x, y, z);
         let base = byRole.get(l);
         if (!base) {
-          base = Uint8Array.from(P, (p) => (rolesOf(p).includes(l) ? 1 : 0));
+          base = Uint8Array.from(P, (p) => (rolesOf(p).includes(l) && !asked(p) ? 1 : 0));
           if (!base.some((v) => v)) throw new Error(`nessun tassello del sottosuolo di ${set.spec.setting} sta su "${l}"`);
           byRole.set(l, base);
         }
         const wants = [0, 1, 2, 3].map((d) => want(x, y, z, d));
         const s = um.stairs.find((st) => st.t !== undefined && st.layers.includes(z) && ((st.landing[0] === x && st.landing[1] === y) || (st.flights[0] === x && st.flights[1] === y)));
-        let mask = l === 'E' ? base : Uint8Array.from(P, (p, i) => (base![i] && fits(p, x, y, z, wants, s?.t) ? 1 : 0));
+        const tag = l === 'E' ? undefined : asks?.(um.owner(x, y));
+        const own = tag ? Uint8Array.from(P, (p) => (rolesOf(p).includes(l) && (p.brick.tags as readonly string[]).includes(tag) && fits(p, x, y, z, wants, s?.t) ? 1 : 0)) : undefined;
+        let mask = own?.some((v) => v) ? own : l === 'E' ? base : Uint8Array.from(P, (p, i) => (base![i] && fits(p, x, y, z, wants, s?.t) ? 1 : 0));
         if (!mask.some((v) => v)) mask = base;
         let key = '';
         for (let i = 0; i < mask.length; i++) if (mask[i]) key += `${i},`;

@@ -206,7 +206,8 @@ describe('nel mondo: il quartiere di una regione (T595)', () => {
     const ai = new Quarters(new Set(['20,24', '21,24']));
     const k = await Kernel.boot({ files: world(), store: memoryStore(), ai, chunks: new MemoryChunks() });
     const mod = k.complexModule()!;
-    expect(mod.quarters.map((q) => q.name)).toEqual(['borgo', 'contrada']);
+    // The castle's (T837) is no quarter of houses: the great work of a land that asks it.
+    expect(mod.quarters.map((q) => q.name)).toEqual(['borgo', 'contrada', 'castello']);
     // What the library lacks: the quarter of every settled region that has none, this one among them; asked, no longer.
     const quarterless = () => k.libraryState().lands.filter((l) => l.quarterless).map((l) => l.region);
     expect(quarterless()).toContain(region);

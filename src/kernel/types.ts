@@ -307,6 +307,12 @@ export interface EnvironmentDef {
    * load brings it into a world of another (`environmentFor`, themes.ts). Absent, and not of the `timeless`, it is of the seed's own age.
    */
   setting?: string | string[];
+  /**
+   * What the whole place is for, where it is one great work (T837): a role of the axis of the distributions (`ROLES`; `defense` a castle, a citadel).
+   * Where the world's complexes have a quarter of that role (`QuarterSpec.role`) its land has that work once, on a block of its places, and the rest of
+   * it is the land around it. Absent, a place like the others, whatever its name says: a village with a watch tower, a barracks, a shrine.
+   */
+  role?: import('./distributions').Role;
 }
 
 /**

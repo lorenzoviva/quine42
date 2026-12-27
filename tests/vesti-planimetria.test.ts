@@ -36,7 +36,8 @@ describe('ciò che il set dà per vestire una planimetria (planKit)', () => {
       expect(kit, setting).toBeDefined();
       // Found by their faces, never by their names: the room with four open sides, with one wall, with one door.
       expect([kit.floor.name, kit.depth, kit.cols], setting).toEqual(['sala', 2, [8, 23]]);
-      expect(kit.cores.map((c) => `${c.letter}:${c.brick.name}`).sort(), setting).toEqual(['j:nucleo-cima', 'k:nucleo-piano', 'q:nucleo-terra']);
+      // aurora has the stair of a tower too (T837): it winds in one bay.
+      expect(kit.cores.map((c) => `${c.letter}:${c.brick.name}`).sort(), setting).toEqual([...(setting === 'aurora' ? ['I:chiocciola-piano', 'i:chiocciola-terra'] : []), 'j:nucleo-cima', 'k:nucleo-piano', 'q:nucleo-terra']);
       expect(kit.cores.find((c) => c.letter === 'k')!.down, setting).toBe(true);
       // What the wave still decides: no room, no corridor, no stair inside, no core of its own.
       const kept = kit.kept.map((k) => set.patterns[k]);
@@ -94,21 +95,24 @@ describe('la tromba delle scale con le porte che la planimetria dice', () => {
   it('la porta davanti murata, la porta su un fianco del pianerottolo: le facce, e il cammino del kernel da ogni porta', { timeout: 300_000 }, () => {
     for (const setting of SETTINGS) {
       const { kit, bricks, set } = variantsOf(setting);
-      expect(bricks.length, setting).toBe(24);
+      expect(bricks.length, setting).toBe(setting === 'aurora' ? 40 : 24);
       for (const core of kit.cores)
         for (const doors of CORE_DOORS) {
+          // The stair that winds in one bay (T837): its landing in the front half, its flights behind it in the same bay, a wall at its back.
+          const winds = 'iI'.includes(core.letter);
           const brick = bricks.find((b) => b.name === (doors === 'DWW' ? core.brick.name : `${core.brick.name}~${doors}`))!;
           const landing = set.byBrick.get(brick.name)!.find((p) => p.t === 0 && p.orig === '0,0,0')!;
-          const flights = set.byBrick.get(brick.name)!.find((p) => p.t === 0 && p.orig === '0,1,0')!;
+          const flights = set.byBrick.get(brick.name)!.find((p) => p.t === 0 && p.orig === '0,1,0');
           const at = `${setting} ${brick.name}`;
           // As written: the front on -y, the flanks on -x and +x; a door on a flank at the low end of its side, where the landing lies.
           expect(faceIs(landing.faces[3], doors[0]), `${at} davanti`).toBe(true);
           expect(faceIs(landing.faces[2], doors[1] === 'D' ? 'l' : 'W'), `${at} fianco -x`).toBe(true);
           expect(faceIs(landing.faces[0], doors[2] === 'D' ? 'l' : 'W'), `${at} fianco +x`).toBe(true);
-          expect(landing.faces[1].k, at).toBe('L');
+          expect(landing.faces[1].k, at).toBe(winds ? 'W' : 'L');
           for (const f of landing.faces.slice(0, 4)) if (f.k === 'D') expect(f.u1 - f.u0 + 1, at).toBe(14);
           // The flights keep their walls: nobody enters a stair from its flights.
-          expect(flights.faces.slice(0, 4).filter(passage), at).toEqual([]);
+          expect(flights === undefined, at).toBe(winds);
+          if (flights) expect(flights.faces.slice(0, 4).filter(passage), at).toEqual([]);
           // The kernel's walk, at the storeys of the bricks and of the universe: from every door to every other and up the flights.
           for (const storey of new Set([STOREY, mod(setting).storey])) expect(walkBrick(set, brick, storey), `${at} a ${storey}`).toEqual([]);
         }

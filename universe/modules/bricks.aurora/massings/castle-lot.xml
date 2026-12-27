@@ -1,0 +1,45 @@
+<!-- Massing "castle-lot" of the complexes of aurora (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUOYGHBRFPqQkKTVjJxuzZiIWpolwtygedDscbmMv#100#104#108" symmetry="(xy)">
+  <color symbol="#100" value="808080"/>
+  <color symbol="#104" value="808080"/>
+  <color symbol="#108" value="808080"/>
+  <!-- the castle whole: its walls, the gate between two towers, the keep in a corner -->
+  <one steps="1">
+    <rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="twwee/wYYde/wYYDe/wvYYw/ygywt"/>
+    <rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="twwee/wYYde/wYYDe/wYYvw/twygy"/>
+    <rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="twwee/yYYde/gvYDe/yYYYw/twwwt"/>
+    <rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="tweee/wYedD/wYYYw/wvYYw/ygywt"/>
+    <rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="tweee/yYedD/gvYYw/yYYYw/twwwt"/>
+  </one>
+  <!-- the road from the gate out to the edge -->
+  <all in="[UO]/g" out="v/*"/>
+  <!-- the layer of the buildings: what every column wears -->
+  <prl>
+    <rule in="A A A A A w" out="#100 A A A A w"/>
+    <rule in="A A A A A t" out="#104 A A A A t"/>
+    <rule in="A A A A A y" out="#104 A A A A y"/>
+    <rule in="A A A A A g" out="#104 A A A A g"/>
+    <rule in="A A A A A e" out="#108 A A A A e"/>
+    <rule in="A A A A A d" out="#108 A A A A d"/>
+    <rule in="A A A A A D" out="#108 A A A A D"/>
+  </prl>
+  <!-- up: the walls with their way on top, the towers round their winding stair, the gate and its chamber, the keep to its lookout, the houses of the court -->
+  <prl>
+    <rule in="A w" out="R H"/>
+    <rule in="A A t" out="W I i"/>
+    <rule in="A A A y" out="W I I i"/>
+    <rule in="A A g" out="R o p"/>
+    <rule in="A A A A e" out="R B B B H"/>
+    <rule in="A A A A d" out="T k k k q"/>
+    <rule in="A A A A D" out="V K K K Q"/>
+    <rule in="A x" out="z x"/>
+    <rule in="A u" out="Z u"/>
+  </prl>
+  <!-- the court paved, the land outside a green, the road through it to the gate -->
+  <prl in="v" out="Y"/>
+  <prl in="U" out="G"/>
+  <prl in="l" out="G"/>
+  <prl in="O" out="G"/>
+</sequence>

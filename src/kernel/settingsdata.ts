@@ -134,12 +134,12 @@ export function furnitureErrors(raw: unknown): string[] {
   for (const [key, k] of entriesOf(raw, 'furniture', SETTINGS_LIMITS.furniture, errs)) {
     const at = `furniture.${key}`;
     if (!isFields(k)) {
-      errs.push(`${at}: { "uses", "essential", "home", "used", "request", "seat", "words" }`);
+      errs.push(`${at}: { "uses", "essential", "home", "used", "once", "request", "seat", "words" }`);
       continue;
     }
     errs.push(...wordsErrors(k.words, `${at}.words`));
     for (const f of ['uses', 'essential'] as const) if (k[f] !== undefined) errs.push(...closedErrors(k[f], `${at}.${f}`, ROOM_USES));
-    for (const f of ['home', 'used'] as const) if (k[f] !== undefined && typeof k[f] !== 'boolean') errs.push(`${at}.${f}: true o false`);
+    for (const f of ['home', 'used', 'once'] as const) if (k[f] !== undefined && typeof k[f] !== 'boolean') errs.push(`${at}.${f}: true o false`);
     if (k.request !== undefined && !goodText(k.request, SETTINGS_LIMITS.request)) errs.push(`${at}.request: ciò che si chiede alla Fucina, da 1 a ${SETTINGS_LIMITS.request} caratteri`);
     if (k.seat !== undefined) errs.push(...closedErrors(k.seat, `${at}.seat`, SEAT_USES));
     if (errs.length >= MAX_REASONS) break;
@@ -222,7 +222,7 @@ export const landcraftIn: (files: FileMap) => LandcraftSaid = reading<LandcraftS
  * complexes and find the same places on what is in them (T832), so both decide on these alone whether a universe's copy holds. The rest is the
  * director's, on the server.
  */
-export const FURNISHING_FIELDS = ['words', 'essential', 'used', 'seat'] as const satisfies ReadonlyArray<keyof FurnitureSpec>;
+export const FURNISHING_FIELDS = ['words', 'essential', 'used', 'once', 'seat'] as const satisfies ReadonlyArray<keyof FurnitureSpec>;
 
 /**
  * The furniture of a universe: its own kinds and rooms, the seed's of those it does not say; all the seed's if its do not hold. A kind whose

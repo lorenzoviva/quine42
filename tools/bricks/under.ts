@@ -47,6 +47,8 @@ export const UNDER_LETTERS_OF: Record<Setting, Record<string, { name: string; co
     T: { name: 'muro della scala', color: 'b5aa94' },
     k: { name: 'gradino', color: '8d8478' },
     N: { name: 'telaio', color: '5c4632' },
+    // The iron of the cells (T837), last: the letters of before keep their place.
+    J: { name: 'ferro', color: '3e4247' },
   },
   steampunk: {
     E: { name: 'terra', color: '4e3f33' },
@@ -65,9 +67,9 @@ export const UNDER_LETTERS_OF: Record<Setting, Record<string, { name: string; co
 };
 
 /** What a setting's underground has (T614): the networks of its set, and the crypts beside the cellars (aurora). */
-export const UNDER_NETS_OF: Record<Setting, { cellar: boolean; crypt: boolean; sewer: boolean; metro: boolean }> = {
+export const UNDER_NETS_OF: Record<Setting, { cellar: boolean; crypt: boolean; sewer: boolean; metro: boolean; cells?: boolean }> = {
   neapolis: { cellar: true, crypt: false, sewer: true, metro: true },
-  aurora: { cellar: true, crypt: true, sewer: false, metro: false },
+  aurora: { cellar: true, crypt: true, sewer: false, metro: false, cells: true },
   steampunk: { cellar: false, crypt: false, sewer: true, metro: true },
 };
 
@@ -140,6 +142,42 @@ function cellar(sides: Kind[], crypt = false): () => Block {
       b.fill(2, C - 3, 15, 16, 30, H - 1, 'V');
       b.fill(15, 16, 2, C - 3, 30, H - 1, 'V');
     }
+    return b;
+  };
+}
+
+/**
+ * A bay of a dungeon (T837): a cellar whose walls have a cell against them, shut by bars of iron from the floor to the vault with its gate open in the
+ * middle, a plank low enough to step on at one end; a dead end is a cell whole, its bars across the way in. A bay with no wall but the stair's, or
+ * none, is the way between the cells. The bars stand clear of the open sides, so its faces are a cellar's.
+ */
+function dungeon(sides: Kind[]): () => Block {
+  return () => {
+    const b = cellar(sides)();
+    const walls = [0, 1, 2, 3].filter((s) => sides[s] === 'w');
+    const bars = (put: (u: number, v: number, z: number, ch: string) => void, along: (k: number) => [number, number], from: number, to: number, gate?: [number, number]) => {
+      for (let k = from; k <= to; k++) {
+        if (gate && k >= gate[0] && k <= gate[1]) continue;
+        const post = k === from || k === to || k % 3 === 0 || (gate && (k === gate[0] - 1 || k === gate[1] + 1));
+        for (let z = 2; z < H; z++) if (post || z === 4 || z === 15 || z === 27) put(...along(k), z, 'J');
+      }
+    };
+    if (walls.length === 3) {
+      const put = onSide(b, SIDES[[0, 1, 2, 3].find((s) => sides[s] !== 'w')!]);
+      bars(put, (k) => [k, 6], 2, C - 3, [10, 21]);
+      const back = onSide(b, SIDES[([0, 1, 2, 3].find((s) => sides[s] !== 'w')! + 2) % 4]);
+      for (let u = 4; u < 14; u++) for (let v = 2; v < 7; v++) for (let z = 2; z < 5; z++) back(u, v, z, 'V');
+      return b;
+    }
+    // The wall whose cell shuts no door: the sides at its two ends are not the stair's.
+    const s = walls.find((w) => sides[(w + 1) % 4] !== 'd' && sides[(w + 3) % 4] !== 'd');
+    if (s === undefined) return b;
+    const put = onSide(b, SIDES[s]);
+    const u0 = sides[(s + 3) % 4] === 'w' ? 2 : 4, u1 = sides[(s + 1) % 4] === 'w' ? C - 3 : C - 5;
+    bars(put, (k) => [k, 14], u0, u1, [11, 20]);
+    if (u0 > 2) bars(put, (k) => [u0, k], 2, 14);
+    if (u1 < C - 3) bars(put, (k) => [u1, k], 2, 14);
+    for (let u = u0 + 1; u < u0 + 7; u++) for (let v = 2; v < 11; v++) for (let z = 2; z < 5; z++) put(u, v, z, 'V');
     return b;
   };
 }
@@ -343,6 +381,19 @@ export function underBricks(setting: Setting = 'neapolis'): ToolBrick[] {
   if (has.metro) {
     B.push({ name: 'scala-metro-fondo', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true }, roles: { '0,0,0': 'p', '0,1,0': 'X' }, walk, tags: ['stair', 'station'], note: steam ? 'scala della stazione del vapore, sulla banchina' : 'scala della metropolitana, sulla banchina', build: stair('foot', { rise: PLATFORM, door: true }) });
     B.push({ name: 'scala-metro-mezzo', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true, bottom: true }, roles: { '0,0,0': 'k', '0,1,0': 'K' }, walk, tags: ['stair', 'station'], note: steam ? 'scala della stazione del vapore, sotto la bocca' : 'scala della metropolitana, sotto la bocca', build: stair('pass', { door: false }) });
+  }
+  // The cells of a dungeon (T837), last of all: only a building that asks them has them under it (`TypologySpec.cellar`), the cellars of every other
+  // are drawn among the bricks of before.
+  if (has.cells) {
+    const seen = new Set<string>();
+    for (const a of kinds) for (const b of kinds) for (const c of kinds) for (const d of kinds) {
+      const k = [a, b, c, d];
+      const key = canonical(k);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (k.filter((x) => x === 'd').length > 1) continue;
+      B.push({ name: `segreta-${key}`, family: 'room', size: [1, 1, 1], weight: 1, indoor: true, covered: true, roles: { '*': 'C' }, tags: ['room', 'cellar', 'cell', ...(k.includes('d') ? ['door'] : [])], note: 'segreta di pietra con le celle e le sbarre di ferro', build: dungeon(k) });
+    }
   }
   return B;
 }

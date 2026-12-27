@@ -235,13 +235,15 @@ export async function chooseQuarter(c: Council, req: QuarterRequest): Promise<Qu
 export type TypologyForms = Omit<TypologySpec, 'id' | 'name' | 'use' | 'palette' | 'massings'>;
 
 const ROOM_ENUM = [...ROOM_USES];
+/** The windows of a building one lives in: never the slit of what defends (T837). */
+const HOUSE_WINDOWS = WINDOW_KINDS.filter((w) => w !== 'slit');
 const STRING_PITCH = ['1', '2', '0.5'];
 
 export function formsSchema(): Schema {
   return {
     type: 'OBJECT',
     properties: {
-      window: { type: 'STRING', enum: [...WINDOW_KINDS], description: 'the window of every bay: shutters, framed, ribbon (a band across the facade), glazing (a glass wall), small, twin, arched, porthole' },
+      window: { type: 'STRING', enum: HOUSE_WINDOWS, description: 'the window of every bay: shutters, framed, ribbon (a band across the facade), glazing (a glass wall), small, twin, arched, porthole' },
       pitch: { type: 'STRING', enum: STRING_PITCH, description: 'windows per bay: 1, 2, or 0.5 (one every other bay)' },
       sill: { type: 'INTEGER', description: 'voxels from the floor to the sill (a storey is 32): at least 3' },
       height: { type: 'INTEGER', description: 'the window\'s height in voxels; sill + height at most 30' },
@@ -314,7 +316,7 @@ export function readForms(raw: unknown): TypologyForms {
   const kept = a.rooms && typeof a.rooms === 'object' ? (a.rooms as Record<string, unknown>) : {};
   const g = rooms(a.roomsGround ?? kept.ground), u = rooms(a.roomsUpper ?? kept.upper);
   return {
-    window: pick(a.window, WINDOW_KINDS, 'framed'),
+    window: pick(a.window, HOUSE_WINDOWS, 'framed'),
     pitch: pitch === 2 ? 2 : pitch === 0.5 ? 0.5 : 1,
     sill: int(a.sill, 0, 24, 8),
     height: int(a.height, 4, 28, 14),

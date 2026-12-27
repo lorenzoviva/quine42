@@ -14,6 +14,8 @@ import { lackingExamples } from './seedthings';
 import { migrateUniverse, MIGRATIONS } from './migrations';
 import { internalPath } from './internalNames';
 import { SEED_SETTING, seedAged, settingsOf } from './themes';
+import { ASKED_TAGS, BRICK_LIMITS } from './bricks';
+import { COMPLEX_LIMITS } from './complex';
 import type { ChunkRecord, ChunkStore } from './chunks';
 import type { BringAnswer, BringRef, KinView } from './bring';
 
@@ -298,27 +300,67 @@ function mergePlans(m: Record<string, unknown>, s: Record<string, unknown>): boo
     t.plan = said.get(t.id);
     changed = true;
   }
-  // The massings of the precincts (T742, ADR-0402): a massing of the seed the universe lacks that no ordinary draw takes (its weight 0: a
-  // precinct names it, `massingFor` never draws it), with the typologies of the seed that dress it alone (`typology`, or `massings` naming
-  // only such massings): so a universe of before weaves the shopping centre of its region, and no place it composes draws otherwise. Never
-  // replacing what it has; a massing of weight above 0 never comes this way (the universe's draws stay its own).
+  // The massings of the precincts (T742, ADR-0402) and of the great works (T837): a massing of the seed the universe lacks that no ordinary draw
+  // takes (its weight 0: a precinct names it, or the quarter of a great work; `massingFor` never draws it for a place of houses), with the typologies
+  // of the seed that dress it alone (`typology`, `typologies`, or `massings` naming only such massings): so a universe of before weaves the shopping
+  // centre of its region, the castle of its realm, and no place it composes draws otherwise. Never replacing what it has; a massing of weight above
+  // 0 never comes this way (the universe's draws stay its own). Never past the bounds of a module: one that would not hold is left out.
   if (isList(m.massings) && isList(s.massings)) {
     const names = new Set(m.massings.map((x) => x.name));
     const more = s.massings.filter((x) => !names.has(x.name) && x.weight === 0);
     if (more.length) {
       const ids = new Set(m.typologies.map((t) => t.id));
       const fresh = new Set(more.map((x) => x.name));
-      const own = new Set(more.map((x) => x.typology).filter((t): t is string => typeof t === 'string'));
+      const named = (x: Record<string, unknown>): string[] => [x.typology, ...(Array.isArray(x.typologies) ? x.typologies : [])].filter((t): t is string => typeof t === 'string');
+      const own = new Set(more.flatMap(named));
       const dresses = (t: Record<string, unknown>) => own.has(t.id as string) || (Array.isArray(t.massings) && t.massings.length > 0 && t.massings.every((n) => fresh.has(n as string)));
       const typologies = s.typologies.filter((t) => !ids.has(t.id) && dresses(t));
       // A massing whose typology the universe has not and the seed brings not stays out: it would weave nothing it names.
-      const held = more.filter((x) => typeof x.typology !== 'string' || ids.has(x.typology) || typologies.some((t) => t.id === x.typology));
-      if (held.length) {
+      const held = more.filter((x) => named(x).every((id) => ids.has(id) || typologies.some((t) => t.id === id)));
+      if (held.length && m.massings.length + held.length <= COMPLEX_LIMITS.massings && m.typologies.length + typologies.length <= COMPLEX_LIMITS.typologies) {
         m.massings = [...m.massings, ...held];
         m.typologies = [...m.typologies, ...typologies];
         changed = true;
       }
     }
+  }
+  if (mergeWorks(m, s)) changed = true;
+  return changed;
+}
+
+/**
+ * What the great works of the seed's complexes need in a module the universe rewrote (T837): the bricks of the set it lacks that stand only on letters
+ * no brick of its own stands on, so nothing it already weaves could have taken them; the bricks of its underground only who asks for has
+ * (`ASKED_TAGS`), with the letters they are written in; and the quarters of a role it has none of, whose massings it has. Last in their lists,
+ * within the bounds of a module, never replacing what it has. Whether it changed.
+ */
+function mergeWorks(m: Record<string, unknown>, s: Record<string, unknown>): boolean {
+  const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const listOf = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? v.filter(isObj) : []);
+  const rolesOf = (b: Record<string, unknown>): string[] => (isObj(b.roles) ? [...new Set(Object.values(b.roles).filter((r): r is string => typeof r === 'string').join(''))] : []);
+  let changed = false;
+  for (const field of ['bricks', 'under'] as const) {
+    const mine = m[field], theirs = s[field];
+    if (!isObj(mine) || !isObj(theirs) || mine.setting !== theirs.setting || !isObj(mine.letters) || !isObj(theirs.letters)) continue;
+    const own = listOf(mine.bricks);
+    const names = new Set(own.map((b) => b.name)), stood = new Set(own.flatMap(rolesOf));
+    const asked = (b: Record<string, unknown>) => Array.isArray(b.tags) && b.tags.some((t) => ASKED_TAGS.includes(String(t)));
+    const more = listOf(theirs.bricks).filter((b) => !names.has(b.name) && (field === 'under' ? asked(b) : rolesOf(b).length > 0 && rolesOf(b).every((r) => !stood.has(r))));
+    if (!more.length || own.length + more.length > BRICK_LIMITS.bricks) continue;
+    mine.bricks = [...own, ...more];
+    for (const [l, def] of Object.entries(theirs.letters)) if (!(l in mine.letters) && Object.keys(mine.letters).length < BRICK_LIMITS.letters) mine.letters[l] = def;
+    changed = true;
+  }
+  const quarters = listOf(m.quarters);
+  const taken = new Set(quarters.map((q) => q.name)), have = new Set(quarters.map((q) => q.role).filter(Boolean));
+  const massings = new Set(listOf(m.massings).map((x) => x.name)), typologies = new Set(listOf(m.typologies).map((t) => t.id));
+  for (const q of listOf(s.quarters)) {
+    if (!q.role || have.has(q.role) || quarters.length >= COMPLEX_LIMITS.quarters || !isObj(q.massings) || !isObj(q.typologies)) continue;
+    if (!Object.keys(q.massings).every((n) => massings.has(n)) || !Object.keys(q.typologies).every((n) => typologies.has(n))) continue;
+    // A quarter of its own has the name: the seed's takes another.
+    quarters.push(taken.has(q.name) ? { ...q, name: `${String(q.name)}-${String(q.role)}`.slice(0, 40) } : q);
+    m.quarters = quarters;
+    changed = true;
   }
   return changed;
 }

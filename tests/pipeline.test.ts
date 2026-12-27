@@ -633,24 +633,27 @@ describe('il contesto dei task e il backlog (ADR-0119)', () => {
 
   it('taskContext: il blocco, i dossier di chi dipende e da chi nasce, le regole; non il resto del backlog', () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-contesto-'));
-    fs.mkdirSync(path.join(repo, 'docs', 'plans'), { recursive: true });
-    fs.mkdirSync(path.join(repo, 'docs', 'pipeline'), { recursive: true });
-    fs.writeFileSync(path.join(repo, 'docs', 'plans', 'backlog.md'), [
-      '### T1 · La base — `fatto` (`aaa`)', '- Fare: BLOCCO-T1.', '',
-      '### T2 · Il bug — `fatto` (`bbb`)', '- Fare: BLOCCO-T2.', '',
-      '### T3 · Il mio — `da fare` (dipende da T1)', '- Pipeline: claude · stima 1% · approvato · priorità 1', '- Contesto: nasce da T2.', '',
-      '### T4 · Estraneo — `da fare`', '- Fare: BLOCCO-T4.', '',
-    ].join('\n'));
-    fs.writeFileSync(path.join(repo, 'docs', 'pipeline', 'README.md'), '# X\n\n## Regole per chi esegue un task (ambiente condiviso)\n\nREGOLA-UNO\n\n## Altro\n\nNON-QUESTA\n');
-    const text = P.taskContext({ id: 'T3', deps: ['T1'] }, { repo, config: { providers: {} } });
-    expect(text).toContain('# Il tuo task: T3');
-    expect(text).toContain('nasce da T2');
-    expect(text).toContain('BLOCCO-T1');
-    expect(text).toContain('BLOCCO-T2');
-    expect(text).toContain('REGOLA-UNO');
-    expect(text).not.toContain('NON-QUESTA');
-    expect(text).not.toContain('BLOCCO-T4');
-    fs.rmSync(repo, { recursive: true, force: true });
+    try {
+      fs.mkdirSync(path.join(repo, 'docs', 'plans'), { recursive: true });
+      fs.mkdirSync(path.join(repo, 'docs', 'pipeline'), { recursive: true });
+      fs.writeFileSync(path.join(repo, 'docs', 'plans', 'backlog.md'), [
+        '### T1 · La base — `fatto` (`aaa`)', '- Fare: BLOCCO-T1.', '',
+        '### T2 · Il bug — `fatto` (`bbb`)', '- Fare: BLOCCO-T2.', '',
+        '### T3 · Il mio — `da fare` (dipende da T1)', '- Pipeline: claude · stima 1% · approvato · priorità 1', '- Contesto: nasce da T2.', '',
+        '### T4 · Estraneo — `da fare`', '- Fare: BLOCCO-T4.', '',
+      ].join('\n'));
+      fs.writeFileSync(path.join(repo, 'docs', 'pipeline', 'README.md'), '# X\n\n## Regole per chi esegue un task (ambiente condiviso)\n\nREGOLA-UNO\n\n## Altro\n\nNON-QUESTA\n');
+      const text = P.taskContext({ id: 'T3', deps: ['T1'] }, { repo, config: { providers: {} } });
+      expect(text).toContain('# Il tuo task: T3');
+      expect(text).toContain('nasce da T2');
+      expect(text).toContain('BLOCCO-T1');
+      expect(text).toContain('BLOCCO-T2');
+      expect(text).toContain('REGOLA-UNO');
+      expect(text).not.toContain('NON-QUESTA');
+      expect(text).not.toContain('BLOCCO-T4');
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
   });
 
   it('recordOutcome: lo stato segue l\'esito, i backtick del titolo restano', () => {
@@ -688,9 +691,13 @@ describe('integrateTask in un repository vero (ADR-0119)', () => {
   const INDEX = '# ADR\n\n| N | D |\n|---|---|\n| [0001](0001-a.md) | a |\n\nModello: copia.\n';
   const BACKLOG_TEXT = '# Backlog\n\n### T7 · Il task `con` backtick — `da fare`\n- Fare: x.\n\n### T8 · Un altro — `da fare`\n- Fare: y.\n';
 
+  const roots: string[] = [];
+  afterEach(() => { for (const r of roots.splice(0)) fs.rmSync(r, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+
   /** A repository with a base branch and `task/T7` in its own worktree, which adds ADR 0002; the base then takes 0002 too. */
   const sandbox = (esito = 'ESITO: fatto — ha funzionato') => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'quine-integra-')));
+    roots.push(root);
     const repo = path.join(root, 'repo');
     fs.mkdirSync(repo);
     run(repo, 'init', '-q', '-b', 'base3d');
@@ -1071,7 +1078,7 @@ describe('gli step nella pipeline (T231)', () => {
     fs.writeFileSync(path.join(repo, 'docs/fasi.md'), table);
     fs.writeFileSync(path.join(repo, 'docs/plans/backlog.md'), log);
   };
-  afterEach(() => { if (repo) fs.rmSync(repo, { recursive: true, force: true }); });
+  afterEach(() => { if (repo) fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
 
   it('un task senza step resta valido; un `- Step:` non numerico non è un tag', () => {
     expect(S.parseBacklog(LOG).find((t) => t.id === 'T3')?.step).toBeUndefined();
@@ -1406,7 +1413,7 @@ describe('interfaccia web della pipeline (T69)', () => {
 
   afterEach(() => {
     if (tmpRepo && fsMod.existsSync(tmpRepo)) {
-      fsMod.rmSync(tmpRepo, { recursive: true, force: true });
+      fsMod.rmSync(tmpRepo, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
   });
 
@@ -1731,7 +1738,13 @@ describe('i turni delle operazioni pesanti (T83)', () => {
     osMod = await import('node:os');
     T = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/pipeline.mjs')).href)) as Turns;
   });
-  const fresh = () => { dir = fsMod.mkdtempSync(path.join(osMod.tmpdir(), 'quine-turni-')); living.clear(); };
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fsMod.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+  const fresh = () => {
+    dir = fsMod.mkdtempSync(path.join(osMod.tmpdir(), 'quine-turni-'));
+    dirs.push(dir);
+    living.clear();
+  };
 
   it('uno alla volta, gli altri in coda nell\'ordine d\'arrivo', () => {
     fresh();
@@ -1899,7 +1912,19 @@ describe('spegnere la pipeline (T85)', () => {
     fsMod = await import('node:fs');
     osMod = await import('node:os');
   });
-  const tmp = () => fsMod.mkdtempSync(path.join(osMod.tmpdir(), 'quine-ferma-'));
+  const dirs: string[] = [];
+  const children: Array<{ kill: (sig?: NodeJS.Signals) => void; exitCode: number | null }> = [];
+  afterEach(async () => {
+    let killed = false;
+    for (const c of children.splice(0)) {
+      if (c.exitCode === null) {
+        try { c.kill('SIGKILL'); killed = true; } catch { /* already dead */ }
+      }
+    }
+    if (killed) await new Promise((r) => setTimeout(r, 150));
+    for (const d of dirs.splice(0)) fsMod.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
+  const tmp = () => { const d = fsMod.mkdtempSync(path.join(osMod.tmpdir(), 'quine-ferma-')); dirs.push(d); return d; };
   const run = (id: string, o: Partial<Run> = {}): Run => ({ id, provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', sessione: `s-${id}`, inizio: '2026-10-30T10:00:00.000Z', ...o });
 
   it('ferma --ora senza una pipeline accesa interrompe, tiene la conversazione e registra lo spegnimento', () => {
@@ -1982,6 +2007,7 @@ describe('spegnere la pipeline (T85)', () => {
     const { spawn, spawnSync } = await import('node:child_process');
     let out = '';
     const child = spawn(process.execPath, [script, 'esegui', '--sempre', '--solo', 'finto', '--max', '1'], { env: w.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    children.push(child);
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
     const ended = new Promise<number>((resolve) => child.on('close', (c) => resolve(c ?? -1)));
@@ -1993,30 +2019,40 @@ describe('spegnere la pipeline (T85)', () => {
   it('ferma --ora: la pipeline accesa interrompe il task, tiene la sua conversazione e si spegne', async () => {
     const w = world(60_000, ['T1']);
     const p = await pipeline(w);
-    await until(() => readRuns(w.dir).T1?.stato === 'in corso' && Boolean(readRuns(w.dir).T1?.pid));
-    expect(p.ferma('ora')).toMatch(/si spegne ora: interrotti T1/);
-    expect(await within(p.ended), p.out()).toBe(0);
-    const runs = readRuns(w.dir);
-    expect(runs.T1).toMatchObject({ stato: 'interrotto', spegnimento: true, sessione: 's-T1' });
-    const record = JSON.parse(fsMod.readFileSync(path.join(w.dir, 'spegnimento.json'), 'utf8'));
-    expect(record).toMatchObject({ modo: 'ora', interrotti: ['T1'] });
-    expect(fsMod.existsSync(path.join(w.dir, 'arresto.json'))).toBe(false);
-    expect(p.out()).toContain('pipeline spenta (ferma --ora)');
+    try {
+      await until(() => readRuns(w.dir).T1?.stato === 'in corso' && Boolean(readRuns(w.dir).T1?.pid));
+      expect(p.ferma('ora')).toMatch(/si spegne ora: interrotti T1/);
+      expect(await within(p.ended), p.out()).toBe(0);
+      const runs = readRuns(w.dir);
+      expect(runs.T1).toMatchObject({ stato: 'interrotto', spegnimento: true, sessione: 's-T1' });
+      const record = JSON.parse(fsMod.readFileSync(path.join(w.dir, 'spegnimento.json'), 'utf8'));
+      expect(record).toMatchObject({ modo: 'ora', interrotti: ['T1'] });
+      expect(fsMod.existsSync(path.join(w.dir, 'arresto.json'))).toBe(false);
+      expect(p.out()).toContain('pipeline spenta (ferma --ora)');
+    } finally {
+      p.ferma('ora');
+      await within(p.ended);
+    }
   }, 60_000);
 
   it('ferma --dopo: niente lanci nuovi, aspetta che il task in corso finisca e si spegne', async () => {
     const w = world(3_000, ['T1', 'T2']);
     const p = await pipeline(w);
-    await until(() => readRuns(w.dir).T1?.stato === 'in corso' && Boolean(readRuns(w.dir).T1?.pid));
-    expect(p.ferma('dopo')).toMatch(/si spegne dopo la fine/);
-    expect(await within(p.ended), p.out()).toBe(0);
-    const runs = readRuns(w.dir);
-    expect(runs.T1).toMatchObject({ stato: 'finito', esito: 'ESITO: fatto — prova' });
-    expect(runs.T2).toMatchObject({ stato: 'sospeso', tentativi: 0 }); // mai lanciato
-    const record = JSON.parse(fsMod.readFileSync(path.join(w.dir, 'spegnimento.json'), 'utf8'));
-    expect(record).toMatchObject({ modo: 'dopo', interrotti: [], finitiNellAttesa: ['T1'], sospesi: ['T2'] });
-    // Al riavvio l'orchestratore lo sa.
-    expect(S.shutdownSummary(record, runs).join('\n')).toMatch(/Finiti mentre aspettava di spegnersi: T1 — ESITO: fatto/);
+    try {
+      await until(() => readRuns(w.dir).T1?.stato === 'in corso' && Boolean(readRuns(w.dir).T1?.pid));
+      expect(p.ferma('dopo')).toMatch(/si spegne dopo la fine/);
+      expect(await within(p.ended), p.out()).toBe(0);
+      const runs = readRuns(w.dir);
+      expect(runs.T1).toMatchObject({ stato: 'finito', esito: 'ESITO: fatto — prova' });
+      expect(runs.T2).toMatchObject({ stato: 'sospeso', tentativi: 0 }); // mai lanciato
+      const record = JSON.parse(fsMod.readFileSync(path.join(w.dir, 'spegnimento.json'), 'utf8'));
+      expect(record).toMatchObject({ modo: 'dopo', interrotti: [], finitiNellAttesa: ['T1'], sospesi: ['T2'] });
+      // Al riavvio l'orchestratore lo sa.
+      expect(S.shutdownSummary(record, runs).join('\n')).toMatch(/Finiti mentre aspettava di spegnersi: T1 — ESITO: fatto/);
+    } finally {
+      p.ferma('ora');
+      await within(p.ended);
+    }
   }, 60_000);
 });
 
@@ -2054,9 +2090,12 @@ describe('tracciare le conversazioni in corso (T86)', () => {
   const jsonl = (rows: unknown[]) => rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
   const write = (file: string, text: string) => { fsMod.mkdirSync(path.dirname(file), { recursive: true }); fsMod.writeFileSync(file, text); };
   const brain = (home: string, conv: string) => path.join(home, '.gemini', 'antigravity-cli', 'brain', conv, '.system_generated', 'logs', 'transcript.jsonl');
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fsMod.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
   /** A home with Claude sessions and Antigravity conversations, and a state with a run per provider. */
   const world = () => {
     const root = fsMod.mkdtempSync(path.join(osMod.tmpdir(), 'quine-traccia-'));
+    dirs.push(root);
     const home = path.join(root, 'home');
     const stateDir = path.join(root, 'stato');
     const wt = (id: string) => path.join(root, 'worktrees', id);
@@ -2240,64 +2279,68 @@ describe('mai zero slot e sospendi/riattiva (T96)', () => {
 
   it('suspendProvider e resumeProvider scrivono budget.json e diario in directory isolata', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-t96-'));
-    const stateDir = path.join(root, '.pipeline');
-    const config = { providers: { claude: { cmd: 'claude' }, gemini: { cmd: 'agy' } } };
-    const opts = { stateDir, config };
+    try {
+      const stateDir = path.join(root, '.pipeline');
+      const config = { providers: { claude: { cmd: 'claude' }, gemini: { cmd: 'agy' } } };
+      const opts = { stateDir, config };
 
-    // Sospensione a tempo
-    const future = new Date(Date.now() + 3_600_000).toISOString();
-    const r1 = P.suspendProvider('claude', future, opts);
-    expect(r1.provider).toBe('claude');
-    expect(r1.sospeso).toBe(future);
+      // Sospensione a tempo
+      const future = new Date(Date.now() + 3_600_000).toISOString();
+      const r1 = P.suspendProvider('claude', future, opts);
+      expect(r1.provider).toBe('claude');
+      expect(r1.sospeso).toBe(future);
 
-    const b1 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
-    expect(b1.claude.sospeso).toBe(future);
+      const b1 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
+      expect(b1.claude.sospeso).toBe(future);
 
-    // Riattivazione
-    const r2 = P.resumeProvider('claude', opts);
-    expect(r2.provider).toBe('claude');
-    expect(r2.sospeso).toBe(false);
+      // Riattivazione
+      const r2 = P.resumeProvider('claude', opts);
+      expect(r2.provider).toBe('claude');
+      expect(r2.sospeso).toBe(false);
 
-    const b2 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
-    expect(b2.claude.sospeso).toBeUndefined();
+      const b2 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
+      expect(b2.claude.sospeso).toBeUndefined();
 
-    // Sospensione indefinita (senza data)
-    const r3 = P.suspendProvider('gemini', undefined, opts);
-    expect(r3.provider).toBe('gemini');
-    expect(r3.sospeso).toBe(true);
+      // Sospensione indefinita (senza data)
+      const r3 = P.suspendProvider('gemini', undefined, opts);
+      expect(r3.provider).toBe('gemini');
+      expect(r3.sospeso).toBe(true);
 
-    const b3 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
-    expect(b3.gemini.sospeso).toBe(true);
+      const b3 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
+      expect(b3.gemini.sospeso).toBe(true);
 
-    // Errori su provider sconosciuto o data invalida
-    expect(() => P.suspendProvider('sconosciuto', undefined, opts)).toThrow('Provider sconosciuto');
-    expect(() => P.suspendProvider('claude', 'data-non-valida', opts)).toThrow('Data non valida');
-    expect(() => P.resumeProvider('sconosciuto', opts)).toThrow('Provider sconosciuto');
-
-    fs.rmSync(root, { recursive: true, force: true });
+      // Errori su provider sconosciuto o data invalida
+      expect(() => P.suspendProvider('sconosciuto', undefined, opts)).toThrow('Provider sconosciuto');
+      expect(() => P.suspendProvider('claude', 'data-non-valida', opts)).toThrow('Data non valida');
+      expect(() => P.resumeProvider('sconosciuto', opts)).toThrow('Provider sconosciuto');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
   });
 
   it('web /api/chat gestisce comandi /sospendi e /riattiva', async () => {
     const W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as any;
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-t96-web-'));
-    const stateDir = path.join(root, '.pipeline');
-    const config = { providers: { claude: { cmd: 'claude' } } };
-    const opts = { stateDir, config };
+    try {
+      const stateDir = path.join(root, '.pipeline');
+      const config = { providers: { claude: { cmd: 'claude' } } };
+      const opts = { stateDir, config };
 
-    const future = new Date(Date.now() + 86_400_000).toISOString();
-    const res1 = W.handleApi('POST', '/api/chat', { testo: `/sospendi claude fino a ${future}` }, opts);
-    expect(res1.status).toBe(200);
+      const future = new Date(Date.now() + 86_400_000).toISOString();
+      const res1 = W.handleApi('POST', '/api/chat', { testo: `/sospendi claude fino a ${future}` }, opts);
+      expect(res1.status).toBe(200);
 
-    const b1 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
-    expect(b1.claude.sospeso).toBe(future);
+      const b1 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
+      expect(b1.claude.sospeso).toBe(future);
 
-    const res2 = W.handleApi('POST', '/api/chat', { testo: '/riattiva claude' }, opts);
-    expect(res2.status).toBe(200);
+      const res2 = W.handleApi('POST', '/api/chat', { testo: '/riattiva claude' }, opts);
+      expect(res2.status).toBe(200);
 
-    const b2 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
-    expect(b2.claude.sospeso).toBeUndefined();
-
-    fs.rmSync(root, { recursive: true, force: true });
+      const b2 = JSON.parse(fs.readFileSync(path.join(stateDir, 'budget.json'), 'utf8'));
+      expect(b2.claude.sospeso).toBeUndefined();
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
   });
 
   it('showSlots e updateSlots correggono slot da 0 a 1 quando tetto >= 1', () => {
@@ -2335,9 +2378,13 @@ describe('un task che torna da fare riparte da capo (T256)', () => {
   const block = (state: string) => `# Backlog\n\n### T1 · Il task — ${state}\n- Pipeline: finto · stima 1% · approvato · priorità 5\n`;
   const oldRun = (o: Run = {}): Run => ({ id: 'T1', provider: 'finto', stima: 1, tentativi: 3, stato: 'finito', sessione: 'vecchia', inizio: '2026-11-01T10:00:00.000Z', fine: '2026-11-01T11:00:00.000Z', esito: 'ESITO: fatto — prima', log: 'vecchio.log', ...o });
 
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+
   /** Un repository vero con una copia dello script: REPO è dove sta lo script, così i worktree non toccano questo repository. */
   const world = (state: string, runs: Record<string, Run>) => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'quine-dacapo-')));
+    dirs.push(root);
     const repo = path.join(root, 'repo');
     const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     const copy = path.join(repo, 'tools', 'pipeline', 'pipeline.mjs');
@@ -3084,7 +3131,9 @@ describe('la modalità manuale dei lanci (T641)', () => {
     O = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/orchestra.mjs')).href)) as typeof O;
     W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as typeof W;
   });
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t641-'));
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+  const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t641-')); dirs.push(d); return d; };
   const NOW = Date.parse('2026-12-01T10:00:00Z');
   const RESET_5H = '2026-12-01T13:00:00.000Z';
   const RESET_WEEK = '2026-12-04T08:00:00.000Z';
@@ -4395,7 +4444,9 @@ describe('due task Claude insieme: conto fino al reset, guardia, ripresa e brows
     bloccati: [],
     inAttesa: [],
   });
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t816-'));
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+  const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t816-')); dirs.push(d); return d; };
 
   it('conto fino al reset: 67 punti, reset fra 1h45m, conto a 9/h, nuovo claude passa senza --rischio col conto in parole', () => {
     const c = makeConfig();
