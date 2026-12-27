@@ -92,9 +92,9 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       messaggio: 'message', bisogni: 'needs', crea_oggetto: 'create_item', consuma: 'consume', distruggi: 'destroy', apri: 'open',
       contenitore: 'container', terreno: 'terrain', rilievo: 'relief', fuoco: 'fire', luce: 'light', scudo: 'shield', spingi: 'push',
       evoca: 'summon', legame: 'bond', ricordo: 'memory', nascita: 'birth', stato: 'state', togli_stato: 'remove_state', fatti_portare: 'carry',
-      impresa: 'venture',
+      impresa: 'venture', posa: 'posture',
     },
-    note: '`carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta',
+    note: '`carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) e `posture` (T832, ADR-0450: chi agisce si siede, si sdraia, si alza) nascono inglesi; `fatti_portare` e `posa` sono solo la parola del concetto, nessun universo le ha scritte',
   }),
   d({
     id: 'campi-effetti',

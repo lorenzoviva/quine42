@@ -49,11 +49,11 @@ const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 /** What a client reads of a rung ladder (T610, ADR-0305): how high it reaches; the client finds the face it leans on and makes its menu with it. */
 const LADDER_FIELDS = ['reach'];
 /**
- * What a client reads of the furniture of the world (T778, ADR-0443, `FURNISHING_FIELDS` of settingsdata.ts): the words that name a kind and the
- * rooms that must have it, and what every function of a room takes. The rooms of the complexes it weaves are furnished by them as the server's
- * are; what is asked of the Forge, the vehicles of the settings and the themes stay home.
+ * What a client reads of the furniture of the world (T778, ADR-0443, `FURNISHING_FIELDS` of settingsdata.ts): the words that name a kind, the
+ * rooms that must have it and what one does on it (T832: its menu says «Siediti»), and what every function of a room takes. The rooms of the
+ * complexes it weaves are furnished by them as the server's are; what is asked of the Forge, the vehicles of the settings and the themes stay home.
  */
-const FURNITURE_FIELDS = ['words', 'essential', 'used'];
+const FURNITURE_FIELDS = ['words', 'essential', 'used', 'seat'];
 const ROOM_FIELDS = ['use', 'zone', 'things', 'count'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
 const OWN_FIELDS = ['components', 'singleton', 'persist'];

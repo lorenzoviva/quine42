@@ -10,7 +10,7 @@
 // Pure functions: the keys, the origin, where a piece stands in the world, the module of a model, the shelves of a piece in the
 // building's floors (ADR-0150), the component read without trusting it (a mirror gets it on the wire).
 
-import type { Levels } from '../mj/mesh';
+import type { Levels, VoxelGrid } from '../mj/mesh';
 import type { PieceBox } from './interior';
 import type { Manifest } from './types';
 
@@ -74,6 +74,20 @@ export function withoutPieces(cells: Uint8Array, list: readonly PlacedPiece[] | 
     if (!gone.has(keys[n]) || !p.cells) return;
     for (const i of p.cells) if (i >= 0 && i < cells.length) cells[i] = 0;
   });
+}
+
+/** The voxels of one piece alone (T832), cropped to its box, as they stand in its building; undefined for a piece that does not say them (a form of before). */
+export function pieceGrid(g: VoxelGrid, piece: PlacedPiece): VoxelGrid | undefined {
+  if (!piece.cells?.length) return undefined;
+  const [x0, y0, z0, x1, y1, z1] = piece.box, XY = g.X * g.Y;
+  const X = x1 - x0 + 1, Y = y1 - y0 + 1, Z = z1 - z0 + 1;
+  if (!(X > 0 && Y > 0 && Z > 0)) return undefined;
+  const cells = new Uint8Array(X * Y * Z);
+  for (const i of piece.cells) {
+    const x = (i % g.X) - x0, y = (Math.floor(i / g.X) % g.Y) - y0, z = Math.floor(i / XY) - z0;
+    if (x >= 0 && y >= 0 && z >= 0 && x < X && y < Y && z < Z) cells[x + y * X + z * X * Y] = g.cells[i];
+  }
+  return { X, Y, Z, cells, alphabet: g.alphabet };
 }
 
 /** Where a piece stands in the world (tiles): the middle of its box, the floor it stands on, its top, its half sides along the building's. */

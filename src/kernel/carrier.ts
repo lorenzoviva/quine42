@@ -5,6 +5,9 @@
 // drone to hang from, a beast to ride, a pocket, the wagons of a train: who carries may be carried in turn, never in a circle, never too long.
 // A car of a train on rails (T738, ADR-0411) is held not at a point of a stiff frame but at a distance along the track (`trail`, `trains.ts`):
 // the kernel moves it with the one it follows (`driveRail`), each on the rails under it.
+// Who is on a place of a thing (T832, ADR-0450: a chair, a bed, a bench of a carriage, the saddle of a bicycle) is held by it in the same way
+// (`seat`): the point is of the thing itself, as wide as it is, and the height is of the floor the feet are on, over the ground its model is
+// laid on; what the body rests on is said by its posture (posture.ts).
 // Pure functions here: the limits, the component read without trusting it, the point in the world, the chains, the wire, the words.
 
 import { toLocal } from './forms';
@@ -26,6 +29,9 @@ export const MAX_LEAP = 2;
 export const CARRY_STEP = 0.25;
 /** How far from who would carry it an entity may be to be taken (tiles from its middle): a step beyond its point. */
 export const HOLD_REACH = CARRY_REACH + 1.5;
+/** How far from the middle of a thing a place of it may be (T832, tiles): as far as the deck of the longest vehicle goes; and the floor before it over or under its ground. */
+export const SEAT_REACH = 24;
+export const SEAT_LIFT = 8;
 /** The longest words for getting off a wanderer is given (characters). */
 export const MAX_LEAVE = 40;
 
@@ -48,6 +54,8 @@ export interface Carrier {
    * on the rails there, not in the frame, whose point is nothing; `yaw`, half a turn where its bow looks the other way.
    */
   trail?: number;
+  /** It is on a place of it (T832): nothing stops it there, it is let go beside it, where a body stands. */
+  seat?: true;
 }
 
 /** Where an entity is for what it carries: its middle (carpet space), the height of its feet (tiles) and where it faces (as a vehicle's heading). */
@@ -69,9 +77,9 @@ export function leaveWords(v: unknown): string | undefined {
 }
 
 /** The point of a frame within reach: what is farther goes back to the edge, along the same line. */
-function withinReach(lx: number, ly: number): [number, number] {
+function withinReach(lx: number, ly: number, reach: number): [number, number] {
   const d = Math.hypot(lx, ly);
-  return d <= CARRY_REACH ? [lx, ly] : [(lx / d) * CARRY_REACH, (ly / d) * CARRY_REACH];
+  return d <= reach ? [lx, ly] : [(lx / d) * reach, (ly / d) * reach];
 }
 
 /** The component read without trusting it (rule 7): who carries an id that may be one, the point within the kernel's limits; undefined if it says no carrier. */
@@ -84,15 +92,18 @@ export function saneCarrier(raw: unknown): Carrier | undefined {
     const trail = saneTrail(r.trail);
     return trail === undefined ? undefined : { by: r.by as number, lx: 0, ly: 0, lz: 0, yaw: finite(r.yaw) && Math.cos(r.yaw) < 0 ? Math.PI : 0, trail };
   }
-  const [lx, ly] = withinReach(finite(r.lx) ? r.lx : 0, finite(r.ly) ? r.ly : 0);
+  const seat = r.seat === true;
+  const [lx, ly] = withinReach(finite(r.lx) ? r.lx : 0, finite(r.ly) ? r.ly : 0, seat ? SEAT_REACH : CARRY_REACH);
   const leave = leaveWords(r.leave);
+  const [low, high] = seat ? [-SEAT_LIFT, SEAT_LIFT] : [0, CARRY_LIFT];
   return {
     by: r.by as number,
     lx,
     ly,
-    lz: finite(r.lz) ? Math.min(CARRY_LIFT, Math.max(0, r.lz)) : 0,
+    lz: finite(r.lz) ? Math.min(high, Math.max(low, r.lz)) : 0,
     yaw: finite(r.yaw) ? turn(r.yaw) : 0,
     ...(leave ? { leave } : {}),
+    ...(seat ? { seat: true as const } : {}),
   };
 }
 
@@ -188,6 +199,8 @@ export interface CarrierView {
   leave?: string;
   /** A car of a train (T738): its distance along the track behind the one it follows; its mirror puts it on the rails there. */
   trail?: number;
+  /** On a place of it (T832). */
+  seat?: true;
 }
 
 /** The longest id of a wanderer a client takes from the wire. */
@@ -201,7 +214,7 @@ export function readCarrierView(raw: unknown): CarrierView | undefined {
   if (by === undefined) return undefined;
   const c = saneCarrier({ ...r, by: 1 });
   if (!c) return undefined;
-  return { by, lx: c.lx, ly: c.ly, lz: c.lz, yaw: c.yaw, ...(c.leave ? { leave: c.leave } : {}), ...(c.trail !== undefined ? { trail: c.trail } : {}) };
+  return { by, lx: c.lx, ly: c.ly, lz: c.lz, yaw: c.yaw, ...(c.leave ? { leave: c.leave } : {}), ...(c.trail !== undefined ? { trail: c.trail } : {}), ...(c.seat ? { seat: true as const } : {}) };
 }
 
 // --- Words of the world -------------------------------------------------------------------------------------------------------------

@@ -487,6 +487,26 @@ export function turned(p: FurniturePiece, q: number): FurniturePiece {
   return cur;
 }
 
+/**
+ * A piece as it stands in its building (T832), from its own model and its voxels there: the turn of the two that agrees best. The building keeps the
+ * colours of its furniture and not the areas of its letters, and where a model says one sits is one of them. Undefined where neither turn is it.
+ */
+export function pieceThere(own: FurniturePiece, there: { X: number; Y: number; Z: number; cells: Uint8Array }): FurniturePiece | undefined {
+  let best: FurniturePiece | undefined, most = 0.7;
+  for (let q = 0; q < 4; q++) {
+    const p = turned(own, q);
+    if (p.X !== there.X || p.Y !== there.Y) continue;
+    let same = 0, n = 0;
+    for (let i = 0; i < Math.max(p.cells.length, there.cells.length); i++) {
+      const a = !!p.cells[i], b = !!there.cells[i];
+      if (a || b) n++;
+      if (a && b) same++;
+    }
+    if (n && same / n > most) (best = p), (most = same / n);
+  }
+  return best;
+}
+
 /** The pieces this process has made (a worker, a server): one run per program and density, whatever building asks. */
 const PIECES = new Map<string, FurniturePiece | null>();
 const PIECES_KEPT = 128;

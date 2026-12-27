@@ -41,6 +41,7 @@ import { wornErrors } from '../mj/worn';
 import { FORM_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
+import { isPosture } from '../mj/posture';
 import { reservedName } from './paths';
 import { readsAim } from './aim';
 import { BUNDLE_RE, LUA_TABLES, eventErrors, luaApi } from './contract';
@@ -1173,9 +1174,14 @@ export function validateEffects(raw: unknown, ctx: EffectContext): EffectVerdict
       // Carried by what one acts on (T511): how high on it, within the kernel's lift, and the words to get off, a short text.
       case 'carry': {
         const leave = leaveWords(e.leave);
-        out.effects.push({ type, ...(e.height !== undefined && e.height !== null ? { height: Math.round(num(e.height, 0, CARRY_LIFT, 1) * 100) / 100 } : {}), ...(leave ? { leave } : {}) });
+        out.effects.push({ type, ...(e.height !== undefined && e.height !== null ? { height: Math.round(num(e.height, 0, CARRY_LIFT, 1) * 100) / 100 } : {}), ...(leave ? { leave } : {}), ...(e.top === true ? { top: true } : {}) });
         break;
       }
+      // Sitting, lying, riding, getting up (T832): a posture of the closed list.
+      case 'posture':
+        if (isPosture(e.posture)) out.effects.push({ type, posture: e.posture });
+        else out.dropped.push(`posa: «${String(e.posture ?? '')}» non è una posa`);
+        break;
       // A work of many (T245g): what it does with it, and for a new one what for (a short text of the world).
       case 'venture': {
         const action = (['start', 'stop', 'resume'] as const).find((a) => a === e.action) ?? 'start';
@@ -1247,6 +1253,8 @@ export function describeEffect(e: Effect, names: EffectNames): string {
     case 'venture':
       return e.action === 'start' ? `propone un lavoro di molti${e.text ? `: «${e.text}»` : ''}` : e.action === 'stop' ? 'ferma il lavoro di molti lì vicino' : 'fa riprendere il lavoro di molti lì vicino';
     case 'carry':
-      return `porta chi agisce con ciò su cui agisce${e.height !== undefined ? `, a ${e.height} caselle` : ''}${e.leave ? ` (per scendere: «${e.leave}»)` : ''}`;
+      return `porta chi agisce con ciò su cui agisce${e.height !== undefined ? `, a ${e.height} caselle` : ''}${e.top ? ', sul tetto' : ''}${e.leave ? ` (per scendere: «${e.leave}»)` : ''}`;
+    case 'posture':
+      return { stand: 'chi agisce si alza', sit: 'chi agisce si siede', straddle: 'chi agisce ci sale a cavalcioni', drive: 'chi agisce si mette alla guida', lie: 'chi agisce si sdraia' }[e.posture];
   }
 }

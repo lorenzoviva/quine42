@@ -11,6 +11,7 @@ import { hydroPremisesOf } from './hydro';
 import { repairNature } from './nature';
 import { reservedName } from './paths';
 import { OWN_RIDES, SEED_RIDES, type RidesBySetting } from './rides';
+import { SEAT_USES } from './seats';
 import { SETTINGS_FILE } from './themes';
 import type { FileMap } from './types';
 import { VEHICLE_MEDIA } from './vehicle';
@@ -109,13 +110,14 @@ export function furnitureErrors(raw: unknown): string[] {
   for (const [key, k] of entriesOf(raw, 'furniture', SETTINGS_LIMITS.furniture, errs)) {
     const at = `furniture.${key}`;
     if (!isFields(k)) {
-      errs.push(`${at}: { "uses", "essential", "home", "used", "request", "words" }`);
+      errs.push(`${at}: { "uses", "essential", "home", "used", "request", "seat", "words" }`);
       continue;
     }
     errs.push(...wordsErrors(k.words, `${at}.words`));
     for (const f of ['uses', 'essential'] as const) if (k[f] !== undefined) errs.push(...closedErrors(k[f], `${at}.${f}`, ROOM_USES));
     for (const f of ['home', 'used'] as const) if (k[f] !== undefined && typeof k[f] !== 'boolean') errs.push(`${at}.${f}: true o false`);
     if (k.request !== undefined && !goodText(k.request, SETTINGS_LIMITS.request)) errs.push(`${at}.request: ciò che si chiede alla Fucina, da 1 a ${SETTINGS_LIMITS.request} caratteri`);
+    if (k.seat !== undefined) errs.push(...closedErrors(k.seat, `${at}.seat`, SEAT_USES));
     if (errs.length >= MAX_REASONS) break;
   }
   return errs.slice(0, MAX_REASONS);
@@ -184,10 +186,11 @@ export const ridesOf: (files: FileMap) => RidesBySetting = reading<RidesBySettin
 );
 
 /**
- * What the rooms read of a kind of furniture, and the only fields of it a client gets (`src/session/files.ts`): both weave the same complexes, so
- * both decide on these alone whether a universe's copy holds. The rest is the director's, on the server.
+ * What the rooms and the places read of a kind of furniture, and the only fields of it a client gets (`src/session/files.ts`): both weave the same
+ * complexes and find the same places on what is in them (T832), so both decide on these alone whether a universe's copy holds. The rest is the
+ * director's, on the server.
  */
-export const FURNISHING_FIELDS = ['words', 'essential', 'used'] as const satisfies ReadonlyArray<keyof FurnitureSpec>;
+export const FURNISHING_FIELDS = ['words', 'essential', 'used', 'seat'] as const satisfies ReadonlyArray<keyof FurnitureSpec>;
 
 /**
  * The furniture of a universe: its own kinds and rooms, the seed's of those it does not say; all the seed's if its do not hold. A kind whose
@@ -200,6 +203,8 @@ export const furnishingOf: (files: FileMap) => Furnishing = reading<Furnishing>(
   const own = isFields(m.furniture) ? m.furniture : {};
   const shown = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, isFields(v) ? Object.fromEntries(FURNISHING_FIELDS.filter((f) => v[f] !== undefined).map((f) => [f, v[f]])) : v]));
   if ((said(m.furniture) && (!isFields(m.furniture) || furnitureErrors(shown).length)) || (said(m.rooms) && roomsErrors(m.rooms, own).length)) return SEED_FURNISHING;
-  const kinds = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, (furnitureErrors({ [k]: v }).length ? shown[k] : v) as FurnitureSpec]));
+  // A copy older than the places (T832) says nothing of them: its kinds have the seed's of the same key.
+  const seat = (k: string) => (Object.hasOwn(SEED_FURNITURE.furniture, k) ? SEED_FURNITURE.furniture[k].seat : undefined);
+  const kinds = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, { ...(seat(k) ? { seat: seat(k) } : {}), ...((furnitureErrors({ [k]: v }).length ? shown[k] : v) as FurnitureSpec) }]));
   return furnishing({ ...SEED_FURNITURE.furniture, ...kinds }, { ...SEED_FURNITURE.rooms, ...(isFields(m.rooms) ? (m.rooms as Record<string, RoomSpec>) : {}) });
 });
