@@ -190,7 +190,10 @@ describe('la Genesi attraverso l’endpoint compatibile', () => {
     expect(asked.length).toBeGreaterThan(5);
     expect(asked.every((a) => a.where === 'compatibile' && a.body.model === 'gemma-4-31b')).toBe(true);
     const world = (k: Kernel) => Object.fromEntries(Object.entries(k.repo.working).filter(([p]) => p !== USAGE_FILE).map(([p, v]) => [p, v?.replace(/,\s*"usd": [0-9.e-]+/g, '').replace(/"hash":"[0-9a-f]+"/, '')]));
-    expect(world(through)).toEqual(world(direct));
+    // The local models write no list of outdoor things and it is no fault of theirs; the same answer from a model that could is asked twice, and noted (T834).
+    const { 'world/shortfalls.json': noted, ...same } = world(through);
+    expect(JSON.parse(noted!).entries.map((e: { task: string; request: string }) => [e.task, e.request])).toEqual([['genesis.style', 'gli arredi all’aperto di questo universo']]);
+    expect(same).toEqual(world(direct));
     const usage = JSON.parse(through.repo.working[USAGE_FILE] ?? through.usage.toJson());
     const day = Object.keys(usage.days)[0];
     expect(Object.keys(usage.days[day])).toEqual(['compatibile/gemma-4-31b']);
