@@ -216,6 +216,9 @@ export function wardEnvironment(seed: number, commons: NonNullable<ComposeInput[
   return commons.ward && commons.wardBiome ? pickWeighted(biomePool(environments, commons, commons.wardBiome), hash32(seed, commons.ward.i, commons.ward.j, WARD_SALTS.environment))?.e : undefined;
 }
 
+/** Whether a place outside the regions takes the environment of its ward: where it stands on the biome of the place's own draft, or fewer than two do (`lonely`). */
+export const takesWard = (ward: ComposeEnvironment, c: NonNullable<ComposeInput['commons']>, environments: readonly ComposeEnvironment[]): boolean => stands(ward, c.biome) || lonely(environments, c, c.biome);
+
 /**
  * The environments a place is drawn among, of those it is offered (the head of `composePlace`): in the order of their ids; outside the
  * regions without the settlements where the reserve has no people for them (T664), unless the world has nothing else; without those of a
@@ -238,7 +241,7 @@ function chooseEnvironment(input: ComposeInput, environments: readonly ComposeEn
   const c = input.commons;
   if (c && !input.start) {
     const ward = wardEnvironment(input.seed, c, environments);
-    if (ward && (stands(ward, c.biome) || lonely(environments, c, c.biome))) return ward;
+    if (ward && takesWard(ward, c, environments)) return ward;
     const own = pickWeighted(biomePool(environments, c, c.biome), draw(COMPOSE_SALTS.environment))?.e;
     if (own) return own;
   }

@@ -103,13 +103,19 @@
   distribuzioni: `castello`, `defense`) non è un quartiere di case. Lo prende la terra che chiede quel ruolo, da un campo e mai dal nome: una regione che nomina il quartiere; un
   ambiente che lo dichiara (`EnvironmentDef.role`: nel seme `castle` e `fortress`; alla Genesi e a mondo acceso il Cartografo lo può scrivere solo fra i ruoli delle opere che il set sa
   fare); una regione la cui distribuzione ne è **guidata** (`leadingRole`: il ruolo delle strutture più pesato, mai alla pari, più di `none`); dove non c'è distribuzione, e fuori dalle
-  regioni, un ambiente che una regione così guidata indossa (un mondo nato prima del campo). Un borgo con la torre di guardia, una caserma, un «castello» che non dichiara niente restano ciò che sono.
+  regioni, un ambiente le cui regioni sono tutte guidate così (un mondo nato prima del campo; un borgo che è una piazzaforte in una regione sola altrove è un borgo). Un borgo con la torre
+  di guardia, una caserma, un «castello» che non dichiara niente restano ciò che sono.
   - **Una per terra**: la regione, o la contrada fuori dalle regioni (`wardOf`). La sede è il luogo più vicino al mezzo il cui suolo la regge (`greatGround`: un quarto d'acqua al più, nessun fiume
     né vuoto sotto, una strada delle reti solo lungo l'orlo, un ruscello al più con la riva in un angolo): prima un blocco di 2 × 2 luoghi, poi il lotto di uno; mai la partenza e i suoi
-    dintorni, un luogo promesso, di un impianto o di un ipogeo, una regione del master, un pianeta, il vuoto. Funzione del seme e della mappa: la stessa da qualunque luogo si arrivi. Ciò che di una
-    terra è già scritto si legge una volta a sessione (`prepareGreat`): se il castello c'è è quello, se no sta dove nessuno è ancora stato (un mondo la cui rocca si era camminata a metà).
+    dintorni, un luogo promesso, di un impianto o di un ipogeo, una regione del master, un pianeta, il vuoto. In una contrada un luogo può prendere un altro ambiente, dal suo bioma: la sede si
+    cerca prima fra quelli del suo (`takesWard`: un blocco per metà almeno, il più possibile), poi fra tutti, e i luoghi su cui sta sono suoi comunque. Funzione del seme e della mappa: la stessa da
+    qualunque luogo si arrivi. Ciò che di una terra è già scritto si legge una volta a sessione (`prepareGreat`): se il castello c'è è quello, se no sta dove nessuno è ancora stato (un mondo la cui
+    rocca si era camminata a metà).
+  - **Nessuno le toglie il suolo** (`greatStands`), chiunque arrivi prima: non una cella del distretto (`blockCellOf`), non il blocco di un altro complesso o di una struttura gigante
+    (`blockFree`), non una piazza né un parco, non una promessa detta nella sua regione, che le sta accanto (`bindPromise`).
   - **La sua terra** (`ChunkPlan.land`): gli altri luoghi non fanno correre il programma dell'ambiente (il timbro col fossato sarebbe un secondo castello, a caselle): bozza, natura, reti, e
-    in uno su due le case ai suoi piedi (`GREAT_FEET`), del quartiere di case della regione. La regione dà il nome all'opera; fuori dalle regioni tutta la terra ha un nome solo, dalla
+    in uno su due le case ai suoi piedi (`GREAT_FEET`), del quartiere di case della regione. Un abitato che la vuole accanto e non dichiara il ruolo tiene invece il suo disegno e i suoi
+    complessi, come dove il castello non c'è (`landDraws`). La regione dà il nome all'opera; fuori dalle regioni tutta la terra ha un nome solo, dalla
     riserva (`namePlace` con `land`, la chiave `land:ward:<i>,<j>`). Chi viene ad abitarci è scritto prima di tutto per quel ruolo (`peopleComposed`). Dove i complessi sono spenti, o il set
     dell'ambientazione non ha quell'opera, il luogo si compone come prima.
   - **Un mondo già nato** col set riscritto dal suo Concilio la riceve all'apertura (`mergeWorks` in `universes.ts`: il quartiere col ruolo che gli manca, con masse, tipologie, piani, unità,

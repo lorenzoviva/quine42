@@ -10,6 +10,7 @@ import { readAtlas, regionAt } from '../src/kernel/atlas';
 import { MERLONS, merlonAt } from '../src/kernel/battlements';
 import { BAY, brickSetErrors, STOREY } from '../src/kernel/bricks';
 import { bundledFiles } from '../src/kernel/bundle';
+import { COMUNE } from '../src/kernel/cards';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { buildComplex, complexErrors, complexHomes, complexModules, complexSet, massingFor, moduleFiles, quarterOf, runMassing, type ComplexModule, type ComplexResult } from '../src/kernel/complex';
 import { onceOnly } from '../src/kernel/complexinterior';
@@ -19,6 +20,7 @@ import { walkIn } from '../src/kernel/forms';
 import { furnishing, isKind, SEED_FURNISHING, SEED_FURNITURE } from '../src/kernel/furniture';
 import { homeUnits } from '../src/kernel/homes';
 import { Kernel } from '../src/kernel/kernel';
+import { hash32 } from '../src/kernel/rng';
 import { apartBuildings, measureMassing, premisesFor, proveMassing } from '../src/kernel/massing';
 import { namePlace } from '../src/kernel/names';
 import { memoryStore } from '../src/kernel/repo';
@@ -26,6 +28,8 @@ import type { FileMap } from '../src/kernel/types';
 import { prepareUniverse } from '../src/kernel/universes';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { castleWalk } from './castello-criteri';
+import { modelOf, seatsOn } from './posti';
+import { NoComplexes } from './reti-sottosuolo-criteri';
 
 const DIR = 'modules/bricks.aurora/';
 const aurora = (files: FileMap = bundledFiles): ComplexModule => complexModules(files).find((m) => m.setting === 'aurora')!;
@@ -258,12 +262,12 @@ describe('i complessi che c’erano', () => {
 // ---------------------------------------------------------------- who asks it
 
 /** The seed's universe building complexes, with a land of radius 1 around 20,24 (dry, far from the start) of an environment and of a distribution. */
-const world = (o: { environment?: string; layout?: Record<string, unknown>; structures?: Record<string, number>; quarter?: string; radius?: number; files?: FileMap } = {}): FileMap => {
+const world = (o: { environment?: string; layout?: Record<string, unknown>; structures?: Record<string, number>; quarter?: string; center?: [number, number]; radius?: number; files?: FileMap } = {}): FileMap => {
   const base = o.files ?? bundledFiles;
   const cfg = JSON.parse(base['universe.json']);
   const atlas = JSON.parse(base['world/atlas.json']);
   const environment = o.environment ?? 'village';
-  atlas.regions.push({ id: 'terra', name: 'La Terra di Prova', description: 'una terra', environment, center: [20, 24], radius: o.radius ?? 1, ...(o.structures ? { distribution: 'prova' } : {}), ...(o.quarter ? { quarter: o.quarter } : {}) });
+  atlas.regions.push({ id: 'terra', name: 'La Terra di Prova', description: 'una terra', environment, center: o.center ?? [20, 24], radius: o.radius ?? 1, ...(o.structures ? { distribution: 'prova' } : {}), ...(o.quarter ? { quarter: o.quarter } : {}) });
   const path = `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
   const dist = JSON.parse(base[path] ?? JSON.stringify({ id: DISTRIBUTIONS_MODULE, name: 'Distribuzioni', kind: 'data', distributions: [] }));
   if (o.structures) dist.distributions = [...(dist.distributions ?? []), { id: 'prova', name: 'La terra di prova', structures: o.structures, things: { other: 1 } }];
@@ -277,16 +281,17 @@ const world = (o: { environment?: string; layout?: Record<string, unknown>; stru
     'modules/world.layouts/manifest.json': JSON.stringify(layouts, null, 2) + '\n',
   };
 };
-const boot = (files: FileMap) => {
+/** A world whose complexes are never woven: what is asked here is where they stand. */
+const boot = (files: FileMap, chunks = new MemoryChunks()) => {
   const ai = new MockAiModels();
   ai.corruptRate = 0;
-  return Kernel.boot({ files, store: memoryStore(), ai, chunks: new MemoryChunks() });
+  return Kernel.boot({ files, store: memoryStore(), ai, chunks, forms: new NoComplexes() });
 };
 const LAND = [19, 20, 21].flatMap((x) => [23, 24, 25].map((y): [number, number] => [x, y]));
 /** The complexes of the land, place by place, once all its places are composed in an order. */
-const compose = async (k: Kernel, order: Array<[number, number]> = LAND) => {
+const compose = async (k: Kernel, order: Array<[number, number]> = LAND, land = LAND) => {
   for (const [x, y] of order) await k.planAhead(x, y);
-  return LAND.flatMap(([x, y]) => (k.chunks.get(`${x},${y}`)?.plan?.structures ?? []).flatMap((s) => (s.complex ? [{ at: `${x},${y}`, complex: s.complex, quarter: s.quarter }] : [])));
+  return land.flatMap(([x, y]) => (k.chunks.get(`${x},${y}`)?.plan?.structures ?? []).flatMap((s) => (s.complex ? [{ at: `${x},${y}`, complex: s.complex, quarter: s.quarter }] : [])));
 };
 const works = <T extends { quarter?: string }>(list: T[]): T[] => list.filter((c) => c.quarter === 'castello');
 const village = (k: string) => JSON.parse(bundledFiles['modules/world.layouts/manifest.json']).layouts[k];
@@ -335,17 +340,11 @@ describe('chi lo prende: un campo dichiarato, mai il nome', () => {
 
   it('una terra già scritta a metà ha il castello dove nessuno è ancora stato; una scritta col suo castello non ne ha un secondo', { timeout: 120_000 }, async () => {
     const files = world({ environment: 'castle' });
-    const session = async (chunks: MemoryChunks, order: Array<[number, number]>) => {
-      const ai = new MockAiModels();
-      ai.corruptRate = 0;
-      return compose(await Kernel.boot({ files, store: memoryStore(), ai, chunks }), order);
-    };
+    const session = async (chunks: MemoryChunks, order: Array<[number, number]>) => compose(await boot(files, chunks), order);
     // A world of before: the middle of the land and what is under it written when no complex was built.
     const old = new MemoryChunks();
     const cfg = JSON.parse(files['universe.json']);
-    const ai = new MockAiModels();
-    ai.corruptRate = 0;
-    const before = await Kernel.boot({ files: { ...files, 'universe.json': JSON.stringify({ ...cfg, complexes: false }) }, store: memoryStore(), ai, chunks: old });
+    const before = await boot({ ...files, 'universe.json': JSON.stringify({ ...cfg, complexes: false }) }, old);
     const walked: Array<[number, number]> = [[20, 24], [20, 25], [21, 25]];
     for (const [x, y] of walked) await before.planAhead(x, y);
     const there = works(await session(old, LAND));
@@ -364,6 +363,49 @@ describe('chi lo prende: un campo dichiarato, mai il nome', () => {
     const plain = { ...village('village'), name: 'Rocca del Vento' };
     const k = await boot(world({ environment: 'rocca-del-vento', layout: plain, structures: { defense: 40, dwelling: 15, none: 20 } }));
     expect(works(await compose(k))).toHaveLength(1);
+  });
+
+  it('un abitato con la sua grande opera resta un abitato: attorno il disegno del borgo coi suoi complessi, e nessuno di loro le toglie il posto', { timeout: 240_000 }, async () => {
+    // Every place asks a complex, and of a block: whoever comes first, the ground of the castle is the castle's.
+    Kernel.COMPLEX_CHANCE = 1;
+    Kernel.COMPLEX_BLOCKS = 1;
+    const files = world({ environment: 'village', quarter: 'castello', radius: 2 });
+    const land = [18, 19, 20, 21, 22].flatMap((x) => [22, 23, 24, 25, 26].map((y): [number, number] => [x, y]));
+    const laid = async (order: Array<[number, number]>, of = files) => {
+      const k = await boot(of);
+      for (const [x, y] of order) await k.planAhead(x, y);
+      return land.map(([x, y]) => k.chunks.get(`${x},${y}`)!);
+    };
+    const seats: string[] = [];
+    for (const order of [land, [...land].reverse(), [...land].sort((a, b) => hash32(7, ...a) - hash32(7, ...b))]) {
+      const plans = (await laid(order)).map((ch) => ch.plan!);
+      const seat = land.filter((_, i) => plans[i].structures?.some((st) => st.quarter === 'castello'));
+      expect(seat).toHaveLength(1);
+      seats.push(`${seat[0].join()} ${plans[land.indexOf(seat[0])].structures![0].complex}`);
+      expect(plans.some((p) => p.structures?.some((st) => st.complex && st.quarter !== 'castello'))).toBe(true);
+    }
+    expect(new Set(seats).size).toBe(1);
+    expect(seats[0]).toMatch(/castle-block$/);
+    // Without them everywhere but under the castle the village is the one its environment draws, tile by tile, as where no castle is asked.
+    Kernel.COMPLEX_CHANCE = 0;
+    const plain = await laid(land, world({ environment: 'village', radius: 2 }));
+    const round = (await laid(land)).map((ch, i) => [ch, plain[i]] as const).filter(([ch]) => !ch.plan!.block);
+    expect(round).toHaveLength(land.length - 4);
+    for (const [ch, was] of round) expect(ch.tiles, ch.key).toBe(was.tiles);
+    expect(round.some(([ch]) => ch.lots.length > 0)).toBe(true);
+  });
+
+  it('una promessa detta nella sua terra gli sta accanto, non gli toglie il suolo', { timeout: 120_000 }, async () => {
+    const files = world({ environment: 'castle', center: [24, 24] });
+    const land = LAND.map(([x, y]): [number, number] => [x + 4, y]);
+    const [castle] = works(await compose(await boot(files), land, land));
+    expect(castle.complex).toBe('castle-block');
+    // The nearest free place to the middle is where a promise goes: here it is the castle's.
+    const k = await boot(files);
+    const [promise] = await k.declarePromises([{ name: 'Mulino del Salice', kind: 'structure', role: 'craft', in: 'La Terra di Prova' }], { task: 'npc.dialogue', chi: COMUNE });
+    expect(land.map((p) => p.join())).toContain(promise.at?.join());
+    expect(works(await compose(k, land, land))).toEqual([castle]);
+    expect(k.chunks.get(promise.at!.join())!.plan!.place.name).toBe('Mulino del Salice');
   });
 
   it('un borgo con la torre di guardia resta un borgo, una caserma una caserma, un «castello» che non dichiara niente un luogo come gli altri', { timeout: 240_000 }, async () => {
@@ -404,6 +446,48 @@ describe('chi lo prende: un campo dichiarato, mai il nome', () => {
     const k = await boot({ ...files, 'universe.json': JSON.stringify({ ...cfg, complexes: false }) });
     expect(works(await compose(k))).toEqual([]);
     expect(LAND.every(([x, y]) => k.chunks.get(`${x},${y}`)!.plan!.land === undefined)).toBe(true);
+  });
+
+  it('fuori dalle regioni sta fra i luoghi del suo ambiente, ed è della sua terra anche l’angolo che da solo sarebbe altro; uno solo anche alla sessione dopo', { timeout: 240_000 }, async () => {
+    // A world without regions, whose castle stands on grassland alone: the other places of its wards are fields and ruins.
+    const base = world();
+    const layouts = JSON.parse(base['modules/world.layouts/manifest.json']);
+    layouts.layouts.castle.biome = ['grassland'];
+    const files: FileMap = {
+      ...base,
+      'world/atlas.json': JSON.stringify({ ...JSON.parse(base['world/atlas.json']), regions: [] }, null, 2) + '\n',
+      'modules/world.layouts/manifest.json': JSON.stringify(layouts, null, 2) + '\n',
+      [`modules/${DISTRIBUTIONS_MODULE}/manifest.json`]: JSON.stringify({ id: DISTRIBUTIONS_MODULE, name: 'Distribuzioni', kind: 'data', distributions: [], commons: { environments: { castle: 50, ruins: 20, fields: 20 }, structures: { none: 60, dwelling: 40 }, things: { nature: 1 } } }, null, 2) + '\n',
+    };
+    type Asked = { greatLand(x: number, y: number): { places(): Array<[number, number]>; own?(x: number, y: number): boolean } | undefined; greatWorkOf(x: number, y: number): { seat: [number, number]; block?: { x: number; y: number } } | undefined };
+    const chunks = new MemoryChunks();
+    const k = await boot(files, chunks);
+    const asked = k as unknown as Asked;
+    // A ward whose castle has its first place, the one that is written with it, on ground another environment would take.
+    let ward: ReturnType<Asked['greatLand']>, block: { x: number; y: number } | undefined;
+    for (let y = 38; y < 70 && !block; y++)
+      for (let x = -14; x < 14 && !block; x++) {
+        const land = asked.greatLand(x, y), work = land && asked.greatWorkOf(x, y);
+        if (!work) continue;
+        // Its seat is of its environment, and with it half the places of its block at least.
+        expect(land.own!(...work.seat)).toBe(true);
+        const four = work.block ? [0, 1].flatMap((dy) => [0, 1].map((dx): [number, number] => [work.block!.x + dx, work.block!.y + dy])) : [];
+        if (work.block) expect(four.filter((p) => land.own!(...p)).length).toBeGreaterThanOrEqual(2);
+        if (work.block && !land.own!(...four[0])) [ward, block] = [land, work.block];
+      }
+    expect(block, 'nessuna contrada col castello a cavallo di due suoli').toBeDefined();
+    const places = ward!.places();
+    const castles = (kk: Kernel) => places.flatMap(([x, y]) => (kk.chunks.get(`${x},${y}`)?.plan?.structures ?? []).flatMap((st) => (st.quarter === 'castello' ? [`${x},${y} ${st.complex}`] : [])));
+    // Half the ward now, the castle with it, the rest at another session: one castle, all of it of its land.
+    const four = [0, 1].flatMap((dy) => [0, 1].map((dx): [number, number] => [block!.x + dx, block!.y + dy]));
+    for (const [x, y] of [...four.reverse(), ...places.slice(0, places.length >> 1)]) await k.planAhead(x, y);
+    expect(castles(k)).toEqual([`${block!.x},${block!.y} castle-block`]);
+    for (const p of four) expect(k.chunks.get(p.join())!.plan).toMatchObject({ layout: 'castle', land: true });
+    const next = await boot(files, chunks);
+    for (const [x, y] of [...places].reverse()) await next.planAhead(x, y);
+    expect(castles(next)).toEqual([`${block!.x},${block!.y} castle-block`]);
+    // Round it the places of another ground are what they would be.
+    expect(places.some(([x, y]) => !ward!.own!(x, y) && next.chunks.get(`${x},${y}`)!.plan!.layout !== 'castle')).toBe(true);
   });
 
   it('fuori dalle regioni uno per contrada, e tutta la sua terra ha un nome solo', () => {
@@ -485,6 +569,11 @@ describe('un mondo già nato, col set arricchito dal suo Concilio (T837)', () =>
 });
 
 describe('le stanze arredate', () => {
+  it('sulle panche ci si siede (T832), su un altare e su un portalance no', () => {
+    expect(seatsOn(modelOf('panca')).map((s) => s.posture)).toEqual(['sit', 'sit', 'lie']);
+    for (const id of ['altare', 'portalance']) expect(seatsOn(modelOf(id)), id).toEqual([]);
+  });
+
   it('un altare solo in una cappella, quante panche servono', () => {
     const catalogue = [{ id: 'altare', name: 'Altare di pietra' }, { id: 'obj-altare-di-legno', name: 'Altare di legno' }, { id: 'panca', name: 'Panca di legno' }];
     const rules = [{ use: 'worship' as const, furniture: ['altare', 'obj-altare-di-legno', 'panca'], count: 3 }, { use: 'kitchen' as const, furniture: ['panca'], count: 2 }];

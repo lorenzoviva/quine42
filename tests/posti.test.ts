@@ -57,10 +57,11 @@ describe('i posti ricavati dalla forma (T832)', () => {
     // Its head is where the pillow is.
     expect(bodySeatsOn(modelOf('letto'))[0]).toMatchObject({ posture: 'lie', yaw: 0, long: 0.9 });
     expect(seatsOn(modelOf('corona-panchina')).map((s) => s.posture)).toEqual(['sit', 'sit', 'lie']);
-    // A throne no kind names: its back and its free front say it, and one does not lie on it.
+    // A throne: its back and its free front say it without its kind (T837), which says the same: one does not lie on it.
     const throne = modelOf('fantasy-trono-di-pietra');
-    expect(askOf(throne).uses).toBeUndefined();
+    expect(askOf(throne).uses).toEqual(['sit']);
     expect(seatsOn(throne).map((s) => s.posture)).toEqual(['sit']);
+    expect(seatsOn(throne, {}).map((s) => s.posture)).toEqual(['sit']);
     // What no kind names wants a real back: not the step of a fountain, with the pump behind.
     expect(askOf(modelOf('obj-fontanella-a-pompa-di-gh')).uses).toBeUndefined();
     expect(seatsOn(modelOf('obj-fontanella-a-pompa-di-gh'))).toEqual([]);

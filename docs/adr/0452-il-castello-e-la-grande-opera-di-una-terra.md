@@ -34,8 +34,9 @@ lontano dalla porta. È ciò che una massa sa dire.
 5. **Chi lo prende: un campo, mai il nome.** Un quartiere può avere un **ruolo** (`QuarterSpec.role`, l'asse delle distribuzioni): non è un quartiere di case ma la **grande opera** di una terra.
    La prende una terra il cui ambiente dichiara quel ruolo (`EnvironmentDef.role`, che la Genesi può scrivere solo se il set ne ha una), la cui distribuzione ne è guidata (il ruolo
    più pesato, mai alla pari), o che nomina il quartiere. Una per regione, o per contrada fuori dalle regioni, la più vicina al mezzo che il suolo regge: prima un blocco, poi un lotto; funzione
-   del seme e della mappa, la stessa da qualunque luogo si arrivi. Gli altri luoghi sono la sua terra (`ChunkPlan.land`: il disegno a caselle dell'ambiente non corre), con le case ai suoi
-   piedi in uno su due. Un borgo con la torre di guardia resta un borgo, una caserma una caserma.
+   del seme e della mappa, la stessa da qualunque luogo si arrivi, e nessun altro ne prende il suolo: né una cella del distretto, né il blocco di un vicino, né una promessa detta lì. Gli altri
+   luoghi sono la sua terra (`ChunkPlan.land`: il disegno a caselle dell'ambiente, che sarebbe un altro castello, non corre), con le case ai suoi piedi in uno su due; un abitato che la vuole
+   accanto resta com'è. Un borgo con la torre di guardia resta un borgo, una caserma una caserma.
 6. **Un mondo già nato** col set riscritto dal suo Concilio non segue più il seme: `mergeWorks` porta le opere che gli mancano coi loro pezzi (masse, tipologie, piani, unità, tasselli, le
    lettere del sottosuolo) e non tocca una voce delle sue. Il suo ambiente non dichiara niente, ma la distribuzione della regione sì: Roccaserena ha il castello senza riscrivere nulla.
 
