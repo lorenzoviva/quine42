@@ -276,7 +276,7 @@ describe('una strada non è fatta di copie (T836)', () => {
     const root = /<sequence values="([^"]*)"/.exec(varied)![1];
     const air = root[0];
     const wall = [...new Set(MOCK_SMALL_HOUSE_PROGRAM.match(/<color symbol="([A-Za-z])"/g)!.map((m) => m.slice(-2, -1)))].join('');
-    const program = varied.replace(`values="${root}"`, `values="${root}#40"`).replace('</sequence>', `<one in="${air} [${wall}]" out="#40 *" steps="1" symmetry="()"/><all in="${air} #40" out="#40 *" steps="4" symmetry="()"/></sequence>`);
+    const program = varied.replace(`values="${root}"`, `values="${root}#40"`).replace('</sequence>', `<one in="${air} [${wall}]" out="#40 *" steps="1" symmetry="()"/><all in="${air} #40" out="#40 *" steps="4" symmetry="()"/><all in="#40${air}" out="*#40" steps="3"/></sequence>`);
     const files = world('steampunk');
     const { r } = await asked(files, request('casa-comune-medium', 'una casa', { dwelling: true }), new Heard({ 'model.sculpt': [program] }));
     expect(r?.seeds).toBe(STRUCTURE_SEEDS);

@@ -140,7 +140,7 @@
 - **Gli ornamenti delle case** (ADR-0459, T836; `src/kernel/ornaments.ts`): la richiesta di ogni `structure` (la Media dei lotti sotto 7 e ciò che cresce a regole) nomina i segni
   del suo mondo che quella casa porta, due, o tre dalla Grande in su, estratti dall'id del modello fra quelli che il suo genere regge (`ornamentsFor`: se ci si abita, `dwellingOf`; se è grande), su
   parti diverse della casa. Che cosa sono e chi li scrive: → [`concilio.md`](concilio.md); nella richiesta e nel giudizio: → [`markovjunior-modelli.md`](markovjunior-modelli.md).
-  **Una via non è fatta di copie**: una `structure` Media appena scolpita tiene nel mondo fino a `STRUCTURE_SEEDS` semi, quanti ne passano i controlli, se almeno uno riempie altri voxel del primo
+  **Una via non è fatta di copie**: una `structure` Media appena scolpita tiene nel mondo fino a `STRUCTURE_SEEDS` semi, quanti ne passano i controlli in fila dal primo, se uno è un'altra casa (una porta, una finestra, un segno altrove)
   (`seedsHeld` → `SculptResult.seeds` → `ModelInfo.seeds`, dal `ModelDirector` e dalla rigenerazione); prima ne aveva uno, e la casa comune era la stessa su ogni lotto. Quelle già scolpite restano com'erano.
 - **Le parti del mondo estratte da un modello buono** (ADR-0243, T472, S6 dello studio T458 § 4.3-4.4, kernel 0.10.19). **Quando**: il
   `ModelDirector`, subito dopo un modello che entra con voto dell'Artista ≥ `EXAMPLE_SCORE` (6), chiede allo Scultore del suo mestiere una parte

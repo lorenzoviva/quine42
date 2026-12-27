@@ -31,8 +31,8 @@ E una casa Media aveva un seme solo nel mondo: la casa comune, che veste ogni lo
    lo diceva, e la foto era di una casa nuda. Il nome dei colori di un segno comincia con la sua parola (o sono le lettere della sua parte): su ciò che regge i controlli
    il kernel cerca ognuno, al seme 1 e al 2, e ciò che non compare, o è più piccolo di quanto chiesto, torna allo Scultore coi nodi che non hanno mai trovato niente, finché ci sono tentativi.
 7. **Una via non è fatta di copie**: la richiesta dice che le case di una via sono i semi del programma, e che ogni seme li porta tutti, o tutti meno uno, non sempre negli stessi posti. E
-   una struttura Media appena scolpita tiene nel mondo tanti semi quanti ne passano i controlli, fino a quattro, se almeno uno riempie altri voxel del primo (`SculptResult.seeds`,
-   `ModelInfo.seeds`). Le case già scolpite restano com'erano.
+   una struttura Media appena scolpita tiene nel mondo tanti semi quanti ne passano i controlli, fino a quattro, in fila dal primo, se uno è un'altra casa (`SculptResult.seeds`,
+   `ModelInfo.seeds`); un secondo seme che non regge torna anche lui allo Scultore, finché ci sono tentativi. Le case già scolpite restano com'erano.
 8. **Tre parti del seme** (`part-chimney`, `part-pipe`, `part-clock`): il comignolo col cappello che scende dal punto segnato fino a un tetto di qualunque pendenza, il tubo
    con una flangia ogni otto celle, l'orologio in due misure. La voce dell'indice le dice `ornament`: la richiesta le offre solo quando uno dei segni la nomina, dopo quelle in cui si vive, così il
    tetto di otto non toglie mai una scala per un comignolo; e nessun'altra richiesta cresce.

@@ -668,7 +668,7 @@ export interface Checked {
   model?: MjxModel;
   result?: RunResult;
   /** Other seeds of a procedural structure at its own size (T354): the views show their plans beside the one shown. */
-  others?: Array<{ seed: number; result: RunResult }>;
+  others?: Array<{ seed: number; result: RunResult; /** Of a thing in one box (T836): why that seed would not pass; it comes in with its first alone. */ error?: string }>;
   /** What a procedural structure contains at this size (T338): a larger size must contain more. */
   composition?: Composition;
   error?: string;
@@ -819,8 +819,8 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
     const c = checkOnce(xml, cls, taglia, 1, files, opts);
     if (c.error || !mustVary(cls)) return c;
     // One run more (T537): the second seed, only to see whether it is another thing.
-    const second = checkOnce(xml, cls, taglia, 2, files).result;
-    return second ? { ...withVariance(c, [[1, c.result!], [2, second]], cls, taglia), others: [{ seed: 2, result: second }] } : c;
+    const { result: second, error } = checkOnce(xml, cls, taglia, 2, files, opts);
+    return second ? { ...withVariance(c, [[1, c.result!], [2, second]], cls, taglia), others: [{ seed: 2, result: second, ...(error ? { error } : {}) }] } : c;
   }
   // A procedural structure (ADR-0160): every seed the world shows at its size, and the first at the next size, which shares it.
   xml = withoutSize(xml);
@@ -1123,18 +1123,22 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
   }
 }
 
+/** How many voxels of another letter make another house of one program (T836): a door, a window, a sign elsewhere; they fill no more than `VARIANCE_CHECK` sees. */
+const OTHER_HOUSE = 60;
+
 /**
  * The seeds a small house may have in the world (T836): a Medium structure had one, so the houses of a street were copies of each other. Those of its
- * program that pass its checks, up to `STRUCTURE_SEEDS`, where a seed fills other voxels than the first (a sign of its world elsewhere is little of a
- * house, less than `VARIANCE_CHECK` wants, and enough for an eye); undefined for one alone, and for what grows by rules, whose seeds are all checked.
+ * program that pass its checks, in a row from the first, up to `STRUCTURE_SEEDS`, where one of them is another house (`OTHER_HOUSE`); undefined for one
+ * alone, and for what grows by rules, whose seeds are all checked already.
  */
 function seedsHeld(xml: string, cls: AssetClass, req: SculptRequest, files: FileMap, c: Checked): number | undefined {
   if (cls.id !== 'structure' || procedural(cls, req.taglia) || !c.model || !c.result) return undefined;
   let n = 1, other = false;
   while (n < STRUCTURE_SEEDS) {
-    const next = checkOnce(xml, cls, req.taglia, n + 1, filesOf(xml, files));
+    const next = checkOnce(xml, cls, req.taglia, n + 1, filesOf(xml, files), { dwelling: dwellingOf(req) });
     if (next.error || !next.result) break;
-    other ||= fillDistance(c.result.grid, next.result.grid, c.model.program.palette) > 0;
+    const cells = next.result.grid.cells;
+    other ||= c.result.grid.cells.reduce((n, v, i) => n + (v === cells[i] ? 0 : 1), 0) >= OTHER_HOUSE;
     n++;
   }
   return other ? n : undefined;
@@ -1629,12 +1633,14 @@ export async function judge(c: Council, req: SculptRequest, cls: AssetClass, che
   }
 }
 
-/** What a building that passes its checks lacks of the signs it was asked (T836, `signsLacking`), at the seeds it was run with; nothing of the local models, whose houses are the seed's. */
+/** What a building that passes its checks lacks of the signs it was asked (T836, `signsLacking`), at the seeds it was run with, and why its second seed does not hold; nothing of the local models, whose houses are the seed's. */
 function lackingSigns(c: Council, req: SculptRequest, cls: AssetClass, k: Checked): string[] {
   if (!req.ornaments?.length || c.ai.name === 'offline' || !k.model || !k.result) return [];
   const palette = k.model.program.palette;
   const runs = [k.result, ...(k.others ?? []).map((o) => o.result)].map((r) => ({ grid: r.grid, palette, ...(r.unused ? { unused: r.unused } : {}) }));
-  return signsLacking(req.ornaments, runs, densityFor(cls, req.taglia), k.xml, Object.fromEntries(req.ornaments.flatMap((o) => (o.part ? [[o.part, c.files[`models/${o.part}.xml`]]] : []))));
+  // The other houses of its street: a seed that does not pass keeps the program at one house everywhere (`seedsHeld`).
+  const street = procedural(cls, req.taglia) ? [] : (k.others ?? []).flatMap((o) => (o.error ? [`al seme ${o.seed}, un'altra casa della stessa via: ${o.error}`] : []));
+  return [...street, ...signsLacking(req.ornaments, runs, densityFor(cls, req.taglia), k.xml, Object.fromEntries(req.ornaments.flatMap((o) => (o.part ? [[o.part, c.files[`models/${o.part}.xml`]]] : []))))];
 }
 
 /**
