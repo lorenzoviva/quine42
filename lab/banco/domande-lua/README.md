@@ -46,7 +46,7 @@ gli indirizzi nei rifiuti di un fornitore sono tolti dal rapporto.
 
 Lo studio stimava 0,0007 $ a battuta con 2 000 token di prompt: il contesto corto del Narratore (ruolo, principi, testa della bibbia, canone,
 lessico) ne pesa 4 250-4 376, e l'uscita è quasi tutta ragionamento. I numeri di partenza sono in `CALL_TOKENS` (`src/kernel/coefficients.ts`), da cui viene la
-riga «Richieste dei moduli» della stima della lobby; nella prova su OpenRouter l'uscita media (con ragionamento) di `lua.write` è stata 697 token (683 su Google), oltre un quinto sopra i 480 di `CALL_TOKENS` (`lua.say` 817 contro 750, entro il quinto; su OpenRouter una chiamata `lua.say` su cinque ha preso la cache al 100 %, 4 315 token).
+riga «Richieste dei moduli» della stima della lobby; nella prova su OpenRouter l'uscita media (con ragionamento) di `lua.write` è stata 697 token (683 su Google), oltre un quinto sopra i 480 di `CALL_TOKENS`, che dal T789 ne conta 690 (`lua.say` 817 contro 750, entro il quinto; su OpenRouter una chiamata `lua.say` su cinque ha preso la cache al 100 %, 4 315 token).
 
 ## Che cosa manca
 

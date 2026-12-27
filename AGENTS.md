@@ -193,6 +193,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **Tasti, mira e vista da Lua** (ADR-0433): `input.pressed`, `input.aim`, `world.los`, `world.cast` → `contratto.md`
 - **I suoni e gli effetti da Lua** (ADR-0439): `world.sound` (un effetto della libreria) e `world.flash` (elenco chiuso) a chi è vicino (`cues`), al più tre lampi forti al secondo a schermo, mai nella corona → `contratto.md`
 - **Il confine del kernel** (ADR-0415): le cinque ragioni per stare nel kernel, la riga `Confine:` dei task, il seme negli universi già nati, ciò che non lo segue più (ADR-0423) → `confine.md`
+- **Le librerie `lib.*`** (ADR-0456): poche funzioni pure nel preludio e i moduli `library`, Lua senza `Host` che altri moduli chiamano (`uses`), una copia per ciascuno e mai scritta da fuori; il Concilio solo dentro un pacchetto → `contratto.md`
 - **Il Contratto** (ADR-0417): il registro, ciò che se ne genera, i `writes` di ogni compito, il collaudo, il cricchetto sulle parole → `contratto.md`
 - **Gemini, OpenRouter, Anthropic, Attore, coefficienti e Jev**: modelli, via diretta ad Anthropic (`AnthropicGate`, ADR-0291), cache esplicita dell'Attore (ADR-0186), decisioni chiuse (`decisions.ts`, ADR-0157), OpenRouter (ADR-0193) → `gemini.md`
 - **Il self-hosting** (ADR-0203): l'immagine Docker con l'etichetta del kernel, compose col tunnel di Cloudflare facoltativo e il backup, `.env.example`, la guida per chi ospita in [`docs/self-hosting.md`](docs/self-hosting.md) → `self-hosting.md`

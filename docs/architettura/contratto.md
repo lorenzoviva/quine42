@@ -94,6 +94,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un'area dei modelli che il kernel legge | la riga in `MODEL_AREAS`, chi la legge (`seats.ts`, `vehicle.ts`), la sezione dello Scultore che la insegna | la tabella; il test controlla che il prompt la nomini |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
+| una funzione pura per tutti | la riga in `LUA_PRIMITIVES` con `host: []`, la funzione in `pure` di `prelude.lua` | la tabella; se serve a pochi è una libreria, un modulo `lib.<nome>` del seme |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
 | un tag di MarkovJunior | il parser, la riga in `MJ_TAGS`, la sezione del prompt che lo insegna | la tabella |
 | un compito del Concilio | la riga in `CENSUS` con manopola, `shape` e `writes`; lo schema; la risposta in `MockAiModels` | la tabella; ogni scrittura della sua risposta dice `by` |

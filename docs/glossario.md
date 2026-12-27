@@ -3934,6 +3934,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «pacchetto» da solo dove può voler dire il pacchetto di oggetti del Narratore (`items.*`, la manopola `packs`), «mod», «plugin», «espansione»
 - **Fermo**: il campo `bundle` dei manifest.
 
+### Libreria di funzioni
+- **Inglese**: `library` (il tipo di modulo), `lib`, `uses`, `exports`, `librariesIn`, `PURE_FUNCTIONS`
+- **Definizione**: un modulo `lib.<nome>` fatto solo di funzioni che altri moduli chiamano (T789, ADR-0456): riceve valori e ne restituisce, non vede il mondo né un'altra libreria. Chi la usa lo dice in `uses`, ne ha una copia sua e non la può scrivere. `exports` dice le sue funzioni. Accanto, `lib` ha poche **funzioni pure** del kernel che ogni modulo trova (`lib.clamp`, `lib.contents`…). Il Concilio ne scrive solo dentro un pacchetto.
+- **Dove vive**: `src/kernel/libraries.ts`, `src/kernel/prelude.lua`, `universe/modules/lib.text/`
+- **Da non usare**: «libreria» da sola dove può voler dire la libreria del mondo (ciò che il Concilio scrive e il kernel compone), «pacchetto», «include», «require»
+- **Fermo**: il tipo `library`, i campi `uses` ed `exports` dei manifest, la tabella `lib` e i nomi delle sue funzioni.
+
 ### Ingegnere a turni
 - **Inglese**: `engineerLoop`, `ENGINEER_TURNS`, `engineerTurns`, `LOOP_LIMITS`, `turnSchema`, `LoopHost`
 - **Definizione**: il modo in cui l'Ingegnere scrive una meccanica dove il banco ha detto che rende (a `max` su Opus 5.6, a `standard` su Haiku 5.5; T788, ADR-0447): non una risposta sola ma un **turno** dopo l'altro, ognuno un JSON che mette una stesura sul **banco** e chiede al kernel i suoi cinque strumenti (`read`, `contract`, `validate`, `bench`, `submit`). Una stesura detta **prova** (`probe`) serve a quel turno e non entra mai. Turni, caratteri e dollari hanno ciascuno un tetto; oltre non continua nessun altro modello.

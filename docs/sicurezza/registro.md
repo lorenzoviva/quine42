@@ -914,6 +914,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/pose.test.ts`, `tests/sedersi-molti.test.ts`
 - Esito: chiusa alla nascita da T832 (ADR-0451), 27/12/2026, branch `task/T832`. Da sapere: ci si trova seduti senza vedere la camminata fino al posto (la strada è controllata, non percorsa); un posto dentro una cosa coi suoi muri (una garitta) si prende anche da fuori, ma alzandosi si torna fuori
 
+### V-082 · Le librerie: codice che molti moduli chiamano, e che uno potrebbe usare per arrivare al mondo o agli altri
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `K.load_library`, `K.load_module` con `uses`, `library_env` e `frozen` (`src/kernel/prelude.lua`), `Crossing.behind` (`src/kernel/sandbox.ts`), il tipo di modulo `library` e i campi `uses` ed `exports` nel validatore, la libreria di un pacchetto del Concilio (`checkBundle`), la riparazione di una libreria (`Kernel.repairGenerated`)
+- Proprietà violata: Lua vede solo ciò che il kernel gli dà (regola 1), e una libreria non deve avere nemmeno quello; ciò che un modulo fa non cambia il codice di un altro; tutto il generato passa dal validatore (regola 2) e un commit del Concilio cambia solo i percorsi del suo compito (8f); un codice che non finisce non ferma il mondo (regola 7); a un client arrivano elenchi di campi (8f)
+- Prova: test (T789)
+- Contromisura: l'ambiente di una libreria è una tabella sua con copie di `math`, `string`, `table`, `utf8` e le funzioni pure: nessuna strada porta all'`Host`, all'ambiente dei moduli né a un'altra libreria; `math.randomseed` non c'è. Ogni modulo che la usa ne riceve una copia eseguita per lui, così ciò che una libreria tiene o restituisce non passa da un modulo all'altro; e la copia non si scrive, sopra e dentro (`frozen`): né con un'assegnazione, né con le funzioni di `table`, né con ciò che `pairs`, `ipairs` e `next` restituiscono. Ogni copia si carica col budget e la memoria di una chiamata; una chiamata pesa su chi chiama. Il validatore: un `uses` che non esiste, un nome di `lib`, al più 8 librerie e 24 funzioni, un manifest con altro che funzioni, un codice che nomina il mondo, `exports` e codice che non coincidono. Il Concilio ne scrive solo in un pacchetto, mai sopra un file che c'è, e solo i moduli del pacchetto la usano. `playerFiles` non ne manda niente
+- Task: T789
+- Test: `tests/sicurezza/librerie.test.ts`, `tests/librerie.test.ts`
+- Esito: chiusa alla nascita da T789 (ADR-0456), 27/12/2026, branch `task/T789`. Da sapere: una libreria a cui un modulo passa un componente o una tabella dell'API può scriverci e chiamarla, perché è il modulo a dargliela; e può tenere uno stato fra due chiamate dello stesso modulo, come lo può un modulo
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -1001,6 +1012,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-079 | — | — | `timbri-a-programma.test.ts` | i disegni dei timbri come programmi si provano sul motore, sul layout, sul validatore, sul kernel e sui file che escono: tests/sicurezza/timbri-a-programma.test.ts |
 | V-080 | — | — | `ingegnere-turni.test.ts` | l'Ingegnere a turni e il pacchetto di moduli si provano sul kernel con un Ingegnere a copione, sulle funzioni pure e sul banco in miniatura (nessun modello è chiamato): tests/sicurezza/ingegnere-turni.test.ts |
 | V-081 | — | — | `pose.test.ts` | le pose e i posti si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/pose.test.ts |
+| V-082 | — | — | `librerie.test.ts` | le librerie si provano nella sandbox con un `Host` che conta chi lo chiama, sul validatore e su un kernel intero: tests/sicurezza/librerie.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

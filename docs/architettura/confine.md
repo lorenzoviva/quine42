@@ -195,7 +195,7 @@ Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.m
 | 1 | quanto in Fase I | tutta la catena, nell'ordine dello studio: i primi sette task sono il minimo |
 | 2 | la gente del mondo | dati e politica: le tabelle nel seme, le decisioni a eventi; registro, validatori, chiamate e pathfinding restano nel kernel |
 | 3 | chiedere al Concilio da Lua | `choose`, `say` e `write` in Fase I, con la manopola a 0 se l'universo non la accende |
-| 4 | le librerie `lib.*` | poche funzioni pure nel preludio, e un tipo di modulo `library` nel seme senza accesso al mondo |
+| 4 | le librerie `lib.*` | poche funzioni pure nel preludio, e un tipo di modulo `library` nel seme senza accesso al mondo: fatto (T789) |
 | 5 | i timbri | le dieci forme nei dati, e `dungeon` e `lair` come programmi del seme; le due procedure restano nel kernel solo per ridisegnare i luoghi già scritti: fatto (T779, T780) |
 | 6 | il Contratto | un registro e il suo test; «Manifest» e «API Lua» fuori dal nucleo, il cui tetto scende a 54 KB |
 | 7 | l'Ingegnere a turni | tre livelli in lobby, e prima un banco a pagamento da 5 $: fatto (T787), [`lab/banco/ingegnere/README.md`](../../lab/banco/ingegnere/README.md) |
@@ -214,4 +214,5 @@ E ci sono **i timbri nei dati del seme** (`world.stamps`, 10 forme × 3 generazi
 E ci sono **i cataloghi delle ambientazioni** (`world.settings`: i temi della Genesi, letti sempre dal seme impacchettato; i mezzi, i mobili e ciò che ogni stanza prende, dell'universo; gli arredi all'aperto da cui ogni mondo parte, che poi ha i suoi in `world/props.json`, [ADR-0450](../adr/0450-gli-arredi-all-aperto-sono-di-ogni-universo.md); liste di parole per lingua al posto di 34 espressioni, [ADR-0443](../adr/0443-i-cataloghi-nei-dati-del-seme.md), → [`concilio.md`](concilio.md)).
 E ci sono **il sotterraneo e la tana come programmi del seme** (`program` in `world.stamps`, disegnati sulla terra del luogo; `setting` negli ambienti, che dice di quali ambientazioni sono; `dungeon` non è più senza epoca, [ADR-0446](../adr/0446-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md), → [`geografia.md`](geografia.md#timbri-a-programma)).
 E ci sono **gli impianti e gli ipogei scritti dal Concilio** (`precinctPremises`, `delvePremises` nel seme, quattro compiti del Cartografo, `world.precincts` per Lua, [ADR-0454](../adr/0454-il-concilio-scrive-impianti-e-ipogei.md), → [`impianti.md`](impianti.md#il-concilio-li-scrive)): le ultime due voci dichiarate del Contratto che un mondo generato non sapeva scrivere.
+E ci sono **le librerie** (`lib`, il tipo `library`, `uses`, [ADR-0456](../adr/0456-le-librerie-lib.md), → [`contratto.md`](contratto.md#le-librerie)): due moduli condividono codice senza copiarlo, e `lib.text` è la prima del seme.
 Non ci sono ancora: le librerie `lib.*` e una forma a programma scritta dal Cartografo (i timbri nuovi sono griglie).
