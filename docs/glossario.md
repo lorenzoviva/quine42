@@ -2201,6 +2201,34 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «concentrazione» come nome nel codice, «distretto», «rione» per il concetto (è un nome del mondo)
 - **Fermo**: `quarters` dei manifest e i loro campi (`name`, `concept`, `massings`, `typologies`, `variants`, `band`), `Region.quarter` dell'atlante, `structures[].quarter` dei piani, gli id `complex-<ambientazione>-<massa>.<quartiere>`.
 
+### Grande opera di una terra
+- **Inglese**: `QuarterSpec`, `EnvironmentDef`, `greatWorkOf`, `greatWorks`, `greatQuarter`, `greatGround`, `greatBlock`, `GREAT_FEET`, `leadingRole`, `mergeWorks`, `workOf`
+- **Definizione**: ciò che una terra ha una volta sola perché lo chiede per intero (T837, ADR-0452): il castello di una regione che vuole una difesa. È un quartiere dei complessi con un **ruolo** (`role`, l'asse delle distribuzioni), che nessun abitato tira. La chiede un campo e mai un nome: l'ambiente che dichiara quel ruolo, la distribuzione che ne è guidata, la regione che nomina il quartiere. Sta sul luogo più vicino al mezzo della regione, o della contrada fuori dalle regioni, che il suolo regge, prima su un blocco e poi sul lotto di un luogo; gli altri luoghi sono la **sua terra** (`ChunkPlan.land`), senza il disegno a caselle dell'ambiente, con le case ai suoi piedi.
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/complex.ts`, `src/kernel/distributions.ts`, `src/kernel/universes.ts`
+- **Da non usare**: «monumento» (è una classe di modelli), «impianto» (sta su più lotti, una volta per mondo), «quartiere» da solo per l'opera
+- **Fermo**: `quarters[].role` dei manifest dei complessi, `layouts[].role` degli ambienti, `land` dei piani, la chiave `land:ward:<i>,<j>` della riserva dei nomi.
+
+### Cinta
+- **Inglese**: `TypologySpec`, `walk`, `entry`, `outerGround`, `wings`, `looks`, `lookAt`, `namedBuildings`
+- **Definizione**: un edificio di un complesso che chiude una corte (`walk`, T837, ADR-0452): profondo un vano, col tetto che è una via sola, il **camminatoio**, da una scala a chiocciola all'altra e su dalla corte; ci si entra solo da dentro la porta (`entry: 'court'`). Le torri e la porta sono le sue **ali** (`wings`): colonne con un'altra tipologia, un edificio solo. Nessuno la conta fra gli edifici in cui si vive.
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/complexplan.ts`, `src/kernel/planfabric.ts`
+- **Da non usare**: «muro» (ne è un lato), «recinto» (è il bordo di un giardino), «cortina» per l'intera cinta (è il tratto fra due torri)
+- **Fermo**: `walk`, `entry`, `relief`, `parapet`, `cellar` delle tipologie, `typologies`, `wings` e `props` delle masse nei manifest.
+
+### Scala a chiocciola
+- **Inglese**: `WINDING`, `fronts`, `frontOf`, `chiocciola-terra`, `chiocciola-piano`, `chiocciola-cima`
+- **Definizione**: la tromba delle scale di una torre, in un vano solo (T837): il pianerottolo nella metà davanti, la rampa che gira attorno al suo nocciolo in quella dietro, la cima col pozzo e i parapetti. Le lettere della massa sono `i` a terra, `I` a ogni piano, `W` la piattaforma; guarda dal lato che lascia fuori meno (`frontOf`), lo stesso a tutti i piani.
+- **Dove vive**: `src/kernel/planfabric.ts`, `src/kernel/complexplan.ts`, `tools/bricks/builders.ts`
+- **Da non usare**: «tromba delle scale» per questa (è il nucleo di due vani), «elicoidale»
+- **Fermo**: le lettere `i`, `I`, `W` nei `roles` dei tasselli.
+
+### Merlo
+- **Inglese**: `MERLONS`, `merlonAt`, `layMerlons`, `layRelief`, `parapet`, `relief`
+- **Definizione**: i denti sopra il parapetto di ciò che difende (T837): un passo del kernel sui voxel di un complesso, dopo i tetti, dove la tipologia dice `parapet: 'merlons'`: il parapetto del tassello esce di due voxel su una fila di **beccatelli** e porta un merlo ogni otto voxel, a passo da un vano all'altro e attorno agli spigoli. Con lui lo sbalzo delle torri (`relief`) e la **feritoia** (la finestra `slit`, delle facciate). Mai su un edificio in cui si vive e basta.
+- **Dove vive**: `src/kernel/battlements.ts`, `src/kernel/complexpasses.ts`
+- **Da non usare**: «merlatura» per un merlo solo (è la fila), `part-battlements` per questi (è la parte dello Scultore)
+- **Fermo**: `merlons` e `slit` nei manifest.
+
 ### Sala della stazione
 - **Inglese**: `MassingSpec`, `MassingBody`, `MASSING_BODIES`, `complexDrawn`
 - **Definizione**: il complesso di un luogo di una stazione del vuoto (D11 A di T568): la massa `station` del modulo dei complessi (`body: station`, sul lotto di un luogo), una sala di due piani con la tromba delle scale dentro e la **cupola** per tetto, i moduli bassi dello scafo accanto dove l'ambientazione lascia un edificio di un piano, staccati, e le **passerelle** che da un edificio vanno dritte al bordo del lotto, sul pavimento della stazione. Sta solo su un luogo tutto di pavimento di una stazione, e lì solo una massa di stazione; mai su un asteroide, mai alla partenza (T597, ADR-0307).

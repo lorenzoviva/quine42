@@ -7940,15 +7940,20 @@ export class Kernel {
   /** The great works read so far, by the land they are of, while the map of the world stays the same (`districtState`). */
   private greatRead?: { district: object; before: ReadonlySet<string> | undefined; made: Map<string, { seat: [number, number]; block?: BlockMark } | null> };
 
+  /** The great works the world's complexes can build on its land (T837): the quarters of its module with a role. */
+  private greatWorks(): QuarterSpec[] {
+    return (this.config.complexes === true ? this.complexModule()?.quarters.filter((q) => q.role && q.band === undefined) : undefined) ?? [];
+  }
+
   /**
-   * The quarter of the great work an environment asks for a place of a region, or of none (T837): declared, never read from a name. The role the
-   * environment says (`EnvironmentDef.role`); else the one that leads the distribution of its region (`leadingRole`: a region that wants a defence more
-   * than anything else), or, outside the regions, of a region of the atlas that has that environment (a world born before the field says it so); a quarter
-   * of a great work the region names itself. Undefined where the world's complexes have no quarter of that role: the place is composed as ever.
+   * The quarter of the great work an environment asks for a place of a region, or of none (T837): declared, never read from a name. A quarter of a
+   * great work the region names itself; else the role the environment says (`EnvironmentDef.role`); else the one that leads the distribution of the
+   * region (`leadingRole`: a region that wants a defence more than anything else) or, where it has none and outside the regions, that of a region
+   * of the atlas with that environment (a world born before the field says it so). Undefined where the world's complexes have no quarter of that
+   * role: the place is composed as ever.
    */
   private greatQuarter(layout: string, region: Region | undefined): QuarterSpec | undefined {
-    const mod = this.config.complexes === true ? this.complexModule() : undefined;
-    const works = mod?.quarters.filter((q) => q.role && q.band === undefined) ?? [];
+    const works = this.greatWorks();
     if (!works.length) return undefined;
     const d = this.distributions();
     const of = (r: Region) => (r.distribution ? d.byId.get(r.distribution) : undefined);
@@ -7956,7 +7961,9 @@ export class Kernel {
     if (named) return named;
     const by = (role: Role | undefined) => (role ? works.find((q) => q.role === role) : undefined);
     const said = by(readRole(this.content.layouts[layout]?.role));
-    if (said || region) return said ?? by(leadingRole(of(region!)?.weights.structures));
+    if (said) return said;
+    const own = region && of(region);
+    if (own) return by(leadingRole(own.weights.structures));
     for (const r of this.atlasNow().regions) {
       const led = r.environment === layout && !r.master && r.island === undefined ? by(leadingRole(of(r)?.weights.structures)) : undefined;
       if (led) return led;
@@ -11946,7 +11953,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designEnvironment(this.council, request, { palette: this.palette, layouts, here: this.chunkHere()?.name ?? 'qui', stamps: stampNames, feedback });
+        d = await designEnvironment(this.council, request, { palette: this.palette, layouts, here: this.chunkHere()?.name ?? 'qui', stamps: stampNames, works: [...new Set(this.greatWorks().map((q) => q.role!))], feedback });
       } catch (e) {
         this.noteShortfall({ request: request, who: chi, agent: 'cartographer', task: 'cartographer.environment', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `Il Cartografo non riesce: ${(e as Error).message}` };
@@ -11988,7 +11995,7 @@ export class Kernel {
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
         // In a world with planets it is of the band where it is asked (T713): its region is placed from here.
-        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}) } : undefined;
+        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}), ...(d.role ? { role: d.role } : {}) } : undefined;
         const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata, nextStamps)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');

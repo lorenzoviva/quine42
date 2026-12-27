@@ -379,7 +379,7 @@ describe('chi lo prende: un campo dichiarato, mai il nome', () => {
     expect(LAND.every(([x, y]) => k.chunks.get(`${x},${y}`)!.plan!.land === undefined)).toBe(true);
   });
 
-  it('fuori dalle regioni uno per rione, e tutta la sua terra ha un nome solo', () => {
+  it('fuori dalle regioni uno per contrada, e tutta la sua terra ha un nome solo', () => {
     const entries = [
       { name: 'Rocca di Prova', kind: 'place' as const, fits: 'castle' },
       { name: 'Castel di Mezzo', kind: 'place' as const, fits: 'castle' },

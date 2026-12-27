@@ -99,4 +99,18 @@
     (V-079); le misure e le foto in [`docs/catture/T780/README.md`](../catture/T780/README.md). Un sotterraneo a cielo aperto non è un ipogeo: [`ipogei.md`](ipogei.md#il-sotterraneo).
 - **Gli ambienti di un'ambientazione** (`EnvironmentDef.setting`, ADR-0446): uno o più nomi di `universe.json → setting`, come in impianti e ipogei. Nel seme il sotterraneo è di
   `aurora` e `steampunk`, la tana del drago di `aurora`; chi non lo dice, e non è fra i `timeless`, è dell'epoca del seme. Chi li riceve: [`concilio.md`](concilio.md) («Ambientazioni»).
+- **La grande opera di una terra** (ADR-0452, T837; `Kernel.greatWorkOf`, `greatQuarter`, `greatBlock`): un quartiere dei complessi con un **ruolo** (`QuarterSpec.role`, l'asse delle
+  distribuzioni: `castello`, `defense`) non è un quartiere di case. Lo prende la terra che chiede quel ruolo, da un campo e mai dal nome: una regione che nomina il quartiere; un
+  ambiente che lo dichiara (`EnvironmentDef.role`: nel seme `castle` e `fortress`; alla Genesi e a mondo acceso il Cartografo lo può scrivere solo fra i ruoli delle opere che il set sa
+  fare); una regione la cui distribuzione ne è **guidata** (`leadingRole`: il ruolo delle strutture più pesato, mai alla pari, più di `none`); dove non c'è distribuzione, e fuori dalle
+  regioni, un ambiente che una regione così guidata indossa (un mondo nato prima del campo). Un borgo con la torre di guardia, una caserma, un «castello» che non dichiara niente restano ciò che sono.
+  - **Una per terra**: la regione, o la contrada fuori dalle regioni (`wardOf`). La sede è il luogo più vicino al mezzo il cui suolo la regge (`greatGround`: un quarto d'acqua al più, nessun fiume
+    né vuoto sotto, una strada delle reti solo lungo l'orlo, un ruscello al più con la riva in un angolo): prima un blocco di 2 × 2 luoghi, poi il lotto di uno; mai la partenza e i suoi
+    dintorni, un luogo già scritto, promesso, di un impianto o di un ipogeo, una regione del master, un pianeta, il vuoto. Funzione del seme e della mappa: la stessa da qualunque luogo si arrivi.
+  - **La sua terra** (`ChunkPlan.land`): gli altri luoghi non fanno correre il programma dell'ambiente (il timbro col fossato sarebbe un secondo castello, a caselle): bozza, natura, reti, e
+    in uno su due le case ai suoi piedi (`GREAT_FEET`), del quartiere di case della regione. La regione dà il nome all'opera; fuori dalle regioni tutta la terra ha un nome solo, dalla
+    riserva (`namePlace` con `land`, la chiave `land:ward:<i>,<j>`). Chi viene ad abitarci è scritto prima di tutto per quel ruolo (`peopleComposed`). Dove i complessi sono spenti, o il set
+    dell'ambientazione non ha quell'opera, il luogo si compone come prima.
+  - **Un mondo già nato** col set riscritto dal suo Concilio la riceve all'apertura (`mergeWorks` in `universes.ts`: il quartiere col ruolo che gli manca, con masse, tipologie, piani, unità,
+    tasselli e lettere, entro i tetti), senza toccare una voce sua; i suoi complessi restano gli stessi voxel per voxel. Il banco: `lab/banco/castello/mondo.ts -- universes/<nome> [x,y]`.
 - **I fiumi e i laghi della bozza** (T702, ADR-0376): dove la natura del mondo dice l'idrografia (`nature.hydro`, scritta dalla Genesi) il generatore non disegna più fiumi, stagni né oasi (`world.nature().hydro`), solo il mare e l'acqua della sua costa; il corso di ogni luogo lo posa il kernel dal foglio idrografico, come le isole (`courseDraft`), e il generatore lo legge casella per casella (`world.hydro_at`). Un universo nato prima, e un piano senza il segno `hydro`, hanno la bozza di prima → [`idrografia.md`](idrografia.md).
