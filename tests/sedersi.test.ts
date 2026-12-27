@@ -3,8 +3,10 @@
 // seat, the wall between, getting up where a body stands, a carriage in motion, the ground, the words of the actions there were.
 
 import { describe, expect, it } from 'vitest';
+import { MockAiModels } from '../src/kernel/ai/mock';
 import { Kernel } from '../src/kernel/kernel';
 import { POSTURE_SAYS } from '../src/kernel/posture';
+import { memoryStore } from '../src/kernel/repo';
 import { field } from './carriers';
 import { DT } from './fleet';
 import { moduleOf, withSeats } from './posti';
@@ -120,11 +122,20 @@ describe('sdraiarsi, per terra, a tavola (T832)', () => {
     stand(x0 + 5.5, y0 + 5.7);
     await k.perform(bunk, 'lie');
     k.tick(DT);
-    const bed = k.seatsAt(bunk).find((s) => s.posture === 'lie')!;
+    const beds = () => k.seatsAt(bunk).filter((s) => s.posture === 'lie'), bed = beds().find((s) => s.taken === k.wandererEntity)!;
+    expect(beds()).toHaveLength(2);
     expect(me().how).toMatchObject({ kind: 'lie', seated: true, long: bed.long });
-    expect(me().how.up).toBeCloseTo(0.75, 2);
+    expect(me().how.up).toBeCloseTo(0.35, 2);
     expect(me().x).toBeCloseTo(bed.x, 6);
     expect(ids(bunk)[0]).toBe('release');
+    // The other mattress is another's, and there is no third.
+    const [up, down] = [0, 1].map((i) => k.spawnModuleEntity(k.modules.get(moduleOf('npc-gino-bertolazzi-pensiona'))!, x0 + 5.2 + 0.6 * i, y0 + 5.7));
+    k.tick(DT);
+    expect(k.takeSeat(up, bunk, { postures: ['lie'] })).toBeUndefined();
+    expect(k.postureOf(up).up).toBeCloseTo(0.75, 2);
+    expect(k.takeSeat(down, bunk, { postures: ['lie'] })).toBe('taken');
+    for (const id of [up, down]) k.ecs.destroy(id);
+    k.tick(DT);
     await k.perform(bunk, 'release');
     k.tick(DT);
     expect(me().how.kind).toBe('stand');
@@ -198,6 +209,25 @@ describe('sdraiarsi, per terra, a tavola (T832)', () => {
     expect(k.needs()!.energy).toBeGreaterThan(99);
     expect(said.at(-1)).toContain('Dormi un sonno senza sogni');
     expect([...k.faults.list()].map((f) => f.key).filter((x) => /obj\.bed|posture/.test(x))).toEqual([]);
+  }, 120_000);
+
+  it('una partita salvata da seduti si riapre in piedi, dove si stava prima; della posa non resta niente', async () => {
+    const { k, x0, y0, stand, put, me } = await room();
+    const chair = await put(CHAIR, x0 + 5.5, y0 + 4.5);
+    stand(x0 + 5.5, y0 + 5.7);
+    const before = me();
+    await k.perform(chair, 'sit');
+    k.tick(DT);
+    k.saveState();
+    // Saving gets nobody up.
+    expect(me().how.kind).toBe('sit');
+    const saved = JSON.parse(k.repo.working['world/players/me.json']);
+    expect(saved.pos.x).toBeCloseTo(before.x, 2);
+    expect(saved.pos.y).toBeCloseTo(before.y, 2);
+    expect(JSON.stringify(saved)).not.toMatch(/posture|carrier/);
+    const again = await Kernel.boot({ files: { ...k.repo.working }, store: memoryStore(), ai: new MockAiModels() });
+    expect(again.wandererCarpet().x).toBeCloseTo(before.x, 2);
+    expect(again.postureOf(again.wandererEntity)).toEqual({ kind: 'stand', up: 0, seated: false });
   }, 120_000);
 
   it('una cosa presa, rotta o portata via lascia in piedi chi c’era sopra; non si prende la sedia su cui qualcuno siede', async () => {

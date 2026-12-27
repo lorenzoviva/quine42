@@ -286,7 +286,7 @@ export const POSTURE_REASONS = {
   none: 'the thing has no place of that kind, or the posture needs a thing',
   taken: 'somebody is there',
   far: 'too far from it, or on another storey',
-  blocked: 'a wall is between',
+  blocked: 'a wall, a hedge, a counter is between: one does not walk to it',
   moving: 'the vehicle is on its way and the body is not on it',
   busy: 'something else carries them, they are in the air, on a climb, under the water; a wanderer who is not the one acting',
   often: 'asked too many times just now',

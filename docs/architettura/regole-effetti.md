@@ -13,7 +13,9 @@
   applicati da `core.effects` (Lua) e, per `rilievo {delta, raggio}`, dal kernel (`kernel.dig`, ADR-0094: persistente
   in `scavi`, sveglia l'acqua che scorre). Usati da azioni libere («Altro…»), azioni imparate (`actions[].effects`)
   e incantesimi. Terreno e rilievo cambiati persistenti. Dal kernel 0.12.10 anche `carry {height, leave}` (ADR-0298, nato inglese), che applica
-  il kernel: chi agisce è portato da ciò su cui agisce, finché non scende ([Portato da](portato.md)).
+  il kernel: chi agisce è portato da ciò su cui agisce, finché non scende ([Portato da](portato.md)); in un mezzo col pianale va dentro, sul tetto solo con
+  `top`. Dal 0.14 `posture {posture}` (ADR-0450, anche nel manifest di un'azione): chi agisce si siede, si sdraia, cavalca o si alza su ciò su cui agisce
+  ([Le pose e i posti](pose.md)). Le azioni di una cosa che nella loro prima parola dicono di sedersi o sdraiarsi lo fanno fare da sé (`restFor`).
   Ciò che cambia l'**aspetto** di una cosa con una forma sua non è un effetto (ADR-0044): il Narratore lo dice in
   `forma`, lo Scultore scrive un'`<action>` sul programma del tipo (`sculptAction`), il kernel la prova sul modello
   (`checkAction`: finisce, cambia qualcosa, non lo svuota) e la mette nella libreria; gli effetti restano per il resto.

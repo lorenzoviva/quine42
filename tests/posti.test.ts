@@ -27,7 +27,8 @@ describe('i posti ricavati dalla forma (T832)', () => {
       'obj-divano-a-tre-posti-di-ve': ['sit 10.5,13.4,7 0', 'lie 10.5,11.5,7 -90'],
       'obj-divano-di-castagno-con-c': ['sit 10.5,11.4,8 0', 'lie 10.5,10.5,8 -90'],
       'obj-divanetto-di-noce-imbott': ['sit 10.5,11.4,7 0'],
-      'obj-letto-a-castello-dei-fra': ['lie 10.5,10.5,15 90', 'sit 13.6,10.5,15 -90'],
+      // Two mattresses, the lower with a hand of air under the upper: a body each.
+      'obj-letto-a-castello-dei-fra': ['lie 10.5,11.0,7 90', 'lie 10.5,10.5,15 90', 'sit 13.6,10.5,15 -90'],
       // Nobody sits on a table: its kind says so.
       'obj-tavolo-da-pranzo-di-form': [],
     });

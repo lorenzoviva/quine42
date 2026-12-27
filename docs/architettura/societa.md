@@ -295,6 +295,11 @@
   stringe, la porta è l'ultima cosa che si lascia. Un animale sta accanto alla sua gente. Chi ha un posto lo tiene. Chi va a casa prima che la forma della sua casa ci sia (quella di un complesso
   chiede minuti) ha un posto provvisorio, rifatto quando la casa si vede (`Places.waitsForHome`, `NpcHost.houseComing`); senza casa si dorme all'aperto, lungo un muro e fuori dalla via. Chi va a letto arriva a 0,2
   caselle dal posto; chi si ferma su una soglia si sposta accanto (`aside`). Il banco è [`lab/banco/sonno/`](../../lab/banco/sonno/README.md).
+- **Chi si sdraia e chi si siede** (T832, ADR-0450; `npc/rests.ts`, classe `Rests`, uno sguardo al secondo dal battito): chi dorme, arrivato, sta sul materasso del suo letto
+  (`Places.bedOf` → `NpcHost.takeSeat`), per terra se non ne ha o non c'è posto; un animale si accuccia dov'è. Chi mangia, legge o chiacchiera (`SEATED`) si siede sul posto libero più
+  vicino entro 1,7 caselle, e a casa `placeFor` lo manda accanto a uno (`bySeat`: a ognuno il suo, `claims`, dalla stessa tavola). Chi cambia faccenda si alza, e solo se
+  l'aveva messo giù questo sguardo: un modulo che siede qualcuno (`world.posture`) lo tiene lui. I letti sono anche i pezzi degli interni che nessun modulo veste, dal nome in
+  libreria; un letto a castello è di due (i materassi uno sopra l'altro), uno a due piazze di una coppia. → [`pose.md`](pose.md)
 - **La specie di un animale** (T830, ADR-0449; `npc/animals.ts`): `animalOf` la legge dalla scheda, dall'aspetto, dal mestiere, con le parole di `animals` in
   `world.society`; `animalKindFor` dà il modulo del mondo di quella specie, se no una scorta del seme (tag `stock-animal`: `npc.steed`, `npc.animal`), che
   il catalogo dei luoghi, la riserva e la Fucina non mostrano. Si applica ai nuclei che il Narratore scrive (`ReserveContext.fit`), a chi il master

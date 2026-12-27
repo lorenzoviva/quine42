@@ -2824,7 +2824,9 @@ export class Kernel {
 
   /** Where the wanderer acting now is saved: in the studio, the last place of the world (T650: one rule for the save and the beat). */
   private placeToSave(): WandererPlace {
-    const at = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : this.wandererCarpet();
+    // Who sits or lies on a thing is saved where they stood before (T832): a game opened again has them on their feet, not in the middle of a chair.
+    const c = this.carrierOf(this.wandererEntity), from = c?.seat && !this.ecs.has(c.by, 'vehicle') ? this.cameFrom(this.wandererEntity, c.by) : undefined;
+    const at = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : (from ?? this.wandererCarpet());
     return { x: Math.round(at.x * 1000) / 1000, y: Math.round(at.y * 1000) / 1000 };
   }
 
@@ -19236,7 +19238,7 @@ export class Kernel {
     return this.decks.length > 0 && this.deckAt(x, y, this.floorAt(x, y)) !== undefined;
   }
 
-  /** The vehicle under the feet of the wanderer acting (T439), in the simulation; or the one whose saddle carries them (T512, `saddleOf`). */
+  /** The vehicle under the feet of the wanderer acting (T439), in the simulation; or the one whose saddle carries them (T512, `takeSeat`). */
   aboard(): Id | undefined {
     const p = this.wandererPos();
     if (!p || this.corona.isInterior(p.x) || !(Math.hypot(p.x, p.y) < this.config.circleRadius)) return undefined;
@@ -22470,7 +22472,7 @@ export class Kernel {
    * nearest free floor (of the deck, on a vehicle), as whoever is caught in a wall.
    */
   private offSeat(id: Id, c: Carrier, p: PostureComp | undefined): void {
-    const from = this.satFrom.get(id);
+    const from = this.cameFrom(id, c.by);
     this.satFrom.delete(id);
     const me = this.feetOf(id);
     if (!me) return;
@@ -22478,10 +22480,9 @@ export class Kernel {
     const by = at ? c.by : undefined;
     const room: Room = { posture: p?.kind ?? 'sit', x: me.x, y: me.y, z: me.z + (p?.up ?? 0), yaw: at ? at.heading + c.yaw : (p?.yaw ?? 0), ...(p?.long ? { long: p.long } : {}) };
     let back: { x: number; y: number; z: number } | undefined;
-    if (at && from) {
-      const [wx, wy] = toWorld(from.lx, from.ly, at.heading);
-      const x = at.x + wx, y = at.y + wy, z = this.floorAt(x, y, me.z);
-      if (Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z)) back = { x, y, z };
+    if (from) {
+      const z = this.floorAt(from.x, from.y, me.z);
+      if (Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, from.x, from.y, z)) back = { ...from, z };
     }
     // Where one could have walked from where one came: a bench against a hedge is no way over it.
     let to = this.besideSeat(id, by, room, me.z, back && !this.vehicleOf(c.by) ? this.walksFrom(id, back) : undefined) ?? back;
@@ -22501,6 +22502,14 @@ export class Kernel {
       this.shiftWanderer(to.x - c0.x, to.y - c0.y);
       this.wandererPos().z = to.z;
     });
+  }
+
+  /** Where who is on a seat of a thing stood before (T832), as the thing is now. */
+  private cameFrom(id: Id, by: Id): { x: number; y: number } | undefined {
+    const from = this.satFrom.get(id), at = from && this.seatFrame(by);
+    if (!from || !at) return undefined;
+    const [wx, wy] = toWorld(from.lx, from.ly, at.heading);
+    return { x: at.x + wx, y: at.y + wy };
   }
 
   /** «Alzati» (T832): a body gets up, from the seat it is on, or from the ground where it is. False if it only stood. */

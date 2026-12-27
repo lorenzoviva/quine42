@@ -66,7 +66,7 @@ export interface Household {
 const namesBed = (text: string, beds: readonly string[]): boolean => text.toLowerCase().split(/[^\p{L}]+/u).some((w) => beds.some((b) => w.startsWith(b) && w.length <= b.length + 1));
 
 /** Where one stands beside a bed (tiles from its middle), the first side first. */
-const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const;
+const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]] as const;
 /** How far the side of a bed may be from a point of the floor of the home (tiles). */
 const BEDSIDE_FLOOR = 0.5;
 /** How far a seat is from the point of the floor one goes to it from (T832, tiles), and how far apart two mattresses are, one over the other. */
@@ -201,12 +201,16 @@ export class Places {
     // is not there yet is one, and room for two.
     const lying = (bed: Id) => this.host.seatsAt?.(bed).filter((s) => s.posture === 'lie') ?? [];
     const bunks = (bed: Id) => lying(bed).reduce((zs: number[], s) => (zs.some((z) => Math.abs(z - s.z) < BUNK) ? zs : [...zs, s.z]), []).length;
-    // The side one stands at: free, on the floor of the home where that is known, not in a doorway. A bed with none is nobody's: it stands behind a wall.
+    // The side one stands at: free, on the floor of the home where that is known, not in a doorway if there is another. A bed with none is nobody's: it stands behind a wall.
     const side = (bed: Id): Spot | undefined => {
       const p = ecs.get(bed, 'pos'), z = this.host.floorAt(p.x, p.y, ecs.get(id, 'pos').z);
-      return BEDSIDES.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(
-        (s) => !holder(bed).some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 0.3) && !this.atDoor(s.x, s.y) && (!floor || floor.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < BEDSIDE_FLOOR)) && this.host.freeAsWay(s.x, s.y, ROUTE_BODY, z),
+      const sides = BEDSIDES.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).filter(
+        (s) => (!floor || floor.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < BEDSIDE_FLOOR)) && this.host.freeAsWay(s.x, s.y, ROUTE_BODY, z),
       );
+      const own = holder(bed), clear = (s: Spot) => !this.atDoor(s.x, s.y);
+      const best = sides.find((s) => clear(s) && !own.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 0.3));
+      // Who has a mattress of it (T832) only goes by its side, before a doorway or where the other of the two goes; who would lie beside it would be in the way.
+      return best ?? (lying(bed).length > own.length ? (sides.find(clear) ?? sides[0]) : undefined);
     };
     const shared = order.filter((b) => holder(b).length === 1 && lying(b).length !== 1 && this.household?.couple(ecs.get(holder(b)[0].id, 'identity'), identity));
     const free = order.filter((b) => holder(b).length < Math.max(1, bunks(b))).sort((a, b) => Number(b === had) - Number(a === had));

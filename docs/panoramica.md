@@ -66,7 +66,7 @@ Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`arc
   [geografia](architettura/geografia.md) · [rilievo](architettura/rilievo.md) · [rete e gradini](architettura/rete.md) ·
   [acqua](architettura/acqua.md) · [idrografia](architettura/idrografia.md) · [reti del mondo](architettura/reti-del-mondo.md) · [automi](architettura/automi.md) · [fisica e natura](architettura/fisica.md) ·
   [sotterranei](architettura/sotterranei.md) · [lotti e strutture](architettura/lotti.md) · [taglie](architettura/taglie.md) ·
-  [strutture modulari](architettura/strutture-modulari.md) · [impianti](architettura/impianti.md) · [ipogei](architettura/ipogei.md) · [veicoli](architettura/veicoli.md) · [portato da](architettura/portato.md) · [pianeti](architettura/pianeti.md) ·
+  [strutture modulari](architettura/strutture-modulari.md) · [impianti](architettura/impianti.md) · [ipogei](architettura/ipogei.md) · [veicoli](architettura/veicoli.md) · [portato da](architettura/portato.md) · [pose e posti](architettura/pose.md) · [pianeti](architettura/pianeti.md) ·
   [semi](architettura/semi.md) · [grafo del mondo](architettura/grafo.md)
 - **Le persone e le regole**: [regole ed effetti](architettura/regole-effetti.md) · [società](architettura/societa.md) ·
   [partita e viandanti](architettura/partita-viandanti.md) · [corona](architettura/corona.md) ·

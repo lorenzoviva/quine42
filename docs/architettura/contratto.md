@@ -91,6 +91,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un effetto di `world.flash` | la riga in `LUA_FLASHES`, il disegno in `src/render/flashes.ts` (`LOOKS`), quanto conta come lampo (`strengthOf` in `cues.ts`), l'elenco di `tests/sicurezza/effetti.test.ts` | la riga della primitiva, il riferimento |
 | un elemento di un pannello | il tipo in `UiElement`, la riga in `PANEL_ELEMENTS` (senza, non compila), `readElement` ed `elementError`, `panelUse` se vi si fa qualcosa, il disegno in `PanelBody`, lo schema in `mechanics.ts`, i casi di `tests/sicurezza/pannelli.test.ts` | il riferimento, la tabella, il validatore |
 | un’azione della tastiera che Lua legge | il nome in `INPUT_ACTIONS`, il tasto in `HOLD` (`src/kernel/input.ts`), il pulsante in `src/ui/touch.ts`, la riga nell’aiuto (`index.html`) | `input.held`, `input.pressed`, i tasti di una griglia, ciò che il server ammette |
+| un'area dei modelli che il kernel legge | la riga in `MODEL_AREAS`, chi la legge (`seats.ts`, `vehicle.ts`), la sezione dello Scultore che la insegna | la tabella; il test controlla che il prompt la nomini |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -633,6 +634,20 @@ Ciò che un modulo fa sentire e vedere per un momento (T784, [ADR-0439](../adr/0
   scosse (`StrongLights`), qualunque cosa chieda un modulo o dica un server.
 - Il suono, → [`suono.md`](suono.md); il disegno, → [`mondo3d.md`](mondo3d.md); in molti, → [`multigiocatore.md`](multigiocatore.md); la sicurezza è V-077. Nel browser, `lab/banco/effetti/`.
 
+### Le pose e i posti
+
+Come sta un corpo, e dove (T832, [ADR-0450](../adr/0450-le-pose-e-i-posti.md); il kernel in `postureAsked`, `seatsSeen`; il resto in [`pose.md`](pose.md)):
+
+- **`world.posture(id, posture, {on=, seat=})`** mette un corpo in una posa (`"sit"`, `"lie"`, `"straddle"`, `"drive"`) sul posto libero più vicino di una cosa (`on`), o sul suo
+  posto numero `seat`; senza `on`, per terra dov'è; `"stand"` lo alza. Dice `true`, o `false` e il perché, da un elenco chiuso (`POSTURE_REASONS`): `gone`, `none`, `taken`, `far`,
+  `blocked`, `moving`, `busy`, `often`. Di un viandante, solo chi agisce, come `world.carry`: gli altri sono `busy`. Chi è già portato da qualcosa (una bestia) cambia solo come vi sta.
+- **`world.seats(id)`** dà i posti di una cosa dove sono adesso, una copia, con chi c'è (`taken`).
+- **`ecs.get(id, "posture")`** è una copia di come uno sta, niente per chi sta in piedi: `sys.needs` ne ricava quanto rende il riposo. `ecs.set` non la scrive.
+- **L'effetto `posture`** (`{ "type": "posture", "posture": "sit" }`) vale nel manifest di un'azione e nel giudizio di «Altro…», senza una riga di Lua.
+- **Un'azione col menu del kernel non si riscrive**: una sedia, una panca, un letto offrono già «Siediti» e «Sdraiati»; un'azione di modulo la cui prima parola lo dice («Siediti a tavola») fa
+  prima sedere, poi la sua parte. Un posto che la forma non dice lo dice il modello con una lettera ([Le aree dei modelli](#le-aree-dei-modelli)).
+- La sicurezza è V-081.
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -948,7 +963,7 @@ I tag che il parser del gioco legge (`src/mj/model.ts`) e la sezione di prompt d
 
 Una lettera della tavolozza di un modello può dire che cosa è quella parte (`<color symbol="Q" … area="seat"/>`). Le aree che il kernel legge
 sono queste; ogni altro nome è dell'autore del modello (la stalla, la sala: i mobili e gli animali di un edificio ci vanno per nome). I posti
-([ADR-0450](../adr/0450-le-pose-e-i-posti.md)) dove nessuna lettera li dice il kernel li ricava dalla forma (→ [`mondo3d.md`](mondo3d.md)).
+([ADR-0450](../adr/0450-le-pose-e-i-posti.md)) dove nessuna lettera li dice il kernel li ricava dalla forma (→ [`pose.md`](pose.md)).
 
 <!-- contratto:areas -->
 | Area | Di chi | Da | Che cos'è | Lo insegna |

@@ -86,7 +86,7 @@ export const SEAT_LIMITS = {
   lie: [0.1, 1],
   /** The room over who sits, and over who lies. */
   head: 0.8,
-  under: 0.32,
+  under: 0.18,
   /** The least of a seat, across and deep; of a bed, along and across. */
   wide: 0.24,
   deep: 0.14,

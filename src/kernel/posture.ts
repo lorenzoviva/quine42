@@ -6,7 +6,7 @@
 //
 // Pure functions here: the component read without trusting it (it comes on the wire), the places of a thing where they are in the world
 // (`WorldSeat`), who is in the way of whom, where one gets up, which way there is room to lie. The places of a model are read by seats.ts; the
-// figure is posed by the skeleton (src/mj/posture.ts); the kernel decides (`Kernel.takePlace`, `Kernel.standUp`).
+// figure is posed by the skeleton (src/mj/posture.ts); the kernel decides (`Kernel.takeSeat`, `Kernel.standUp`).
 
 import { isPosture, type Posture } from '../mj/posture';
 import type { BodySeat, SeatPosture } from './seats';

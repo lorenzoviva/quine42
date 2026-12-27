@@ -27,7 +27,8 @@ export class Rests {
   ) {}
 
   private readonly down = new Set<Id>();
-  private readonly waits = new Map<Id, number>();
+  /** Who found no place, for what, and until when they do not look again (ticks). */
+  private readonly waits = new Map<Id, { want: 'sit' | 'lie'; until: number }>();
 
   /** Nobody is down any more: the world was read again. */
   reset(): void {
@@ -52,10 +53,11 @@ export class Rests {
     if (now === want) return;
     // From the bed to the breakfast table: up first, and at the next beat their chair. Who somebody else put down stays as they are.
     if (now) return void (this.down.delete(id) && this.host.standUp?.(id));
-    if ((this.waits.get(id) ?? -Infinity) > ticks) return;
+    const wait = this.waits.get(id);
+    if (wait && wait.want === want && wait.until > ticks) return;
     if (want === 'lie' ? this.lie(id) : this.sit(id)) this.down.add(id), this.waits.delete(id);
-    else this.waits.set(id, ticks + AGAIN);
-    if (this.waits.size > 400) for (const [e, t] of this.waits) if (t <= ticks) this.waits.delete(e);
+    else this.waits.set(id, { want, until: ticks + AGAIN });
+    if (this.waits.size > 400) for (const [e, w] of this.waits) if (w.until <= ticks) this.waits.delete(e);
   }
 
   /** On their bed, if it has room; else on the floor where they are. */
