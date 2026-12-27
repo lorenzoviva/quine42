@@ -5300,3 +5300,17 @@
 - [2026-12-26T23:23:41.196Z] task/T830 integrato in 3d; worktree e branch tolti.
 - [2026-12-26T23:24:04.361Z] lancio T832 su claude (Opus 5.6, sforzo max) in H:\projects\rune\.claude\worktrees\t832 — lancia, rischio preso: slot pieni (1 di 1, tetto 3)
 - [2026-12-26T23:25:14.864Z] orchestratore: epoca 1300 su claude (contesto a 37 % della finestra)
+- [2026-12-27T02:26:15.007Z] rete (claude): caduta (certificato/SSL) — sospendo i lanci e riprovo a intervalli fino a 30 min
+- [2026-12-27T02:27:37.853Z] decidi il lancio (modalità manuale): posti liberi su claude; in automatico non partirebbe nessuno. Rispondi con `lancia Txx` (`--rischio` per prenderti la finestra o la settimana) o `aspetta`.
+  - claude (Opus 5.6): 1 posto libero · 5 ore: sessione 72 %, ritmo conto 12.8 %/h, reset 06:20 · settimana: avanzo 53 %, reset 2026-12-31T16:00Z
+    - T837 · Il castello: il forte dell'autore come massa, mura e mastio… (p7, stima 4 %, al reset delle 06:20 resterebbe il 0 % (sotto di 3 %)): sfora la finestra delle 5 ore: al reset delle 06:20 resterebbe il 0 % (sotto di 3 %) (minimo 20 %, sessione 72 %, ritmo conto 12.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
+    - T838 · Ciò che si legge nel gioco è un testo suo, separato da aspe… (p9, stima 3 %, al reset delle 06:20 resterebbe il 0 % (sotto di 3 %)): sfora la finestra delle 5 ore: al reset delle 06:20 resterebbe il 0 % (sotto di 3 %) (minimo 20 %, sessione 72 %, ritmo conto 12.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
+    - T828 · I binari interi: la stazione della metropolitana, la penden… (p11, stima 2 %, al reset delle 06:20 resterebbe il 0 % (sotto di 3 %)): sfora la finestra delle 5 ore: al reset delle 06:20 resterebbe il 0 % (sotto di 3 %) (minimo 20 %, sessione 72 %, ritmo conto 12.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
+    - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p12, stima 4 %, al reset delle 06:20 resterebbe il 0 % (sotto di 3 %)): sfora la finestra delle 5 ore: al reset delle 06:20 resterebbe il 0 % (sotto di 3 %) (minimo 20 %, sessione 72 %, ritmo conto 12.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
+    - T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme,… (p13, stima 4 %, al reset delle 06:20 resterebbe il 0 % (sotto di 3 %)): sfora la finestra delle 5 ore: al reset delle 06:20 resterebbe il 0 % (sotto di 3 %) (minimo 20 %, sessione 72 %, ritmo conto 12.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
+    - T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A… (p22, stima 2.5 %, al reset delle 06:20 resterebbe il 0 % (sotto di 3 %)): sfora la finestra delle 5 ore: al reset delle 06:20 resterebbe il 0 % (sotto di 3 %) (minimo 20 %, sessione 72 %, ritmo conto 12.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
+- [2026-12-27T02:28:01.229Z] T832: rimesso in coda (riprende la sua conversazione)
+- [2026-12-27T02:28:04.906Z] T834: rimesso in coda (riprende la sua conversazione)
+- [2026-12-27T02:29:47.636Z] riprendo T834 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t834
+- [2026-12-27T02:29:47.765Z] riprendo T832 su claude (Opus 5.6, sforzo max) in H:\projects\rune\.claude\worktrees\t832
+- [2026-12-27T02:30:13.155Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
