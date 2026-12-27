@@ -371,6 +371,8 @@ const DRIVES: ReadonlySet<Posture> = new Set(['straddle', 'drive']);
 const WAYS = ['up', 'down', 'left', 'right'];
 /** How far from the side of a table its chairs are looked for (tiles, T832). */
 const BESIDE_THING = 0.9;
+/** How many times a second what is around a body that sits down is walked (T832): a few milliseconds each, and nobody sits down more often. */
+const LOOKS_AROUND = 4;
 /** The menu's option of who sits or lies on the ground (T832): a tile has it, whichever it is. */
 const GET_UP = 'stand';
 
@@ -22253,14 +22255,68 @@ export class Kernel {
    * Where a body gets up from a seat (T832, rule 10): before it, beside it, behind it, on the same storey and with no wall between; on its deck, if the
    * thing is a vehicle whose deck holds one. `feet`: the height of the floor before the seat. Undefined with no room at all.
    */
-  private besideSeat(id: Id, by: Id | undefined, at: Room, feet: number): { x: number; y: number; z: number } | undefined {
+  private besideSeat(id: Id, by: Id | undefined, at: Room, feet: number, reached?: (p: Standing) => boolean): { x: number; y: number; z: number } | undefined {
     const deck = by !== undefined && this.vehicleOf(by) && this.deckHolds(by) ? by : undefined;
     for (const [dx, dy] of waysUp(at)) {
       const x = at.x + dx, y = at.y + dy, z = this.floorAt(x, y, feet);
       if (Math.abs(z - feet) > POSTURE_LIMITS.storey || (deck !== undefined && this.deckAt(x, y, z) !== deck)) continue;
-      if (this.standsFree(id, x, y, z) && this.inReachOfSight(at, Math.max(at.z, feet) + POSTURE_LIMITS.sight, { x, y }, z + POSTURE_LIMITS.sight, by)) return { x, y, z };
+      if (!this.standsFree(id, x, y, z) || !this.inReachOfSight(at, Math.max(at.z, feet) + POSTURE_LIMITS.sight, { x, y }, z + POSTURE_LIMITS.sight, by)) continue;
+      if (!reached || reached({ x, y, z })) return { x, y, z };
     }
     return undefined;
+  }
+
+  /**
+   * Whether a body walks from where it stands to a point close by, on its storey (T832, rule 10): straight, or round what is between. A chair behind a window, or over a
+   * hedge, is in sight and is not reached; sitting down and getting up never takes anybody where they could not walk. What is around is walked once, when the straight way
+   * is not free, and only so many times a second for a body (`LOOKS_AROUND`): it is a few milliseconds.
+   */
+  private walksFrom(id: Id, me: { x: number; y: number; z: number }): (p: Standing) => boolean {
+    const free = (x: number, y: number): boolean => {
+      const z = this.floorAt(x, y, me.z);
+      return Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z);
+    };
+    const step = POSTURE_LIMITS.step, n = Math.ceil(POSTURE_LIMITS.around / step), W = 2 * n + 1;
+    let cells: Uint8Array | undefined;
+    const around = (): Uint8Array | undefined => {
+      if (cells || !this.mayLookAround(id)) return cells;
+      cells = new Uint8Array(W * W);
+      const queue = [n + n * W];
+      cells[queue[0]] = 1;
+      for (let q = 0; q < queue.length; q++) {
+        const i = queue[q] % W, j = Math.floor(queue[q] / W);
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const a = i + di, b = j + dj;
+          if (a < 0 || b < 0 || a >= W || b >= W || cells[a + b * W]) continue;
+          cells[a + b * W] = free(me.x + (a - n) * step, me.y + (b - n) * step) ? 1 : 2;
+          if (cells[a + b * W] === 1) queue.push(a + b * W);
+        }
+      }
+      return cells;
+    };
+    return (p) => {
+      const d = Math.hypot(p.x - me.x, p.y - me.y), k = Math.max(1, Math.ceil(d / 0.15));
+      let straight = true;
+      for (let i = 1; i < k && straight; i++) straight = free(me.x + ((p.x - me.x) * i) / k, me.y + ((p.y - me.y) * i) / k);
+      if (straight) return true;
+      const seen = around();
+      if (!seen) return false;
+      // One of the corners of the cell the point is in was walked to.
+      const u = (p.x - me.x) / step + n, v = (p.y - me.y) / step + n;
+      return [Math.floor(u), Math.ceil(u)].some((i) => [Math.floor(v), Math.ceil(v)].some((j) => i >= 0 && j >= 0 && i < W && j < W && seen[i + j * W] === 1));
+    };
+  }
+  /** Who had what is around them walked in this second of the world (`walksFrom`). */
+  private lookedAround = { second: -1, all: 0, by: new Map<Id, number>() };
+  private mayLookAround(id: Id): boolean {
+    const second = Math.floor(this.tickCount / 60);
+    if (this.lookedAround.second !== second) this.lookedAround = { second, all: 0, by: new Map() };
+    const n = (this.lookedAround.by.get(id) ?? 0) + 1;
+    // The people of the world, all together, have less than one of those who play.
+    if (n > LOOKS_AROUND || (this.wandererOf(id) === undefined && this.lookedAround.all >= 2 * LOOKS_AROUND)) return false;
+    this.lookedAround.by.set(id, n);
+    if (this.wandererOf(id) === undefined) this.lookedAround.all++;
+    return true;
   }
 
   /**
@@ -22296,13 +22352,21 @@ export class Kernel {
     if (!me) return 'gone';
     const got = this.vehicleOf(by);
     if (got && this.underWay(got.v) && this.vehicleUnder(id) !== by) return 'moving';
+    // Aboard already, or on something nobody stands on, or a step from the deck: the vehicle's own ways say it. By a thing, one walks to it.
+    const outside = !!got && this.vehicleUnder(id) !== by;
+    const reached = got && (outside || !this.deckHolds(by)) ? undefined : this.walksFrom(id, me);
     let why: PostureRefusal = 'far';
     for (const s of free.sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))) {
       if (Math.hypot(s.x - me.x, s.y - me.y) > (want.reach ?? POSTURE_LIMITS.reach)) break;
       if (s.z - me.z > POSTURE_LIMITS.up || me.z - s.z > POSTURE_LIMITS.down) continue;
       why = 'blocked';
       if (!this.inReachOfSight(me, me.z + POSTURE_LIMITS.sight + 0.2, s, Math.max(me.z, s.z) + POSTURE_LIMITS.sight, by)) continue;
-      this.holdOn(id, by, s.seat, me, want.leave);
+      // Of what one rides the feet are at the ground under it; else on the floor before the seat: of the deck, or the one they stood on.
+      const rides = !!got && !this.deckHolds(by);
+      const room: Room = { posture: s.posture, x: s.x, y: s.y, z: s.z, yaw: s.yaw, ...(s.long ? { long: s.long } : {}) };
+      const beside = rides ? me : (this.besideSeat(id, by, room, got ? s.z - 0.35 : me.z, reached) ?? (!got && Math.hypot(s.x - me.x, s.y - me.y) <= POSTURE_LIMITS.beside ? me : undefined));
+      if (!beside) continue;
+      this.holdOn(id, by, s.seat, me, rides ? this.seatFrame(by)!.z : beside.z, want.leave);
       return undefined;
     }
     return why;
@@ -22310,19 +22374,13 @@ export class Kernel {
 
   /**
    * A body goes on a point of a thing in a posture, held there by it (T832); what checks it is done. `me`: where it stood with its feet, and where it goes
-   * back to when nothing nearer is free.
+   * back to when nothing nearer is free; `feet`: the height of the floor its feet are on there.
    */
-  private holdOn(id: Id, by: Id, seat: BodySeat, me: { x: number; y: number; z: number }, leave: string = POSTURE_WORDS.stand): void {
+  private holdOn(id: Id, by: Id, seat: BodySeat, me: { x: number; y: number; z: number }, feet: number, leave: string = POSTURE_WORDS.stand): void {
     const at = this.seatFrame(by)!;
     const p = carriedAt(at, { lx: seat.lx, ly: seat.ly, lz: seat.up, yaw: seat.yaw });
     // On a seat with nothing to lean on one faces the side one comes from.
     if (seat.open && seat.posture === 'sit' && Math.sin(p.heading) * (me.x - p.x) + Math.cos(p.heading) * (me.y - p.y) < 0) p.heading += Math.PI;
-    const room: Room = { posture: seat.posture, x: p.x, y: p.y, z: p.z, yaw: p.heading, ...(seat.long ? { long: seat.long } : {}) };
-    // The floor its feet are on: of a vehicle whose deck holds a body, the deck; of what one rides, the ground under it; else the one they stood on.
-    const got = this.vehicleOf(by);
-    const deck = got && this.deckHolds(by);
-    const beside = got && !deck ? { ...me, z: at.z } : this.besideSeat(id, by, room, deck ? p.z - 0.35 : me.z);
-    const feet = beside?.z ?? me.z;
     const words = leaveWords(leave);
     const c: Carrier = { by, lx: seat.lx, ly: seat.ly, lz: feet - at.z, yaw: p.heading - at.heading, ...(words ? { leave: words } : {}), seat: true };
     const had = this.carrierOf(id);
@@ -22386,12 +22444,14 @@ export class Kernel {
     const at = this.seatFrame(c.by);
     const by = at ? c.by : undefined;
     const room: Room = { posture: p?.kind ?? 'sit', x: me.x, y: me.y, z: me.z + (p?.up ?? 0), yaw: at ? at.heading + c.yaw : (p?.yaw ?? 0), ...(p?.long ? { long: p.long } : {}) };
-    let to = this.besideSeat(id, by, room, me.z);
-    if (!to && at && from) {
+    let back: { x: number; y: number; z: number } | undefined;
+    if (at && from) {
       const [wx, wy] = toWorld(from.lx, from.ly, at.heading);
       const x = at.x + wx, y = at.y + wy, z = this.floorAt(x, y, me.z);
-      if (Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z)) to = { x, y, z };
+      if (Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z)) back = { x, y, z };
     }
+    // Where one could have walked from where one came: a bench against a hedge is no way over it.
+    let to = this.besideSeat(id, by, room, me.z, back && !this.vehicleOf(c.by) ? this.walksFrom(id, back) : undefined) ?? back;
     if (!to) {
       const here = this.chunkAt(me.x, me.y);
       const deck = by !== undefined && this.vehicleOf(by) && this.deckHolds(by) ? by : undefined;
@@ -22442,7 +22502,7 @@ export class Kernel {
       if (!at) return 'gone';
       const down = this.wayDown(id, posture, me);
       const [lx, ly] = toLocal(me.x + Math.sin(down.yaw) * down.slide - at.x, me.y + Math.cos(down.yaw) * down.slide - at.y, at.heading);
-      this.holdOn(id, deck, { posture, lx, ly, up: me.z - at.z, yaw: down.yaw - at.heading }, me);
+      this.holdOn(id, deck, { posture, lx, ly, up: me.z - at.z, yaw: down.yaw - at.heading }, me, me.z);
       return undefined;
     }
     const down = this.wayDown(id, posture, me);
@@ -22575,7 +22635,7 @@ export class Kernel {
     if (!this.inReachOfSight(feet, feet.z + POSTURE_LIMITS.sight + 0.2, at, Math.max(feet.z, at.z + up) + POSTURE_LIMITS.sight, id)) return 'blocked';
     // Facing the side they come from, square to the thing.
     const [lx, ly] = toLocal(feet.x - at.x, feet.y - at.y, at.heading);
-    this.holdOn(me, id, { posture, lx: 0, ly: 0, up, yaw: (Math.round(Math.atan2(lx, ly) / (Math.PI / 2)) * Math.PI) / 2 }, feet);
+    this.holdOn(me, id, { posture, lx: 0, ly: 0, up, yaw: (Math.round(Math.atan2(lx, ly) / (Math.PI / 2)) * Math.PI) / 2 }, feet, feet.z);
     return undefined;
   }
 
@@ -23639,7 +23699,7 @@ export class Kernel {
       const o = this.diveOffer();
       if (o) options.push({ id: `t:${DIVE_ACTION}`, label: DIVE_WORDS.down, enabled: !o.refusal, reason: o.refusal ? DIVE_WORDS.refusal[o.refusal] : undefined });
     }
-    if (t && on === undefined && this.zone === 'sim' && !this.restless(this.wandererEntity) && !this.ecs.has(this.wandererEntity, 'carrier') && this.aboard() === undefined && !this.swimming()) {
+    if (t && on === undefined && this.zone === 'sim' && !['carrier', 'jump', 'climb', 'dive'].some((c) => this.ecs.has(this.wandererEntity, c)) && this.aboard() === undefined && !this.swimming()) {
       const now = sanePosture(this.ecs.get(this.wandererEntity, 'posture'))?.kind;
       for (const k of RESTS) if (k !== now) options.push({ id: `t:${k}`, label: POSTURE_WORDS[k], enabled: true });
     }
