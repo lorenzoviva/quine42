@@ -128,7 +128,7 @@
   colpito e scricchiola.» (una volta ogni `BUMP_EVERY`). **I dati del Fisico** (ADR-0224): `vehicle.toughness` (0,25-4, 1) e `vehicle.sink`
   (2-30 s, 6) entro `VEHICLE_LIMITS`, dalla Fucina (`vehicle_toughness`, `vehicle_sink`, `vehicleLine`, `vehicleFor`); **uno scafo
   danneggiato imbarca acqua**: `hullPace` (da `LEAKING_PACE` 0,4 a 1) moltiplica la spinta di `vehicleStep`. **A zero** (`wreckVehicle`, mai in
-  uno specchio): il timone lasciato con «Lo scafo cede: la barca affonda.» (carro: «Il carro si sfascia.», capsula: «La capsula si spezza.»),
+  uno specchio): il timone lasciato con «Lo scafo cede: la barca affonda.» (su terra: «Il mezzo si sfascia.», capsula: «La capsula si spezza.»),
   detto a chi è a bordo, chi è in sella scende; chi era sul ponte resta dov'è e, senza ponte, nuota. La stiva (riempita dal bottino se mai
   aperta) e ciò che giaceva sul ponte (`thingsAboard` → `cargoOf`: un oggetto com'era, una cosa che si prende come sé stessa col suo
   contenitore, di ogni altra il contenuto) vanno nel relitto (al più `MAX_WRECK_SLOTS`); il veicolo esce per sempre (origine consumata, tolto
@@ -192,6 +192,7 @@
   - **L'urto** (`Kernel.squeeze`): l'impronta è quella vera, dalla prima all'ultima fila piena (`hullPoints`). Ciò che lo spigolo tocca appena lo scosta di lato, al più 0,6 caselle, e lo lascia passare piano (`grazed`, `GRAZE`); uno scafo che sta già in qualcosa (un salvataggio di quando era piccolo) si muove solo dove
     non ci entra di più, quindi ne esce.
   - **Dove parcheggia**: la scatola del genere, qualunque modello vesta (`vehicleBox`); i posti sono sotto, in «I mezzi della sua ambientazione e i parcheggiati». **Salire**: entro `BOARD_REACH` dal centro o un passo e mezzo dal fianco (`hullAway`), e così la portata del server (`outOfReach`).
+  - **Le parole** (`vehicleWords`): quelle di terra dicono «il mezzo»; chi spinge un carretto non ci sale, «Prendi le stanghe», «Lascialo qui».
   - **Gli eventi degli altri** (`askVehicle`): mentre ascolta un evento `vehicle:…` il codice di una cosa non comanda i mezzi di un altro modulo.
   - I banchi: `lab/banco/mezzi/` (`foto.ts`, `guida.ts`, `dove.ts`, `strade.ts`). I test: `tests/mezzi-di-terra.test.ts`, `tests/mezzi-di-terra-mondo.test.ts`, la città di prova `tests/strade.ts`.
 - **A schermo**: il verso di ogni cosa a ogni fotogramma (`Entities.update`); chi è a bordo muove le gambe solo se cammina sul ponte; al

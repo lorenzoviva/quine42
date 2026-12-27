@@ -86,7 +86,7 @@ describe('un mezzo di terra nel mondo', () => {
     expect(inner(k).hullAway(id, middle.x + w / 2 + 1, middle.y + l / 2 - 0.5)).toBeLessThan(1.6);
     // From beside its tail.
     stand(middle.x + w / 2 + 0.8, middle.y - l / 2 + 0.4);
-    expect(k.actionsFor(id)[0]).toMatchObject({ id: 'board', label: 'Sali' });
+    expect(k.actionsFor(id)[0]).toMatchObject({ id: 'board', label: how === 'afoot' ? 'Prendi le stanghe' : 'Sali' });
     await k.perform(id, 'board');
     expect(k.atHelm(), kind).toBe(id);
     const sits = k.postureOf(k.wandererEntity);

@@ -8,7 +8,7 @@
 
 import { toLocal, toWorld } from './frame';
 export { toWorld };
-import { isLandKind, LAND_KINDS, type LandKind } from '../mj/classes';
+import { isLandKind, LAND_KINDS, LANDCRAFT, type LandKind } from '../mj/classes';
 import { crossingOf, isVoid, terrainPhysics } from './nature';
 import type { TerrainDef } from './types';
 import { saneTransit, type Transit } from './planets';
@@ -610,9 +610,9 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; s
     noDeck: 'Non c’è posto sul ponte.',
   },
   land: {
-    hit: 'Il carro è colpito e scricchiola.',
-    sank: 'Il carro si sfascia.',
-    spared: 'Qualcuno è sopra: il carro non si tocca.',
+    hit: 'Il mezzo è colpito e scricchiola.',
+    sank: 'Il mezzo si sfascia.',
+    spared: 'Qualcuno è sopra: il mezzo non si tocca.',
     take: 'Mettiti alla guida',
     leave: 'Lascia la guida',
     anchor: 'Tira il freno',
@@ -630,7 +630,7 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; s
     far: 'Il posto di guida è più in là.',
     went: 'Scendi.',
     noRoom: 'Non c’è spazio per scendere qui.',
-    pushed: 'Il carro ti spinge da parte.',
+    pushed: 'Il mezzo ti spinge da parte.',
     board: 'Sali',
     boarded: 'Sali.',
     noDeck: 'Non c’è posto per salire.',
@@ -691,6 +691,29 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; s
     noDeck: 'Non c’è posto per salire.',
   },
 };
+
+/** What one says of what is pushed by hand (T833: a handcart): nobody gets on it, they take its handles and let them go. */
+const PUSHED_WORDS = {
+  ...VEHICLE_WORDS.land,
+  take: 'Prendi le stanghe',
+  leave: 'Lascia le stanghe',
+  over: 'Lascialo qui',
+  took: 'Lo spingi.',
+  left: 'Lasci le stanghe.',
+  seized: 'Qualcuno prende le stanghe al posto tuo.',
+  taken: 'Lo spinge già qualcuno.',
+  aboard: 'Devi averne in mano le stanghe.',
+  far: 'Le stanghe sono più in là.',
+  went: 'Lo lasci lì.',
+  noRoom: 'Non c’è spazio per lasciarlo qui.',
+  board: 'Prendi le stanghe',
+  boarded: 'Prendi le stanghe.',
+  noDeck: 'Non c’è posto fra le stanghe.',
+};
+
+/** The words of a vehicle (`VEHICLE_WORDS`): by what it moves on, and of what goes by land by how one is on it; the water's where there is none. */
+export const vehicleWords = (spec: Pick<VehicleSpec, 'medium' | 'kind'> | undefined): (typeof VEHICLE_WORDS)[VehicleMedium] =>
+  spec?.kind && LANDCRAFT[spec.kind].ride === 'afoot' ? PUSHED_WORDS : VEHICLE_WORDS[spec?.medium ?? 'water'];
 
 /**
  * What the world says of a switch of the rails (T737): its menu, by the way each branch leads (`SWITCH_WAYS`: straight on, or toward a side

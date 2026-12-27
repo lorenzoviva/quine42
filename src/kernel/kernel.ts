@@ -192,7 +192,7 @@ import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, o
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneTrail, saneVehicle, SWITCH_WORDS, toWorld, TRAIL_LIMITS, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneTrail, saneVehicle, SWITCH_WORDS, toWorld, TRAIL_LIMITS, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, vehicleWords, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_REACH, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -19707,7 +19707,7 @@ export class Kernel {
       if (last === undefined || this.time - last > BUMP_EVERY) {
         // On a reef (T443) the hull runs aground: the water goes on, the rock under it does not let it.
         const aground = this.onReef(id, tries[0]);
-        if (v.helm !== undefined) this.tell(v.helm, VEHICLE_WORDS[spec.medium][aground ? 'aground' : 'bumped'], 'warn');
+        if (v.helm !== undefined) this.tell(v.helm, vehicleWords(spec)[aground ? 'aground' : 'bumped'], 'warn');
         this.bus.emit('vehicle:bumped', aground ? { id, reef: true } : { id });
       }
       this.bumpSaid.set(id, this.time);
@@ -19835,7 +19835,7 @@ export class Kernel {
           if (this.overHull(m.id, x, y, r) || !this.bodyFree(x, y, r, p.z)) continue;
           this.shiftWanderer(x - c.x, y - c.y);
           const last = this.pushSaid.get(w);
-          if (last === undefined || this.time - last > BUMP_EVERY) this.tell(w, VEHICLE_WORDS[this.vehicleOf(m.id)?.spec.medium ?? 'water'].pushed, 'warn');
+          if (last === undefined || this.time - last > BUMP_EVERY) this.tell(w, vehicleWords(this.vehicleOf(m.id)?.spec).pushed, 'warn');
           this.pushSaid.set(w, this.time);
           this.bus.emit('wanderer:pushed', { id: w });
           return;
@@ -19871,7 +19871,7 @@ export class Kernel {
   leaveDeck(id: Id): boolean {
     const got = this.vehicleOf(id);
     if (!got || this.mirror) return false;
-    const words = VEHICLE_WORDS[got.spec.medium];
+    const words = vehicleWords(got.spec);
     if (this.aboard() !== id) return void this.message(words.aboard, 'warn'), false;
     // Under way (T449) there is nothing outside: the void between two bodies.
     if (got.v.transit) return void this.message(TRAVEL_WORDS.still, 'warn'), false;
@@ -19978,7 +19978,7 @@ export class Kernel {
   boardDeck(id: Id): boolean {
     const got = this.vehicleOf(id);
     if (!got || this.mirror || this.aboard() !== undefined || got.v.transit) return false;
-    const words = VEHICLE_WORDS[got.spec.medium];
+    const words = vehicleWords(got.spec);
     if (this.underWay(got.v)) return void this.message(TRAIN_WORDS.board, 'warn'), false;
     const spot = this.boardingSpot(id);
     // Its saddle (T512, T832): held on it, and at its helm (the one who rides it steers it).
@@ -20429,7 +20429,7 @@ export class Kernel {
     // Who sat at the controls of a vehicle with a floor gets up from them (T832): somebody else may have them. Of what one rides, one gets off.
     const body = who !== undefined ? this.wanderersById.get(who)?.entity : undefined;
     if (body !== undefined && this.carrierOf(body)?.by === id && DRIVES.has(this.ecs.get(body, 'posture')?.kind) && this.deckHolds(id)) this.release(body, 'command');
-    if (who !== undefined && this.wanderersById.has(who)) this.tell(who, VEHICLE_WORDS[spec.medium][said], said === 'left' ? 'info' : 'warn');
+    if (who !== undefined && this.wanderersById.has(who)) this.tell(who, vehicleWords(spec)[said], said === 'left' ? 'info' : 'warn');
     this.bus.emit('vehicle:helm', { id, wanderer: who, held: false });
   }
 
@@ -20462,7 +20462,7 @@ export class Kernel {
     // A wagon (T511) has no helm of its own: what carries it steers it.
     if (!got || this.mirror || !this.wanderersById.has(who) || this.ecs.has(id, 'carrier')) return false;
     const { v, spec } = got;
-    const words = VEHICLE_WORDS[spec.medium];
+    const words = vehicleWords(spec);
     // A run of a line (T738) is not stolen: its timetable drives it.
     if (v.run) return void (quiet || this.as(who, () => this.message(TRAIN_WORDS.helm, 'warn'))), false;
     return this.as(who, () => {
@@ -20515,7 +20515,7 @@ export class Kernel {
   setAnchor(id: Id, anchored: boolean): boolean {
     const got = this.vehicleOf(id);
     if (!got || this.mirror) return false;
-    const words = VEHICLE_WORDS[got.spec.medium];
+    const words = vehicleWords(got.spec);
     if (this.aboard() !== id) return void this.message(words.aboard, 'warn'), false;
     if (got.v.run) return void this.message(TRAIN_WORDS.helm, 'warn'), false;
     got.v.anchored = anchored;
@@ -20532,7 +20532,7 @@ export class Kernel {
     const me = this.wanderer().id;
     if (!got) return [];
     const { v, spec } = got;
-    const w = VEHICLE_WORDS[spec.medium];
+    const w = vehicleWords(spec);
     // Beside it (T448): climbing aboard, from the head of a pier, the edge of a land, the ground beside a cart.
     const going = this.underWay(v);
     if (this.aboard() !== id) return this.canBoard(id) ? [{ id: 'board', label: w.board, enabled: !going, ...(going ? { reason: TRAIN_WORDS.board } : {}) }, ...this.trainActions(id, v, spec)] : [];
@@ -21692,7 +21692,7 @@ export class Kernel {
     const got = this.vehicleOf(id);
     if (!got || typeof amount !== 'number' || !Number.isFinite(amount)) return undefined;
     const { v, spec } = got;
-    const words = VEHICLE_WORDS[spec.medium];
+    const words = vehicleWords(spec);
     // A run of a line (T738) is the world's: a wreck of it would shut its track for good.
     if (v.run) {
       if (amount > 0) this.sayOnce(`${id}:run:${this.wanderer().id}`, () => this.message(TRAIN_WORDS.spared, 'warn'));
@@ -21729,7 +21729,7 @@ export class Kernel {
     const aboard = this.wanderersAboard(id);
     const helm = v.helm;
     if (helm !== undefined) this.letGoHelm(id, v, spec, 'sank');
-    for (const w of aboard) if (w !== helm) this.tell(w, VEHICLE_WORDS[spec.medium].sank, 'warn');
+    for (const w of aboard) if (w !== helm) this.tell(w, vehicleWords(spec).sank, 'warn');
     for (const e of this.ecs.query('carrier')) if (this.ecs.get(e, 'carrier')?.by === id) this.release(e, 'gone');
     // What it carried: its hold, then what lay on its deck.
     const cargo: Slot[] = [];

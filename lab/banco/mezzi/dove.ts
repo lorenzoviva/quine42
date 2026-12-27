@@ -101,7 +101,9 @@ for (const id of rides) {
   }
   console.log(line);
 }
-if (map)
+if (map) {
+  // The tens of the columns over it, the rows beside it.
+  console.log('      ' + Array.from({ length: (2 * R + 1) * S }, (_, i) => ((x) => (x % 10 === 0 ? String(Math.abs(x / 10) % 10) : ' '))((cx - R) * S + i)).join(''));
   for (let y = (cy - R) * S; y < (cy + R + 1) * S; y++) {
     let row = '';
     for (let x = (cx - R) * S; x < (cx + R + 1) * S; x++) {
@@ -114,6 +116,7 @@ if (map)
       const solid = inner.solidTiles.has(key) || (inner.solidForms.get(key) ?? []).some((s) => !k.ecs.has(s.id, 'vehicle'));
       row += mine ? '@' : solid ? '#' : t && isRoad(t, c) ? '=' : c === walk ? '-' : t && crossingOf(t) === 'walk' ? '.' : '~';
     }
-    console.log(row);
+    console.log(String(y).padStart(5) + ' ' + row);
   }
+}
 process.exit(0);
