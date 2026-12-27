@@ -1,0 +1,137 @@
+<!-- The post of a crossroads (T835): the kernel shows the board of every way something lies, and writes what it is. The boards are over the heads; what stops a body is the post alone. -->
+<sequence values="BSWDLKewnsEVNM" size="40 40 58" name="Palo dei cartelli">
+  <color symbol="S" value="9a948a" name="pietra"/>
+  <color symbol="W" value="9a7048" name="legno"/>
+  <color symbol="D" value="6b4c30" name="cappello"/>
+  <color symbol="L" value="c9a36c" name="tavola"/>
+  <color symbol="K" value="5a3f27" name="incisione"/>
+  <color symbol="e" hidden="True" name="tavola a est"/>
+  <color symbol="w" hidden="True" name="tavola a ovest"/>
+  <color symbol="n" hidden="True" name="tavola a nord"/>
+  <color symbol="s" hidden="True" name="tavola a sud"/>
+  <color symbol="E" hidden="True" name="segno a est"/>
+  <color symbol="V" hidden="True" name="segno a ovest"/>
+  <color symbol="N" hidden="True" name="segno a nord"/>
+  <color symbol="M" hidden="True" name="segno a sud"/>
+  <!-- The post on its stone, a cap over the boards. -->
+  <box at="19.5 19.5 0" size="8 8 3" color="S"/>
+  <box at="19.5 19.5 3" size="4 4 52" color="W"/>
+  <box at="19.5 19.5 55" size="6 6 2" color="D"/>
+  <!-- A board for each way, not seen until something lies that way: east and west over north and south, so none hides another. -->
+  <box at="22 19.5 44" size="1 2 8" color="e"/>
+  <box at="23 19.5 44" size="1 2 8" color="e"/>
+  <box at="24 19.5 44" size="1 2 8" color="e"/>
+  <box at="24 19.5 47" size="1 2 2" color="E"/>
+  <box at="25 19.5 44" size="1 2 8" color="e"/>
+  <box at="25 19.5 47" size="1 2 2" color="E"/>
+  <box at="26 19.5 44" size="1 2 8" color="e"/>
+  <box at="26 19.5 47" size="1 2 2" color="E"/>
+  <box at="27 19.5 44" size="1 2 8" color="e"/>
+  <box at="27 19.5 47" size="1 2 2" color="E"/>
+  <box at="28 19.5 44" size="1 2 8" color="e"/>
+  <box at="28 19.5 47" size="1 2 2" color="E"/>
+  <box at="29 19.5 44" size="1 2 8" color="e"/>
+  <box at="29 19.5 47" size="1 2 2" color="E"/>
+  <box at="30 19.5 44" size="1 2 8" color="e"/>
+  <box at="30 19.5 47" size="1 2 2" color="E"/>
+  <box at="31 19.5 44" size="1 2 8" color="e"/>
+  <box at="31 19.5 47" size="1 2 2" color="E"/>
+  <box at="32 19.5 44" size="1 2 8" color="e"/>
+  <box at="32 19.5 47" size="1 2 2" color="E"/>
+  <box at="33 19.5 44" size="1 2 8" color="e"/>
+  <box at="33 19.5 47" size="1 2 2" color="E"/>
+  <box at="34 19.5 44" size="1 2 8" color="e"/>
+  <box at="34 19.5 47" size="1 2 2" color="E"/>
+  <box at="35 19.5 44" size="1 2 8" color="e"/>
+  <box at="36 19.5 45" size="1 2 6" color="e"/>
+  <box at="37 19.5 46" size="1 2 4" color="e"/>
+  <box at="38 19.5 47" size="1 2 2" color="e"/>
+  <box at="17 19.5 44" size="1 2 8" color="w"/>
+  <box at="16 19.5 44" size="1 2 8" color="w"/>
+  <box at="15 19.5 44" size="1 2 8" color="w"/>
+  <box at="15 19.5 47" size="1 2 2" color="V"/>
+  <box at="14 19.5 44" size="1 2 8" color="w"/>
+  <box at="14 19.5 47" size="1 2 2" color="V"/>
+  <box at="13 19.5 44" size="1 2 8" color="w"/>
+  <box at="13 19.5 47" size="1 2 2" color="V"/>
+  <box at="12 19.5 44" size="1 2 8" color="w"/>
+  <box at="12 19.5 47" size="1 2 2" color="V"/>
+  <box at="11 19.5 44" size="1 2 8" color="w"/>
+  <box at="11 19.5 47" size="1 2 2" color="V"/>
+  <box at="10 19.5 44" size="1 2 8" color="w"/>
+  <box at="10 19.5 47" size="1 2 2" color="V"/>
+  <box at="9 19.5 44" size="1 2 8" color="w"/>
+  <box at="9 19.5 47" size="1 2 2" color="V"/>
+  <box at="8 19.5 44" size="1 2 8" color="w"/>
+  <box at="8 19.5 47" size="1 2 2" color="V"/>
+  <box at="7 19.5 44" size="1 2 8" color="w"/>
+  <box at="7 19.5 47" size="1 2 2" color="V"/>
+  <box at="6 19.5 44" size="1 2 8" color="w"/>
+  <box at="6 19.5 47" size="1 2 2" color="V"/>
+  <box at="5 19.5 44" size="1 2 8" color="w"/>
+  <box at="5 19.5 47" size="1 2 2" color="V"/>
+  <box at="4 19.5 44" size="1 2 8" color="w"/>
+  <box at="3 19.5 45" size="1 2 6" color="w"/>
+  <box at="2 19.5 46" size="1 2 4" color="w"/>
+  <box at="1 19.5 47" size="1 2 2" color="w"/>
+  <box at="19.5 17 35" size="2 1 8" color="n"/>
+  <box at="19.5 16 35" size="2 1 8" color="n"/>
+  <box at="19.5 15 35" size="2 1 8" color="n"/>
+  <box at="19.5 15 38" size="2 1 2" color="N"/>
+  <box at="19.5 14 35" size="2 1 8" color="n"/>
+  <box at="19.5 14 38" size="2 1 2" color="N"/>
+  <box at="19.5 13 35" size="2 1 8" color="n"/>
+  <box at="19.5 13 38" size="2 1 2" color="N"/>
+  <box at="19.5 12 35" size="2 1 8" color="n"/>
+  <box at="19.5 12 38" size="2 1 2" color="N"/>
+  <box at="19.5 11 35" size="2 1 8" color="n"/>
+  <box at="19.5 11 38" size="2 1 2" color="N"/>
+  <box at="19.5 10 35" size="2 1 8" color="n"/>
+  <box at="19.5 10 38" size="2 1 2" color="N"/>
+  <box at="19.5 9 35" size="2 1 8" color="n"/>
+  <box at="19.5 9 38" size="2 1 2" color="N"/>
+  <box at="19.5 8 35" size="2 1 8" color="n"/>
+  <box at="19.5 8 38" size="2 1 2" color="N"/>
+  <box at="19.5 7 35" size="2 1 8" color="n"/>
+  <box at="19.5 7 38" size="2 1 2" color="N"/>
+  <box at="19.5 6 35" size="2 1 8" color="n"/>
+  <box at="19.5 6 38" size="2 1 2" color="N"/>
+  <box at="19.5 5 35" size="2 1 8" color="n"/>
+  <box at="19.5 5 38" size="2 1 2" color="N"/>
+  <box at="19.5 4 35" size="2 1 8" color="n"/>
+  <box at="19.5 3 36" size="2 1 6" color="n"/>
+  <box at="19.5 2 37" size="2 1 4" color="n"/>
+  <box at="19.5 1 38" size="2 1 2" color="n"/>
+  <box at="19.5 22 35" size="2 1 8" color="s"/>
+  <box at="19.5 23 35" size="2 1 8" color="s"/>
+  <box at="19.5 24 35" size="2 1 8" color="s"/>
+  <box at="19.5 24 38" size="2 1 2" color="M"/>
+  <box at="19.5 25 35" size="2 1 8" color="s"/>
+  <box at="19.5 25 38" size="2 1 2" color="M"/>
+  <box at="19.5 26 35" size="2 1 8" color="s"/>
+  <box at="19.5 26 38" size="2 1 2" color="M"/>
+  <box at="19.5 27 35" size="2 1 8" color="s"/>
+  <box at="19.5 27 38" size="2 1 2" color="M"/>
+  <box at="19.5 28 35" size="2 1 8" color="s"/>
+  <box at="19.5 28 38" size="2 1 2" color="M"/>
+  <box at="19.5 29 35" size="2 1 8" color="s"/>
+  <box at="19.5 29 38" size="2 1 2" color="M"/>
+  <box at="19.5 30 35" size="2 1 8" color="s"/>
+  <box at="19.5 30 38" size="2 1 2" color="M"/>
+  <box at="19.5 31 35" size="2 1 8" color="s"/>
+  <box at="19.5 31 38" size="2 1 2" color="M"/>
+  <box at="19.5 32 35" size="2 1 8" color="s"/>
+  <box at="19.5 32 38" size="2 1 2" color="M"/>
+  <box at="19.5 33 35" size="2 1 8" color="s"/>
+  <box at="19.5 33 38" size="2 1 2" color="M"/>
+  <box at="19.5 34 35" size="2 1 8" color="s"/>
+  <box at="19.5 34 38" size="2 1 2" color="M"/>
+  <box at="19.5 35 35" size="2 1 8" color="s"/>
+  <box at="19.5 36 36" size="2 1 6" color="s"/>
+  <box at="19.5 37 37" size="2 1 4" color="s"/>
+  <box at="19.5 38 38" size="2 1 2" color="s"/>
+</sequence>
+<action name="north" label="Verso nord"><all><rule in="n" out="L"/><rule in="N" out="K"/></all></action>
+<action name="east" label="Verso est"><all><rule in="e" out="L"/><rule in="E" out="K"/></all></action>
+<action name="south" label="Verso sud"><all><rule in="s" out="L"/><rule in="M" out="K"/></all></action>
+<action name="west" label="Verso ovest"><all><rule in="w" out="L"/><rule in="V" out="K"/></all></action>

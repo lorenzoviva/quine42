@@ -1,0 +1,23 @@
+<!-- A hoarding on two legs: what stands for a wide tall thing of a kerb until the world has its own. -->
+<sequence values="BDFOQPabc" size="40 10 60" name="Tavola delle affissioni">
+  <color symbol="D" value="6b4c30" name="legno scuro"/>
+  <color symbol="F" value="e2dac6" name="carta"/>
+  <color symbol="O" value="c98a4a" name="foglio ocra"/>
+  <color symbol="Q" value="a9b7a0" name="foglio salvia"/>
+  <color symbol="P" value="5d6d62" name="vernice"/>
+  <color symbol="a" value="4f6a5a" name="verde"/>
+  <color symbol="b" value="566579" name="azzurro cupo"/>
+  <color symbol="c" value="7c5a4a" name="bruno"/>
+  <!-- Two legs, a frame, sheets pasted over: patches of colour, no writing. -->
+  <box at="6 4 0" size="3 3 25" color="D"/>
+  <box at="33 4 0" size="3 3 25" color="D"/>
+  <box at="19.5 3.5 25" size="38 4 33" color="D"/>
+  <box at="19.5 6 27" size="34 1 29" color="F"/>
+  <box at="12.5 6 38" size="16 1 16" color="P"/>
+  <box at="28.5 6 44" size="12 1 10" color="O"/>
+  <box at="28.5 6 30" size="12 1 12" color="Q"/>
+  <box at="12.5 6 30" size="16 1 6" color="O"/>
+  <!-- The paint: the seed chooses one. -->
+  <one steps="1"><rule in="P" out="a"/><rule in="P" out="b"/><rule in="P" out="c"/></one>
+  <all symmetry="(xyz)"><rule in="aP" out="*a"/><rule in="bP" out="*b"/><rule in="cP" out="*c"/></all>
+</sequence>

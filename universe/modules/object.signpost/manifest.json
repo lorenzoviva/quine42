@@ -1,0 +1,30 @@
+{
+  "id": "object.signpost",
+  "name": "Palo dei cartelli",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un palo con una tavola per ogni strada: dice che cosa c’è da quella parte e quanti passi sono.",
+  "tags": [
+    "cartello"
+  ],
+  "context": "incroci delle strade",
+  "lore": "Chi ne storta uno per scherzo manda un carro dalla parte sbagliata, e prima o poi lo viene a sapere.",
+  "appearance": {
+    "model": "street-signpost",
+    "class": "monument",
+    "glyph": "†",
+    "color": "#c89a5a",
+    "look": "un palo di legno con le tavole a freccia, una per strada"
+  },
+  "physics": {
+    "solid": true,
+    "radius": 0.25
+  },
+  "interaction": {
+    "type": "read"
+  },
+  "spot": [
+    "road.signpost"
+  ]
+}

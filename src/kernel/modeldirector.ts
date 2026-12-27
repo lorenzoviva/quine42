@@ -155,6 +155,8 @@ export const propRequest = (id: string, t: WorldProp): SculptRequest => ({
   contesto: t.spot ? `in the streets of this world (${t.spot}); the world writes what it says: no letter, no word on it` : `outdoors in the towns of this world (${t.places.join(', ')})`,
   tiles: [...t.tiles],
   ...(t.light ? { light: true } : {}),
+  // On a kerb a body and a half pass behind it (T835).
+  ...(t.places.includes('street') && t.class !== 'tree' ? { kerb: true } : {}),
   // What the kernel shows doing its work (T835) is sculpted for it: no model of the library has those actions.
   ...(t.spot && SPOT_ACTS[t.spot] ? { acts: SPOT_ACTS[t.spot] } : {}),
   approved: true,
@@ -287,6 +289,12 @@ export class ModelDirector {
         if (this.skip.has(id) || (k.forms.info(id) ? !tooSmall(t, k.forms.modelTiles(id)) : !lacks(id))) continue;
         out.push(propRequest(id, t));
       }
+    // Those along the streets (T835): a hydrant, a bench, the world's own signpost; what stands for each is of the seed until then.
+    for (const t of k.streetThings(all)) {
+      const id = k.propModel(t);
+      if (this.skip.has(id) || out.some((r) => r.id === id) || (k.forms.info(id) ? !tooSmall(t, k.forms.modelTiles(id)) : !lacks(id))) continue;
+      out.push(propRequest(id, t));
+    }
     for (const [code, t] of Object.entries(k.palette)) {
       if (code === '?' || !lacks(t.model)) continue;
       // A line (T549, ADR-0280): its model is the arm, half of a piece from the middle of a tile to its edge, which the kernel turns toward the neighbours.

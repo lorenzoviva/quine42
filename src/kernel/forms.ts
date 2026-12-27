@@ -220,6 +220,11 @@ export interface FormComp {
   /** Actions done on this instance, in order (the door opened, then closed): replayed on the form. */
   done?: string[];
   /**
+   * Actions it is shown with now, over those done (T835, `world.form_show`): a signal that says go, the boards of a signpost. Only how it is drawn:
+   * where one stands is the form's without them, and nothing keeps them.
+   */
+  show?: string[];
+  /**
    * The model it should wear when the library has it (its own, or a structure's), and its class: until
    * then `model` is the generic one of the class; the kernel switches when the program arrives.
    */
@@ -2313,6 +2318,9 @@ export function instanceGrid(forms: Forms, f: Form, done: string[], out?: readon
   }
   return grid;
 }
+
+/** The actions an instance is drawn with (T835): those done on it, then those it is shown with. */
+export const drawnActions = (fc: Pick<FormComp, 'done' | 'show'> | undefined): string[] => [...(fc?.done ?? []), ...(fc?.show ?? [])];
 
 /**
  * The grid of an instance with one more action done on it (T775), a copy: what `instanceGrid` gives with `name` after the others, without

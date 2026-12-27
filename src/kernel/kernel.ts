@@ -13,7 +13,7 @@ import { askCover, COVER_TASK, namedKinds } from './agents/cover';
 import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
-import { EXAMPLE_ORIGIN, keptExample, neededExamples, spotsOf, standsFor } from './seedthings';
+import { EXAMPLE_ORIGIN, keptExample, neededExamples, SEED_SIGN, spotsOf, standsFor } from './seedthings';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, LOAD_BUDGET_MS, MAX_AUTOMATA, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
@@ -27,7 +27,7 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, type StripKind, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, type StripKind, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetNode, type NetSource, type NetType, type SpotPlace, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
 import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
@@ -35,9 +35,11 @@ import { BORE_CLEAR, DECK_THICK, NO_WORK, deckTooLow, hasWork, pinnedLevels, spa
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { DELVE_LIMITS, DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
 import { BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, railStop, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
-import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
+import { bankSeatSpots, cornerWork, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, standTiles, type CrossingArms, type PlanSpot, type SeatSpot, type SpotComp, type SpotTile } from './netspots';
+import { boardsOf, bareName, signLines, signText, SIGN_WORDS, waysKnown, type Landmark } from './signposts';
+import { crossingArms, drawThing, endQuadrant, footBox, guessedFoot, kerbHolds, kerbPoint, kerbRow, roadEnds, streetOrigin, streetStandIn, STREET_SALTS, tilesTaken, waysideTile, type FootBox } from './streetthings';
 import { pickWeighted, placesOf } from './complexprops';
-import { ownProps, propModelId, PROPS_FILE, PROPS_LIMITS, propsFor, propsOf, writeWorldProps, type PropPlace } from './worldprops';
+import { ownProps, propForSpot, propModelId, PROPS_FILE, PROPS_LIMITS, propsFor, propsOf, writeWorldProps, type PropPlace, type PropSpot, type WorldProp } from './worldprops';
 import { PROPS_TASK, writeProps } from './agents/props';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readBorderText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
@@ -131,7 +133,7 @@ import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPie
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, KeptRoute, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { COMMONS_LAKES, COMMONS_LINES, COMMONS_NAMES, COMMONS_RIVERS, COMMONS_ROADS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, drawnEnvironments, takesWard, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawHydroName, drawName, fitRegion, givenLand, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
@@ -155,7 +157,7 @@ import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelVal
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
-import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
+import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, WAYS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
 import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type RidesBySetting, type ServedNet, type SettingRide } from './rides';
 import { landcraftIn, ridesOf } from './settingsdata';
@@ -464,6 +466,30 @@ const LOOK_CHARS = 1200;
 /** What the fault `universe:kernel` says first (T312): the panel of the faults, which shows the head of a reason, says the world is read-only. */
 export const READ_ONLY_WORDS = 'sola lettura: niente si salva, il Concilio usa i modelli locali';
 
+/**
+ * What stands along a street of a place (T835, `placeStreet`): its spot, the tiles it takes, towards what it leans; the thing of the list it is, or what the
+ * kernel writes on it, or the post it is. Derived with the place, never saved: who took it or broke it is known by its origin.
+ */
+interface StreetRec {
+  tile: number;
+  tiles: number[];
+  origin: string;
+  name: string;
+  place: SpotPlace;
+  net: string;
+  dx: number;
+  dy: number;
+  thing?: WorldProp;
+  sign?: string;
+  /** A post: the ways of its crossing, the names of its streets, what it was written from and what it says. */
+  post?: { arms: readonly boolean[]; names: string[]; marks?: readonly Landmark[]; text?: string; boards?: string[]; plain?: boolean };
+  id?: Id;
+  /** The model it was put on its kerb with, whether its form was measured, whether it was its own. */
+  shown?: string;
+  measured?: boolean;
+  own?: boolean;
+}
+
 export interface Chunk {
   cx: number;
   cy: number;
@@ -513,6 +539,8 @@ export interface Chunk {
   pins?: Record<string, number>;
   /** The seat of the nets on its grid (T730, `seatGround`): the tiles the kernel holds, its gates, its fronts; derived with its plan, never saved. */
   seat?: SeatGround;
+  /** What stands along its streets (T835): the kernel's own list of it, as long as the place is loaded. */
+  street?: StreetRec[];
   /**
    * The works of the seats on it (T734, ADR-0400, `seatworks.ts`): the decks of the viaducts and of the high bridges, the bores of the tunnels,
    * the pillars; where a body stands at its height (`workFloor`). Derived from the mark of its plan when it is laid out, the server's in a thin
@@ -1708,6 +1736,7 @@ export class Kernel {
       form_do: (id, action) => this.formAsked(id, (e) => typeof action === 'string' && this.doModelAction(e, action)),
       form_actions: (id) => flat(this.formActionsSeen(id)),
       form_reset: (id) => this.formAsked(id, (e) => this.resetForm(e)),
+      form_show: (id, actions) => this.formShown(id, actions),
       // Inside an event a wanderer caused (T773) the words reach that wanderer, whoever is acting now: outside an action nobody heard them.
       say: (text) => (this.hearing?.chi !== undefined && this.wanderersById.has(this.hearing.chi) ? this.tell(this.hearing.chi, String(text).slice(0, 300)) : this.message(String(text).slice(0, 300))),
       speak: (id, text) => this.speak(id, String(text)),
@@ -3096,6 +3125,12 @@ export class Kernel {
 
   private itemSpec = (id: string): ItemSpec | undefined => specOf(this.content.get(id));
 
+  /** What a module says a thing is doing now (T835, the component `status`), for who looks at it: a short line, whatever it wrote. */
+  private statusOf(id: Id): string | undefined {
+    const text = this.ecs.get(id, 'status')?.text;
+    return typeof text === 'string' && text.trim() ? text.replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim().slice(0, 80) : undefined;
+  }
+
   /** Name of an entity as the player knows it: an individual's name, or its kind. */
   nameOf(id: Id): string {
     const identity: Identity | undefined = this.ecs.get(id, 'identity');
@@ -3107,7 +3142,8 @@ export class Kernel {
     if (who) return who;
     // A piece of an interior no module wears (T514): its name in the library. A building (T837: whoever stands in the middle of the court of a castle
     // is where the castle is): what it is.
-    return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? this.ecs.get(id, 'structure')?.concept ?? 'qualcosa';
+    // What stands along a street (T835): as the list of the universe calls it.
+    return this.ecs.get(id, 'spot')?.name ?? this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? this.ecs.get(id, 'structure')?.concept ?? 'qualcosa';
   }
 
   // --- Universe loading & hot reload ----------------------------------------------------------
@@ -3408,6 +3444,7 @@ export class Kernel {
   // The shares of what the modules ask of the forms (T775, `LUA_LIMITS.forms`): the changes and the readings of a tick, the changes of a minute.
   private readonly formChanges = new TickShare();
   private readonly formReads = new TickShare();
+  private readonly formShows = new TickShare();
   private readonly formsLately = new Lately(60);
 
   /** What a change of a thing's form counts for (T775): one every so many voxels its actions go over, the minute's whole share at most. */
@@ -3443,6 +3480,18 @@ export class Kernel {
     return true;
   }
 
+  /**
+   * `world.form_show(id, actions)` (T835): a thing of this world drawn with some actions of its program done, by their names (a text, commas between
+   * them), nothing else of it touched. A name its program does not have draws nothing. Whether anything changed.
+   */
+  private formShown(id: unknown, actions: unknown): boolean {
+    if (this.mirror || typeof id !== 'number' || !this.ecs.alive.has(id) || !this.ecs.has(id, 'form') || ['player', 'remote', 'structure'].some((c) => this.ecs.has(id, c))) return false;
+    if (actions !== undefined && actions !== null && typeof actions !== 'string') return false;
+    const L = LUA_LIMITS.forms;
+    if (!this.formShows.take(this.luaModule ?? '', this.tickCount, L.shows.value)) return this.askedTooOften('form', `più di ${L.shows.value} cose mostrate in un tick: mostra solo ciò che cambia`);
+    return this.showForm(id, String(actions ?? '').slice(0, 200).split(',').map((a) => a.trim()).filter((a) => /^[\w-]{1,40}$/.test(a)));
+  }
+
   /** What `world.form_actions(id)` gives Lua (T775): the names of the actions that would change the thing now, within the share of the tick. */
   private formActionsSeen(id: unknown): string[] {
     const it = this.formOf(id);
@@ -3460,7 +3509,7 @@ export class Kernel {
    * of a class, which many kinds share), and not a figure (people and animals change by other means).
    */
   shapeModel(id: Id): string | undefined {
-    if (this.ecs.has(id, 'fitted')) return undefined;
+    if (this.ecs.has(id, 'fitted') || this.ecs.has(id, 'spot')) return undefined;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (!fc || GENERIC.has(fc.model) || isGhostModel(fc.model) || !this.forms.info(fc.model) || this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.persona) return undefined;
     return categoryOf(this.forms.classOf(fc.model)) === 'figure' ? undefined : fc.model;
@@ -4736,6 +4785,8 @@ export class Kernel {
   /** What the nets keep of the world is forgotten (T730): its ground is another (the hydrography made again, the seen land read), or its places are gone. */
   private netsForget(): void {
     this.netsState = undefined;
+    this.stopsKnown.clear();
+    this.stopWards.clear();
     this.netGround.clear();
     this.netWant.clear();
   }
@@ -5131,7 +5182,7 @@ export class Kernel {
     if (this.mirror || (this.config.complexes !== true && !this.netsWorld())) return [];
     const own = ownProps(this.files);
     if (!own) return this.deferred ? ['world'] : [];
-    if (own.length + PROPS_LIMITS.eachPlace > PROPS_LIMITS.most) return [];
+    if (own.filter((t) => !t.spot).length + PROPS_LIMITS.eachPlace > PROPS_LIMITS.most) return [];
     return this.propPlaces().filter((at) => propsFor(own, [at]).length < PROPS_LIMITS.eachPlace);
   }
 
@@ -5179,6 +5230,7 @@ export class Kernel {
     }
     this.repo.write(PROPS_FILE, text, PROPS_TASK);
     this.applyFiles({ ...this.repo.working });
+    this.refurnishStreets();
     const c = this.commitContent(`artista: ${request} (${list.map((t) => t.name).join(', ')})`, PROPS_TASK, 'artist', COMUNE);
     this.council.say('kernel', 'approva', `arredi all’aperto: ${list.map((t) => t.name).join(', ')} (commit ${c.id})`, undefined, PROPS_TASK);
     return true;
@@ -5209,61 +5261,23 @@ export class Kernel {
 
   /**
    * The things on the spots of a place's seats (T731, ADR-0399; `seatSpots`), the first time the place is laid with a seat: on each spot,
-   * by the seed, nothing (a share always), or what its name asks for — the signs with the names of the streets (and of the lines) at the
-   * corners, from the reserve, on the seed's sign; a vehicle of the library in the parking lane; a thing of the library made for it, else the
-   * prop of the setting of its kind (the lamps), else, for the furniture, a thing whose rule of appearance says the sidewalk. Never before a
-   * door of its lots, a gate, a ford, a way of the place that comes out on the seat.
+   * by the seed, nothing (a share always), or what its name asks for — a vehicle of the library in the parking lane; the shelter and the board of a
+   * stop; a thing of the library made for it, else, for the furniture, a thing whose rule of appearance says the sidewalk. Never before a
+   * door of its lots, a gate, a ford, a way of the place that comes out on the seat. The signs with the names of the streets and what the list of the
+   * universe puts there are never written (T835, `placeStreet`).
    */
   private composeSpots(ch: Chunk, plan: ChunkPlan, result: LayoutResult, seat: SeatGround): PlanSpot[] {
     const S = this.config.chunkSize, seed = this.config.seed;
     const tiles = ch.tiles;
-    const ways = defaultCodes(this.palette, this.pathCode());
-    // Nothing stands before the mouth of a stair of the nets under the ground (T735), as before a door.
-    const doors = new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors), ...(result.crossings ?? []), ...(ch.under?.mouths ?? [])]);
-    // The ways of the place that come out on the seat (the mouths of its lanes), and its doors drawn on the ground.
-    const mouths = new Set<number>();
-    for (let i = 0; i < S * S; i++) {
-      if (seat.held.has(i)) continue;
-      const code = tiles[i];
-      if (code !== ways.road && code !== this.pathCode() && this.palette[code]?.layer !== 'door') continue;
-      const c = i % S, r = Math.floor(i / S);
-      if ([[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([x, y]) => x >= 0 && y >= 0 && x < S && y < S && seat.held.has(y * S + x))) mouths.add(i);
-    }
-    // What a platform keeps clear (T739): its gates and its doors, the mouth of a lane; a square paved all along it is no mouth (one gets there
-    // anywhere), and before the building of the stop the middle of its front.
-    const onto = new Set(doors);
-    for (const i of mouths) {
-      doors.add(i);
-      const wide = [1, S].some((d) => {
-        let n = 1;
-        for (const e of [d, -d]) for (let j = i + e; mouths.has(j) && (d === S || Math.floor(j / S) === Math.floor(i / S)); j += e) n++;
-        return n > WIDE_MOUTH;
-      });
-      if (!wide) onto.add(i);
-    }
-    const stop = readPlanPrecinct(plan.precinct, S);
-    if (stop?.id === STATION_ID && stop.lot) {
-      const [x0, y0, x1, y1] = stop.lot, mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1;
-      onto.add(stop.turn === 0 ? y1 * S + mx : stop.turn === 1 ? my * S + x1 : stop.turn === 2 ? y0 * S + mx : my * S + x0);
-    }
+    const { doors, mouths } = this.spotDoors(ch, result, seat);
+    const onto = this.platformDoors(plan, doors, mouths);
+    for (const i of mouths) doors.add(i);
     // The codes its sidewalks are written with (its kind's, or the world's).
     const sidewalk = new Set<string>();
     for (const i of seat.held) if (STRIPS[seat.strips[i] - 1] === 'sidewalk') sidewalk.add(tiles[i]);
-    const things = [...this.modules.values()]
-      .map((e) => e.manifest)
-      // Never a thing one reads: a sign without a name is no furniture.
-      .filter((m) => this.spotFits(m) && !this.ofRails(m.name) && m.interaction?.type !== 'read' && Array.isArray(m.spawn?.tiles) && m.spawn!.tiles.some((t) => sidewalk.has(t)))
-      .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
-      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    const things = this.kerbModules(sidewalk);
     const land = this.ridesFor(ch).filter((r) => r.medium === 'land');
-    const sideNet = (side: number): string | undefined => {
-      for (let k = 0; k < S; k++) {
-        const i = side === 0 ? k * S : side === 1 ? k * S + S - 1 : side === 2 ? k : (S - 1) * S + k;
-        if (seat.held.has(i) && !seat.nodes[i] && seat.net[i]) return seat.nets[seat.net[i] - 1];
-      }
-      return undefined;
-    };
-    const borderOf = (side: number): Border => (side === 0 ? { x: ch.cx, y: ch.cy, axis: 1 } : side === 1 ? { x: ch.cx + 1, y: ch.cy, axis: 1 } : side === 2 ? { x: ch.cx, y: ch.cy, axis: 0 } : { x: ch.cx, y: ch.cy + 1, axis: 0 });
+    // What names a street or a line is not written (T835): the reserve says it every time the place is laid (`placeStreet`).
     const out: PlanSpot[] = [];
     // The spots of the bank first (T707, T761: a mill, a washhouse, a jetty, one of a kind a place at most), then those of the sidewalks; a
     // thing on a spot of the bank keeps the spots of the sidewalks off its tile and the four beside it, so the way of who walks the bank stays free.
@@ -5273,18 +5287,12 @@ export class Kernel {
       if (s.place !== 'platform' && hash32(seed, wx, wy, SPOT_SALTS.nothing) / 4294967296 < SPOT_NOTHING) return;
       const h = hash32(seed, wx, wy, SPOT_SALTS.pick);
       const what = spotWhat(s.place, s.name);
-      if (what === 'road' || what === 'line') {
-        const said = [...new Set(s.sides.map((side) => this.netName(what, s.sides.length > 1 ? (sideNet(side) ?? s.net) : s.net, borderOf(side))).filter((n): n is string => !!n))];
-        const made = this.madeFor(s.name, (m) => this.spotFits(m) && m.interaction?.type === 'read');
-        const module = pickWeighted(made, h)?.id ?? this.signModule();
-        const m = module ? this.modules.get(module)?.manifest : undefined;
-        if (!said.length || !m || !this.spotFits(m)) return;
-        out.push({ ...spotPoint(s, S, this.spotRadius(m)), tile: s.tile, name: s.name, module: m.id, sign: said.join(' · ') });
-      } else if (what === 'board') {
+      if (what === 'road' || what === 'line' || what === 'post' || what === 'signal') return;
+      if (what === 'board') {
         // The board of the runs of a stop (T739): the world's own, else the seed's; the name of its line is written on it, its runs are read there.
         const made = this.madeFor(s.name, (m) => this.spotFits(m) && m.interaction?.type === 'read');
         const m = this.modules.get(pickWeighted(made, h)?.id ?? '')?.manifest;
-        const line = this.netName('line', s.net, borderOf(s.sides[0]));
+        const line = this.netName('line', s.net, this.borderOfSide(ch, s.sides[0]));
         if (m) out.push({ ...spotPoint(s, S, this.spotRadius(m)), yaw: towardRails(s), tile: s.tile, name: s.name, module: m.id, ...(line ? { sign: line } : {}) });
       } else if (s.name === SHELTER_SPOT) {
         const made = this.madeFor(s.name, (m) => this.shelterFits(m));
@@ -5297,6 +5305,9 @@ export class Kernel {
         if (module) out.push({ ...spotPoint(s, S, 0.5), tile: s.tile, name: s.name, module });
       } else {
         const made = this.madeFor(s.name, (m) => this.spotFits(m));
+        // What the list of the universe puts there is drawn every time (T835, `placeStreet`).
+        if (!made.length && (s.name === 'road.lamp' || s.name === 'road.prop' || (s.name === 'road.furniture' && !things.length))) return;
+        if (s.name === 'road.prop') return;
         const prop = made.length ? undefined : this.spotProp(s.name);
         // The furniture with no name of a kind: the things of the library whose rule of appearance says the sidewalk.
         const pool = made.length ? made : prop ? [] : s.name.endsWith('.furniture') ? things : [];
@@ -5321,12 +5332,7 @@ export class Kernel {
         if (!near.has(s.tile)) put(s);
       }
     // The foot of a mast (T740): open ground of the place a thing stands on, never in a lot.
-    const lotted = new Set<number>();
-    for (const b of ch.blockLot ? [ch.blockLot, ...result.lots] : result.lots) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) lotted.add(r * S + c);
-    const open = (i: number) => {
-      const t = this.palette[tiles[i]];
-      return !!t && !t.solid && !t.indoor && t.layer !== 'liquid' && t.layer !== 'door' && !isVoid(t) && !lotted.has(i);
-    };
+    const open = this.openTiles(ch, result);
     for (const s of seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules: (n) => this.spotRules(n), doors, open })) {
       if (out.length >= MAX_PLAN_SPOTS) break;
       if (!near.has(s.tile)) put(s);
@@ -5412,6 +5418,9 @@ export class Kernel {
       const p = this.ecs.get(id, 'pos');
       if (clear.has((Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S))) this.ecs.destroy(id);
     }
+    // What the list of the universe put there, on any of its tiles (T835).
+    for (const r of ch.street ?? []) if (r.tiles.some((t) => clear.has(t))) this.dropStreet(r);
+    if (ch.street) ch.street = ch.street.filter((r) => !r.tiles.some((t) => clear.has(t)));
     const road = this.seatCodes().road;
     const cells = [...ch.tiles];
     let changed = false;
@@ -5442,6 +5451,8 @@ export class Kernel {
     spots.forEach((s, i) => {
       const origin = `${ch.key}#k${i}`;
       if (this.consumed.has(origin)) return;
+      // The names and the lamps a plan of before T835 wrote: they are drawn again beside the rest (`placeStreet`).
+      if (ch.seat && (/^(road|line)\.sign$/.test(s.name) || (s.model && s.name === 'road.lamp'))) return;
       const x = ch.cx * S + s.x, y = ch.cy * S + s.y;
       if (s.module) {
         const m = this.modules.get(s.module);
@@ -5455,7 +5466,9 @@ export class Kernel {
         const e = this.spawnModuleEntity(m, x, y, ch.key, origin);
         // The board of a stop (T739): what is read on it is the timetable (`stopBoard`).
         if (s.name === BOARD_SPOT) this.ecs.set(e, 'timetable', {});
-        if (s.sign) this.ecs.set(e, 'sign', { text: s.sign } satisfies SignComp);
+        // A board written when the reserve had no name of a line has it as soon as there is one (T835).
+        const line = s.sign ?? (s.name === BOARD_SPOT ? this.lineNameAt(ch, s.tile) : undefined);
+        if (line) this.ecs.set(e, 'sign', { text: line } satisfies SignComp);
         const fc: FormComp | undefined = this.ecs.get(e, 'form');
         if (fc) fc.yaw = s.yaw;
       } else if (s.model && this.forms.info(s.model)) {
@@ -5463,6 +5476,466 @@ export class Kernel {
         this.ecs.spawn({ pos: { x, y }, glyph: { ch: '¦', color: '#9a9a9a' }, body: { r: SPOT_PROP_R, solid: true }, form: { model: s.model, seed: 1, yaw: s.yaw } satisfies FormComp, origin: { key: origin }, chunk: { key: ch.key }, spot: { name } satisfies SpotComp });
       }
     });
+  }
+
+  // --- What stands along the streets (T835, ADR-0455; streetthings.ts, signposts.ts) ----------------------------------------------------
+
+  /**
+   * The things of the world whose rule of appearance says the sidewalk (T731), as the furniture of a kerb: never a thing one reads (a sign without a
+   * name is no furniture), nor what stands by the rails.
+   */
+  private kerbModules(sidewalk: ReadonlySet<string>): Array<{ id: string; weight: number }> {
+    return [...this.modules.values()]
+      .map((e) => e.manifest)
+      .filter((m) => this.spotFits(m) && !this.ofRails(m.name) && m.interaction?.type !== 'read' && Array.isArray(m.spawn?.tiles) && m.spawn!.tiles.some((t) => sidewalk.has(t)))
+      .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  /** What nothing stands before on the seats of a place (T731): its doors, its gates, its fords, the mouth of a stair under the ground (T735); and the ways of the place that come out on the seat (the mouths of its lanes), its doors drawn on the ground. */
+  private spotDoors(ch: Chunk, result: LayoutResult, seat: SeatGround): { doors: Set<number>; mouths: Set<number> } {
+    const S = this.config.chunkSize, path = this.pathCode(), road = defaultCodes(this.palette, path).road;
+    const doors = new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors), ...(result.crossings ?? []), ...(ch.under?.mouths ?? [])]);
+    const mouths = new Set<number>();
+    for (let i = 0; i < S * S; i++) {
+      if (seat.held.has(i)) continue;
+      const code = ch.tiles[i];
+      if (code !== road && code !== path && this.palette[code]?.layer !== 'door') continue;
+      const c = i % S, r = Math.floor(i / S);
+      if ([[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([x, y]) => x >= 0 && y >= 0 && x < S && y < S && seat.held.has(y * S + x))) mouths.add(i);
+    }
+    return { doors, mouths };
+  }
+
+  /**
+   * What the platforms of a place keep clear (T739): its gates and its doors, the mouth of a lane; a square paved all along it is no mouth (one gets there
+   * anywhere), and before the building of the stop the middle of its front.
+   */
+  private platformDoors(plan: ChunkPlan, doors: ReadonlySet<number>, mouths: ReadonlySet<number>): Set<number> {
+    const S = this.config.chunkSize;
+    const onto = new Set(doors);
+    for (const i of mouths) {
+      const wide = [1, S].some((d) => {
+        let n = 1;
+        for (const e of [d, -d]) for (let j = i + e; mouths.has(j) && (d === S || Math.floor(j / S) === Math.floor(i / S)); j += e) n++;
+        return n > WIDE_MOUTH;
+      });
+      if (!wide) onto.add(i);
+    }
+    const stop = readPlanPrecinct(plan.precinct, S);
+    if (stop?.id === STATION_ID && stop.lot) {
+      const [x0, y0, x1, y1] = stop.lot, mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1;
+      onto.add(stop.turn === 0 ? y1 * S + mx : stop.turn === 1 ? my * S + x1 : stop.turn === 2 ? y0 * S + mx : my * S + x0);
+    }
+    return onto;
+  }
+
+  /** The tiles of a place a thing may stand on off its seats: open ground one walks outdoors, never in a lot. */
+  private openTiles(ch: Chunk, result: LayoutResult): (i: number) => boolean {
+    const S = this.config.chunkSize;
+    const lotted = new Set<number>();
+    for (const b of ch.blockLot ? [ch.blockLot, ...result.lots] : result.lots) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) lotted.add(r * S + c);
+    return (i) => {
+      const t = this.palette[ch.tiles[i]];
+      return !!t && !t.solid && !t.indoor && t.layer !== 'liquid' && t.layer !== 'door' && !isVoid(t) && !lotted.has(i);
+    };
+  }
+
+  /** The border of a side of a place (west, east, north, south). */
+  private borderOfSide(ch: Pick<Chunk, 'cx' | 'cy'>, side: number): Border {
+    return sideBorder(ch.cx, ch.cy, side as NetSide);
+  }
+
+  /** The name of the line whose platform a tile of a place is on, from the reserve (T835: for a board written before it had one). */
+  private lineNameAt(ch: Chunk, tile: number): string | undefined {
+    const S = this.config.chunkSize, net = ch.seat?.net[tile];
+    if (!ch.seat || !net) return undefined;
+    const c = tile % S, r = Math.floor(tile / S), off = [c, S - 1 - c, r, S - 1 - r];
+    return this.netName('line', ch.seat.nets[net - 1], this.borderOfSide(ch, off.indexOf(Math.min(...off))));
+  }
+
+  /** The names on a sign of a street or of a line (T731): of a corner, those of its two streets. */
+  private namesOn(ch: Chunk, seat: SeatGround, s: Pick<SeatSpot, 'sides' | 'net'>, kind: 'road' | 'line'): string[] {
+    const S = this.config.chunkSize;
+    const sideNet = (side: number): string | undefined => {
+      for (let k = 0; k < S; k++) {
+        const i = side === 0 ? k * S : side === 1 ? k * S + S - 1 : side === 2 ? k : (S - 1) * S + k;
+        if (seat.held.has(i) && !seat.nodes[i] && seat.net[i]) return seat.nets[seat.net[i] - 1];
+      }
+      return undefined;
+    };
+    return [...new Set(s.sides.map((side) => this.netName(kind, s.sides.length > 1 ? (sideNet(side) ?? s.net) : s.net, this.borderOfSide(ch, side))).filter((n): n is string => !!n))];
+  }
+
+  /** The outdoor things of the universe that stand in its streets, and those made for a spot of them (T835). */
+  private streetList(): readonly WorldProp[] {
+    return propsOf(this.files, this.complexModule()?.setting).filter((t) => t.places.includes('street'));
+  }
+
+  /** The model of a thing of the list, by its id in the library (`propModelId`): of the setting of its complexes, else of the world's. */
+  propModel(t: Pick<WorldProp, 'key'>): string {
+    return propModelId(this.complexModule()?.setting ?? this.config.setting ?? 'world', t.key);
+  }
+
+  /**
+   * What stands along the streets of a place (T835), drawn every time it is laid from its seat, the seed and the list of the universe, never written: the
+   * names of the streets and of the lines on their signs, a post at a crossing (and where a road ends, at the start, in a village without streets),
+   * a signal where the world has them, the sign over a mouth of the underground, the lamps and the furniture of the list, each as long as it is.
+   */
+  private placeStreet(ch: Chunk, plan: ChunkPlan, result: LayoutResult): void {
+    ch.street = undefined;
+    if (this.mirror || this.bandOf(ch.cx) !== 0) return;
+    const S = this.config.chunkSize, seed = this.config.seed, seat = ch.seat;
+    const signed = readPlanNets(plan.nets) ?? readPlanWorks(plan.works);
+    const nets = signed ? new SignedNets(S, ch.cx, ch.cy, signed) : undefined;
+    const list = this.streetList();
+    const out: StreetRec[] = [];
+    const taken = new Set<number>();
+    const add = (r: Omit<StreetRec, 'origin'>): void => {
+      out.push({ ...r, origin: streetOrigin(ch.key, r.tile) });
+      for (const t of r.tiles) taken.add(t);
+    };
+    const open = this.openTiles(ch, result);
+    const nodes = ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([dx, dy], k) => ({ x: ch.cx + dx, y: ch.cy + dy, q: 3 - k, node: nets?.node(ch.cx + dx, ch.cy + dy) })).map((n) => ({ ...n, arms: crossingArms(n.node?.arms) }));
+    for (const n of nodes) if (n.node?.master) this.noteStops(n.x, n.y, n.node);
+    const armsAt = (x: number, y: number) => nodes.find((n) => n.x === x && n.y === y)!.arms;
+    const { doors, mouths } = seat ? this.spotDoors(ch, result, seat) : { doors: new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors)]), mouths: new Set<number>() };
+    const at = seat && nets ? standTiles({ size: S, ground: seat, doors: [...doors, ...mouths] }) : new Map<number, SpotTile>();
+    if (seat && nets) {
+      // What the plan put on the spots stays where it is.
+      for (const s of readPlanSpots(plan.spots, S) ?? []) if (s.module && !/^(road|line)\.sign$/.test(s.name)) for (const t of [s.tile, ...(s.name === SHELTER_SPOT || /^(river|bank)\./.test(s.name) ? [s.tile - 1, s.tile + 1, s.tile - S, s.tile + S] : [])]) taken.add(t);
+      const sidewalk = new Set<string>();
+      for (const i of seat.held) if (STRIPS[seat.strips[i] - 1] === 'sidewalk') sidewalk.add(ch.tiles[i]);
+      const modules = this.kerbModules(sidewalk).length > 0;
+      const things = list.filter((t) => !t.spot), used = new Map<string, number>();
+      // The lamps of the streets: what the list calls so, else the tallest of what gives light on a tile.
+      const lit = things.filter((t) => t.light && t.tiles[0] <= 1).sort((a, b) => Number(b.key === 'lamp') - Number(a.key === 'lamp') || b.tiles[2] - a.tiles[2]);
+      const furniture = things.filter((t) => t !== lit[0]);
+      const lived = this.districtAt(ch.cx, ch.cy) !== 'none' || this.settledAt(ch.cx, ch.cy);
+      const signal = (propForSpot(list, 'road.signal')?.weight ?? (propForSpot(list, 'road.signal') ? 1 : 0)) / PROPS_LIMITS.weight;
+      const rules = (n: string) => this.spotRules(n);
+      const spots = [
+        ...stationSpots({ size: S, cx: ch.cx, cy: ch.cy, nets, ground: seat, rules, doors: this.platformDoors(plan, doors, mouths) }),
+        ...seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules, doors: [...doors, ...mouths], corner: (x, y, q) => cornerWork(seed, x, y, q, armsAt(x, y), signal) }),
+      ];
+      for (const s of spots) {
+        if (taken.has(s.tile)) continue;
+        const what = spotWhat(s.place, s.name);
+        if (what === 'vehicle' || what === 'board') continue;
+        const wx = ch.cx * S + (s.tile % S), wy = ch.cy * S + Math.floor(s.tile / S);
+        const base = { tile: s.tile, tiles: [s.tile], name: s.name, place: s.place, net: s.net, dx: s.dx, dy: s.dy };
+        if (what === 'post') {
+          const x = ch.cx + (s.dx > 0 ? 1 : 0), y = ch.cy + (s.dy > 0 ? 1 : 0);
+          add({ ...base, post: { arms: armsAt(x, y).walk, names: this.namesOn(ch, seat, s, 'road') } });
+          continue;
+        }
+        if (what === 'signal') {
+          add(base);
+          continue;
+        }
+        if (s.place !== 'platform' && hash32(seed, wx, wy, SPOT_SALTS.nothing) / 4294967296 < SPOT_NOTHING) continue;
+        if (what === 'road' || what === 'line') {
+          const names = this.namesOn(ch, seat, s, what);
+          if (names.length) add({ ...base, sign: names.join(' · ') });
+          continue;
+        }
+        const lamp = s.name === 'road.lamp';
+        if ((!lamp && s.name !== 'road.furniture' && s.name !== 'road.prop') || (s.name === 'road.furniture' && modules) || this.madeFor(s.name, (m) => this.spotFits(m)).length) continue;
+        // The verge of a road through the fields has nothing; where people live a bench, a trough, with open ground behind.
+        if (s.place === 'verge' && (!lived || !open(s.tile - s.dx - s.dy * S))) continue;
+        const row = (t: WorldProp) => (s.place === 'platform' ? [s.tile] : kerbRow(S, at, s.tile, tilesTaken(t.tiles[0]), taken));
+        const thing = lamp ? lit[0] : drawThing(furniture, seed, wx, wy, used, (t) => !!row(t));
+        if (!thing) continue;
+        used.set(thing.key, (used.get(thing.key) ?? 0) + 1);
+        add({ ...base, tiles: row(thing)!, thing });
+      }
+      // The sign over the mouth of a station under the ground: at the end of its stairwell, where nobody comes down.
+      this.mouthSigns(ch, seat, nets, open, taken, add);
+    }
+    // The posts where no crossing of the nets has one: where a road ends, at the start of the world, in a village without streets.
+    this.waysidePosts(ch, plan, nodes, at, open, doors, taken, add);
+    ch.street = out;
+    for (const r of out) this.raiseStreet(ch, r);
+  }
+
+  /** The tall sign of each mouth of a station under a place (T835), on the tile past its last step, else beside it. */
+  private mouthSigns(ch: Chunk, seat: SeatGround, nets: SignedNets, open: (i: number) => boolean, taken: ReadonlySet<number>, add: (r: Omit<StreetRec, 'origin'>) => void): void {
+    const S = this.config.chunkSize, u = ch.under;
+    if (!u?.mouths.length) return;
+    const under = ([0, 1, 2, 3] as const).flatMap((side) => nets.seatsOn(sideBorder(ch.cx, ch.cy, side)).filter((s) => s.station && (s.level === 'deep' || s.level === 'under')).map((s) => ({ side, net: s.net })))[0];
+    if (!under) return;
+    const kind = this.netKinds().find((k) => k.id === under.net);
+    const text = [bareName(kind?.name ?? ''), this.netName('line', under.net, this.borderOfSide(ch, under.side))].filter(Boolean).join(' · ');
+    const roads = new Set<StripKind>(['roadway', 'track', 'parking', 'channel']);
+    const free = (i: number) => i >= 0 && i < S * S && !taken.has(i) && !u.mouths.includes(i) && u.pits[i] === undefined && !seat.closed.has(i) && open(i) && !(seat.held.has(i) && roads.has(STRIPS[seat.strips[i] - 1]));
+    u.mouths.forEach((a, k) => {
+      if (u.pits[a] !== undefined) return;
+      let end = k;
+      while (end + 1 < u.mouths.length && u.pits[u.mouths[end + 1]] !== undefined) end++;
+      if (end === k) return;
+      const last = u.mouths[end], step = u.mouths[k + 1] - a, across = Math.abs(step) === 1 ? S : 1;
+      const tile = [last + step, last + across, last - across, last + step + across, last + step - across].find((i) => free(i) && (Math.abs(i % S - last % S) <= 1));
+      if (tile !== undefined) add({ tile, tiles: [tile], name: 'metro.sign', place: 'corner', net: under.net, dx: 0, dy: 0, sign: text });
+    });
+  }
+
+  /** The posts of a place no crossing gives one to (T835): of a road that ends at one of its nodes, of the start, of one village place in four. */
+  private waysidePosts(ch: Chunk, plan: ChunkPlan, nodes: ReadonlyArray<{ x: number; y: number; q: number; arms: CrossingArms }>, at: ReadonlyMap<number, SpotTile>, open: (i: number) => boolean, doors: ReadonlySet<number>, taken: ReadonlySet<number>, add: (r: Omit<StreetRec, 'origin'>) => void): void {
+    const S = this.config.chunkSize, seed = this.config.seed, seat = ch.seat;
+    const post = (tile: number, arms: readonly boolean[], on?: SpotTile) => add({ tile, tiles: [tile], name: 'road.signpost', place: on?.place ?? 'verge', net: '', dx: on?.dx ?? 0, dy: on?.dy ?? 0, post: { arms, names: [] } });
+    for (const n of nodes) {
+      if (!roadEnds(n.arms) || endQuadrant(seed, n.x, n.y, n.arms) !== n.q) continue;
+      const nx = (n.x - ch.cx) * S, ny = (n.y - ch.cy) * S;
+      const near = [...at].filter(([i, t]) => (t.place === 'kerb' || t.place === 'verge') && !taken.has(i)).map(([i, t]) => ({ i, t, d: Math.hypot((i % S) + 0.5 - nx, Math.floor(i / S) + 0.5 - ny) })).sort((a, b) => a.d - b.d || a.i - b.i)[0];
+      if (near && near.d < S / 2) return post(near.i, n.arms.walk, near.t);
+    }
+    const start = ch.cx === 0 && ch.cy === 0;
+    const village = this.settledAt(ch.cx, ch.cy) && !plan.precinct && !nodes.some((n) => n.arms.walk.filter(Boolean).length > 2) && hash32(seed, ch.cx >> 1, ch.cy >> 1, STREET_SALTS.post) % 4 === (ch.cx & 1) + 2 * (ch.cy & 1);
+    if (!start && !village) return;
+    const path = this.pathCode(), road = defaultCodes(this.palette, path).road;
+    const busy = new Set<number>(taken);
+    for (const id of this.ecs.query('chunk', 'pos', 'body')) {
+      if (this.ecs.get(id, 'chunk').key !== ch.key || !this.ecs.get(id, 'body').solid || this.ecs.has(id, 'mind') || this.ecs.has(id, 'structure')) continue;
+      const p = this.ecs.get(id, 'pos');
+      busy.add((Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S));
+    }
+    for (const d of doors) for (const e of [-S - 1, -S, -S + 1, -1, 0, 1, S - 1, S, S + 1]) busy.add(d + e);
+    const way = (i: number) => i >= 0 && !seat?.held.has(i) && (ch.tiles[i] === path || ch.tiles[i] === road);
+    const tile = waysideTile(S, (i) => i >= 0 && open(i) && !busy.has(i) && !seat?.held.has(i), way, [S / 2, S / 2]);
+    if (tile !== undefined) post(tile, [true, true, true, true]);
+  }
+
+  /**
+   * The things of the list that stand along the streets loaded (T835), each once, the nearest to a wanderer first: what the Sculptor is asked for where the
+   * library has not got it. `all`, those of every place loaded; else only of those a wanderer reaches soon.
+   */
+  streetThings(all = false): WorldProp[] {
+    const S = this.config.chunkSize, list = this.streetList();
+    const far = new Map<string, { t: WorldProp; d: number }>();
+    for (const ch of this.chunks.values())
+      for (const r of ch.street ?? []) {
+        const t = r.thing ?? propForSpot(list, (r.name === 'line.sign' || r.post?.plain ? 'road.sign' : r.name) as PropSpot);
+        const at = { x: ch.cx * S + (r.tile % S), y: ch.cy * S + Math.floor(r.tile / S) };
+        if (!t || r.id === undefined || (!all && !this.inReach(at.x, at.y))) continue;
+        const d = this.wandererDistance(at);
+        if (d < (far.get(t.key)?.d ?? Infinity)) far.set(t.key, { t, d });
+      }
+    return [...far.values()].sort((a, b) => a.d - b.d || (a.t.key < b.t.key ? -1 : 1)).map((x) => x.t);
+  }
+
+  /** The foot of a model of the library as a kerb reads it, once its form is there; asked for where it is not. */
+  private streetFoot(model: string, seed: number): FootBox | undefined {
+    const f = this.forms.ready(model, seed) ?? (this.forms.get(model, seed), undefined);
+    return f?.foot && f.result ? footBox(f.foot, f.result.grid.X, f.result.grid.Y, f.vpt) : undefined;
+  }
+
+  /** Puts a street thing in the world (T835), or puts it right where it is there already: its model, its point, what it says. */
+  private raiseStreet(ch: Chunk, r: StreetRec): void {
+    if (this.consumed.has(r.origin)) return;
+    const S = this.config.chunkSize;
+    if (r.post && !this.postSays(ch, r)) return this.dropStreet(r);
+    const X = ch.cx * S, Y = ch.cy * S;
+    const list = this.streetList();
+    const own = r.thing ?? propForSpot(list, (r.name === 'line.sign' || r.post?.plain ? 'road.sign' : r.name) as PropSpot);
+    const has = own && this.forms.usable(this.propModel(own)) ? this.propModel(own) : undefined;
+    let id = r.id !== undefined && this.ecs.alive.has(r.id) ? r.id : undefined;
+    if (r.thing) {
+      const t = r.thing;
+      // Of the seed, or, in a universe that has taken it away, the generic of its class.
+      const like = streetStandIn(t), standIn = this.forms.usable(like) ? like : this.forms.resolve(undefined, t.class);
+      let model = has ?? standIn;
+      let seed = this.forms.seedFor(model, r.origin), foot = this.streetFoot(model, seed);
+      // Its own model where it would stop who walks behind it: what stands for it stays (the second guarantee).
+      if (has && foot && !kerbHolds(foot) && r.place !== 'platform') (model = standIn), (seed = this.forms.seedFor(model, r.origin)), (foot = this.streetFoot(model, seed));
+      const p = kerbPoint(S, r.tiles, r, foot ?? guessedFoot(t.tiles), t.tiles[0] >= 1.5 && t.tiles[2] >= 2);
+      const form: FormComp = { model, seed, yaw: p.yaw, ...(has ? {} : { wanted: this.propModel(t), classe: t.class }) };
+      Object.assign(r, { shown: model, measured: !!foot, own: !!has });
+      if (id === undefined) id = this.ecs.spawn({ pos: { x: X + p.x, y: Y + p.y }, glyph: { ch: '¦', color: '#9a9a9a' }, body: { r: SPOT_PROP_R, solid: true }, form, origin: { key: r.origin }, chunk: { key: ch.key }, spot: { name: t.name, about: t.description } satisfies SpotComp });
+      else (Object.assign(this.ecs.get(id, 'pos'), { x: X + p.x, y: Y + p.y }), this.ecs.set(id, 'form', form), this.instanceFeet.delete(id));
+      r.id = id;
+      return;
+    }
+    // What the kernel makes work: a module of the seed, in the look the world gave it.
+    const plain = r.post?.plain, sign = r.post ? r.post.text : r.sign;
+    const module = sign !== undefined && (plain || r.name.endsWith('.sign')) && r.name !== 'metro.sign' ? (pickWeighted(this.madeFor(r.name === 'line.sign' ? 'line.sign' : 'road.sign', (m) => this.spotFits(m) && m.interaction?.type === 'read'), hash32(this.config.seed, X + (r.tile % S), Y + Math.floor(r.tile / S), SPOT_SALTS.pick))?.id ?? this.signModule()) : pickWeighted(this.madeFor(r.name, (m) => m.kind === 'entity'), r.tile)?.id;
+    const m = module ? this.modules.get(module) : undefined;
+    if (!m) return;
+    if (id !== undefined && this.ecs.get(id, 'module')?.id !== m.manifest.id) (this.ecs.destroy(id), (id = undefined));
+    if (id === undefined) {
+      const p = r.dx || r.dy ? spotPoint(r, S, Math.min(this.spotRadius(m.manifest), SPOT_RADIUS)) : { x: (r.tile % S) + 0.5, y: Math.floor(r.tile / S) + 0.5, yaw: 0 };
+      id = this.spawnModuleEntity(m, X + p.x, Y + p.y, ch.key, r.origin);
+      const fc: FormComp | undefined = this.ecs.get(id, 'form');
+      // What points somewhere, or says something to every side, is never turned.
+      if (fc) fc.yaw = sign !== undefined && r.name !== 'metro.sign' && (!r.post || plain) ? p.yaw : 0;
+      // Whatever the world has of its own, it is one of the things of the streets: its actions are not of the menu.
+      this.ecs.set(id, 'spot', { name: m.manifest.name, ...(m.manifest.description ? { about: m.manifest.description } : {}) } satisfies SpotComp);
+      if (own) this.wearOwn(id, own.spot!, own);
+      r.id = id;
+    }
+    if (sign !== undefined && (this.ecs.get(id, 'sign') as SignComp | undefined)?.text !== sign) this.ecs.set(id, 'sign', { text: sign } satisfies SignComp);
+    if (r.post && !plain) this.showForm(id, r.post.boards ?? []);
+  }
+
+  /** A thing of the seed that does a work of the streets, in the look this world gave it (T835): its own model if the library has it, else as soon as it does; and its name. */
+  private wearOwn(id: Id, spot: PropSpot, own = propForSpot(this.streetList(), spot)): void {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (!own) return;
+    this.ecs.set(id, 'spot', { name: own.name, about: own.description } satisfies SpotComp);
+    const model = this.propModel(own);
+    if (!fc) return;
+    if (this.forms.usable(model)) Object.assign(fc, { model, seed: this.forms.seedFor(model, this.ecs.get(id, 'origin')?.key ?? String(id)) });
+    else Object.assign(fc, { wanted: model, classe: own.class });
+  }
+
+  private dropStreet(r: StreetRec): void {
+    if (r.id !== undefined && this.ecs.alive.has(r.id)) this.ecs.destroy(r.id);
+    r.id = undefined;
+  }
+
+  /**
+   * What a post says now (T835), from what the world knows: its lines, its boards; the names of its streets alone, on a mere sign, where there is nothing
+   * around to say (`plain`). False where it says nothing at all: no post stands there.
+   */
+  private postSays(ch: Chunk, r: StreetRec): boolean {
+    const S = this.config.chunkSize, p = r.post!;
+    const lines = signLines(ch.cx * S + (r.tile % S) + 0.5, ch.cy * S + Math.floor(r.tile / S) + 0.5, (p.marks = this.landmarks()), p.arms);
+    p.boards = boardsOf(lines);
+    p.plain = !lines.length;
+    p.text = lines.length ? signText(lines, p.names) : p.names.join(' · ');
+    return !!p.text;
+  }
+
+  /** The stops of the lines at the node of a ward (T835), as the signs name them: on the ground, a station; under it, the line itself. */
+  private noteStops(x: number, y: number, node: NetNode): void {
+    const S = this.config.chunkSize;
+    for (const net of new Set(node.arms.filter((a) => a.seat.station).map((a) => a.seat.net))) {
+      const level = node.arms.find((a) => a.seat.net === net && a.seat.station)!.seat.level;
+      const kind = this.netKinds().find((k) => k.id === net);
+      if (!kind || !hasRails(kind) || level === 'above') continue;
+      const name = bareName(kind.name);
+      this.stopsKnown.set(`${net}|${x},${y}`, { kind: level === 'ground' ? 'stop' : 'mouth', name: level === 'ground' ? `${kind.section.some((s) => s.strip === 'roadway') ? SIGN_WORDS.halt : SIGN_WORDS.stop} (${name[0].toLowerCase()}${name.slice(1)})` : name, x: x * S, y: y * S, r: S / 2, net });
+    }
+  }
+  /** The stops known, by their net and their node, and the wards asked for theirs. */
+  private stopsKnown = new Map<string, Landmark>();
+  private stopWards = new Set<string>();
+
+  /**
+   * The stops around the wanderers read ahead for the signs (T835), a ward at a time in the pauses of the world, once the nets a place waits for are read
+   * (`pumpNets`): one finds the underground from the wards around it, not from its own mouth.
+   */
+  private pumpStops(): void {
+    if (this.netWant.size || this.tickCount % 6 || !this.walkersNow.length || !this.netsWorld() || !this.netKinds().some((k) => k.station && hasRails(k))) return;
+    const cell = WARD_SPACING * this.config.chunkSize;
+    let best: { i: number; j: number; d: number } | undefined;
+    for (const w of this.walkersNow)
+      for (let j = Math.floor(w.y / cell) - 1; j <= Math.floor(w.y / cell) + 1; j++)
+        for (let i = Math.floor(w.x / cell) - 1; i <= Math.floor(w.x / cell) + 1; i++) {
+          if (this.stopWards.has(`${i},${j}`) || this.bandOf(i * WARD_SPACING) !== 0) continue;
+          const d = Math.hypot((i + 0.5) * cell - w.x, (j + 0.5) * cell - w.y);
+          if (!best || d < best.d) best = { i, j, d };
+        }
+    const nets = best && this.worldNets();
+    if (!best || !nets) return;
+    this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
+    try {
+      const at = nets.masterNode(best.i, best.j), node = at && nets.node(at[0], at[1]);
+      if (node) this.noteStops(at![0], at![1], node);
+      this.stopWards.add(`${best.i},${best.j}`);
+    } catch (e) {
+      if (e !== Kernel.NET_WAIT) throw e;
+    } finally {
+      this.netBudget = undefined;
+    }
+  }
+
+  /**
+   * What the signs of the world may name (T835), read of its registries every few seconds: the stops known, the precincts and the delves bound, the
+   * regions but those the master holds back, the places written around the wanderers that have a name of their own. The same list while it says the same.
+   */
+  private landmarks(): readonly Landmark[] {
+    if (this.marksRead && Math.abs(this.time - this.marksRead.at) < 4 && this.marksRead.files === this.files) return this.marksRead.list;
+    const S = this.config.chunkSize, atlas = this.atlasNow();
+    const list: Landmark[] = [...this.stopsKnown.values()];
+    const grounds: Array<['precinct' | 'delve', { id: string; x: number; y: number; w: number; h: number }, string | undefined]> = [
+      ...this.precinctsBound().map((b) => ['precinct', b, this.precinctVoices().find((v) => v.id === b.id)?.name] as ['precinct', typeof b, string | undefined]),
+      ...this.delvesBound().map((b) => ['delve', b, this.delveVoices().find((v) => v.id === b.id)?.name] as ['delve', typeof b, string | undefined]),
+    ];
+    for (const [kind, b, said] of grounds) {
+      const name = this.openRegionAt(b.x, b.y)?.name ?? (said && bareName(said));
+      if (name) list.push({ kind, name, x: (b.x + b.w / 2) * S, y: (b.y + b.h / 2) * S, r: (Math.min(b.w, b.h) / 2) * S });
+    }
+    for (const r of atlas.regions) if (!(r.master && r.kind === 'held') && this.bandOf(r.center[0]) === 0) list.push({ kind: 'region', name: r.name, x: (r.center[0] + 0.5) * S, y: (r.center[1] + 0.5) * S, r: (r.radius + 0.5) * S });
+    const seen = new Set<string>();
+    for (const w of this.walkersNow)
+      for (const row of this.placesSeen(w.x, w.y, 5 * S)) {
+        const key = String(row.key), name = String(row.name ?? ''), [cx, cy] = key.split(',').map(Number);
+        // A place called as its environment has no name of its own.
+        if (seen.has(key) || !name || name === this.content.layouts[String(row.environment)]?.name || name === row.environment) continue;
+        seen.add(key);
+        list.push({ kind: 'place', name, x: (cx + 0.5) * S, y: (cy + 0.5) * S, r: S * 0.75 });
+      }
+    const key = JSON.stringify(list);
+    const same = this.marksRead?.key === key;
+    this.marksRead = { at: this.time, files: this.files, key, list: same ? this.marksRead!.list : list };
+    return this.marksRead.list;
+  }
+  private marksRead?: { at: number; files: FileMap; key: string; list: readonly Landmark[] };
+
+  /** The way to what one asks for most from a point of the world, as whoever lives there says it (T835, `npc.reply`); undefined where nothing is known. */
+  waysFrom(x: number, y: number): string | undefined {
+    return this.mirror ? undefined : waysKnown(x, y, this.landmarks(), directionWord);
+  }
+
+  /**
+   * The street things kept as they are to be (T835), once a second of the world: a model that came is measured on its kerb, a post near a wanderer says what
+   * the world has learned since.
+   */
+  private streetTick(): void {
+    this.pumpStops();
+    for (const key of this.unfurnished) {
+      this.unfurnished.delete(key);
+      const ch = this.chunks.get(key);
+      if (!ch?.plan || ch.stage !== 'planned') continue;
+      for (const r of ch.street ?? []) this.dropStreet(r);
+      this.placeStreet(ch, ch.plan, this.layoutOf(ch, ch.plan, this.pathCode(), true).result);
+      this.applyFronts(ch);
+      break;
+    }
+    if (this.mirror || (this.time >= this.streetAt && this.time - this.streetAt < 1)) return;
+    this.streetAt = this.time;
+    const S = this.config.chunkSize;
+    for (const ch of this.chunks.values())
+      for (const r of ch.street ?? []) {
+        if (r.post) {
+          const near = this.walkersNow.some((w) => Math.hypot(w.x - (ch.cx * S + (r.tile % S)), w.y - (ch.cy * S + Math.floor(r.tile / S))) < Kernel.POST_NEAR);
+          if (near && r.post.marks !== this.landmarks()) this.raiseStreet(ch, r);
+        } else if (r.thing && r.id !== undefined && this.ecs.alive.has(r.id)) {
+          const fc: FormComp = this.ecs.get(r.id, 'form');
+          if (fc.model !== r.shown || (!r.measured && this.forms.ready(fc.model, fc.seed)) || (!r.own && this.forms.usable(this.propModel(r.thing)))) this.raiseStreet(ch, r);
+        }
+      }
+  }
+  /** The streets loaded are furnished again, a place a tick (T835): the reserve has names for their signs, the universe its list. */
+  private refurnishStreets(): void {
+    if (!this.mirror) for (const ch of this.chunks.values()) if (ch.stage === 'planned') this.unfurnished.add(ch.key);
+  }
+  private unfurnished = new Set<string>();
+  private streetAt = -Infinity;
+  /** How near a wanderer a post is read again (tiles): beyond, nobody reads it. */
+  static POST_NEAR = 40;
+
+  /**
+   * A thing shown with some actions of its program done (T835; `world.form_show`), for as long as it is said: how it looks, never what it is. Nothing is kept,
+   * where one stands does not change, the menu does not offer them. Whether anything changed.
+   */
+  private showForm(id: Id, actions: readonly string[]): boolean {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const now = [...new Set(actions)].slice(0, 8);
+    if (!fc || (fc.show ?? []).join(',') === now.join(',')) return false;
+    if (now.length) fc.show = now;
+    else delete fc.show;
+    return true;
   }
 
   /**
@@ -7072,7 +7545,7 @@ export class Kernel {
   private namesRead?: { files: FileMap; read: NameEntry[] };
 
   /** The module of the seed's sign (T662): a thing one reads, where the world has it; the name of a shop goes on it. */
-  static readonly SIGN_MODULE = 'object.sign';
+  static readonly SIGN_MODULE = SEED_SIGN;
 
   /**
    * The thing a shop's name goes on (T662): the seed's sign where the world has it, else the first thing of the world (by id) one reads, that
@@ -10669,7 +11142,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2 && every.length; attempt++) {
       let draft: Awaited<ReturnType<typeof drawNames>>;
       try {
-        draft = await drawNames(this.council, { regions: regions.map((r) => ({ name: r.name, description: r.description, environment: r.environment, radius: r.radius })), environments: free.length ? free : every, taken: [...written, ...kept.map((k) => k.name)], islands: this.config.nature.geography === 'archipelago', noWaters: this.config.nature.geography === 'void', hydro: this.hydroPremises(0), feedback });
+        draft = await drawNames(this.council, { regions: regions.map((r) => ({ name: r.name, description: r.description, environment: r.environment, radius: r.radius })), environments: free.length ? free : every, taken: [...written, ...kept.map((k) => k.name)], islands: this.config.nature.geography === 'archipelago', noWaters: this.config.nature.geography === 'void', ways: this.waysNamed(), hydro: this.hydroPremises(0), feedback });
       } catch (e) {
         this.council.say('cartographer', 'errore', `nomi: ${(e as Error).message}`, undefined, NAMES_TASK);
         break;
@@ -10692,7 +11165,17 @@ export class Kernel {
     this.repo.write(NAMES_FILE, writeNames(kept), NAMES_TASK);
     this.applyFiles({ ...this.repo.working });
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
-    this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('river') ? `, ${count('river')} fiumi` : ''}${count('lake') ? `, ${count('lake')} laghi` : ''}${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
+    this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('river') ? `, ${count('river')} fiumi` : ''}${count('lake') ? `, ${count('lake')} laghi` : ''}${count('island') ? `, ${count('island')} isole` : ''}${count('road') ? `, ${count('road')} vie` : ''}${count('line') ? `, ${count('line')} linee` : ''}`, undefined, NAMES_TASK);
+  }
+
+  /** Whether the streets and the lines of this world have names to ask for (T835): its kinds of net, or, while it has none yet, those the author's premises of its setting allow. */
+  private waysNamed(): { roads: boolean; lines: boolean } {
+    const kinds = this.netKinds(), p = this.netPremises();
+    const said = kinds.length === 0 && p.own;
+    return {
+      roads: said ? p.routes.some((r) => r === 'wards' || r === 'grid') : kinds.some((k) => !hasRails(k) && onBorders(k) && k.level === 'ground'),
+      lines: said ? p.routes.includes('line') && p.strips.includes('track') : kinds.some((k) => hasRails(k)),
+    };
   }
 
   /**
@@ -10961,6 +11444,11 @@ export class Kernel {
       ...((l) => (l.length ? { delvesLacking: l } : {}))(this.groundsLacking('delves', cells)),
       ...(bands.length ? { bands } : {}),
       ...(hasWaters ? { riverNames, riverNamesWanted: COMMONS_RIVERS, lakeNames, lakeNamesWanted: COMMONS_LAKES } : {}),
+      ...((w) => {
+        // What the signs of the commons draw from (T835), in a world that has streets and lines already.
+        const free = (kind: string) => reserveNames.filter((n) => !n.at && n.kind === kind && n.region === undefined).length;
+        return this.netsWorld() ? { ...(w.roads ? { roadNames: free('road'), roadNamesWanted: COMMONS_ROADS } : {}), ...(w.lines ? { lineNames: free('line'), lineNamesWanted: COMMONS_LINES } : {}) } : {};
+      })(this.waysNamed()),
       regions: regions.length,
       rolesUsed: this.usedRoles().filter((r) => INTERIOR_ROLES.includes(r)),
       roleInteriors: [...readRoleInteriors(this.files).keys()],
@@ -11435,23 +11923,23 @@ export class Kernel {
     if (this.mirror || this.readOnly() !== undefined) return false;
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
-    const waters = target === WATERS_TARGET;
-    const region = target === COMMONS_TARGET || waters ? undefined : regions.find((r) => r.id === target);
-    if (target !== COMMONS_TARGET && !waters && !region) return false;
+    const waters = target === WATERS_TARGET, ways = target === WAYS_TARGET;
+    const region = target === COMMONS_TARGET || waters || ways ? undefined : regions.find((r) => r.id === target);
+    if (target !== COMMONS_TARGET && !waters && !ways && !region) return false;
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const every = Object.entries(this.layoutsOfBand(region ? this.bandOf(region.center[0]) : 0)).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const free = every.filter((e) => !regional.has(e.id));
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
     const ctx = { regions: new Set(regions.map((r) => r.id)), fits: new Set<string>([...every.map((e) => e.id), ...ROLES]), meta: (t: string) => metaBreak(t, words, lang) };
-    const what = waters ? 'nomi di fiumi e laghi' : region ? `nomi di «${region.name}»` : 'nomi delle terre comuni';
+    const what = ways ? 'nomi di vie e linee' : waters ? 'nomi di fiumi e laghi' : region ? `nomi di «${region.name}»` : 'nomi delle terre comuni';
     const kept: NameEntry[] = [];
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       const taken = [...this.writtenNames(), ...kept.map((k) => k.name)];
       let draft: Awaited<ReturnType<typeof drawNames>>;
       try {
-        draft = await drawNames(this.council, { regions: region ? [{ name: region.name, description: region.description ?? '', environment: region.environment, radius: region.radius }] : [], environments: free.length ? free : every, taken, islands: false, commons: !region, watersOnly: waters, noWaters: this.config.nature.geography === 'void', hydro: this.hydroPremises(0), ...(feedback ? { feedback } : {}) }, { task: LIBRARY_NAMES_TASK, chi });
+        draft = await drawNames(this.council, { regions: region ? [{ name: region.name, description: region.description ?? '', environment: region.environment, radius: region.radius }] : [], environments: free.length ? free : every, taken, islands: false, commons: !region, watersOnly: waters, waysOnly: ways, noWaters: this.config.nature.geography === 'void', ways: this.waysNamed(), hydro: this.hydroPremises(0), ...(feedback ? { feedback } : {}) }, { task: LIBRARY_NAMES_TASK, chi });
       } catch (e) {
         this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_NAMES_TASK);
         this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_NAMES_TASK, outcome: 'error', reason: (e as Error).message });
@@ -11461,12 +11949,12 @@ export class Kernel {
       // A name of the region that says it fits another environment fits any place of the region (T668, `fitRegion`).
       const environmentIds = new Set(every.map((e) => e.id));
       const mine = draft
-        .filter((n) => (waters ? (n.kind === 'river' || n.kind === 'lake') && n.region === undefined : region ? n.region === region.name : n.region === undefined))
+        .filter((n) => (waters ? (n.kind === 'river' || n.kind === 'lake') && n.region === undefined : ways ? (n.kind === 'road' || n.kind === 'line') && n.region === undefined : region ? n.region === region.name : n.region === undefined))
         .map((n) => fitRegion({ ...n, ...(region ? { region: region.id } : {}) }, () => region?.environment, environmentIds));
       const { kept: held, errors } = namesErrors(mine, { ...ctx, taken });
       kept.push(...held);
       if (!errors.length && held.length) break;
-      feedback = errors.length ? errors.slice(0, 12).join('; ') : `nessun nome per ${waters ? 'fiumi e laghi' : region ? `«${region.name}»` : 'le terre comuni'}`;
+      feedback = errors.length ? errors.slice(0, 12).join('; ') : `nessun nome per ${ways ? 'vie e linee' : waters ? 'fiumi e laghi' : region ? `«${region.name}»` : 'le terre comuni'}`;
       this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_NAMES_TASK);
     }
     if (!kept.length) {
@@ -11478,7 +11966,11 @@ export class Kernel {
     // The waters of the sheets made while the reserve was empty (T747) take the new names, in the same commit.
     if (waters) this.nameHydroSheets();
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
-    const summary = waters
+    // The signs of the streets loaded take them at once (T835).
+    if (count('road') || count('line')) this.refurnishStreets();
+    const summary = ways
+      ? `${what}: ${count('road')} vie, ${count('line')} linee`
+      : waters
       ? `${what}: ${count('river')} fiumi, ${count('lake')} laghi`
       : `${what}: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('river') ? `, ${count('river')} fiumi` : ''}${count('lake') ? `, ${count('lake')} laghi` : ''}`;
     if (commit) {
@@ -13077,7 +13569,10 @@ export class Kernel {
     this.npc.forgetWays();
     this.clearSite(ch);
     // Done: its spots are furnished, once.
-    if (this.furnishSite(ch, plan) && plan.spots === undefined) this.placeSpots(ch, plan, result);
+    if (this.furnishSite(ch, plan) && plan.spots === undefined) {
+      this.placeSpots(ch, plan, result);
+      this.placeStreet(ch, plan, result);
+    }
     this.rebuildSolids();
     this.safeReturnIn(ch);
     this.bus.emit('chunk:works', { key: ch.key });
@@ -13607,7 +14102,7 @@ export class Kernel {
       const text = plan.objects[index].sign;
       const spawn = (x: number, y: number) => {
         const e = this.spawnModuleEntity(m, x, y, ch.key, origin);
-        if (text) this.ecs.set(e, 'sign', { text } satisfies SignComp);
+        if (text) this.ecs.set(e, 'sign', { text } satisfies SignComp), this.wearOwn(e, 'road.sign');
         return e;
       };
       if (sid !== undefined) void this.placeInside(ch, sid, p, spawn, this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin), wide);
@@ -13644,6 +14139,7 @@ export class Kernel {
     // The things on the spots of its seats (T731): the furniture of the sidewalks, the signs of the streets, the parking lane.
     this.furnishSite(ch, plan);
     this.placeSpots(ch, plan, result);
+    this.placeStreet(ch, plan, result);
     // The things of the halls of the delve under it (T736), and what stands at its mouth.
     this.placeDelveThings(ch, plan);
     this.applyFronts(ch);
@@ -16787,7 +17283,7 @@ export class Kernel {
     let best: Id | undefined;
     let bestD = r;
     for (const id of this.ecs.query('pos')) {
-      if (id === this.wandererEntity || exclude.includes(id) || (!this.ecs.has(id, 'module') && !this.ecs.has(id, 'pickup') && !this.ecs.has(id, 'remote') && !this.ecs.has(id, 'fitted'))) continue;
+      if (id === this.wandererEntity || exclude.includes(id) || (!this.ecs.has(id, 'module') && !this.ecs.has(id, 'pickup') && !this.ecs.has(id, 'remote') && !this.ecs.has(id, 'fitted') && !this.ecs.has(id, 'spot'))) continue;
       if (tag && !this.hasTag(id, tag)) continue;
       if (feet !== undefined && !this.onFloor(id, feet)) continue;
       const p = this.ecs.get(id, 'pos');
@@ -23895,11 +24391,13 @@ export class Kernel {
           const name = this.spotRules(net).find((rule) => rule.spot === 'manhole')?.name ?? 'sewer.manhole';
           for (const i of ch.under.manholes) add(i, 'manhole', name, net, 0);
         }
-        if (!ch?.plan || !seat) continue;
+        if (!ch?.plan) continue;
+        for (const r of ch.street ?? []) if (r.id !== undefined && this.ecs.alive.has(r.id)) add(r.tile, r.place, r.name, r.net, Math.abs(r.dx) >= Math.abs(r.dy) ? (r.dx < 0 ? 0 : 1) : r.dy < 0 ? 2 : 3);
+        if (!seat) continue;
         const bank = new Set<number>();
         for (const s of seat.spots ?? []) (bank.add(s.i), add(s.i, s.spot, s.name, s.net, s.facing));
         for (const p of readPlanSpots(ch.plan.spots, S) ?? []) {
-          if (bank.has(p.tile) || !seat.held.has(p.tile) || !seat.net[p.tile]) continue;
+          if (bank.has(p.tile) || !seat.held.has(p.tile) || !seat.net[p.tile] || (ch.street && /^(road|line)\.sign$/.test(p.name)) || ch.street?.some((r) => r.tile === p.tile)) continue;
           const net = seat.nets[seat.net[p.tile] - 1];
           const place = net ? this.spotRules(net).find((rule) => rule.name === p.name)?.spot : undefined;
           if (!net || !place) continue;
@@ -24975,7 +25473,8 @@ export class Kernel {
         const identity: Identity | undefined = this.ecs.get(id, 'identity');
         // A piece of an interior no module wears (T514) is seen as its furniture of the library.
         const fu: FittedComp | undefined = modId ? undefined : this.ecs.get(id, 'fitted');
-        const key = `${modId ?? this.ecs.get(id, 'pickup')?.item ?? (fu ? `piece:${fu.model}` : '')}|${identity?.name ?? ''}`;
+        const spot: SpotComp | undefined = this.ecs.get(id, 'spot');
+        const key = `${modId ?? this.ecs.get(id, 'pickup')?.item ?? (fu ? `piece:${fu.model}` : spot ? `street:${spot.name}` : '')}|${identity?.name ?? ''}`;
         // What the Narrator wrote once stays (T665, ADR-0349), for whoever looks again, the Council there or not.
         const lookKey = `examine|${key}`;
         let text = this.lookOf(lookKey);
@@ -24983,7 +25482,7 @@ export class Kernel {
         const pk = this.ecs.get(id, 'pickup');
         const use = pk ? this.itemUseWords(pk.item) : [];
         if (!text) {
-          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: fu ? (fu.about ?? `un mobile: ${fu.name}`) : `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
+          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: spot?.about ? spot.about : fu ? (fu.about ?? `un mobile: ${fu.name}`) : `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
           // Without the Council (T665): what is already written of it, its description and its story; no new text.
           const plain = [what.description, (what as { lore?: string }).lore].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
           if (this.councilAbsent('text.examine')) text = plain;
@@ -25049,9 +25548,9 @@ export class Kernel {
     return this.judgeFree(
       {
         entity: id,
-        key: pk ? pk.item : (modId ?? (this.ecs.has(id, 'fitted') ? `piece:${this.ecs.get(id, 'fitted').model}` : this.nameOf(id))),
+        key: pk ? pk.item : (modId ?? (this.ecs.has(id, 'spot') ? `street:${this.nameOf(id)}` : this.ecs.has(id, 'fitted') ? `piece:${this.ecs.get(id, 'fitted').model}` : this.nameOf(id))),
         name: this.nameOf(id),
-        description: info?.description ?? (m ? `${m.description ?? ''}${identity ? ` ${identity.look}` : ''}` : this.ecs.has(id, 'fitted') ? ((this.ecs.get(id, 'fitted') as FittedComp).about ?? `un mobile: ${this.nameOf(id)}`) : ''),
+        description: info?.description ?? (this.ecs.get(id, 'spot') as SpotComp | undefined)?.about ?? (m ? `${m.description ?? ''}${identity ? ` ${identity.look}` : ''}` : this.ecs.has(id, 'fitted') ? ((this.ecs.get(id, 'fitted') as FittedComp).about ?? `un mobile: ${this.nameOf(id)}`) : ''),
         tags: info?.tags ?? m?.tags ?? [],
         container: this.ecs.has(id, 'container'),
         // What the target is, for the Narrator's prompt (English since T310b; the offline Council reads it too).
@@ -30178,6 +30677,7 @@ export class Kernel {
       speak: (id, text) => k.speak(id, text),
       recordRule: (rule, commit) => k.recordRule(rule, commit),
       directionsAt: (x, y) => k.directionsAt(x, y),
+      waysFrom: (x, y) => k.waysFrom(x, y),
       worldFacts: (at) => k.worldFacts(at),
       get council() {
         return k.council;
@@ -30726,9 +31226,10 @@ export class Kernel {
       const doing = identity ? this.npc.doing(eid).text : undefined;
       const extra = mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
-      const sign: SignComp | undefined = this.ecs.get(eid, 'sign');
-      if (sign?.text && !identity) return { kind: 'entity', name: m?.name ?? '???', description: `«${sign.text}»`, extra };
-      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? (this.ecs.get(eid, 'spot') as SpotComp | undefined)?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
+      const sign: SignComp | undefined = this.ecs.get(eid, 'sign'), spot: SpotComp | undefined = this.ecs.get(eid, 'spot');
+      if (sign?.text && !identity) return { kind: 'entity', name: spot?.name ?? m?.name ?? '???', description: `«${sign.text}»`, extra };
+      if (spot && !identity) return { kind: 'entity', name: spot.name, description: spot.about ?? m?.description ?? '', extra: this.statusOf(eid) ?? extra };
+      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {
       if (eid === this.wandererEntity) continue;
@@ -32057,6 +32558,7 @@ export class Kernel {
     // The furniture of the interiors (T514): its things where the buildings' forms have it, before the solids are made.
     this.syncFitted();
     this.lampsTick();
+    this.streetTick();
     this.waterTick();
     // Cellular automata (T482): deterministic step on the loaded window; stopped when `pace` is `hold`.
     this.automata.tick(this.paceHeld());

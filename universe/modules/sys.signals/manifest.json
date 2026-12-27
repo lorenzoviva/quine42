@@ -1,0 +1,9 @@
+{
+  "id": "sys.signals",
+  "name": "I segnali degli incroci",
+  "kind": "system",
+  "version": "0.1.0",
+  "description": "I segnali degli incroci cambiano da sé, a ritmo di mondo: chi va da est a ovest passa, poi aspetta, poi passa chi va da nord a sud. Tutti quelli di un incrocio dicono la stessa cosa, a chiunque guardi.",
+  "logic": "logic.lua",
+  "order": 46
+}

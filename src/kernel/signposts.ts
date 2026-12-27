@@ -48,7 +48,7 @@ const TOWARD: Readonly<Record<Board, readonly [number, number]>> = { west: [-1, 
 const ARROWS: Readonly<Record<string, string>> = { north: '↑', 'north-east': '↗', east: '→', 'south-east': '↘', south: '↓', 'south-west': '↙', west: '←', 'north-west': '↖' };
 
 /** The words of a signpost, in the language of the worlds of today (the others are T239's, as `BOARD_WORDS`). */
-export const SIGN_WORDS = { paces: 'passi', stop: 'Stazione', far: 'verso' } as const;
+export const SIGN_WORDS = { paces: 'passi', stop: 'Stazione', halt: 'Fermata' } as const;
 
 /** Paces on foot between two points, as a sign says them: by tens, by fifties past three hundred. */
 export function pacesTo(dx: number, dy: number): number {
@@ -127,5 +127,12 @@ export const boardsOf = (lines: readonly SignLine[]): Board[] => BOARDS.filter((
 /** What whoever lives there says of the way to what one asks for most (`npc.reply`): the stops, the precincts, the delves; one short line, or none. */
 export function waysKnown(x: number, y: number, marks: readonly Landmark[], word: (dir: string) => string): string | undefined {
   const lines = signLines(x, y, marks.filter((m) => m.kind !== 'region' && m.kind !== 'place'));
-  return lines.length ? lines.slice(0, 5).map((l) => `${l.name} ${word(l.way)} ${l.paces}`).join('; ') : undefined;
+  return lines.length ? `${lines.slice(0, 5).map((l) => `${l.name}: ${word(l.way)}, ${l.paces}`).join('; ')} (${SIGN_WORDS.paces})` : undefined;
+}
+
+const ARTICLES = /^(?:il|lo|la|i|gli|le|un|uno|una|the)\s+|^l['’]\s*/i;
+/** A name as a sign writes it: without its article, its first letter large («la metropolitana» → «Metropolitana»). */
+export function bareName(name: string): string {
+  const bare = name.trim().replace(ARTICLES, '').trim();
+  return bare ? bare[0].toUpperCase() + bare.slice(1) : '';
 }

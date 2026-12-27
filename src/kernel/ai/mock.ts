@@ -1133,7 +1133,8 @@ export class MockAiModels implements AiModels, DecisionModels {
           // T731: the streets of its towns, on the signs at their corners.
           if (kinds.includes('road')) for (let i = 0; i < 3; i++) names.push({ name: next(['Via', 'Corso', 'Vicolo'], tails), kind: 'road', region: r.name });
         }
-        if (kinds.includes('line')) names.push({ name: `Linea ${tails[n++ % tails.length]}`, kind: 'line', region: 'commons' });
+        if (kinds.includes('road')) for (let i = 0; i < 4; i++) names.push({ name: next(['Strada', 'Viale', 'Piazza', 'Salita'], tails), kind: 'road', region: 'commons' });
+        if (kinds.includes('line')) for (let i = 0; i < 2; i++) names.push({ name: `Linea ${tails[n++ % tails.length]}`, kind: 'line', region: 'commons' });
         for (const e of envs.slice(0, 4)) names.push({ name: next(heads, tails), kind: 'place', region: 'commons', fits: e.id });
         names.push({ name: next(waters, tails), kind: 'water', region: 'commons' });
         for (const e of names) taken.add(e.name.toLowerCase());
@@ -1469,7 +1470,7 @@ export class MockAiModels implements AiModels, DecisionModels {
    * The names of the enrichment (T666): for each region asked, three places, a complex, two signs and a water; for the commons, when asked, four
    * places and a water; whole names of no world in particular, never one taken, in the same order on every run.
    */
-  private libraryNames(d: { regions?: Array<{ name: string; environment: string }>; environments?: Array<{ id: string }>; taken?: string[]; commons?: boolean; kinds?: string[]; watersOnly?: boolean; hydro?: { dryBeds?: boolean } }): Array<Record<string, string>> {
+  private libraryNames(d: { regions?: Array<{ name: string; environment: string }>; environments?: Array<{ id: string }>; taken?: string[]; commons?: boolean; kinds?: string[]; watersOnly?: boolean; waysOnly?: boolean; hydro?: { dryBeds?: boolean } }): Array<Record<string, string>> {
     const taken = new Set((Array.isArray(d.taken) ? d.taken : []).map((t) => String(t).toLowerCase()));
     const heads = ['Poggio', 'Casale', 'Pieve', 'Fondo', 'Riva', 'Corte', 'Prato', 'Sasso', 'Colle', 'Borgo', 'Vigna', 'Ronco'];
     const tails = ['Ardengo', 'Bellosguardo', 'dei Gelsi', 'Marino', 'del Fico', 'Ombroso', 'Fiorito', 'delle Querce', 'Tondo', 'di Mezzo', 'Lungo', 'Quieto', 'dei Mulini', 'Ventoso', 'del Pozzo', 'Selvatico'];
@@ -1498,6 +1499,16 @@ export class MockAiModels implements AiModels, DecisionModels {
         added++;
       }
     };
+    const asked = Array.isArray(d.kinds) ? d.kinds : [];
+    // The streets and the lines (T835): of the commons whole when they alone are asked, a few of a region with its other names.
+    const ways = (n: number, region: string) => {
+      if (asked.includes('road')) for (let i = 0; i < n; i++) push(next(['Via', 'Corso', 'Vicolo', 'Strada', 'Viale'], tails), { kind: 'road', region });
+      if (asked.includes('line')) for (let i = 0; i < Math.ceil(n / 4); i++) push(next(['Linea', 'Tratta'], tails), { kind: 'line', region });
+    };
+    if (d.waysOnly) {
+      ways(16, 'commons');
+      return out;
+    }
     if (d.watersOnly) {
       takeHydro(dry ? MOCK_RIVERS_DRY : MOCK_RIVERS, dry ? MOCK_RIVERS : MOCK_RIVERS_DRY, 12, 'river');
       takeHydro(dry ? MOCK_LAKES_DRY : MOCK_LAKES, dry ? MOCK_LAKES : MOCK_LAKES_DRY, 6, 'lake');
@@ -1508,8 +1519,10 @@ export class MockAiModels implements AiModels, DecisionModels {
       push(next(['Palazzo', 'Villa', 'Rione'], tails), { kind: 'complex', region: r.name, fits: r.environment });
       for (const role of ['shop', 'inn']) push(next(shops, signs), { kind: 'shop', region: r.name, fits: role });
       push(next(waters, tails), { kind: 'water', region: r.name, fits: r.environment });
+      ways(3, r.name);
     }
     if (d.commons !== false) {
+      ways(4, 'commons');
       for (const e of (Array.isArray(d.environments) ? d.environments : []).slice(0, 4)) push(next(heads, tails), { kind: 'place', region: 'commons', fits: e.id });
       push(next(waters, tails), { kind: 'water', region: 'commons' });
       const kinds = Array.isArray(d.kinds) ? d.kinds : [];
