@@ -2,9 +2,9 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T851 (aperta, 27/12: la metropolitana ha le rotaie ma nessun treno. A, consiglio: `T851` dopo la run 6, circa 2,5 punti; B: prima di `T840`, che parte con 30 punti invece di 33; C: no):** `domande/T851.md`.
-- **D/T850 (aperta, 27/12: i mezzi di terra vanno a ruote e zampe ferme. A, consiglio: `T850` dopo la run 6, circa 2 punti; B: prima di `T840`, che parte con 30 punti invece di 32; C: no):** `domande/T850.md`.
-- **D/T846 (chiusa, autore 27/12: A → `T846` approvato dalla pagina, dopo la run 6: il Concilio scrive la grande opera di una terra):** `domande/T846.md`.
+- **D/T851 (aperta, rimandata dall'autore al 28/12: la metropolitana ha le rotaie ma nessun treno. Consiglio: `T851` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T851.md`.
+- **D/T850 (aperta, rimandata dall'autore al 28/12: i mezzi di terra vanno a ruote e zampe ferme. Consiglio: `T850` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T850.md`.
+- **D/T846 (chiusa, autore 27/12: A → `T846` approvato dalla pagina: il Concilio scrive la grande opera di una terra; il 28/12 si vede se passa prima di `T840`, con `T850` e `T851`):** `domande/T846.md`.
 - **D/T845 (chiusa, autore 27/12: A → `T845` prima della run 6, accanto alle Genesi: la gente sale le scale e chi ha il letto di sopra ci dorme):** `domande/T845.md`.
 - **D/rete (chiusa, autore 27/12: A → `T847` adesso, su `hydrogen`: la pipeline riprende da sola un task fermo per la rete mentre aspetta un comando in sottofondo):** `domande/rete-in-sottofondo.md`.
 - **D/T788 (chiusa, autore 26/12: B → il tetto di una richiesta all'Ingegnere a `max` è 1 $, punto 6 di `T831`):** `domande/T788.md`.
