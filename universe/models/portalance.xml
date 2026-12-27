@@ -1,0 +1,57 @@
+<!-- Weapon rack (T837, the armoury of a castle): two posts, a board at the foot and two rails against the wall (small y); on them, place by place,
+     what the seed picks: a spear, a halberd, a sword on its point, a round shield. -->
+<sequence values="BNnIiHGRrsxwoekmq" size="20 20 20" symmetry="(xy)" name="Portalance">
+  <color symbol="N" value="6b4a2e" name="legno"/>
+  <color symbol="n" value="4b3320" name="legno in ombra"/>
+  <color symbol="H" value="9a7348" name="asta"/>
+  <color symbol="I" value="a9b0b6" name="acciaio"/>
+  <color symbol="i" value="7c848b" name="acciaio in ombra"/>
+  <color symbol="G" value="b98b36" name="ottone"/>
+  <color symbol="R" value="8f2f2a" name="scudo dipinto"/>
+  <color symbol="r" value="d9c79c" name="scudo, l'altra tinta"/>
+  <color symbol="s" hidden="True" name="un posto"/>
+  <color symbol="x" hidden="True" name="qui un'alabarda"/>
+  <color symbol="w" hidden="True" name="qui una spada"/>
+  <color symbol="o" hidden="True" name="qui uno scudo"/>
+  <color symbol="e" hidden="True" name="qui una lancia"/>
+  <color symbol="k" hidden="True" name="la guardia della spada"/>
+  <color symbol="m" hidden="True" name="l'impugnatura"/>
+  <color symbol="q" hidden="True" name="il pomo"/>
+  <!-- The rack -->
+  <box at="10 3 0" size="19 5 1" color="n"/>
+  <box at="1 2 1" size="1 1 15" color="N"/>
+  <box at="18 2 1" size="1 1 15" color="N"/>
+  <box at="10 2 6" size="17 1 1" color="n"/>
+  <box at="10 2 12" size="17 1 1" color="n"/>
+  <!-- Five places, each its own -->
+  <box at="4 3 1" size="1 1 1" color="s"/>
+  <box at="7 3 1" size="1 1 1" color="s"/>
+  <box at="10 3 1" size="1 1 1" color="s"/>
+  <box at="13 3 1" size="1 1 1" color="s"/>
+  <box at="16 3 1" size="1 1 1" color="s"/>
+  <one>
+    <rule in="s" out="e"/><rule in="s" out="e"/><rule in="s" out="x"/><rule in="s" out="w"/><rule in="s" out="o"/>
+  </one>
+  <!-- A spear: its shaft up, the point over the rack -->
+  <prl steps="15" in="B e" out="e e"/>
+  <all steps="1" in="B e e" out="I i e"/>
+  <all in="e" out="H"/>
+  <!-- A halberd: its shaft, the axe on both sides of it, the point -->
+  <prl steps="13" in="B x" out="x x"/>
+  <all steps="1" symmetry="()" in="*B* BBB BBB BxB *x*" out="*I* *i* IiI IxI *x*"/>
+  <all in="x" out="H"/>
+  <!-- A sword, its point down on the board: the blade, the hilt and its pommel, then the guard across -->
+  <prl steps="8" in="B w" out="w w"/>
+  <all steps="1" in="B w" out="k w"/>
+  <all steps="1" in="B k" out="m k"/>
+  <all steps="1" in="B m" out="m m"/>
+  <all steps="1" in="B m" out="q m"/>
+  <all steps="1" symmetry="()" in="BkB" out="GGG"/>
+  <all in="w" out="I"/>
+  <all in="m" out="n"/>
+  <all in="q" out="G"/>
+  <!-- A round shield leaning on the lower rail, its boss in the middle -->
+  <prl steps="3" in="B o" out="o B"/>
+  <all steps="1" symmetry="()" in="*BBB* BBBBB BBoBB BBBBB *BBB*" out="*RRR* RrrrR RrGrR RrrrR *RRR*"/>
+  <all in="[oskmq]" out="B"/>
+</sequence>

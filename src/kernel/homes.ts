@@ -46,18 +46,24 @@ export function homeFor(homes: readonly PlaceHome[], taken: ReadonlySet<number>,
 /** What a unit of a complex is lived or worked in for (T743), as the roles of a building say it: how a nucleus of the reserve finds a place in a complex. */
 export const UNIT_ROLES: Partial<Record<UnitKind, readonly Role[]>> = { dwelling: ['dwelling'], lodging: ['inn'], shop: ['shop', 'craft'], hall: ['inn'] };
 
+/** What the homes of a plan are read from: its units and its doors, and the rooms of a unit one sleeps in with others. */
+export type PlanHomes = Pick<PlanInfo, 'units' | 'doors'> & Partial<Pick<PlanInfo, 'rooms'>>;
+
 /**
  * The homes of a plan a household may live in, in the order they are given: those with their own door (an entrance and a door of the plan
- * on it), the dwellings first, then the rooms to let (an inn's, a hostel's: who has no house rents a room); the ground storey first (who comes
- * home walks there; a home upstairs is reached by its stair), then by storey and by place.
+ * on it), the dwellings first, then the rooms to let (an inn's, a hostel's: who has no house rents a room), then the dormitories (T837: a garrison
+ * sleeps in its barracks); the ground storey first (who comes home walks there; a home upstairs is reached by its stair), then by storey and by place.
  */
-export function homeUnits(plan: Pick<PlanInfo, 'units' | 'doors'>): number[] {
+export function homeUnits(plan: PlanHomes): number[] {
   const out: number[] = [];
-  plan.units.forEach((u, k) => {
-    if ((u.kind === 'dwelling' || u.kind === 'lodging') && frontDoorOf(plan, k) !== undefined) out.push(k);
+  const rank = (k: number) => {
+    const u = plan.units[k];
+    return u.kind === 'dwelling' ? 0 : u.kind === 'lodging' ? 1 : u.rooms?.some((r) => plan.rooms?.[r]?.use === 'dormitory') ? 2 : undefined;
+  };
+  plan.units.forEach((_, k) => {
+    if (rank(k) !== undefined && frontDoorOf(plan, k) !== undefined) out.push(k);
   });
-  const rank = (k: number) => (plan.units[k].kind === 'dwelling' ? 0 : 1);
-  return out.sort((a, b) => rank(a) - rank(b) || plan.units[a].storey - plan.units[b].storey || a - b);
+  return out.sort((a, b) => rank(a)! - rank(b)! || plan.units[a].storey - plan.units[b].storey || a - b);
 }
 
 /**
@@ -79,7 +85,7 @@ export function wayHome(plan: Pick<PlanInfo, 'units'>, unit: number): number[] {
  * The dwelling of the household at `slot` of a complex (T727): the households of its places, counted in their order, each in a dwelling of
  * its own while there are as many (`homeUnits`), then again from the first. Undefined in a plan without a dwelling with its door.
  */
-export function homeUnitOf(plan: Pick<PlanInfo, 'units' | 'doors'>, slot: number): number | undefined {
+export function homeUnitOf(plan: PlanHomes, slot: number): number | undefined {
   const list = homeUnits(plan);
   if (!list.length || !Number.isInteger(slot) || slot < 0) return undefined;
   return list[slot % list.length];

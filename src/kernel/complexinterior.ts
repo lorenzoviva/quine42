@@ -230,22 +230,34 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     const buildingAt = new Map<string, number>();
     for (const r of info.record.bays) if (r.building !== undefined && r.building >= 0 && r.at[2] === 0) buildingAt.set(`${r.at[0]},${r.at[1]}`, r.building);
     const over = new Set(base ? (info.under?.stairs ?? []).filter((s) => s.kind === 'cellar').map((s) => buildingAt.get(`${s.at[0]},${s.at[1]}`) ?? -1).filter((k) => k >= 0) : []);
-    const cellars = cellarRule ? over : new Set<number>();
+    // Never one of bricks its building asked (T837): the cells of a dungeon have what they have.
+    const cellars = cellarRule ? new Set([...over].filter((k) => !info.buildings[k]?.cellar)) : new Set<number>();
     const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => cellars.has(k) || furnished.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
     const above = i.rules.filter((r) => r.room !== 'cellar');
     const below = i.rules.filter((r) => r.room === 'cellar');
     /** A plain colour of the complex, for the earth made solid under a cellar on the crop the guard walks. */
     const solid = nearestLetter(undefined, g0.alphabet, built.palette) ?? 1;
     const doorsOf = info.plan ? doorColumns(info, g0.X, g0.Y) : undefined;
-    for (const { b, k } of chosen) {
+    // What is furnished at once: a building, on the crop round it; of one that encloses (T837: a wall round a court, whose box is the whole complex)
+    // each room on its own, on the crop round it, since every room of it has a door of its own on the court: the guard walks a crop at every
+    // piece, and fifty walks of a block took a minute.
+    const wants = (r: (typeof furnished)[number], k: number) => r.building === k && r.use && (any || wanted.has(r.use));
+    const jobs = chosen.flatMap(({ b, k }) => {
+      const mine = furnished.filter((r) => wants(r, k));
+      if (!b.walk) return [{ k, box: b.box, rooms: mine, columns: info.record.bays.filter((r) => r.building === k).map((r) => r.at), salt: 5921 }];
+      return mine.map((r, n) => {
+        const xs = r.bays.map((c) => c[0]), ys = r.bays.map((c) => c[1]);
+        return { k, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number], rooms: [r], columns: r.bays, salt: 5921 + 7919 * (n + 1) };
+      });
+    });
+    for (const { k, box, rooms, columns, salt } of jobs) {
       own.clear();
-      for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
-      // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
-      const rooms = furnished.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
+      // The rooms a rule may take, by their bays: the crop must reach them (T646).
+      for (const c of columns) own.add(`${c[0]},${c[1]}`);
       let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number; leaves?: VoxelGrid } | undefined;
       for (const m of CROP_MARGINS) {
-        const cx0 = Math.max(0, (b.box[0] - m) * BAY), cy0 = Math.max(0, (b.box[1] - m) * BAY);
-        const cx1 = Math.min(g0.X, (b.box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (b.box[3] + 1 + m) * BAY);
+        const cx0 = Math.max(0, (box[0] - m) * BAY), cy0 = Math.max(0, (box[1] - m) * BAY);
+        const cx1 = Math.min(g0.X, (box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (box[3] + 1 + m) * BAY);
         const part = crop(g0, cx0, cy0, cx1, cy1);
         // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there. Its cellar (T683): only
         // the building's own, the layer under the street of its bays, with the earth under it solid; the rest of the underground on the crop is
@@ -292,7 +304,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       // taken by the rooms above in a building of many), on the building as furnished, with the cellar's rules only.
       // The plan is the building's without the leaves (its rooms and its doors as before them); the guard walks it with them.
       const guard = best.leaves ? new InteriorGuard({ ...plan, walked: { ...plan.walked, g: { ...plan.walked.g, cells: best.leaves.cells } } }) : undefined;
-      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, 5921), guard, i.stratum, of);
+      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, salt), guard, i.stratum, of);
       yield;
       if (cellars.has(k) && below.length) {
         const down = f.pieces ? interiorPlan({ grid: f.grid, palette: f.palette, vpt, base, actions: [], seed: i.seed }) : plan;
@@ -498,14 +510,35 @@ export function complexSeedInterior(catalogue: readonly CataloguedPiece[], furni
     // the bed and the wardrobe, not two beds of the library.
     const byThing = room.things.map((words) => list.filter((p) => namesOne(p.tokens, words)).map((p) => p.id));
     const furniture: string[] = [];
-    for (let n = 0; byThing.some((ids) => n < ids.length); n++) for (const ids of byThing) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
+    // A thing the room says twice is there twice (T837, a dormitory's beds): the first round has one of each, the rest is drawn from all.
+    const again = room.things.map((words, t) => room.things.indexOf(words) < t);
+    for (let n = 0; byThing.some((ids) => n < ids.length); n++) byThing.forEach((ids, t) => { if (n < ids.length && (again[t] || !furniture.includes(ids[n]))) furniture.push(ids[n]); });
     if (!furniture.length) continue;
     const named = furniture.slice(0, INTERIOR_LIMITS.furniture);
     // One of each thing the function asks first (T711): a kitchen with its stove, cupboard, table and chair takes four, not three.
-    const kinds = byThing.filter((ids) => ids.length).length;
+    const kinds = byThing.filter((ids, t) => ids.length && !again[t]).length;
     rules.push(room.zone ? { zone: room.zone, furniture: named, count: room.count } : { use: room.use, furniture: named, count: Math.min(INTERIOR_LIMITS.count, Math.max(room.count, kinds)) });
   }
   return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;
+}
+
+/**
+ * The rules with what a room takes one of (T837, `FurnitureSpec.once`), whoever wrote them: of a kind of which one is enough a rule keeps its first
+ * piece alone, and says it (`InteriorRule.once`). The rules without one are the same (the same form, the same key).
+ */
+export function onceOnly(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], furnishing: Furnishing = SEED_FURNISHING): InteriorRule[] {
+  const kinds = furnishing.kinds.filter((k) => k.once);
+  const name = new Map(catalogue.map((p) => [p.id, p.name]));
+  return rules.map((rule) => {
+    const drop = new Set<string>(), once: string[] = [];
+    for (const kind of kinds) {
+      const [first, ...others] = rule.furniture.filter((id) => isKind(kind, { id, name: name.get(id) ?? id }));
+      if (first === undefined) continue;
+      once.push(first);
+      for (const id of others) if (id !== first) drop.add(id);
+    }
+    return once.length ? { ...rule, furniture: rule.furniture.filter((id) => !drop.has(id)), once } : rule;
+  });
 }
 
 /** Who the seed's interior of a complex says wrote it (T646): the kernel, never a model; the Scenografo replaces it. */

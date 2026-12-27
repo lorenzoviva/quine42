@@ -280,7 +280,8 @@
   gli angoli del contorno, le torri sugli angoli convessi, le masse più alte delle mura, l'altezza delle mura e della cima in viandanti, la
   sagoma, i piani raggiunti a piedi dal portone (girato verso il fronte, su qualunque lato stia), i piani in quota, i piani con stanze, le
   merlature come denti del perimetro, le aperture, il mastio lontano dal portone; ogni tratto vale la quota del riferimento che raggiunge (al
-  più 1), il voto su 10 è la media; ogni forte degli Scultori (T355, T391, T392, T402) e del banco è nella tabella del README, le taglie degli Scultori alla densità
+  più 1), il voto su 10 è la media; dal T837 (ADR-0452) il castello di un mondo di complessi è una massa disegnata dal forte, sul lotto di un blocco (8,2) o di un luogo (6,6),
+  e non più il timbro a caselle dell'ambiente (→ [`strutture-modulari.md`](strutture-modulari.md), `lab/banco/castello/`); ogni forte degli Scultori (T355, T391, T392, T402) e del banco è nella tabella del README, le taglie degli Scultori alla densità
   della loro voce (`structureVoxels`, `vptOf`: 16 dal T405). **Nel prompt
   delle strutture** il forte è un metro, non un esempio (ADR-0183: un programma nel prompt si copia): la sezione «The measure of done well»
   lo descrive in dieci righe, in voxel (500 × 500, la scatola della gargantuesca, non le sue 50 caselle a 10), entro la misura che il prompt aveva prima (16 023 caratteri dopo il

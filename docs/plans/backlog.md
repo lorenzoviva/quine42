@@ -10788,7 +10788,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi, le foto in `docs/catture/T836/`; `lotti.md`, `markovjunior-modelli.md`; righe `CONFINE:` e Sicurezza; commit su `task/T836`.
 - Dipende da: T834 (gli stessi file: `world.settings`, `settingsdata.ts`)
 
-### T837 · Il castello: il forte dell'autore come massa, mura e mastio del set medievale — `da fare`
+### T837 · Il castello: il forte dell'autore come massa, mura e mastio del set medievale — `fatto` (`b6dcedb4`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 7
 - Step: 47
 - Confine: seme (massa, tipologie, quartiere e planimetrie di `bricks.aurora`); nel kernel solo ciò che al motore dei complessi manca per mura e torri, senza nomi di dominio (K5) → espone: ciò che aggiunge alle tipologie
@@ -10806,6 +10806,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `strutture-modulari.md`, `lotti.md`; righe `CONFINE:` e Sicurezza; commit su `task/T837`.
 - Dipende da: T844
+- Esito: kernel 0.14.72, ADR-0452. Il castello di `aurora` c'è come massa di un blocco e di un lotto, con sei tipologie, planimetrie, interni e segrete; lo prende la terra che lo chiede da un campo dichiarato, anche in un mondo già nato (provato su una copia di `aurora`). Suite intera verde (6766 prove passate, 2 saltate) e typecheck verde, nei loro turni. Aggiornati `strutture-modulari.md`, `lotti.md`, `geografia.md`, il glossario e il Contratto; il banco è in `lab/banco/castello/`. Mancano: il castello per una struttura di difesa promessa, e un compito del Concilio che scriva masse con le mura. Non provati: una partita in molti nel browser e una Genesi coi modelli veri. Sicurezza: nessuna superficie nuova.
 
 ### T838 · Ciò che si legge nel gioco è un testo suo, separato da aspetto, storia e scheda — `da fare`
 - Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 9

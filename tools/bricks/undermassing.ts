@@ -59,6 +59,15 @@ ${cellars(0.75)}
 </sequence>`;
 }
 
+/** The program of the underground of a castle (T837): the dungeon under every stair that goes down, the keep's always, whatever the chance is elsewhere. */
+export function underCastleXml(): string {
+  return `<sequence values="${CELLAR_VALUES}" symmetry="(xy)">
+  <!-- no sewer under a castle: what the kernel offered of them stays earth -->
+  <prl in="w" out="E"/>
+${cellars(1)}
+</sequence>`;
+}
+
 /** The rules of the cellars: the foot under a core whose landing's door gives on its building, then the cellar grown under it, then the colours gone. */
 function cellars(chance: number): string {
   const foot = [...COLOURS].map((c, i) => `      <rule in="FNB ${c}${c}${c}" out="*** Qq${CELLARS[i]}" p="${chance}"/>`).join('\n');
@@ -153,4 +162,4 @@ ${nets.cellars ? cellars(0.75) : noCellars()}
 }
 
 /** The program of the underground of a massing of the seed, by the file it is written in and the networks of its setting. */
-export const UNDER_PROGRAMS: Readonly<Record<string, (nets?: UnderNets) => string>> = { 'under-block': underBlockXml, 'under-lot': underLotXml };
+export const UNDER_PROGRAMS: Readonly<Record<string, (nets?: UnderNets) => string>> = { 'under-block': underBlockXml, 'under-lot': underLotXml, 'under-castle': underCastleXml };

@@ -1,0 +1,140 @@
+{
+ "neapolis/lot#1": {
+  "cells": "d01254ef2379b99fed820011",
+  "record": "e589eb11f693421655188449",
+  "plan": "e93ba7e2420f2d83437326cf",
+  "seed": 1
+ },
+ "neapolis/lot#2": {
+  "cells": "add9a77af3339d0910fecc42",
+  "record": "7813e976a83577df0f07dbd2",
+  "plan": "e0b84949a461b2bdfef6a30c",
+  "seed": 2
+ },
+ "neapolis/lot#7": {
+  "cells": "e14a87edeaea50113fdd6ab0",
+  "record": "f99bf8a8b739be5aa02be9d7",
+  "plan": "d1b6747f819bc183260c3e33",
+  "seed": 7
+ },
+ "neapolis/station#3": {
+  "cells": "c816cc055bb503a4dc8aed99",
+  "record": "32619a86364e172456ed513a",
+  "plan": "45c6beb7f038ba58f974f317",
+  "seed": 3
+ },
+ "neapolis/block#5": {
+  "cells": "2bbeb89d9e5c3d38b6655b6f",
+  "record": "6f6bfeb517c03131f110f02e",
+  "plan": "b9e77f7f1e821148189373e4",
+  "seed": 5
+ },
+ "aurora/lot#1": {
+  "cells": "d7e0d4de200ab2b80b47f800",
+  "record": "5005868282ee49345805ba27",
+  "plan": "95e9303f8cc8c45a72a92aa7",
+  "seed": 1
+ },
+ "aurora/lot#2": {
+  "cells": "8e2d669cadeb78d3cb71418b",
+  "record": "7321807be74221701beeeb98",
+  "plan": "105a4a10adc27bf658637a38",
+  "seed": 2
+ },
+ "aurora/lot#7": {
+  "cells": "a5ea1057321128c513bfa8fd",
+  "record": "380f72eef8de9b5526333023",
+  "plan": "aaea94ef88906d9b3f0611bb",
+  "seed": 7
+ },
+ "aurora/station#3": {
+  "cells": "e0a513cc92c545cd382c48df",
+  "record": "98d9e9b727e5759acb38b7ef",
+  "plan": "45c6beb7f038ba58f974f317",
+  "seed": 3
+ },
+ "aurora/block#5": {
+  "cells": "6434a0d321ec68893779ca07",
+  "record": "85d67eb5d1f62ce0dcc35420",
+  "plan": "072cfdfd61442f9402cf93ea",
+  "seed": 5
+ },
+ "steampunk/lot#1": {
+  "cells": "75675ea021a846babbfb6bee",
+  "record": "d1728c4754a164c5dcbd9683",
+  "plan": "02e921be72b394d133890ed9",
+  "seed": 1
+ },
+ "steampunk/lot#2": {
+  "cells": "1b7d79746d8be7419503ea0b",
+  "record": "b5a96a6b210c1bc2e8d949f6",
+  "plan": "a8f09f6901deffc9c64e22ea",
+  "seed": 2
+ },
+ "steampunk/lot#7": {
+  "cells": "e32c4555a3cca06517b32273",
+  "record": "88bbdd3fc2a39b85171b9678",
+  "plan": "ca642c51b00520f194c421c9",
+  "seed": 7
+ },
+ "steampunk/station#3": {
+  "cells": "465faf5ed4276f0a9256b776",
+  "record": "e4271456e3513aa3e86d3028",
+  "plan": "5f71c08907f4d86e6699cd7d",
+  "seed": 3
+ },
+ "steampunk/block#5": {
+  "cells": "2c38709986ca4e30fc1fccf6",
+  "record": "176b96f6c83622d5db279512",
+  "plan": "7cfc47579755d186521d8a32",
+  "seed": 5
+ },
+ "neapolis/villa#4": {
+  "cells": "d275d33d1f375b96cc687a35",
+  "record": "c6317d2a3213e3030a5643fc",
+  "plan": "ec809b04926422bfe4345c13",
+  "seed": 4
+ },
+ "neapolis/tower#4": {
+  "cells": "6ded98e349b61b949f888891",
+  "record": "679ab973dd947876f511ca86",
+  "plan": "bc59c925c0e70cbb913cc20f",
+  "seed": 4
+ },
+ "neapolis/galleria#4": {
+  "cells": "e19fe37169b7133575688880",
+  "record": "4c220743f9f4e659f32c75c4",
+  "plan": "3d266da8bdae3064ce298426",
+  "seed": 4
+ },
+ "aurora/lot.borgo#11": {
+  "cells": "f2aa47b03647606b5575df77",
+  "record": "d9a49becde33e404fecc0ec3",
+  "plan": "c8834d47e33ad6cb3ee02aa5",
+  "seed": 11
+ },
+ "aurora/lot.contrada#12": {
+  "cells": "4265c6ce18ffb867b723b074",
+  "record": "826ac305a3c1a4e3318e1f25",
+  "plan": "76739936bfb3f59903551acb",
+  "seed": 12
+ },
+ "aurora/block.borgo#13": {
+  "cells": "65805a7f176634daddf2600f",
+  "record": "b51d111992abf2c8c2e95aa0",
+  "plan": "c4837c8abfe10d2c256f1652",
+  "seed": 13
+ },
+ "neapolis/lot.periferia#11": {
+  "cells": "423083283187875ba7214b2e",
+  "record": "de3f57405d510bb6c90ba44b",
+  "plan": "3eee9ee96d7cbc6a3abe0313",
+  "seed": 11
+ },
+ "steampunk/lot.viali#11": {
+  "cells": "afb368dc345a7cd4c8372e0b",
+  "record": "c624f010a7b8e7936e972e9f",
+  "plan": "6423f1bcc352201528b9cbee",
+  "seed": 11
+ }
+}

@@ -24,10 +24,12 @@ export interface MassingView {
   shops?: (building: number) => boolean;
   /** Whether a building's bays may take a pattern (T593: its typology refuses the mezzanine); absent, any. */
   allows?: (building: number, p: Pattern) => boolean;
+  /** Whether a building's terrace is one floor from edge to edge (T837: the way on the walls, the top of a keep): no parapet between two bays of it. */
+  oneFloor?: (building: number) => boolean;
 }
 
 /** The massing's letters that are a building's bays: everything but streets, yards, gardens, the air, bridges and outdoor stairs. */
-const BUILT = new Set([...'PHBRFqQkKTVjJ']);
+const BUILT = new Set([...'PHBRFqQkKTVjJiIWpo']);
 export const builtRole = (r: string): boolean => BUILT.has(r);
 
 const passage = (f: Face) => f.k === 'P' || f.k === 'D';
@@ -102,6 +104,12 @@ export function cellMasks(set: BrickSet, m: MassingView, plan?: MaskPlan): Masks
           const nx = x + DX[d], ny = y + DY[d];
           const nb = nx >= 0 && ny >= 0 && nx < X && ny < Y ? m.building(nx, ny) : -1;
           const nL = m.letter(nx, ny, z);
+          // A gate through a building (T837): open where it looks on the open ground (or on a bay more of its passage), blind toward what stands beside.
+          if (L === 'p') {
+            const open = nb < 0 || nL === 'p';
+            want.push((p) => passage(p.faces[d]) === open);
+          }
+          if (L === 'R' && nL === 'R' && b >= 0 && nb === b && m.oneFloor?.(b)) want.push((p) => p.faces[d].k === 'P');
           if (b >= 0 && nb >= 0 && nb !== b && builtRole(L)) {
             want.push((p) => !passage(p.faces[d]));
             counts.partyWalls++;
@@ -176,9 +184,11 @@ export type BuildingUse = (typeof BUILDING_USES)[number];
 /**
  * The function of a room (the author's list of 29/11, and the shop of neapolis's ground storeys); and, since the furnishing reads the plan
  * (T727, C5), what the plan of a complex says besides: the common hall and the gallery (`hall`), where a vehicle or a mount stands
- * (`garage`), the fitting rooms of a clothes shop (`fitting`), the vending machines (`vending`).
+ * (`garage`), the fitting rooms of a clothes shop (`fitting`), the vending machines (`vending`); and what a house of many has (T837): the room one
+ * prays in (`worship`), the one arms are kept in (`armoury`), the one many sleep in (`dormitory`), the hall
+ * of whoever rules there (`great-hall`).
  */
-export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room', 'hall', 'garage', 'fitting', 'vending'] as const;
+export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room', 'hall', 'garage', 'fitting', 'vending', 'worship', 'armoury', 'dormitory', 'great-hall'] as const;
 export type RoomUse = (typeof ROOM_USES)[number];
 
 /** The functions of a building's rooms a typology says (T593, `TypologySpec.rooms`): on the ground and above, the largest room first. */

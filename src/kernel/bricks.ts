@@ -39,10 +39,12 @@ export const BRICK_TAGS = [
 ] as const;
 /**
  * What a brick of the underground is (T611, U1 of docs/design/sottosuolo-a-blocchi.md): the earth, the cellars, the sewers and their manholes,
- * the metro's tunnels, its station and its platforms. Only a set of the underground (`layer: "under"`) says them, beside the surface's tags
+ * the metro's tunnels, its station and its platforms; the cells of a dungeon (T837). Only a set of the underground (`layer: "under"`) says them, beside the surface's tags
  * its bricks share (a cellar is a `room`, its stair a `stair`).
  */
-export const UNDER_TAGS = ['earth', 'cellar', 'crypt', 'sewer', 'manhole', 'tunnel', 'station', 'platform'] as const;
+export const UNDER_TAGS = ['earth', 'cellar', 'crypt', 'sewer', 'manhole', 'tunnel', 'station', 'platform', 'cell'] as const;
+/** What stands only under a building whose typology asks it (T837, `TypologySpec.cellar`): no other cellar has cells. */
+export const ASKED_TAGS: readonly string[] = ['cell'];
 export type BrickTag = (typeof BRICK_TAGS)[number] | (typeof UNDER_TAGS)[number];
 
 /**
@@ -65,7 +67,16 @@ export const MASSING_ROLES: Readonly<Record<string, string>> = {
   F: 'slab under a pitched roof', q: 'stair core, ground (landing)', Q: 'stair core, ground (flights)', k: 'stair core, storey (landing)',
   K: 'stair core, storey (flights)', T: 'turret (landing)', V: 'turret (well)', j: 'top of the core (landing)', J: 'top of the core (well)',
   N: 'bridge', x: 'foot of an outdoor stair', u: 'head of an outdoor stair', z: 'over the foot of an outdoor stair', Z: 'over its head',
+  // The walls and the towers (T837): a stair that winds in one bay, its lookout on top, a gate through a building.
+  i: 'winding stair, ground', I: 'winding stair, storey', W: 'top of a winding stair (its platform)', p: 'gate (a covered passage through a building)',
+  o: 'over the passage of a gate (its arches)',
 };
+
+/**
+ * The letters only the massings of the walls and the towers have (T837): their bricks enter the wave of no other, and no task of the Council is told them
+ * (the great works are the author's; an Architect who writes a quarter of houses reads the letters it always read).
+ */
+export const WALL_LETTERS: ReadonlySet<string> = new Set([...'iIWpo']);
 
 /**
  * The letters of the massing of the underground (T611, U1; the study's § 3): the layers of bays under a complex, one letter a bay, so two
@@ -530,7 +541,9 @@ export function patternsOf(spec: BrickSetSpec, bricks: readonly Brick[], from = 
             const half = orig.split(',')[1];
             const under = (x: number, y: number) => cz > 0 && tb.get(cx * BAY + x, cy * BAY + y, cz * STOREY - 1) !== 0;
             const f: Face[] = [0, 1, 2, 3].map((d) => (inside(cx + DX[d], cy + DY[d], cz) ? { k: 'L', label: label(cx + DX[d], cy + DY[d], cz) } : sideFace(block, d, m.indoor, under)));
-            const shaft = (top: boolean): Face | undefined => ((top ? m.shaft?.top : m.shaft?.bottom) ? { k: 'L', label: `shaft:${spec.setting}:${half}#${t}` } : undefined);
+            // A stair that winds in one bay (T837) stacks on its own kind only, never on the landing of a core of two.
+            const wind = sx === 1 && sy === 1 ? 'w' : '';
+            const shaft = (top: boolean): Face | undefined => ((top ? m.shaft?.top : m.shaft?.bottom) ? { k: 'L', label: `shaft:${spec.setting}:${wind}${half}#${t}` } : undefined);
             f.push(inside(cx, cy, cz + 1) ? { k: 'L', label: label(cx, cy, cz + 1) } : (shaft(true) ?? (m.covered ? { k: 'needs' } : { k: 'open' })));
             f.push(inside(cx, cy, cz - 1) ? { k: 'L', label: label(cx, cy, cz - 1) } : (shaft(false) ?? bottomFace(block)));
             if (t === 0) faces?.push({ brick: m.name, cell: orig, faces: f.map(faceText) });

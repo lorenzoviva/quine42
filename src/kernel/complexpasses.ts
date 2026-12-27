@@ -13,6 +13,8 @@
 //   rectangle or hipped on any other outline; **one MarkovJunior program** a kind and a slope (`roofXml`) raises the roof level by level on
 //   a crop of the complex (a voxel of roof where all under it is roof or solid), with the chimneys and the dormers its typology asks.
 //
+// - **What defends** (T837): the slits of a wall that is not lived behind (the window `slit`), the arch of a gate through a building, a wing of a
+//   building in its own typology (`ComplexBuilding.looks`: the towers of a wall); the merlons over its parapets are battlements.ts's.
 // - **The ornaments of a typology** (T616, ADR-0318: the Victorian London of orichalcum): the facades lay out the clock's dial on the top
 //   storey, the gears and flywheels between two bays, the copper pipes from a storey to the next (`clockOf`, `layGears`, `layPipes`); the
 //   roofs grow the iron stacks of a works in their program and lay the lantern on a dome's crown (`crownLantern`); never on the ground
@@ -45,12 +47,12 @@ const STRIP = FACADE_OUT + WALL + 1;
  * The program of the facades. Neutral letters; the kernel's marks: `~` any wall (W smooth, R stone, M brick, E concrete), N a door's frame,
  * D a doorway, F a storey line with its string course, K J I the cornice's rows (one, two, three voxels out), Z the plinth, j its joints, the
  * windows a (shutters) b (framed) c (French, over a balcony) n (ribbon) v (great glass) p (small, shutters) i (twin lights) r (arched)
- * o (porthole), B a balcony's slab, P a downpipe, S a sign, T the timber frame, X H the braces (up to the right, up to the left), V a fin,
+ * o (porthole) l (a slit, T837: cut through the outer half of the wall, dark behind: d), B a balcony's slab, P a downpipe, S a sign, T the timber frame, X H the braces (up to the right, up to the left), V a fin,
  * U a panel; the steampunk's ornaments (T616) O a clock's dial, Q its brass (the bezel, the hub, a gear, a flange), Y a copper pipe, which
  * stay as the kernel lays them out. What it writes: L glass, f g frames, G shutters, k sills and lintels, C cornice, m string course, z
  * plinth, b balcony, y railing, h pipe, s sign, t timber, u panel, w the grain of the wall.
  */
-export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVUOQYLfgGkCmzyhstuwqe" symmetry="(x)">
+export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVUOQYLfgGkCmzyhstuwqeld" symmetry="(x)">
   <union symbol="~" values="WRME"/>
   <union symbol="?" values="abcnvpiro"/>
   <!-- the arches of the medieval windows and the round of the portholes: their corners become wall -->
@@ -146,6 +148,8 @@ export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVUOQYL
   <all in="U" out="u"/>
   <all in="P" out="h"/>
   <all in="S" out="s"/>
+  <!-- the slits (T837): the outer half of the wall cut away, the dark behind -->
+  <all in="l/~" out="d/l"/>
   <!-- the windows: glass through the wall -->
   <all in="?/~" out="L/L"/>
   <all in="?" out="L"/>
@@ -156,7 +160,7 @@ export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVUOQYL
 </sequence>`;
 
 /** The letters of the sheet before the program, in order: the program's values and the kernel's marks. */
-const SHEET_LETTERS = ['.', 'x', 'W', 'R', 'M', 'E', 'N', 'D', 'F', 'K', 'J', 'I', 'Z', 'j', 'a', 'b', 'c', 'n', 'v', 'p', 'i', 'r', 'o', 'B', 'P', 'S', 'T', 'X', 'H', 'V', 'U', 'O', 'Q', 'Y'];
+const SHEET_LETTERS = ['.', 'x', 'W', 'R', 'M', 'E', 'N', 'D', 'F', 'K', 'J', 'I', 'Z', 'j', 'a', 'b', 'c', 'n', 'v', 'p', 'i', 'r', 'o', 'B', 'P', 'S', 'T', 'X', 'H', 'V', 'U', 'O', 'Q', 'Y', 'l'];
 
 let facadeProgram: ReturnType<typeof compileMjx> | undefined;
 const facadeProgramOf = () => (facadeProgram ??= compileMjx(FACADE_XML, { size: [64, 64, 64] }));
@@ -170,6 +174,10 @@ interface Side {
   z: number;
   /** A side of the stair core or of its turret (T593: the typology's `stairwell`). */
   core: boolean;
+  /** An end of a gate through the building (T837). */
+  gate?: true;
+  /** What it wears (T837): its wing's typology, else its building's. */
+  look: TypologySpec;
 }
 
 export interface FacadeRun {
@@ -187,6 +195,8 @@ export interface FacadeRun {
 }
 
 const INDOOR = new Set(['room', 'corridor', 'stair', 'core', 'turret']);
+/** What a column of a building wears (T837): its wing's typology, else the building's. */
+export const lookAt = (b: Pick<ComplexBuilding, 'typology' | 'looks'>, x: number, y: number, X: number): TypologySpec => b.looks?.get(x + y * X) ?? b.typology;
 const wallLetter = (a: TypologySpec) => (a.texture === 'stone' ? 'R' : a.texture === 'brick' ? 'M' : a.texture === 'concrete' ? 'E' : 'W');
 
 /** The window axes of a bay (voxels from its start along the facade) as the rhythm of the building's bays says. */
@@ -359,6 +369,9 @@ function layPipes(s: FacadeSheet, nb: number, exposed: ReadonlySet<string>, top:
   }
 }
 
+/** How wide a slit is (T837), in voxels: a body never sees through it, nor passes. */
+export const SLIT = 2;
+
 /** The functions of a room no window gives onto the open (T725): a garage, a storeroom. */
 export const BLIND_USES: ReadonlySet<PlanUse> = new Set(['garage', 'storeroom']);
 /** The functions of a room on the ground whose walls on the open are a shop window (T725): a shop, a public hall. */
@@ -385,15 +398,16 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
     for (const c of b.columns)
       for (let z = 0; z < c.top; z++) {
         const p = P[f.at[c.x + c.y * X + z * X * Y]];
-        if (!INDOOR.has(p.brick.family)) continue;
+        const gate = 'po'.includes(m.letter(c.x, c.y, z));
+        if (!INDOOR.has(p.brick.family) && !gate) continue;
         for (let d = 0; d < 4; d++) {
           const nx = c.x + DXs[d], ny = c.y + DYs[d];
           const inside = nx >= 0 && ny >= 0 && nx < X && ny < Y;
           const nb = inside ? bmap[nx + ny * X] : -1;
           // Its own bay at that storey, or another building's: an inner wall or a party wall, never dressed.
           if (nb >= 0 && builtRole(m.letter(nx, ny, z))) continue;
-          if (p.faces[d].k !== 'W' && p.faces[d].k !== 'D') continue;
-          sides.push({ b: b.index, d, bx: c.x, by: c.y, z, core: p.brick.family === 'core' || p.brick.family === 'turret' });
+          if (p.faces[d].k !== 'W' && p.faces[d].k !== 'D' && !(gate && p.faces[d].k === 'P')) continue;
+          sides.push({ b: b.index, d, bx: c.x, by: c.y, z, core: p.brick.family === 'core' || p.brick.family === 'turret', look: lookAt(b, c.x, c.y, X), ...(gate ? { gate: true as const } : {}) });
         }
       }
   const empty: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: performance.now() - t0, windows: 0, balconies: 0, failed: 0, ornaments: { clocks: 0, gears: 0, pipes: 0 } };
@@ -402,20 +416,20 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
   const byLine = new Map<string, Side[]>();
   for (const s of sides) {
     const line = s.d % 2 === 0 ? s.bx : s.by;
-    const k = `${s.b}|${s.d}|${line}`;
+    const k = `${s.b}|${s.d}|${line}|${s.look.id}`;
     const l = byLine.get(k);
     if (l) l.push(s);
     else byLine.set(k, [s]);
   }
-  type Facade = { b: ComplexBuilding; d: number; line: number; a0: number; nb: number; zTop: number; sides: Side[] };
+  type Facade = { b: ComplexBuilding; look: TypologySpec; d: number; line: number; a0: number; nb: number; zTop: number; sides: Side[] };
   const facades: Facade[] = [];
   const byIndex = new Map(buildings.map((b) => [b.index, b]));
   for (const [k, ss] of byLine) {
-    const [bi, d, line] = k.split('|').map(Number);
+    const [bi, d, line] = k.split('|', 3).map(Number);
     const along = ss.map((s) => (d % 2 === 0 ? s.by : s.bx));
     const a0 = Math.min(...along), a1 = Math.max(...along);
     const zTop = Math.max(...ss.map((s) => s.z)) + 1;
-    facades.push({ b: byIndex.get(bi)!, d, line, a0, nb: a1 - a0 + 1, zTop, sides: ss });
+    facades.push({ b: byIndex.get(bi)!, look: ss[0].look, d, line, a0, nb: a1 - a0 + 1, zTop, sides: ss });
   }
   // The voxel of the complex at (u, v, z) of a facade: u along it (from the start of its first bay), v from the far outside (0) to the wall.
   const at = (fc: Facade, u: number, vv: number, z: number): [number, number, number] => {
@@ -458,7 +472,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
     return r >= 0 ? plan.rooms[r]?.use : undefined;
   };
   for (const { fc, x: sx, y: sy } of place) {
-    const a = fc.b.typology;
+    const a = fc.look;
     const wl = wallLetter(a);
     const exposed = new Set(fc.sides.map((s) => `${(fc.d % 2 === 0 ? s.by : s.bx) - fc.a0},${s.z}`));
     // The wall and the outside, from the wave's bricks and the complex's voxels.
@@ -473,7 +487,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
             if (vv >= FACADE_OUT) {
               // The wall: the bay's own voxels on that side (u along the facade, the depth into the bay).
               const ch = alphabet[p.voxels.get(gx - s.bx * C, gy - s.by * C, z)];
-              put(sx + U, sy + vv, Z, ch === '.' ? 'D' : z < 2 ? 'F' : ch === 'N' ? 'N' : wl);
+              put(sx + U, sy + vv, Z, ch === '.' ? 'D' : z < 2 ? 'F' : ch === 'N' ? 'N' : s.gate && ch === 'C' ? 'K' : wl);
             } else put(sx + U, sy + vv, Z, solidAt(gx, gy, gz) ? 'x' : '.');
           }
         }
@@ -530,31 +544,35 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
       if (s.core && a.stairwell === 'strip') rects.push({ u0: 13, u1: 18, z0: z0 + 4, z1: z0 + 27, ch: 'n', slit: true });
       else if (s.core && a.stairwell === 'blind') {
         // a blind core: no window
+      } else if (s.gate) {
+        // the end of a gate through the building: its arch
       } else if (kind === 'ribbon') rects.push({ u0: 3, u1: 28, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'n' });
       else if (kind === 'glazing') rects.push({ u0: 16 - Math.floor(a.width / 2), u1: 16 + Math.ceil(a.width / 2) - 1, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'v' });
       else
         for (const ax of axesOf(a, bayIndex)) {
           const w = a.width;
-          const ch = balconyHere && (kind === 'shutters' || kind === 'framed') ? 'c' : kind === 'shutters' ? 'a' : kind === 'framed' ? 'b' : kind === 'small' ? 'p' : kind === 'twin' ? 'i' : kind === 'arched' ? 'r' : 'o';
+          const ch = balconyHere && (kind === 'shutters' || kind === 'framed') ? 'c' : kind === 'shutters' ? 'a' : kind === 'framed' ? 'b' : kind === 'small' ? 'p' : kind === 'twin' ? 'i' : kind === 'arched' ? 'r' : kind === 'slit' ? 'l' : 'o';
           const zs = ch === 'c' ? z0 + 2 : z0 + a.sill;
           const ze = ch === 'c' ? z0 + 2 + 24 : z0 + a.sill + a.height - 1;
           if (kind === 'twin') {
             rects.push({ u0: ax - 6, u1: ax - 2, z0: zs, z1: ze, ch });
             rects.push({ u0: ax + 1, u1: ax + 5, z0: zs, z1: ze, ch });
-          } else rects.push({ u0: ax - Math.floor(w / 2), u1: ax + Math.ceil(w / 2) - 1, z0: zs, z1: ze, ch });
+          } else if (kind === 'slit') rects.push({ u0: ax - (SLIT >> 1), u1: ax + (SLIT >> 1) - 1, z0: zs, z1: ze, ch });
+          else rects.push({ u0: ax - Math.floor(w / 2), u1: ax + Math.ceil(w / 2) - 1, z0: zs, z1: ze, ch });
         }
       // By the plan (T725): no window on a garage or a storeroom; a bathroom's small one, high on its axis; on the ground of a shop or of a
       // public hall the shop window, wide (the medieval kinds an arch, the others the great glass).
       const use = s.core ? undefined : useAt(s.bx, s.by, s.z);
-      if (use && BLIND_USES.has(use)) rects.length = 0;
-      else if (use === 'bathroom')
+      // (the slits of a wall that defends are there whatever is kept behind, T837).
+      if (use && BLIND_USES.has(use) && kind !== 'slit') rects.length = 0;
+      else if (use === 'bathroom' && kind !== 'slit')
         for (const [n, r] of rects.entries()) {
           if (r.slit) continue;
           const w = Math.max(3, Math.round((r.u1 - r.u0 + 1) / 2)), mid = Math.floor((r.u0 + r.u1 + 1) / 2);
           const top = r.ch === 'c' ? z0 + a.sill + a.height - 1 : r.z1;
           rects[n] = { u0: mid - Math.floor(w / 2), u1: mid - Math.floor(w / 2) + w - 1, z0: top - Math.max(4, Math.floor(a.height / 2)) + 1, z1: top, ch: r.ch === 'c' ? (kind === 'framed' ? 'b' : 'a') : r.ch };
         }
-      else if (ground && use && SHOP_WINDOW_USES.has(use) && !doorOn.has(`${s.bx},${s.by},${s.z},${s.d}`)) {
+      else if (ground && a.entry !== 'court' && use && SHOP_WINDOW_USES.has(use) && !doorOn.has(`${s.bx},${s.by},${s.z},${s.d}`)) {
         rects.length = 0;
         rects.push({ u0: 4, u1: C - 5, z0: z0 + 6, z1: z0 + 25, ch: kind === 'twin' || kind === 'arched' || kind === 'small' || kind === 'porthole' ? 'r' : 'v' });
       }
@@ -576,6 +594,8 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
         if (!ok) continue;
         windows++;
         for (let z = r.z0; z <= r.z1; z++) for (let u = r.u0; u <= r.u1; u++) put(sx + k * C + u, sy + FACADE_OUT, z, r.ch);
+        // The arms of a slit (T837), two thirds up it: it looks to the sides as well.
+        if (r.ch === 'l') for (const z of [r.z0 + Math.round((r.z1 - r.z0) * 0.6)]) for (const u of [r.u0 - 2, r.u0 - 1, r.u1 + 1, r.u1 + 2]) for (const zz of [z, z + 1]) if (wallAt(u, zz)) put(sx + k * C + u, sy + FACADE_OUT, zz, 'l');
         // A ribbon's mullions every seven voxels; the panels under it.
         if (r.ch === 'n' && !r.slit) {
           for (let z = r.z0; z <= r.z1; z++) for (let u = r.u0 + 6; u < r.u1; u += 7) put(sx + k * C + u, sy + FACADE_OUT, z, 'N');
@@ -663,7 +683,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
   if (!r.finished) return { ...empty, facades: facades.length, cells: SX * SY * SZ, sheet: { X: SX, Y: SY, Z: SZ }, ms: performance.now() - t0, failed: 1 };
   // Back into the complex, in every building's palette.
   for (const { fc, x: sx, y: sy } of place) {
-    const a = fc.b.typology, p = a.palette;
+    const a = fc.look, p = a.palette;
     const c = (key: string, name: string, color: string) => v.colours.near(`${a.id}:facade:${key}`, name, color);
     // The glass every complex shares, or the typology's own (T616: the warm light of the steampunk's windows), named the same.
     const glass = p.glass ? c('L', 'vetro', p.glass) : v.colours.near('shared:glass', 'vetro', '4f7fa8');
@@ -673,6 +693,8 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
       ...(a.clock ? { O: v.colours.near('shared:dial', 'quadrante di vetro', 'ece4c8') } : {}),
       ...(a.clock || a.gears || a.pipes ? { Q: c('Q', 'ingranaggio', p.accent) } : {}),
       ...(a.pipes ? { Y: v.colours.near('shared:copper', 'tubo', 'c27838') } : {}),
+      // A slit (T837): the air of its cut, the dark behind (its name reads as a window to the measures).
+      ...(a.window === 'slit' ? { d: 0, l: v.colours.near('shared:slit', 'finestra a feritoia', '24211e') } : {}),
       W: c('W', 'muro', p.wall), R: c('W', 'muro', p.wall), M: c('W', 'muro', p.wall), E: c('W', 'muro', p.wall), F: c('W', 'muro', p.wall),
       w: c('w', 'muro', shade(p.wall, a.texture === 'brick' ? 0.82 : 0.9)),
       N: c('f', 'telaio', p.frame), f: c('f', 'telaio', p.frame), g: c('g', 'telaio di legno', p.accent),
@@ -715,6 +737,8 @@ export type RoofKind = (typeof ROOF_KINDS)[number];
 
 export interface RoofPlan {
   building: ComplexBuilding;
+  /** What it wears (T837): its wing's typology, else its building's. */
+  look: TypologySpec;
   /** The layer of bays of the roof: its slab at z = layer · 32. */
   layer: number;
   bays: Array<[number, number]>;
@@ -742,27 +766,28 @@ export function roofPlans(m: ComplexMassing, buildings: readonly ComplexBuilding
       if (seen.has(k)) continue;
       const bays: Array<[number, number]> = [];
       const stack = [k];
+      const look = lookAt(b, ...(k.split(',').map(Number) as [number, number]), X);
       seen.add(k);
       while (stack.length) {
         const [x, y] = stack.pop()!.split(',').map(Number);
         bays.push([x, y]);
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const n = `${x + dx},${y + dy}`;
-          if (!seen.has(n) && tops.get(n) === layer) seen.add(n), stack.push(n);
+          if (!seen.has(n) && tops.get(n) === layer && (!b.looks || lookAt(b, x + dx, y + dy, X) === look)) seen.add(n), stack.push(n);
         }
       }
       bays.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
       const isReached = bays.some(([x, y]) => m.letter(x, y, layer) === 'R' && reached[x + y * X + layer * X * Y] && f.set.patterns[f.at[x + y * X + layer * X * Y]].brick.family === 'roof');
       let kind: RoofKind;
       if (isReached) kind = 'terrace';
-      else if (b.typology.roof === 'hipped') kind = 'hipped';
-      else if (b.typology.roof === 'dome') kind = 'dome';
+      else if (look.roof === 'hipped') kind = 'hipped';
+      else if (look.roof === 'dome') kind = 'dome';
       else {
         const xs = bays.map((p) => p[0]), ys = bays.map((p) => p[1]);
         const w = Math.max(...xs) - Math.min(...xs) + 1, d = Math.max(...ys) - Math.min(...ys) + 1;
         kind = w * d !== bays.length ? 'hipped' : w >= d ? 'pitched-x' : 'pitched-y';
       }
-      out.push({ building: b, layer, bays, kind, reached: isReached });
+      out.push({ building: b, look, layer, bays, kind, reached: isReached });
     }
   }
   return out;
@@ -939,7 +964,7 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
   let cells = 0, chimneys = 0, dormers = 0, failed = 0, stacks = 0, lanterns = 0;
   for (const plan of plans) {
     if (plan.kind === 'terrace') continue;
-    const a = plan.building.typology;
+    const a = plan.look;
     const own = new Set(plan.bays.map(([x, y]) => `${x},${y}`));
     const xs = plan.bays.map((p) => p[0]), ys = plan.bays.map((p) => p[1]);
     const bx0 = Math.min(...xs) - 1, by0 = Math.min(...ys) - 1, bx1 = Math.max(...xs) + 1, by1 = Math.max(...ys) + 1;

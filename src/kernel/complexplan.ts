@@ -121,13 +121,17 @@ export interface StoreyPlanSpec {
   small?: Record<string, number>;
 }
 
-/** The programs of the storeys a typology names (`TypologySpec.plan`): on the ground, above, on the top storey; each a name or a few, in order. */
+/**
+ * The programs of the storeys a typology names (`TypologySpec.plan`): on the ground, above, on the top storey; each a name or a few, in order.
+ * `first` (T837) the storey over the ground where there are others above it (the great hall of a keep), else as `upper`.
+ */
 export interface TypologyPlan {
   ground?: string | string[];
+  first?: string | string[];
   upper?: string | string[];
   top?: string | string[];
 }
-export const PLAN_LEVELS = ['ground', 'upper', 'top'] as const;
+export const PLAN_LEVELS = ['ground', 'first', 'upper', 'top'] as const;
 export type PlanLevel = (typeof PLAN_LEVELS)[number];
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -169,6 +173,9 @@ export function leastBays(t: Pick<UnitTypeSpec, 'unit' | 'needs' | 'bays'>): num
   const rooms = Object.values(needsOf(t)).reduce((a: number, n) => a + (n ?? 0), 0);
   return Math.max(1, t.bays?.min ?? 1, rooms);
 }
+
+/** The programs of a storey a typology names for a level: its own, else for the top one and the first those above the ground. */
+export const plansAt = (t: Pick<TypologySpec, 'plan'>, level: PlanLevel): string[] => namesOf(t.plan?.[level] ?? (level === 'top' || level === 'first' ? t.plan?.upper : undefined));
 
 /** What is wrong with a manifest's `units` (rule 2): the shape of every kind of unit. */
 export function unitsErrors(raw: unknown): string[] {
@@ -280,6 +287,7 @@ export function plansErrors(raw: unknown, units: ReadonlyArray<Pick<UnitTypeSpec
   return out;
 }
 
+/** The programs a level of a typology's plan names. */
 const namesOf = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? (v.filter((x) => typeof x === 'string') as string[]) : []);
 
 /** What is wrong with the `plan` of a typology (rule 2): the programs of its storeys by name, one or a few a level. */
@@ -372,12 +380,40 @@ export function planLibrary(mod: { dir: string; units?: readonly UnitTypeSpec[];
 const ROOM = new Set(['H', 'B']);
 /** The landings of the segments of a stair core and their flights. */
 const LANDING: Readonly<Record<string, string>> = { q: 'Q', k: 'K', j: 'J' };
-/** What stands behind a wall with no window: a room, the stair core, its turret. */
-const INDOOR = new Set([...'HBqQkKjJTV']);
-const CORE = new Set([...'qQkKjJTV']);
+/** The landings of a stair that winds in one bay (T837): its flights are in the same bay, behind the side it looks to. */
+const WINDING = new Set([...'iI']);
+/** What stands behind a wall with no window: a room, the stair core, its turret; a tower and the gate through a building (T837). */
+const INDOOR = new Set([...'HBqQkKjJTViIWpo']);
+const CORE = new Set([...'qQkKjJTViIW']);
 const OPEN_GROUND = new Set(['S', 'Y', 'G', 'P']);
 /** The letters of a storey one lives in (complex.ts, `STOREY_LETTERS`). */
-const STOREY = new Set([...'HBPqQkKjJ']);
+const STOREY = new Set([...'HBPqQkKjJiIpo']);
+
+/**
+ * The open ground outside every court (T837): what one reaches from the ring of the grid without passing under a gate (`p`). The rest of the
+ * open ground is a court: where the doors of a building one enters from the court are.
+ */
+export function outerGround(m: Pick<ComplexMassing, 'X' | 'Y' | 'letter' | 'building'>): ReadonlySet<number> {
+  const { X, Y } = m;
+  const open = (x: number, y: number) => m.building(x, y) < 0;
+  const out = new Set<number>();
+  const stack: number[] = [];
+  const enter = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= X || y >= Y || out.has(x + y * X) || !open(x, y)) return;
+    out.add(x + y * X);
+    stack.push(x + y * X);
+  };
+  for (let x = 0; x < X; x++) enter(x, 0), enter(x, Y - 1);
+  for (let y = 0; y < Y; y++) enter(0, y), enter(X - 1, y);
+  while (stack.length) {
+    const c = stack.pop()!;
+    for (let d = 0; d < 4; d++) enter((c % X) + DX[d], Math.floor(c / X) + DY[d]);
+  }
+  return out;
+}
+
+/** The bays from which a room of a building that encloses has the door of a tower's stair too (T837): enough walls are left. */
+const WIDE_ROOM = 4;
 
 /** A door of a landing of the stair core: on its front (opposite its flights) or on a flank, toward a room bay of its building. */
 interface Way {
@@ -396,8 +432,11 @@ interface GroundDoor {
   street: boolean;
 }
 
-function reading(m: ComplexMassing) {
+function reading(m: ComplexMassing, buildings: readonly ComplexBuilding[] = []) {
   const { X, Y, Z } = m;
+  // The buildings one enters from the court (T837), and the ground that is outside every court.
+  const court = new Set(buildings.filter((b) => b.typology.entry === 'court').map((b) => b.index));
+  const outer = court.size ? outerGround(m) : undefined;
   const plane = X * Y;
   const idx = (x: number, y: number, z: number) => x + y * X + z * plane;
   const pos = (i: number): [number, number, number] => [i % X, Math.floor(i / X) % Y, Math.floor(i / plane)];
@@ -422,6 +461,8 @@ function reading(m: ComplexMassing) {
     if (!OPEN_GROUND.has(L)) return undefined;
     const j = step(i, d);
     const nb = j >= 0 ? building(j) : -1;
+    // Never a door on the ground outside of a building one enters from its court (T837).
+    if (outer && court.has(building(i)) && (j < 0 || outer.has(j))) return undefined;
     // The portico of another building is its own: between two buildings a wall, always.
     if (L === 'P') return nb < 0 || nb === building(i) ? { cls: 'P', street: false } : undefined;
     if (nb >= 0) return undefined;
@@ -431,7 +472,29 @@ function reading(m: ComplexMassing) {
     const ring = !inside(x, y) || x === 0 || y === 0 || x === X - 1 || y === Y - 1;
     return ring && L === 'Y' ? { cls: 'S', street: false } : { cls: L as 'Y' | 'G', street: false };
   };
-  return { X, Y, Z, plane, N: plane * Z, idx, pos, inside, step, letter, building, beyond, room, blind, doorOn };
+  // The side a winding stair looks to (T837): its landing is the front half of its bay, so it opens on that side and on the two beside it. The
+  // one that leaves out the least of what stands around it, storey by storey (the rooms and the terraces of its building, the court): the same
+  // for all its storeys, for the stair is one.
+  const fronts = new Map<number, number>();
+  const frontOf = (column: number): number => {
+    const known = fronts.get(column);
+    if (known !== undefined) return known;
+    const near = [0, 0, 0, 0];
+    for (let z = 0; z < Z; z++) {
+      const i = column + z * plane;
+      if (!WINDING.has(letter(i))) continue;
+      for (let d = 0; d < 4; d++) {
+        const j = step(i, d);
+        if (j >= 0 && building(j) === building(i) && (ROOM.has(letter(j)) || letter(j) === 'R')) near[d] += 2;
+        else if (doorOn(i, d)) near[d] += 1;
+      }
+    }
+    const reach = (f: number) => near[f] + near[(f + 1) % 4] + near[(f + 3) % 4];
+    const best = [0, 1, 2, 3].reduce((a, f) => (reach(f) > reach(a) || (reach(f) === reach(a) && near[f] > near[a]) ? f : a));
+    fronts.set(column, best);
+    return best;
+  };
+  return { X, Y, Z, plane, N: plane * Z, idx, pos, inside, step, letter, building, beyond, room, blind, doorOn, frontOf };
 }
 type Reading = ReturnType<typeof reading>;
 
@@ -495,6 +558,18 @@ function readStorey(g: Reading, b: ComplexBuilding, z: number): StoreyRead {
           const foot = g.step(head, d);
           if (foot >= 0 && g.letter(foot - g.plane) === 'x') heads.push({ bay: i, d });
         }
+      continue;
+    }
+    if (WINDING.has(L)) {
+      // A winding stair (T837): the landing in the front half of its bay, its doors before it and on its two flanks, at their front end.
+      landings.push(i);
+      const front = g.frontOf(i % g.plane);
+      const off = front >= 2 ? 'lo' : 'hi';
+      for (const d of [front, (front + 3) % 4, (front + 1) % 4]) {
+        const j = g.step(i, d);
+        if (g.room(j, b.index)) ways.push({ landing: i, d, to: j, flank: d !== front, ...(d !== front ? { off } : {}) });
+        else if (g.doorOn(i, d)) mains.push({ landing: i, d, flank: d !== front, ...(d !== front ? { off } : {}) });
+      }
       continue;
     }
     if (!(L in LANDING)) continue;
@@ -578,7 +653,7 @@ export function mendWays(m: ComplexMassing, buildings: readonly ComplexBuilding[
   let list = [...buildings];
   const shut = new Set<string>();
   for (let round = 0; round < 16; round++) {
-    const g = reading(cur);
+    const g = reading(cur, list);
     let changed = false;
     for (const b of list)
       for (let z = 0; z < Z; z++) {
@@ -719,6 +794,10 @@ export interface ComplexPlan {
    * door there. One with none climbs to a blind wall: who weaves the plan takes that stair away.
    */
   heads: Array<{ bay: number; d: number; door: boolean }>;
+  /** The side every winding stair looks to (T837), by its column (x + y·X). */
+  fronts?: ReadonlyMap<number, number>;
+  /** It has a court (T837): a building of it is entered from there (`TypologySpec.entry`). */
+  court?: true;
   /** What the plan could not do: units nobody reaches, rooms without a door. */
   problems: string[];
   made: PlanMade;
@@ -847,7 +926,8 @@ interface RoomDraft {
  * rule. The massing is the one given: who wants every room with a way in mends it first (`mendWays`).
  */
 export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[], seed: number, lib?: PlanLibrary): ComplexPlan {
-  const g = reading(m);
+  const g = reading(m, buildings);
+  const fronts = new Map<number, number>();
   const { X, Y, Z, N } = g;
   const units: PlanUnit[] = [];
   const rooms: PlanRoom[] = [];
@@ -1056,6 +1136,17 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
     const z = s.z;
     const laid: Laid[] = [];
     const hall = PUBLIC[use];
+    // A building that encloses (T837): nobody lives in it. Storerooms of two or three bays, each from a bay with a door on the court or a stair.
+    if (b.typology.walk) {
+      for (const comp of s.parts) {
+        const mine = new Set(comp);
+        const doored = [...comp].sort((p, q) => p - q).filter((i) => s.ways.some((w) => w.to === i) || [0, 1, 2, 3].some((d) => g.doorOn(i, d)));
+        const seeds: number[] = [];
+        for (const i of doored) if (!seeds.some((j) => j === i || [0, 1, 2, 3].some((d) => g.step(i, d) === j))) seeds.push(i);
+        for (const bays of share(seeds.length ? seeds.slice(0, Math.max(1, Math.ceil(comp.length / 2))) : [comp[0]], [...mine])) laid.push({ kind: 'storage', types: [], bays });
+      }
+      return laid;
+    }
     for (const comp of s.parts) {
       // An annex (T721): never lived in, a garage on a street or a storeroom.
       if (b.annex) {
@@ -1209,6 +1300,10 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
         const o = s.z === 0 ? outside(u.bays, prefer) : undefined;
         return o ? { door: { ...o, type }, entrance: o.i, open: true } : undefined;
       };
+      // T837: in a building that encloses every room opens on the court, or on the stair beside it.
+      if (s.b.typology.walk) return viaOpen('inner', 'YPGS') ?? viaWay('inner') ?? viaCommon('inner');
+      // A hall of a building one enters from its court (T837) has a door of its own, never a shop's, and upstairs the stair's.
+      if (s.b.typology.entry === 'court' && (u.kind === 'hall' || u.kind === 'shop')) return viaOpen('front', 'YPGS') ?? viaCommon('front') ?? viaWay('front');
       // T742: a kind that opens on the common parts (a shop of a gallery) has its door there where it touches one, before the open ground.
       const first = u.types[0]?.opens === 'common' ? viaCommon(u.kind === 'dwelling' || u.kind === 'lodging' ? 'front' : u.kind === 'shop' || u.kind === 'hall' ? 'shop' : 'inner') : undefined;
       if (first) return first;
@@ -1266,10 +1361,12 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       drafts[k].door = got.door;
       drafts[k].entrance = got.entrance;
       drafts[k].from = got.common !== undefined ? { common: drafts[got.common] } : got.core !== undefined ? { core: got.core } : { open: true };
-      // The stair inside a public hall: its door, the front of a landing before a flank.
-      if (u.kind === 'hall')
+      // The stair inside a public hall: its door, the front of a landing before a flank. Not where the hall is itself entered from that stair (T837,
+      // the hall of a keep whose rooms look on no court): the stair keeps a door of its own; nor in a building that encloses, whose stairs have
+      // their own rule (the way on the walls, below).
+      if (u.kind === 'hall' && !s.b.typology.walk)
         for (const w of waysOf(k)) {
-          if (served.has(w.landing)) continue;
+          if (served.has(w.landing) || got.core === w.landing % g.plane) continue;
           served.add(w.landing);
           drafts[k].extra.push({ i: w.landing, d: w.d, type: 'stair', ...(w.off ? { off: w.off } : {}) });
         }
@@ -1288,8 +1385,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
 
   /** The programs of a storey a typology names for a level, among the library's, those written for a storey of so many room bays. */
   const poolOf = (t: TypologySpec, level: PlanLevel, bays: number): StoreyPlan[] => {
-    const named = namesOf(t.plan?.[level] ?? (level === 'top' ? t.plan?.upper : undefined));
-    return named.flatMap((n) => {
+    return plansAt(t, level).flatMap((n) => {
       const p = lib?.plans.get(n);
       return p && (p.bays?.min ?? 0) <= bays && (p.bays?.max ?? Infinity) >= bays ? [p] : [];
     });
@@ -1348,6 +1444,8 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
     // reached leads to (theirs is everybody's way); a home is reached from the open ground, from such a stair, from such a common part.
     const open = new Set<number>();
     for (const o of mains) open.add(o.i % g.plane);
+    // The stairs of a building that encloses (T837) are one way, from the court and along the walls.
+    if (reads[0]?.b.typology.walk) for (const s of reads) for (const i of s.landings) open.add(i % g.plane);
     const entered = new Set<Draft>();
     const enters = (u: Draft): boolean => {
       const from = u.from;
@@ -1667,7 +1765,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       const byProgram = new Set<number>();
       const counts = { garages: 0, stores: 0 };
       for (const s of reads) {
-        const level: PlanLevel = s.z === 0 ? 'ground' : s.z === topStorey ? 'top' : 'upper';
+        const level: PlanLevel = s.z === 0 ? 'ground' : s.z === topStorey ? 'top' : s.z === 1 ? 'first' : 'upper';
         const pool = programs ? poolOf(b.typology, level, s.rooms.length) : [];
         let done: Settled | undefined;
         if (pool.length) {
@@ -1712,9 +1810,12 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       if (byProgram.has(s.z)) made.storeys.program++;
       else made.storeys.rule++;
       for (const i of s.landings) {
-        const flights = [0, 1, 2, 3].find((d) => g.step(i, d) >= 0 && g.building(g.step(i, d)) === b.index && g.letter(g.step(i, d)) === LANDING[g.letter(i)])!;
         const sides: PlanSide[] = [0, 1, 2, 3].map(() => ({ kind: 'wall' as const }));
-        sides[flights] = { kind: 'open' };
+        if (WINDING.has(g.letter(i))) fronts.set(i % g.plane, g.frontOf(i % g.plane));
+        else {
+          const flights = [0, 1, 2, 3].find((d) => g.step(i, d) >= 0 && g.building(g.step(i, d)) === b.index && g.letter(g.step(i, d)) === LANDING[g.letter(i)])!;
+          sides[flights] = { kind: 'open' };
+        }
         landingSides.set(i, sides);
       }
     }
@@ -1779,6 +1880,59 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
         }
         headList.push({ bay: h.bay, d: h.d, door: doorAt.has(`${h.bay}|${h.d}`) });
       }
+    // A building that encloses is one way all round (T837): every winding stair opens on the terraces one walks and on the court beside it. On a room,
+    // which has a door of its own, only where the room is large, or where nobody would come to the stair along the walls: one more door is one
+    // less wall to stand a bed against, and the foot of a tower at a corner is reached from above.
+    if (b.typology.walk) {
+      const wound = reads.flatMap((s) => s.landings).filter((i) => WINDING.has(g.letter(i)));
+      const looksOf = (i: number) => { const f = g.frontOf(i % g.plane); return [f, (f + 3) % 4, (f + 1) % 4]; };
+      const own = (i: number, d: number) => { const j = g.step(i, d); return j >= 0 && g.building(j) === b.index ? j : -1; };
+      const open = (i: number, d: number, type: DoorType) => {
+        const front = g.frontOf(i % g.plane);
+        addDoor(i, d, type, d === front ? undefined : front >= 2 ? 'lo' : 'hi');
+      };
+      for (const i of wound)
+        for (const d of looksOf(i)) {
+          const j = own(i, d);
+          if (j >= 0 && g.letter(j) === 'R') open(i, d, 'stair');
+          else if (j < 0 && g.doorOn(i, d)) open(i, d, 'main');
+        }
+      const shut = (i: number) => !looksOf(i).some((d) => doorAt.has(`${i}|${d}`));
+      const beside = (i: number) => looksOf(i).filter((d) => own(i, d) >= 0 && roomOf[own(i, d)] >= 0);
+      for (const i of wound) {
+        const d = shut(i) ? beside(i).find((e) => rooms[roomOf[own(i, e)]].bays.length >= WIDE_ROOM) : undefined;
+        if (d !== undefined) open(i, d, 'stair');
+      }
+      // Who comes to a stair: from the court, from a room, along the terraces from another stair or from the head of the one up from the court.
+      const come = (): ReadonlySet<number> => {
+        const seen = new Set<number>(), stack: number[] = [];
+        const enter = (i: number) => void (i >= 0 && !seen.has(i) && (seen.add(i), stack.push(i)));
+        for (const i of wound) if (looksOf(i).some((d) => doorAt.has(`${i}|${d}`) && (own(i, d) < 0 || roomOf[own(i, d)] >= 0))) enter(i);
+        for (const c of b.columns) {
+          const t = g.idx(c.x, c.y, c.top);
+          if (t < N && g.letter(t) === 'R' && [0, 1, 2, 3].some((d) => { const j = g.step(t, d); return j >= 0 && g.letter(j) === 'Z' && g.letter(j - g.plane) === 'u'; })) enter(t);
+        }
+        while (stack.length) {
+          const i = stack.pop()!;
+          if (WINDING.has(g.letter(i))) {
+            for (const j of [i - g.plane, i + g.plane]) if (j >= 0 && j < N && WINDING.has(g.letter(j))) enter(j);
+            for (const d of looksOf(i)) if (doorAt.has(`${i}|${d}`) && own(i, d) >= 0 && g.letter(own(i, d)) === 'R') enter(own(i, d));
+            continue;
+          }
+          for (let d = 0; d < 4; d++) {
+            const j = own(i, d);
+            if (j >= 0 && (g.letter(j) === 'R' || (WINDING.has(g.letter(j)) && doorAt.has(`${j}|${(d + 2) % 4}`)))) enter(j);
+          }
+        }
+        return seen;
+      };
+      for (let round = 0; round < wound.length; round++) {
+        const seen = come();
+        const i = wound.find((k) => !seen.has(k) && shut(k) && beside(k).length);
+        if (i === undefined) break;
+        open(i, beside(i)[0], 'stair');
+      }
+    }
   }
 
   // The terraces: whose they are. The turret of a stair core opens on the common one; a terrace beside a room of a home of the same building
@@ -1799,6 +1953,8 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       for (const i of bays)
         for (let d = 0; d < 4; d++) {
           const j = g.step(i, d);
+          // The way on the walls (T837): from the stair of a tower, or up from the court by an outdoor stair.
+          if (j >= 0 && b.typology.walk && ((g.building(j) === b.index && WINDING.has(g.letter(j))) || (g.letter(j) === 'Z' && g.letter(j - g.plane) === 'u'))) owner = 'common';
           if (j < 0 || g.building(j) !== b.index) continue;
           if (g.letter(j) === 'T') owner = 'common';
           // The first room of a home beside it that is no bathroom, storeroom nor fitting room (T728: an attic's terrace was left roofed
@@ -1823,7 +1979,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       return j >= 0 && roomOf[j] >= 0 && roomOf[j] === roomOf[i] ? { kind: 'open' } : { kind: 'wall' };
     });
   };
-  return { X, Y, Z, units, rooms, doors, terraces, unitOf, roomOf, sides, heads: headList, problems, made };
+  return { X, Y, Z, units, rooms, doors, terraces, unitOf, roomOf, sides, heads: headList, ...(fronts.size ? { fronts } : {}), ...(buildings.some((b) => b.typology.entry === 'court') ? { court: true as const } : {}), problems, made };
 }
 
 /** What rule 10 finds on a plan, before any voxel (`checkPlan`). */
@@ -1867,9 +2023,11 @@ export function checkPlan(p: ComplexPlan, m: ComplexMassing): PlanCheck {
       const j = nx + ny * X + z * plane;
       if (seen[j]) continue;
       const t = p.sides(j);
-      const free = (k: number) => OPEN_GROUND.has(letter(k)) && k < plane;
+      const free = (k: number) => (OPEN_GROUND.has(letter(k)) || letter(k) === 'p') && k < plane;
+      // The terrace goes on by itself too, from the head of an outdoor stair and from a bay of it to the next (T837: the way on the walls).
+      const way = (k: number) => letter(k) === 'R' || stairAir(k);
       // The open ground goes on by itself, as the segments of a core do; a planned bay only through what the plan opens, on both sides.
-      if (!s && !t && !(free(i) && free(j)) && !(CORE.has(letter(i)) && CORE.has(letter(j)))) continue;
+      if (!s && !t && !(free(i) && free(j)) && !(CORE.has(letter(i)) && CORE.has(letter(j))) && !(way(i) && letter(j) === 'R')) continue;
       const mine = s ? s[d].kind !== 'wall' : true;
       const theirs = t ? t[(d + 2) % 4].kind !== 'wall' : free(j) || letter(j) === 'R' || CORE.has(letter(j));
       if (mine && theirs) (seen[j] = 1), stack.push(j);

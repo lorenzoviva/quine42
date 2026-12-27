@@ -1586,5 +1586,23 @@
   "class": "monument",
   "name": "Tabellone delle corse",
   "author": "a mano (T739, le stazioni)"
+ },
+ "altare": {
+  "class": "furniture",
+  "name": "Altare di pietra",
+  "author": "procedurale, a mano (Claude, T837)",
+  "vpt": 12
+ },
+ "panca": {
+  "class": "furniture",
+  "name": "Panca di legno",
+  "author": "procedurale, a mano (Claude, T837)",
+  "vpt": 12
+ },
+ "portalance": {
+  "class": "furniture",
+  "name": "Portalance con spade e scudi",
+  "author": "procedurale, a mano (Claude, T837)",
+  "vpt": 12
  }
 }

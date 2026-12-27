@@ -571,6 +571,37 @@
       "request": "distributore automatico di questo mondo, come lo ha il suo tempo, da cui si prende da mangiare e da bere: un mobile da mettere contro un muro",
       "words": { "it": { "stems": ["distributore", "distributori", "macchinett"] }, "en": { "stems": ["vending"] } }
     },
+    "altar": {
+      "uses": ["worship"],
+      "essential": ["worship"],
+      "used": true,
+      "once": true,
+      "request": "altare di pietra delle cappelle di questo mondo, come lo fanno il suo tempo e la sua gente, davanti a cui ci si raccoglie: un mobile da mettere contro un muro",
+      "words": { "it": { "stems": ["altar"] }, "en": { "stems": ["altar"] } }
+    },
+    "pew": {
+      "uses": ["worship"],
+      "used": true,
+      "request": "panca di legno di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui si siede in fila: un mobile da mettere in una sala",
+      "seat": ["sit", "lie"],
+      "words": { "it": { "stems": ["panca", "panche", "inginocchiat"] }, "en": { "stems": ["pew", "bench"] } }
+    },
+    "throne": {
+      "uses": ["great-hall"],
+      "essential": ["great-hall"],
+      "used": true,
+      "once": true,
+      "request": "trono di chi comanda in questo mondo, come lo ha il suo tempo, su cui siede nella sala grande: un mobile da mettere contro un muro",
+      "seat": ["sit"],
+      "words": { "it": { "words": ["trono", "scranno"] }, "en": { "words": ["throne"] } }
+    },
+    "weapon-rack": {
+      "uses": ["armoury"],
+      "essential": ["armoury"],
+      "used": true,
+      "request": "portalance delle guardie di questo mondo, come lo ha il suo tempo, su cui stanno le lance, le spade e gli scudi: un mobile da mettere contro un muro",
+      "words": { "it": { "words": ["armi"], "stems": ["portalanc", "alabard", "armatur"] }, "en": { "stems": ["weapon", "armour", "armor"] } }
+    },
     "till": { "words": { "it": { "stems": ["registrator", "cassa registratrice"] }, "en": { "stems": ["register", "till", "cash"] } } },
     "barrel": { "words": { "it": { "words": ["botte", "botti", "barile", "barili"] }, "en": { "words": ["barrel", "cask"] } } },
     "bench": { "seat": ["sit", "lie"], "words": { "it": { "stems": ["panca", "panche", "panchin", "panchett"] }, "en": { "stems": ["bench"] } } }
@@ -627,6 +658,14 @@
     "bathroom": { "use": "bathroom", "count": 1, "things": ["bath"] },
     "fitting": { "use": "fitting", "count": 2, "things": ["fitting"] },
     "vending": { "use": "vending", "count": 2, "things": ["vending", "shelf"] },
+    "worship": { "use": "worship", "count": 3, "things": ["altar", "pew"] },
+    "armoury": {
+      "use": "armoury",
+      "count": 3,
+      "things": ["weapon-rack", "shelf", { "it": { "words": ["cassa", "casse"] }, "en": { "words": ["crate", "furniture"] } }]
+    },
+    "dormitory": { "use": "dormitory", "count": 3, "things": ["bed", "wardrobe", "bed", "bed"] },
+    "great-hall": { "use": "great-hall", "count": 4, "things": ["throne", "table", "pew", "chair", "cupboard", "table", "pew"] },
     "fitting-zone": { "zone": "fitting", "count": 2, "things": ["fitting"] },
     "till-zone": { "zone": "till", "count": 1, "things": ["till", "counter"] },
     "vending-zone": { "zone": "vending", "count": 1, "things": ["vending"] },

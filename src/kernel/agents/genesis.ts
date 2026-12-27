@@ -13,6 +13,7 @@ import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
 import { environmentFor, THEME_SETTINGS, themeOfText } from '../themes';
+import { complexModuleOf } from '../complex';
 import { plainProp, PROPS_FILE, startingProps, writeWorldProps, type PropPlace, type WorldProp } from '../worldprops';
 import { PROPS_FIELD_SCHEMA, propsAsk, propsOfAnswer, propsProblems } from './props';
 import { asksRide, GENESIS_RIDES, settingRides } from '../rides';
@@ -665,10 +666,12 @@ async function bornGenesis(
     }
   })();
   const addedStamps: Record<string, StampDef> = {};
+  // The great works its complexes can build (T837): the roles of the quarters of its setting's module; none, and no environment is asked for one.
+  const works = [...new Set((complexModuleOf(base, themeOfText(theme)?.id)?.quarters ?? []).flatMap((q) => (q.role && q.band === undefined ? [q.role] : [])))];
   let feedback = '';
   for (let round = 0; round < 2 && Object.keys(layouts).length < 4; round++) {
     const activeStamps = Object.keys(addedStamps).length ? { ...baseStamps, ...addedStamps } : baseStamps;
-    const designed = await designEnvironments(c, palette, feedback, brought?.music, geography, breath, opts.planets, activeStamps);
+    const designed = await designEnvironments(c, palette, feedback, brought?.music, geography, breath, opts.planets, activeStamps, works);
     const problems: string[] = [];
     for (const s of designed.stamps) {
       if (Object.hasOwn(baseStamps, s.id) || Object.hasOwn(addedStamps, s.id)) {

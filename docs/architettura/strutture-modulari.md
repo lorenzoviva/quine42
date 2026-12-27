@@ -392,6 +392,37 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - Un universo di prima col modulo riscritto riceve la massa e la tipologia dal seme (`mergePlans`: le masse di peso 0 che gli mancano
     con le tipologie che le vestono da sole), i programmi e i tipi di unità come ogni voce nuova. I test: `tests/impianti-galleria.test.ts`
     (si entra a piedi nella galleria e in tre negozi).
+- **Ciò che cinge e difende: il castello** (ADR-0452, T837; il forte dell'autore, `lab/mjx/models/handmade/forte-handmade-mj.xml`, è il disegno e il metro): due masse di
+  `aurora` di peso 0, `castle-block` sul blocco di 2 × 2 luoghi e `castle-lot` sul lotto di uno (`tools/bricks/castle.ts`, `castleBlockXml` e `castleLotXml`), che nessun sorteggio
+  di case prende: le chiede la terra che vuole una grande difesa (`geografia.md`, «La grande opera di una terra»).
+  - **La massa**, nell'ordine del forte: la corte (un rettangolo e tre che crescono dai suoi lati, mai un corridoio), la cinta di un vano attorno, la porta fra due torri su un
+    tratto dritto, le torri sugli spigoli verso la campagna e a metà dei tratti lunghi, la strada dalla porta, il mastio il più lontano possibile (`field`), la scala di pietra
+    lungo un muro fino a quello di fronte, poi la sala, la casa delle guardie e la cappella contro le mura con un vano di corte attorno. Due lettere nuove di `MASSING_ROLES` per
+    parte: `i` `I` `W` la **scala a chiocciola** in un vano (terra, piano, cima col pozzo e i parapetti: tasselli `chiocciola-*`, il pianerottolo nella metà davanti, l'elicoide
+    dietro), `p` `o` il **passaggio della porta** e ciò che le sta sopra (il tassello `portone`, due piani: gli archi e la grata alzata). I nuclei di un vano sono nel kit che
+    veste la planimetria (`planKit`, `WINDING`); i tasselli nuovi entrano fra i motivi dell'onda solo dove la massa ha le loro lettere, quindi i complessi di prima restano
+    uguali voxel per voxel (`tests/fixtures/complessi-prima-t837.json`, `lab/banco/castello/impronte.ts --confronta`; `COMPLEX_VERSION` resta la stessa).
+  - **Ciò che una massa può dire in più** (`MassingSpec`, solo il seme): `typologies`, gli id che i suoi simboli nominano (la k di `#100 + 4k + h` conta in quell'elenco, non in
+    quello del modulo, che in un universo è un altro); `wings`, una tipologia → quella dell'edificio di cui è un'ala: le colonne delle due sono un edificio solo (`namedBuildings`),
+    ognuna col suo aspetto (`ComplexBuilding.looks`, `lookAt`): fra due edifici c'è sempre un muro, e il camminatoio si fermerebbe a ogni torre; `props`, quanto sta all'aperto
+    (`bare` la quota dei posti vuoti, `most` quante della stessa cosa). Una `landmark` tiene le sue premesse al posto di quelle del modulo dove le dice (`premisesFor`).
+  - **Ciò che una tipologia può dire in più**: `walk`, l'edificio cinge: il suo tetto è una via sola (`oneFloor`: niente parapetti fra due vani di camminatoio), da una scala a
+    chiocciola all'altra e su dalla corte, ed è fuori dalla regola degli edifici piccoli; `entry: 'court'`, si entra solo dalla terra dentro la porta (`outerGround` è quella fuori):
+    mai una porta sulla campagna né sulla strada; `parapet: 'merlons'`, `relief` (i voxel di cui i muri escono verso la campagna, fino a `RELIEF_MOST`), `window: 'slit'`, `cellar`, il
+    livello `first` del `plan` (la sala grande al primo piano del mastio). Nelle mura ogni stanza ha la porta sulla corte o sulla scala accanto; il piede di una torre d'angolo
+    si raggiunge dall'alto, per non togliere un muro ai letti.
+  - **I merli e le torri che sporgono** (`src/kernel/battlements.ts`: `layRelief`, `layMerlons`) sono un passo sui voxel dopo i tetti: il parapetto del tassello esce di due voxel su una
+    fila di beccatelli e porta un merlo ogni otto voxel, a passo da un vano all'altro e attorno agli spigoli; il muro che sporge è un guscio col suo fondo (dentro, a edificio
+    tagliato, si vede lo spessore della pietra e non il prato). Solo aspetto. Le feritoie e l'arco della porta sono delle facciate.
+  - **Le stanze**: tipi di unità `armeria`, `camerata`, `cappella`, `sala-grande`, `sala-guardie` (con la cucina) e i loro piani in `tools/bricks/plans.ts`; le funzioni `great-hall`, `worship`, `armoury` e
+    `dormitory` di `ROOM_USES`, che una regola senza funzione non prende (`NAMED_ONLY`); i mobili in `world.settings` (il trono e l'altare col campo `once`: uno per stanza, `onceOnly`; una cosa detta
+    due volte da una stanza pesa il doppio), i modelli `altare`, `panca`, `portalance`. Le camerate contano fra le case (`homeUnits`): il signore nel mastio, le guardie da loro.
+    Una voce della planimetria che nominano solo le tipologie di una massa così è provata su di lei sola, e quelle delle case mai lì (`provePlan`).
+  - **Le segrete**: tasselli del sottosuolo `segreta-*` (la cella con le sbarre e il pancaccio) col tag `cell`, fra gli `ASKED_TAGS`: `underMasks` li dà solo sotto una tipologia che li
+    chiede (`cellar: 'cell'`, il mastio), dove nessun mobile delle cantine entra (`ComplexInfo.buildings[].cellar`).
+  - **Il banco** (`lab/banco/castello/`): `misura.ts` (sulla scala del forte il blocco 8,2 su 10, il lotto 6,6; gli Scultori 4,5-6,2), `semi.ts` (cento semi su cento per massa, a piedi dalla
+    porta a ogni piano, al camminatoio, alle segrete), `arredo.ts`, `foto.ts`, `mondo.ts` (un universo del disco). Un blocco si tesse in 3-10 s e coi mobili ne prende 70: le stanze di una cinta si arredano una per
+    una, ognuna sul suo ritaglio (`ComplexInfo.buildings[].walk`). I test: `tests/castello.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il
@@ -402,7 +433,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   nella chiave). La massa del luogo si tira coi pesi del quartiere (`massingFor`); in `runMassing` ogni edificio come si vede
   (`apartColumns`) tira la sua tipologia coi pesi del quartiere fra quelle che la massa veste (`wearableTypologies`: i simboli del programma
   e `TypologySpec.massings`), dal seme e dalla prima colonna, mai quella di un vicino se ce n'è un'altra (`quarterTypologies`); il seme di un
-  complesso di un luogo è uno di 2²⁴ (`complexSeed`). Un quartiere nuovo può chiedere di crescere, dentro le strutture nuove dell'ora
+  complesso di un luogo è uno di 2²⁴ (`complexSeed`). Un quartiere con un `role` (ADR-0452) è la grande opera di una terra: nessuna regione di
+  case lo tira né lo vede fra le scelte (→ [`geografia.md`](geografia.md)). Un quartiere nuovo può chiedere di crescere, dentro le strutture nuove dell'ora
   (`newStructureAllowed`, `structureHour`; `growForQuarter`): una **tipologia** (`writeTypology`: le forme dall'Architetto,
   `typology.forms`; la tavolozza dall'Artista con la guida di stile, `typology.palette`; `typologiesErrors` e `proveTypology`, un ritorno a
   chi riguarda: la tavolozza all'Artista, il resto all'Architetto), una **massa** (`writeMassing` col compito `massing.write` e il desiderio

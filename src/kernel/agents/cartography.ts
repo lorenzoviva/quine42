@@ -192,6 +192,11 @@ export interface ChunkPlan {
    */
   stampPrograms?: boolean;
   /**
+   * Its land is the draft's (T837): no program of its environment runs, for the great work of its land (a castle, `QuarterSpec.role`) stands on it or
+   * beside it, and what the environment would draw in tiles is that work. Written by the kernel; absent, the environment lays the place out.
+   */
+  land?: boolean;
+  /**
    * The mark of doors onto the foot network (T810): true, written by the kernel on every new plan it makes; every lot stands only where its
    * door opens onto land reachable on foot (otherwise turned to a walkable side, or left empty). Absent on already-seen plans, whose layout
    * stays as it was, with a footbridge laid only where one suffices to open a door.
@@ -366,8 +371,18 @@ function readNewStamps(raw: unknown, max: number): Array<{ id: string; def: Stam
   });
 }
 
-/** The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on. */
-const layoutsSchema = (planets: number): Schema => ({
+/** What the Cartographer is told of a great work by its role (T837), where the role's own note says less than a whole work of it is. */
+const GREAT_WORK_NOTE: Partial<Record<Role, string>> = { defense: 'a castle, a citadel, a fortress with its walls and its keep: never a village with a watch tower nor a barracks' };
+
+/** The field of an environment that is one great work, whole (T837), where the world's complexes can build one: of what role. Nothing where they cannot. */
+const roleField = (works: readonly string[]): Record<string, Schema> =>
+  works.length ? { role: { type: 'STRING', enum: [...works], description: `only for an environment that is one great work, whole: ${works.map((r) => `"${r}" ${GREAT_WORK_NOTE[r as Role] ?? ROLE_NOTE[r as Role] ?? ''}`).join('; ')}. The kernel builds that work once in its land; leave it out for everything else, whatever its name` } } : {};
+
+/**
+ * The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on; with `works` (T837, the roles
+ * of the great works the world's complexes can build) one that is such a work, whole, says which.
+ */
+const layoutsSchema = (planets: number, works: readonly string[] = []): Schema => ({
   type: 'OBJECT',
   properties: {
     new_stamps: {
@@ -389,6 +404,7 @@ const layoutsSchema = (planets: number): Schema => ({
           street_width: { type: 'NUMBER', description: 'only where the roads of its places are streets of a town or a city: how many tiles wide, 2-4 (a lane 1); leave it out otherwise' },
           biome: { type: 'ARRAY', items: { type: 'STRING', enum: [...BIOMES] }, description: 'the grounds of the draft its places stand on (a wood on forest, a harbour on water and sand, a village on grassland); outside the regions it is drawn only there' },
           ...(planets > 0 ? { band: { type: 'INTEGER', description: `where its places are: 0 the orbit (stations, asteroids), 1-${planets} the surface of that planet; it is drawn only there` } } : {}),
+          ...roleField(works),
         },
         required: ['id', 'name', 'description', 'type', 'program_json', 'biome', ...(planets > 0 ? ['band'] : [])],
       },
@@ -421,13 +437,14 @@ export async function designEnvironments(
   breath = false,
   planets: readonly Planet[] = [],
   stamps?: Readonly<Record<string, StampDef>>,
+  works: readonly string[] = [],
 ): Promise<DesignedEnvironments> {
   const planetHint =
     planets.length > 0
       ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}. Say the band of each environment: 0 for the orbit's stations and asteroids, the planet's number for its surface; every planet needs some of its own, and the orbit never has a planet's.`
       : '';
   const availableStamps = knownStampShapes(stamps);
-  const raw = await c.ask<{ new_stamps?: unknown; environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown }> }>(
+  const raw = await c.ask<{ new_stamps?: unknown; environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown; role?: unknown }> }>(
     'cartographer',
     'genesis.layouts',
     [
@@ -447,8 +464,8 @@ export async function designEnvironments(
     ]
       .filter(Boolean)
       .join('\n\n'),
-    layoutsSchema(planets.length),
-    { data: { palette, geography, breath, planets }, temperature: 0.7 },
+    layoutsSchema(planets.length, works),
+    { data: { palette, geography, breath, planets, ...(works.length ? { works } : {}) }, temperature: 0.7 },
   );
   const environments = (raw.environments ?? []).map((a) => {
     const id = String(a.id ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 24) || 'ambiente';
@@ -457,7 +474,9 @@ export async function designEnvironments(
       const biome = readBiomes(a.biome);
       // The band (T713): only a whole one of this world's; another is left, and the environment stands on every band.
       const band = environmentBand(a.band, planets.length);
-      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}), ...(band !== undefined ? { band } : {}) } };
+      // What it is for, where it is a great work the world can build (T837); anything else is left.
+      const role = works.includes(String(a.role ?? '')) ? readRole(a.role) : undefined;
+      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}), ...(band !== undefined ? { band } : {}), ...(role ? { role } : {}) } };
     } catch (e) {
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
     }
@@ -1103,6 +1122,8 @@ export interface EnvironmentDraft {
   program?: unknown;
   /** False only when the environment has no breathable air (T446, T450). */
   air?: false;
+  /** What it is for, where it is one great work the world's complexes can build (T837). */
+  role?: Role;
   terrains: Array<{ code: string; terrain: TerrainDef }>;
   /** Optional new stamp shapes proposed for `world.stamps` (T779), validated before writing. */
   stamps: Array<{ id: string; def: StampDef }>;
@@ -1113,7 +1134,7 @@ export interface EnvironmentDraft {
 export async function designEnvironment(
   c: Council,
   request: string,
-  ctx: { palette: Record<string, TerrainDef>; layouts: Array<{ id: string; name: string; description: string }>; here: string; stamps: readonly string[]; feedback?: string },
+  ctx: { palette: Record<string, TerrainDef>; layouts: Array<{ id: string; name: string; description: string }>; here: string; stamps: readonly string[]; works?: readonly string[]; feedback?: string },
 ): Promise<EnvironmentDraft> {
   const raw = await c.ask<any>(
     'cartographer',
@@ -1127,7 +1148,7 @@ export async function designEnvironment(
     ]
       .filter(Boolean)
       .join('\n\n'),
-    ENV_SCHEMA,
+    ctx.works?.length ? { ...ENV_SCHEMA, properties: { ...ENV_SCHEMA.properties, ...roleField(ctx.works) } } : ENV_SCHEMA,
     { data: { request, ...ctx }, temperature: 0.7 },
   );
   let program: unknown;
@@ -1161,6 +1182,7 @@ export async function designEnvironment(
     environment: environmentTypeOf(raw.type),
     program,
     ...(raw.air === false ? { air: false as const } : {}),
+    ...(ctx.works?.includes(String(raw.role ?? '')) ? { role: readRole(raw.role)! } : {}),
     terrains,
     stamps: readNewStamps(raw.new_stamps, 2),
     region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },

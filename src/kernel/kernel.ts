@@ -46,7 +46,7 @@ import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, grid
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, doorFootbridges, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
-import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexHomes, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { GROUND_BAYS, type ComplexGround, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexHomes, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNets, type NetsTask } from './agents/nets';
@@ -129,9 +129,9 @@ import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, b
 import { AGENTS, bibleHead, Council, CouncilAbsent, KeptRoute, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
-import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { alikeNames, drawHydroName, drawName, fitRegion, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
-import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
+import { composePlace, drawnEnvironments, takesWard, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
+import { alikeNames, drawHydroName, drawName, fitRegion, givenLand, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { DISTRIBUTIONS_MODULE, distributionsErrors, leadingRole, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, WARD_SPACING, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeLine, type ForgeOrigin, type ForgePiece } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
@@ -2109,8 +2109,13 @@ export class Kernel {
   private placeWritten(record: string, plan: ChunkPlan): void {
     const world = this.worldKey();
     const at = record.startsWith(world) ? /^(-?\d+),(-?\d+)$/.exec(record.slice(world.length)) : null;
-    if (at) this.written.save(world, writtenPlace(Number(at[1]), Number(at[2]), plan.place?.name, plan.layout, countPlaced(plan.placed, LUA_LIMITS.things.place.value)));
+    if (!at) return;
+    this.written.save(world, writtenPlace(Number(at[1]), Number(at[2]), plan.place?.name, plan.layout, countPlaced(plan.placed, LUA_LIMITS.things.place.value)));
+    this.keptNow.add(this.chunkKey(Number(at[1]), Number(at[2])));
   }
+
+  /** The places whose plan was kept in this session: where a land is read again, its great work goes on none of them (T837, `greatWorkOf`). */
+  private keptNow = new Set<string>();
 
   /** The places the graph of the last commit knows (T785): only until the maps of the universe are read. */
   private graphPlaces(): ReadonlyMap<string, WrittenPlace> {
@@ -3071,8 +3076,9 @@ export class Kernel {
     // Someone of the registry nobody has come near yet (T819): never the name of their kind, another person's where the Forge made it of one.
     const who = this.characterOf(this.ecs.get(id, 'origin')?.key)?.individual;
     if (who) return who;
-    // A piece of an interior no module wears (T514): its name in the library.
-    return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? 'qualcosa';
+    // A piece of an interior no module wears (T514): its name in the library. A building (T837: whoever stands in the middle of the court of a castle
+    // is where the castle is): what it is.
+    return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? this.ecs.get(id, 'structure')?.concept ?? 'qualcosa';
   }
 
   // --- Universe loading & hot reload ----------------------------------------------------------
@@ -6726,6 +6732,11 @@ export class Kernel {
       const precinct = await this.precinctOf(ch);
       if (precinct) return this.composePrecinct(ch, precinct);
     }
+    // The great work of its land (T837) on a block of its places, before the district: a castle has no streets through it.
+    if (!block) {
+      const great = await this.greatBlock(ch);
+      if (great) return this.composeBlock(ch, great);
+    }
     if (!block) {
       const cell = await this.districtBlock(ch);
       if (cell) return this.composeBlock(ch, cell);
@@ -6865,8 +6876,10 @@ export class Kernel {
     // Measure any unmeasured reusable structures one at a time, yielding between slow ones so a multiplayer world keeps answering its host (ADR-0110).
     const ids = this.reusable().filter((r) => r.class === 'structure').flatMap((r) => r.entries.map((e) => e.id));
     if (this.unmeasuredStructures(ids).length) await this.ensureStructureFloorsAsync(ids);
-    // The places planned before the nets (T730): known before the first place is composed with them.
+    // The places planned before the nets (T730): known before the first place is composed with them. And what is written of its land, where it asks a
+    // great work (T837).
     await this.prepareNets();
+    await this.prepareGreat(ch.cx, ch.cy);
     // The plans written around it (T676d): read before, so from here to the plan nothing waits and no other composition comes in between.
     const around = await this.plansAround(ch);
     if (!unloaded && !this.alive(ch) && keep) return undefined;
@@ -7038,6 +7051,11 @@ export class Kernel {
     // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it takes names from the reserve (T672).
     if (!region && this.bandOf(ch.cx) > 0) return plan;
     const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    // The great work of a region is what the region is called after (T837); outside the regions its whole land has one name, never of a block of houses.
+    if (region && this.workOf(plan)) {
+      const { unnamed: _none, ...own } = plan;
+      return own;
+    }
     const complex = (plan.structures ?? []).some((st) => st.complex !== undefined);
     const first = plan.structures?.[0];
     const firstRole = first && first.complex === undefined ? this.reusable().find((r) => r.concept === first.concept)?.role : undefined;
@@ -7046,6 +7064,7 @@ export class Kernel {
     const wet = [...new Set(ch.draft)].some((c) => crossingOf(this.palette[c]) === 'swim');
     const ward = region ? undefined : wardOf(this.config.seed, ch.cx, ch.cy);
     const waterKey = region ? `water:${region.id}` : `water:ward:${ward!.i},${ward!.j}`;
+    const landKey = ward && plan.land === true ? `land:ward:${ward.i},${ward.j}` : undefined;
     const named = namePlace({
       plan,
       entries,
@@ -7057,6 +7076,7 @@ export class Kernel {
       complex,
       ...(shop ? { shop } : {}),
       ...(wet ? { water: { key: waterKey, given: givenWater(entries, waterKey) } } : {}),
+      ...(landKey ? { land: { key: landKey, at: [ward!.cx, ward!.cy], given: givenLand(entries, landKey) } } : {}),
     });
     // An island of an archipelago nobody named yet (T441): a name `island` of the reserve, the region of the island written as the Cartographer's.
     const under = keep ? this.islandUnder(ch) : undefined;
@@ -7076,12 +7096,12 @@ export class Kernel {
   /** The names a plan took from the reserve, until it is saved or dropped (T662). */
   private reserveHeld = new WeakMap<ChunkPlan, ReadonlyArray<{ name: string; at: string }>>();
 
-  /** A composed plan that is not saved (its place went meanwhile): the names it took are free again, never lost; the water and the island, of a region, stay. */
+  /** A composed plan that is not saved (its place went meanwhile): the names it took are free again, never lost; those of a region or of a land (a water, an island, the land of a great work) stay. */
   private releaseNames(plan: ChunkPlan): void {
     const taken = this.reserveHeld.get(plan);
     if (!taken?.length || this.mirror) return;
     this.reserveHeld.delete(plan);
-    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water|river|lake):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
+    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water|river|lake|land):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
     const text = writeNames(next);
     this.repo.write(NAMES_FILE, text);
     this.files = { ...this.files, [NAMES_FILE]: text };
@@ -7195,7 +7215,9 @@ export class Kernel {
     need = Math.max(0, need - taken.size);
     plan.awaits = need;
     if (!need) return plan;
-    const roles = [...new Set([...homes.flatMap((h) => (h.role ? [h.role] : ['dwelling'])), ...((plan.structures ?? []).some((st) => st.complex !== undefined) ? this.complexRoles() : [])])];
+    // In the great work of a land (T837) who is written for what it is for, the guards of a castle, before all.
+    const work = this.workOf(plan)?.role;
+    const roles = [...new Set([...(work ? [work] : []), ...homes.flatMap((h) => (h.role ? [h.role] : ['dwelling'])), ...((plan.structures ?? []).some((st) => st.complex !== undefined) ? this.complexRoles() : [])])];
     const lived = homes.some((h) => !h.post) || !homes.length;
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found.id : undefined;
@@ -7407,12 +7429,18 @@ export class Kernel {
    * (`laidFor`), the fragments of the world. Undefined when there is nothing to compose it with.
    */
   private composedRaw(ch: Chunk, uses?: ReadonlyMap<string, number>, sign?: PlanNets, promised = false): ChunkPlan | undefined {
-    const { environments, region } = this.environmentsFor(ch);
+    const offers = this.environmentsFor(ch), region = offers.region;
+    // The land of a great work (T837): its places are laid without the program of the environment that asks it (`landDraws`). Never where a promise is
+    // bound. The place the work stands on is of that environment even where its own biome would draw another, or a castle in a wood would be nobody's.
+    const asked = !promised && this.greatWorkOf(ch.cx, ch.cy) ? this.destinedEnvironment(ch.cx, ch.cy) : undefined;
+    const here = asked !== undefined && this.greatStands(ch.cx, ch.cy);
+    const environments = here ? offers.environments.filter((l) => l.id === asked) : offers.environments;
+    const onLand = (layout: string): boolean => layout === asked;
     // The mark of its nets (T730) for an environment: the texts signed, and what the district makes of the place with it (a place a promise
-    // is bound to keeps its building: always a block of houses).
+    // is bound to keeps its building: always a block of houses; the great work too).
     const markFor = (layout: string): PlanNets | undefined => {
       if (!sign) return undefined;
-      const role = promised ? 'block' : this.placeRole(ch.cx, ch.cy, layout, this.seatOf(ch, { nets: sign }));
+      const role = promised || here ? 'block' : this.placeRole(ch.cx, ch.cy, layout, this.seatOf(ch, { nets: sign }));
       return role === 'block' ? sign : { ...sign, role };
     };
     const catalog = this.catalog();
@@ -7430,10 +7458,10 @@ export class Kernel {
       return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max), ...(role ? { role } : {}), weight: readWeight(m.weight), ...(this.wideThing(m) ? { wide: true } : {}) }];
     });
     // A coast (T668; the harbours of ADR-0230): on an island of an archipelago, where the draft has the sea and the land both.
-    const under = this.islandUnder(ch);
+    const isle = this.islandUnder(ch);
     let sea = 0;
     for (const c of ch.draft) if (crossingOf(this.palette[c]) === 'swim') sea++;
-    const coast = !!under && !under.island.body && sea >= 0.15 * ch.draft.length && sea <= 0.95 * ch.draft.length;
+    const coast = !!isle && !isle.island.body && sea >= 0.15 * ch.draft.length && sea <= 0.95 * ch.draft.length;
     const input: ComposeInput = {
       seed: this.config.seed,
       cx: ch.cx,
@@ -7450,7 +7478,7 @@ export class Kernel {
       indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),
       // In a game of many no line that touches the carpet or carries one of its bindings (T37): a lone `speed` is half of `speed = speed`.
       fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
-      laid: (layout) => this.laidFor(ch, layout, markFor(layout)),
+      laid: (layout) => this.laidFor(ch, layout, markFor(layout), onLand(layout)),
       ...this.placeWeights(ch, region),
       ...(uses?.size ? { uses } : {}),
       // Outside the regions of the home world (band 0) a settlement needs people of the commons' reserve (T664, T672): without, countryside.
@@ -7465,7 +7493,8 @@ export class Kernel {
       return undefined;
     }
     const mark = markFor(verdict.plan.layout);
-    return mark ? { ...verdict.plan, nets: mark } : verdict.plan;
+    const land = onLand(verdict.plan.layout) ? { land: true } : {};
+    return mark ? { ...verdict.plan, nets: mark, ...land } : { ...verdict.plan, ...land };
   }
 
   /**
@@ -7575,8 +7604,8 @@ export class Kernel {
   }
 
   /** The plan of a place of an environment, with the marks of a new one and nothing in it: what its layout is tried with before it is composed. */
-  private probeOf(layout: string, nets?: PlanNets): ChunkPlan {
-    return { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, stampPrograms: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
+  private probeOf(layout: string, nets?: PlanNets, land = false): ChunkPlan {
+    return { place: { name: '', description: '' }, layout, ...(land ? { land: true } : {}), objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, stampPrograms: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
   }
 
   /**
@@ -7607,8 +7636,8 @@ export class Kernel {
    * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
    * the largest lot holds whole (`structuresHeld`).
    */
-  private laidFor(ch: Chunk, layout: string, nets?: PlanNets): ComposeLaid {
-    const { result } = this.layoutOf(ch, this.probeOf(layout, nets), this.pathCode());
+  private laidFor(ch: Chunk, layout: string, nets?: PlanNets, land = false): ComposeLaid {
+    const { result } = this.layoutOf(ch, this.probeOf(layout, nets, land), this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
     const largest = result.lots
@@ -7859,7 +7888,8 @@ export class Kernel {
     const cell = this.districtAsks.get(ch.key);
     if (cell) {
       const mod = this.complexModule();
-      const quarter = this.quarterFor(ch);
+      const great = this.greatWorkOf(ch.cx, ch.cy);
+      const quarter = great?.block && blockKey(great.block) === blockKey(cell) ? great.quarter : this.quarterFor(ch);
       const m = mod && massingFor(mod, 'block', hash32(this.config.seed, cell.x, cell.y, DISTRICT_SALTS.massing), quarter);
       if (m) plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(this.config.seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
       return;
@@ -7870,11 +7900,20 @@ export class Kernel {
     // A place the district made a square or a park (T730) has no building.
     if (readPlanNets(plan.nets)?.role) return;
     const seed = this.config.seed;
-    const drawn = complexDrawn(seed, ch.cx, ch.cy, this.complexShare(ch, plan), Kernel.COMPLEX_BLOCKS);
-    if (!drawn) return;
     const first = (m: MassingSpec | undefined, quarter?: QuarterSpec) => {
       if (m) plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
     };
+    // The great work of its land (T837): on the lot of its seat where no block of its places took it; round it, the houses at its feet.
+    const great = plan.land === true ? this.greatWorkOf(ch.cx, ch.cy) : undefined;
+    if (great && great.seat[0] === ch.cx && great.seat[1] === ch.cy) {
+      const mod = this.complexModule();
+      if (mod) first(massingFor(mod, 'lot', hash32(seed, ch.cx, ch.cy, 5921), great.quarter), great.quarter);
+      return;
+    }
+    // Where the land is a settlement with its own drawing, as many complexes as in any other.
+    const feet = !!great && !this.landDraws(plan.layout);
+    const drawn = complexDrawn(seed, ch.cx, ch.cy, feet ? Kernel.GREAT_FEET : this.complexShare(ch, plan), feet ? 0 : Kernel.COMPLEX_BLOCKS);
+    if (!drawn) return;
     // A station of the void (T597, M7): a place all of its floor is a hall of the station, whatever the Cartographer made of it; its massing
     // the station's (never a town's), on the lot of the place. An asteroid, and the void between, never.
     if (this.config.nature.geography === 'void' && this.bandOf(ch.cx) === 0) {
@@ -7885,7 +7924,7 @@ export class Kernel {
       return;
     }
     // A settlement: its environment says houses, a village, a quarter (never a castle, a temple, a tower, an interior).
-    if (!settles(this.content.layouts[plan.layout])) return;
+    if (!great && !settles(this.content.layouts[plan.layout])) return;
     const quarter = this.quarterFor(ch);
     // A place of a world with planets whose quarter nobody chose yet has none (T660: never one of the land's or of another planet).
     if (!quarter && this.quarterBand(ch.cx) !== undefined) return;
@@ -7918,6 +7957,248 @@ export class Kernel {
     if (Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) < Kernel.COMPLEX_FROM) return false;
     const band = this.bandOf(ch.cx);
     return !band || Math.max(Math.abs(ch.cx - planetPlace(band, this.config.chunkSize)), Math.abs(ch.cy)) >= Kernel.COMPLEX_FROM;
+  }
+
+  // --- The great works of the land (T837, ADR-0452) --------------------------------------------------------------------------------------
+
+  /** The quarter of the great work a plan has on it (T837): the castle's, not that of the houses at its feet. */
+  private workOf(plan: ChunkPlan): QuarterSpec | undefined {
+    const st = plan.land === true ? plan.structures?.find((s) => s.complex !== undefined) : undefined;
+    const quarter = st && quarterOf(this.complexModule() ?? { quarters: [] }, st.quarter);
+    return quarter?.role ? quarter : undefined;
+  }
+
+  /** How often a place round a great work has the houses at its feet (T837): the rest is its land. */
+  static GREAT_FEET = 0.5;
+
+  /** The great works read so far, by the land they are of, while the map of the world stays the same (`districtState`) and what the kernel bound to its places (`GREAT_BOUND`). */
+  private greatRead?: { district: object; before: ReadonlySet<string> | undefined; bound: Array<string | undefined>; made: Map<string, { seat: [number, number]; block?: BlockMark } | null> };
+  /** The registries of what is bound to the places of the world: a promise, a precinct, a delve keeps a great work off its places. */
+  private static GREAT_BOUND = [PROMISES_FILE, PRECINCTS_FILE, DELVES_FILE] as const;
+
+  /** The great works the world's complexes can build on its land (T837): the quarters of its module with a role. */
+  private greatWorks(): QuarterSpec[] {
+    return (this.config.complexes === true ? this.complexModule()?.quarters.filter((q) => q.role && q.band === undefined) : undefined) ?? [];
+  }
+
+  /**
+   * The quarter of the great work an environment asks for a place of a region, or of none (T837): declared, never read from a name. A quarter of a
+   * great work the region names itself; else the role the environment says (`EnvironmentDef.role`); else the one that leads the distribution of the
+   * region (`leadingRole`: a region that wants a defence more than anything else) or, where it has none and outside the regions, the one that leads
+   * every region of the atlas with that environment (a world born before the field says it so; a village that is a stronghold in one region alone is a
+   * village elsewhere). Undefined where the world's complexes have no quarter of that role: the place is composed as ever.
+   */
+  private greatQuarter(layout: string, region: Region | undefined): QuarterSpec | undefined {
+    const works = this.greatWorks();
+    if (!works.length) return undefined;
+    const d = this.distributions();
+    const of = (r: Region) => (r.distribution ? d.byId.get(r.distribution) : undefined);
+    const named = region && works.find((q) => q.name === region.quarter || q.name === of(region)?.quarter);
+    if (named) return named;
+    const by = (role: Role | undefined) => (role ? works.find((q) => q.role === role) : undefined);
+    const said = by(readRole(this.content.layouts[layout]?.role));
+    if (said) return said;
+    const own = region && of(region);
+    if (own) return by(leadingRole(own.weights.structures));
+    const led = new Set(this.atlasNow().regions.filter((r) => r.environment === layout && !r.master && r.island === undefined && of(r)).map((r) => leadingRole(of(r)!.weights.structures)));
+    return led.size === 1 ? by([...led][0]) : undefined;
+  }
+
+  /**
+   * Whether a land keeps, round its great work, what its environment draws in tiles (T837): the houses of a settlement a work stands beside, because its
+   * region wants it. Where the environment says the role itself, or is no settlement, what it draws is the work: in every place, another one.
+   */
+  private landDraws(layout: string): boolean {
+    const env = this.content.layouts[layout];
+    return settles(env) && readRole(env?.role) === undefined;
+  }
+
+  /**
+   * The land a place is of as the great works read it (T837), where it asks one: a region of the atlas, or a ward outside the regions, with its middle
+   * and its places; of a ward, which of them take its environment (`takesWard`: the others are the wood or the sand their own biome draws). Undefined
+   * where it asks none, on a planet, in the void, in a region of the master.
+   */
+  private greatLand(cx: number, cy: number): { key: string; layout: string; quarter: QuarterSpec; middle: readonly [number, number]; places: () => Array<[number, number]>; own?: (x: number, y: number) => boolean } | undefined {
+    if (this.mirror || this.bandOf(cx) !== 0 || this.config.nature.geography === 'void' || !this.greatWorks().length) return undefined;
+    const atlas = this.atlasNow();
+    const region = regionAt(atlas, cx, cy);
+    if (region?.master) return undefined;
+    const layout = this.destinedEnvironment(cx, cy);
+    const quarter = layout !== undefined ? this.greatQuarter(layout, region) : undefined;
+    if (layout === undefined || !quarter) return undefined;
+    const seed = this.config.seed;
+    const ward = region ? undefined : wardOf(seed, cx, cy);
+    const middle: readonly [number, number] = region ? region.center : [ward!.cx, ward!.cy];
+    const inside = (x: number, y: number) => (region ? regionAt(atlas, x, y)?.id === region.id : !regionAt(atlas, x, y) && wardOf(seed, x, y).i === ward!.i && wardOf(seed, x, y).j === ward!.j);
+    const places = () => {
+      const [mx, my] = middle, reach = region ? region.radius : WARD_SPACING, out: Array<[number, number]> = [];
+      for (let y = my - reach; y <= my + reach; y++) for (let x = mx - reach; x <= mx + reach; x++) if (inside(x, y)) out.push([x, y]);
+      return out;
+    };
+    if (region) return { key: `region:${region.id}`, layout, quarter, middle, places };
+    let drawn: ComposeEnvironment[] | undefined;
+    const own = (x: number, y: number): boolean => {
+      drawn ??= drawnEnvironments({ environments: this.freeEnvironments(0).map((l) => this.composeEnvironment(l)), peopled: this.commonsPeopled() }).environments;
+      const env = drawn.find((e) => e.id === layout), weights = this.distributions().commons?.environments;
+      return !!env && takesWard(env, { ...(weights ? { environments: weights } : {}), biome: placeBiome(this.genDraft(x, y), this.palette) }, drawn);
+    };
+    return { key: `ward:${ward!.i},${ward!.j}`, layout, quarter, middle, places, own };
+  }
+
+  /**
+   * What is written of every land that asks a great work (T837), read once a session before the first of its places is composed (`prepareGreat`): the
+   * work that stands there, whatever the map says now; else the places that have a plan, where no new one goes (a world of before, whose castle's
+   * land one had walked in part: its castle is where nobody was yet).
+   */
+  private greatWritten = new Map<string, { places: ReadonlySet<string>; work?: { seat: [number, number]; block?: BlockMark } }>();
+  private greatPreparing = new Map<string, Promise<void>>();
+
+  private async prepareGreat(cx: number, cy: number): Promise<void> {
+    const land = this.greatLand(cx, cy);
+    if (!land || this.greatWritten.has(land.key)) return;
+    let reading = this.greatPreparing.get(land.key);
+    if (!reading) {
+      reading = (async () => {
+        const plans = await Promise.all(
+          land.places().map(async ([x, y]) => {
+            const key = this.chunkKey(x, y);
+            return { x, y, key, plan: this.chunks.get(key)?.plan ?? (await this.chunkStore.load(this.recordKey({ cx: x, cy: y, key } as Chunk)).catch(() => undefined))?.plan };
+          }),
+        );
+        const written = plans.filter((p) => p.plan);
+        const stands = written.find((p) => this.workOf(p.plan!)?.role === land.quarter.role);
+        const mark = stands && readBlockMark(stands.plan!.block);
+        this.greatWritten.set(land.key, { places: new Set(written.map((p) => p.key)), ...(stands ? { work: { seat: [stands.x, stands.y] as [number, number], ...(mark && sideOf(mark) > 1 ? { block: markOf(mark) } : {}) } } : {}) });
+        this.greatRead?.made.delete(land.key);
+        // What the cells of the district were with nothing written there (`greatStands`).
+        if (written.length) this.cellsRead = undefined;
+      })().finally(() => this.greatPreparing.delete(land.key));
+      this.greatPreparing.set(land.key, reading);
+    }
+    await reading;
+  }
+
+  /** The lands of some places read (`prepareGreat`), before asking whether a great work stands there; nothing waits in a world without great works. */
+  private async prepareGreats(places: ReadonlyArray<readonly [number, number]>): Promise<void> {
+    if (this.greatWorks().length) for (const [x, y] of places) await this.prepareGreat(x, y);
+  }
+
+  /** The great work of a land written now (T837): from here on it is there, whatever the map of the world becomes in this session. */
+  private keepGreat(cx: number, cy: number, plan: ChunkPlan): void {
+    const land = this.workOf(plan) ? this.greatLand(cx, cy) : undefined;
+    const mark = readBlockMark(plan.block);
+    if (land) this.greatWritten.set(land.key, { places: this.greatWritten.get(land.key)?.places ?? new Set(), work: { seat: [cx, cy], ...(mark && sideOf(mark) > 1 ? { block: markOf(mark) } : {}) } });
+  }
+
+  /**
+   * The great work of the land a place is in (T837): the quarter it is of, the place its land has it at (`seat`) and, where its lot fits one, the block
+   * of 2 × 2 places it stands on. A land is a region of the atlas, or a ward outside the regions: one work each, as near the middle as its ground
+   * lets it (a block of places of that land first, else the lot of one; of a ward on the places of its own environment first, then on any), whoever of its
+   * places is asked first and in whatever order: a function of the map of the world, of the seed and of what was written there before (`greatWritten`;
+   * where the map changes in a session, what was kept in it too). Undefined where the land asks none, where nothing of it can hold one.
+   */
+  private greatWorkOf(cx: number, cy: number): { quarter: QuarterSpec; seat: [number, number]; block?: BlockMark } | undefined {
+    const land = this.greatLand(cx, cy);
+    const mod = this.complexModule();
+    if (!land || !mod) return undefined;
+    const { key, quarter } = land, written = this.greatWritten.get(key);
+    if (written?.work) return { quarter, ...written.work };
+    const district = this.districtState();
+    const was = this.greatRead;
+    if (was?.district !== district || was.before !== this.netsBefore || Kernel.GREAT_BOUND.some((f, i) => was.bound[i] !== this.files[f])) this.greatRead = { district, before: this.netsBefore, bound: Kernel.GREAT_BOUND.map((f) => this.files[f]), made: new Map() };
+    const read = this.greatRead!;
+    const S = this.config.chunkSize;
+    let work = read.made.get(key);
+    // An environment of a climate the world does not admit is offered to no place (T510): nobody asks its work.
+    if (work === undefined && !this.fitEnvironments(0).some((l) => l.id === land.layout)) read.made.set(key, (work = null));
+    if (work === undefined) {
+      const [mx, my] = land.middle;
+      // The places of the land, the nearest to its middle first, then by row.
+      const mine = new Set(land.places().map(([x, y]) => this.chunkKey(x, y)));
+      const taken = (key: string) => !!written?.places.has(key) || this.keptNow.has(key) || !!this.netsBefore?.has(key);
+      const free = (x: number, y: number) => mine.has(this.chunkKey(x, y)) && !taken(this.chunkKey(x, y)) && !(x === 0 && y === 0) && this.complexFar({ cx: x, cy: y }) && !this.structurePromiseAt(x, y) && !this.precinctAt(x, y) && !this.delveAt(x, y);
+      const places = land.places().filter(([x, y]) => free(x, y));
+      const far = ([x, y]: [number, number]) => (x - mx) ** 2 + (y - my) ** 2;
+      places.sort((a, b) => far(a) - far(b) || a[1] - b[1] || a[0] - b[0]);
+      const shapeOf = (ground: ComplexGround) => {
+        const m = massingFor(mod, ground, 0, quarter);
+        return m ? complexShapeFor(groundTiles(m.ground), m.ground, S) : undefined;
+      };
+      const block = shapeOf('block'), lot = shapeOf('lot');
+      // On the places `of` says: a block seated on one of them and half of them at least, the one with the most first, else the lot of one.
+      const lay = (of: (x: number, y: number) => boolean): { seat: [number, number]; block?: BlockMark } | undefined => {
+        const seats = places.filter(([x, y]) => of(x, y));
+        const count = (q: BlockMark) => blockPlaces(q).filter(([x, y]) => of(x, y)).length;
+        if (block)
+          for (const seat of seats) {
+            const round = blocksAround(seat[0], seat[1], block).map((q) => ({ q, n: count(q) })).filter((o) => o.n * 2 >= blockPlaces(o.q).length).sort((a, b) => b.n - a.n);
+            const b = round.find(({ q }) => blockPlaces(q).every(([x, y]) => free(x, y)) && !this.blockCrossesNets(q) && this.greatGround(q));
+            if (b) return { seat, block: markOf(b.q) };
+          }
+        const alone = lot ? seats.find(([x, y]) => this.greatGround(markOf({ x, y, ...lot }))) : undefined;
+        return alone && { seat: alone };
+      };
+      const found = (land.own && lay(land.own)) ?? lay(() => true);
+      if (read.made.size >= 1024) read.made.clear();
+      read.made.set(key, (work = found ?? null));
+    }
+    return work ? { quarter, ...work } : undefined;
+  }
+
+  /**
+   * Whether the great work of its land stands on a place (T837): in the block it takes, or on the lot of its seat. Nothing else takes that place, whoever is
+   * asked first: no block of the district nor of another place, no square, no promise said in its region.
+   */
+  private greatStands(cx: number, cy: number): boolean {
+    const work = this.greatWorkOf(cx, cy);
+    return !!work && (work.block ? inBlock(work.block, cx, cy) : work.seat[0] === cx && work.seat[1] === cy);
+  }
+
+  /**
+   * Whether the lot of a block lies on ground a great work stands on (T837), as a block of the district does (`blockCellOf`): a quarter of water at most,
+   * no river under it, no void, no place all sea, no stop of the nets in its places; a road only along its edge (the bay round a complex, which gives
+   * way to the street it looks on, `openRing`), never through it, and, under a block, of a stream no more than its bank at a corner of that edge (the
+   * lot of one place is taken as every complex's, `blockFree`: not even that).
+   */
+  private greatGround(b: BlockMark): boolean {
+    const S = this.config.chunkSize;
+    let wet = 0, tiles = 0, bank = 0;
+    for (const [px, py] of blockPlaces(b)) {
+      const draft = this.genDraft(px, py);
+      // The kernel plans the open sea by itself, before anything else is asked (T441).
+      if (this.openSea(draft)) return false;
+      const course = this.courseOf(px, py);
+      const sign = this.netsWorld() ? this.signNets(px, py) : undefined;
+      if (sign && this.stopOf(px, py, { v: NETS_MARK, ...sign })) return false;
+      const held = sign ? this.seatOf({ cx: px, cy: py, draft }, { nets: { v: NETS_MARK, ...sign } })?.held : undefined;
+      const l = lotIn(b, S, px, py), ring = groundTiles('lot') / GROUND_BAYS.lot;
+      for (const i of reservedCells(b, S, px, py)) {
+        const c = i % S, r = (i - c) / S;
+        const edge = Math.min(c - l.x0, l.x1 - c, r - l.y0, l.y1 - r) < ring;
+        if (held?.has(i)) {
+          if (!edge) return false;
+          continue;
+        }
+        tiles++;
+        if (this.palette[draft[i]]?.layer === 'liquid') wet++;
+        if (isVoid(this.palette[draft[i]])) return false;
+        if (course && course.kind[i] !== LAND && (sideOf(b) === 1 || !edge || ++bank > ring * ring)) return false;
+      }
+    }
+    return tiles > 0 && wet * 4 <= tiles;
+  }
+
+  /** The block of the great work a place being planned is in (T837), where none of its other places is planned already (as `districtBlock`). */
+  private async greatBlock(ch: Chunk): Promise<BlockMark | undefined> {
+    await this.prepareNets();
+    await this.prepareGreat(ch.cx, ch.cy);
+    const b = this.greatWorkOf(ch.cx, ch.cy)?.block;
+    if (!b || !inBlock(b, ch.cx, ch.cy) || this.blockRefused.has(blockKey(b))) return undefined;
+    if (this.blocksComposing.has(blockKey(b))) return b;
+    const others = blockPlaces(b).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
+    if (others.some(([cx, cy]) => this.chunks.get(this.chunkKey(cx, cy))?.stage === 'planned')) return undefined;
+    const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
+    return saved.some(Boolean) || !this.alive(ch) ? undefined : b;
   }
 
   /** The band whose quarters a place draws (T597): its planet's, the orbit's (0), or none in a world without planets. */
@@ -7980,7 +8261,8 @@ export class Kernel {
     // The region's, else the one its distribution says (T661, ADR-0345): a distribution of a quarter the module does not have is no choice.
     const said = region?.distribution ? this.distributions().byId.get(region.distribution)?.quarter : undefined;
     const known = region ? (quarterOf(mod, region.quarter) ?? quarterOf(mod, said)) : quartersOfBand(mod, band)[0];
-    return known && known.band === band ? known : undefined;
+    // The quarter of a great work (T837) is no quarter of houses.
+    return known && known.band === band && !known.role ? known : undefined;
   }
 
   /** A planet as the Cartographer is told it when it chooses the planet's quarter (T597): no region of the atlas, the planet itself. */
@@ -8006,7 +8288,10 @@ export class Kernel {
     const env = this.content.layouts[region.environment];
     // What the Cartographer chooses among (T597): the quarters of the band (a planet's own, or the land's in a world without planets), the
     // massings of the towns (a station's is the kernel's).
-    const view: ComplexModule = { ...mod, quarters: quartersOfBand(mod, band), massings: mod.massings.filter((m) => !m.body) };
+    // Never the quarter of a great work (T837) nor what stands only there: the land asks it by itself.
+    const works = new Set(mod.quarters.filter((q) => q.role).flatMap((q) => Object.keys(q.massings)));
+    const worn = new Set(mod.massings.filter((m) => works.has(m.name)).flatMap((m) => m.typologies ?? []));
+    const view: ComplexModule = { ...mod, quarters: quartersOfBand(mod, band).filter((q) => !q.role), massings: mod.massings.filter((m) => !m.body && !works.has(m.name)), typologies: mod.typologies.filter((t) => !worn.has(t.id)) };
     let choice: QuarterChoice | undefined;
     try {
       choice = await chooseQuarter(this.council, { mod: view, region: { id: region.id, name: region.name, description: region.description, ...(env?.name ? { environment: env.name } : {}) }, world, grow: this.newStructureAllowed(), chosen });
@@ -8652,7 +8937,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, stampPrograms: true, ...(this.carves(anchor.layout) ? { carved: true } : {}), footDoors: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), ...(anchor.land === true ? { land: true } : {}), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, stampPrograms: true, ...(this.carves(anchor.layout) ? { carved: true } : {}), footDoors: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -8677,6 +8962,8 @@ export class Kernel {
       if (key !== ch.key) {
         if (there && (there.stage !== 'draft' || there.developing)) return false;
         if (this.masterRegionOf({ cx, cy }) || regionOf(cx, cy) !== regionOf(ch.cx, ch.cy)) return false;
+        // Nor the place the great work of its land stands on (T837).
+        if (this.greatStands(cx, cy)) return false;
       }
       const draft = there?.draft ?? this.genDraft(cx, cy);
       // No lot over the waters of the hydrography (T702): a river is never cut by a building, nor a lake built over.
@@ -8715,6 +9002,7 @@ export class Kernel {
     }
     for (const b of blocksAround(ch.cx, ch.cy, shape)) {
       if (reservedCells(b, S, ch.cx, ch.cy).size === S * S) continue;
+      await this.prepareGreats(blockPlaces(b));
       if (!this.rareAllowed(ch).includes('gargantuan') || !this.blockFree(b, ch)) continue;
       const others = blockPlaces(b).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
       const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
@@ -8757,7 +9045,9 @@ export class Kernel {
       const shape = complexShapeFor(groundTiles(m.ground), m.ground, S);
       if (!shape) continue;
       for (const b of blocksAround(ch.cx, ch.cy, shape)) {
-        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S || !this.blockFree(b, ch, plan)) continue;
+        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S) continue;
+        await this.prepareGreats(blockPlaces(b));
+        if (!this.blockFree(b, ch, plan)) continue;
         const others = blockPlaces(b).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
         const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
         // Checked again after the wait: another place may have been taken meanwhile.
@@ -8772,6 +9062,7 @@ export class Kernel {
         this.blockAnchors.set(blockKey(block), plan);
         plan.block = markOf(block);
         plan.structures = [{ ...asked, concept: m.concept, complex: m.name }, ...all.filter((_, i) => i !== at)];
+        this.keepGreat(ch.cx, ch.cy, plan);
         for (const [cx, cy] of others) {
           const there = this.chunks.get(this.chunkKey(cx, cy));
           if (there) there.held = false;
@@ -8850,10 +9141,10 @@ export class Kernel {
   /**
    * The block of the district a place is in (T730, ADR-0396; `blockCell`, `blockDrawn`), where the seed draws one on its cell of two by
    * two places between the lines of a sparse grid, in a world that weaves complexes: every place of the cell in a town of one region (or
-   * of none), far enough from the start, of nobody's (no region of the master, no promise, not planned before the nets); no seat of the
-   * nets on the borders between them; its lot on land (a quarter of water at most, no river under it, no void); its first place a block
-   * of houses of a settlement, and the module has a massing for a block there. A function of the map of the world and of the seed: the same
-   * for whoever of its places asks, in whatever order.
+   * of none), far enough from the start, of nobody's (no region of the master, no promise, not planned before the nets, none the great work of its
+   * land stands on, T837); no seat of the nets on the borders between them; its lot on land (a quarter of water at most, no river under it, no
+   * void); its first place a block of houses of a settlement, and the module has a massing for a block there. A function of the map of the world
+   * and of the seed: the same for whoever of its places asks, in whatever order.
    */
   private blockCellOf(cx: number, cy: number): BlockMark | undefined {
     if (!this.netsWorld() || this.config.complexes !== true || this.bandOf(cx) !== 0 || this.config.nature.geography === 'void') return undefined;
@@ -8872,7 +9163,7 @@ export class Kernel {
       const region = regionAt(atlas, bx, by)?.id;
       for (const [px, py] of places) {
         if ((px === 0 && py === 0) || !this.complexFar({ cx: px, cy: py }) || this.masterRegionOf({ cx: px, cy: py }) || regionAt(atlas, px, py)?.id !== region) return undefined;
-        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py) || this.precinctAt(px, py) || this.delveAt(px, py)) return undefined;
+        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py) || this.precinctAt(px, py) || this.delveAt(px, py) || this.greatStands(px, py)) return undefined;
       }
       const quarter = this.quarterFor({ cx: bx, cy: by });
       if (!quarter && this.quarterBand(bx) !== undefined) return undefined;
@@ -8916,6 +9207,8 @@ export class Kernel {
    */
   private async districtBlock(ch: Chunk): Promise<BlockMark | undefined> {
     await this.prepareNets();
+    const [bx, by] = blockCell(this.config.seed, ch.cx, ch.cy);
+    await this.prepareGreats([[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]);
     const cell = this.blockCellOf(ch.cx, ch.cy);
     if (!cell) return undefined;
     if (this.blocksComposing.has(blockKey(cell))) return cell;
@@ -8991,6 +9284,7 @@ export class Kernel {
     const block: Block = { ...mark, anchor: anchorKey };
     this.blocks.set(blockKey(block), block);
     this.blockAnchors.set(blockKey(block), plan);
+    this.keepGreat(cell.x, cell.y, plan);
     await this.settleHouseholds(anchor, plan);
     this.usePlace(plan);
     await Promise.all(places.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: plans.get(this.chunkKey(cx, cy))! }).catch(() => undefined)));
@@ -9914,7 +10208,7 @@ export class Kernel {
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     // The commons belong to the home world (T672, T713): only the environments of the orbit are weighed for them.
     const environments = Object.entries(this.layoutsOfBand(0)).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
-    const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? []) : [];
+    const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined && !q.role).map((q) => q.name) ?? []) : [];
     const ctx = { environments: new Set(environments.map((e) => e.id)), quarters: new Set(quarters) };
     let feedback = '';
     let best: { distributions: unknown[]; commons?: unknown; regions: Record<string, string> } | undefined;
@@ -10680,7 +10974,7 @@ export class Kernel {
     // The environments of the land's band (T713): the commons are the orbit's, a region's its centre's.
     const every = Object.entries(this.layoutsOfBand(region ? this.bandOf(region.center[0]) : 0)).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
     const free = every.filter((e) => !regional.has(e.id));
-    const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? []) : [];
+    const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined && !q.role).map((q) => q.name) ?? []) : [];
     const ctx = { environments: new Set(every.map((e) => e.id)), quarters: new Set(quarters) };
     const what = region ? `i pesi di «${region.name}»` : 'i pesi delle terre comuni';
     let feedback = '';
@@ -11475,6 +11769,9 @@ export class Kernel {
     const environments = Object.entries(this.layoutsOfBand(this.bandOf(here[0]))).map(([id, l]) => ({ id, name: l.name, settles: settles(l) }));
     const out: PromiseEntry = { ...entry };
     const land = (x: number, y: number) => this.onLand(x, y);
+    // In a region its great work (T837) keeps its ground: the promise is beside it.
+    const beside = (x: number, y: number) => land(x, y) && !this.greatStands(x, y);
+    if (inRegion) await this.prepareGreats([inRegion.center]);
     // A station (T739) is bound to no free land, nor to a building of the town: it waits for a stop of a line (`stationOf`), and where the world
     // has none it stays unbound. Never again a station without its rails.
     if (entry.kind !== 'person' && this.ofRails(entry.name)) return { ...out, kind: 'structure', role: entry.role ?? 'civic' };
@@ -11500,7 +11797,7 @@ export class Kernel {
     }
     // A name of the reserve said: in its region, the name given there and never again.
     if (reserved?.region && inRegion) {
-      const at = freeInRegion(inRegion.center, inRegion.radius, explored, held, land);
+      const at = freeInRegion(inRegion.center, inRegion.radius, explored, held, beside);
       if (at) {
         out.at = at;
         out.land = inRegion.id;
@@ -11522,7 +11819,8 @@ export class Kernel {
       }
     }
     const within = inPromise?.kind === 'place' && inPromise.region ? atlas.regions.find((r) => r.id === inPromise.region) : inRegion;
-    const at = within ? freeInRegion(within.center, within.radius, explored, held, land) : undefined;
+    if (within && within !== inRegion) await this.prepareGreats([within.center]);
+    const at = within ? freeInRegion(within.center, within.radius, explored, held, beside) : undefined;
     if (at && within) {
       Object.assign(out, { at, land: within.id, ...(inPromise ? { in: inPromise.id } : {}) });
       return out;
@@ -11802,7 +12100,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designEnvironment(this.council, request, { palette: this.palette, layouts, here: this.chunkHere()?.name ?? 'qui', stamps: stampNames, feedback });
+        d = await designEnvironment(this.council, request, { palette: this.palette, layouts, here: this.chunkHere()?.name ?? 'qui', stamps: stampNames, works: [...new Set(this.greatWorks().map((q) => q.role!))], feedback });
       } catch (e) {
         this.noteShortfall({ request: request, who: chi, agent: 'cartographer', task: 'cartographer.environment', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `Il Cartografo non riesce: ${(e as Error).message}` };
@@ -11844,7 +12142,7 @@ export class Kernel {
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
         // In a world with planets it is of the band where it is asked (T713): its region is placed from here.
-        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}) } : undefined;
+        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}), ...(d.role ? { role: d.role } : {}) } : undefined;
         const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata, nextStamps)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');
@@ -11961,6 +12259,8 @@ export class Kernel {
       if (blockAt) netAt.reserved = new Set([...blockAt.reserved].filter((i) => !seat.held.has(i)));
     }
     if (role === 'park' || role === 'square') program = undefined;
+    // The land of a great work (T837): what its environment would draw in tiles is the work itself, which stands there or beside.
+    if (plan.land === true && !this.landDraws(plan.layout)) program = undefined;
     // A place of a precinct (T742, ADR-0402) is laid by its precinct: no program of its environment runs; a yard is paved whole (as a square),
     // the lot its seat leaves is reserved for what stands on it, with its edge walked (as the lot of a block).
     const precinct = plan.precinct ? readPlanPrecinct(plan.precinct, S) : undefined;
@@ -15869,6 +16169,8 @@ export class Kernel {
     this.netsForget();
     this.districtRead = undefined;
     this.netsBefore = undefined;
+    this.greatWritten.clear();
+    this.keptNow.clear();
   }
 
   /** Loads the chunks needed to draw the visible area of every wanderer (T38); unloads the far ones. */
@@ -30243,6 +30545,8 @@ export class Kernel {
       for (const m of this.rari.values()) m.clear();
       this.blocks.clear();
       this.blockAnchors.clear();
+      this.greatWritten.clear();
+      this.keptNow.clear();
       // What lay on the furniture of the world of before goes with it (T291), and what was moved in it (T292).
       for (const id of this.ecs.query('placed')) this.ecs.destroy(id);
       for (const id of this.ecs.query('origin')) if (this.moved.has(this.ecs.get(id, 'origin').key)) this.ecs.destroy(id);

@@ -158,13 +158,14 @@ const meet = (a: PremiseBound | undefined, b: PremiseBound | undefined): Premise
 };
 
 /**
- * The premises a massing of a module keeps: the module's (the author's for the universe) and its own; a landmark (neapolis's tower, T615)
- * keeps only its own bound on the number of buildings.
+ * The premises a massing of a module keeps: the module's (the author's for the universe) and its own. A landmark, which is what the houses of its
+ * universe are not (neapolis's tower, T615; a castle over its village of small houses, T837), keeps its own in place of the module's where it says
+ * them, and never the module's number of buildings.
  */
 export function premisesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<MassingSpec, 'premises' | 'landmark'>): MassingPremises {
   const out: MassingPremises = {};
   for (const k of PREMISE_KEYS) {
-    const b = meet(m.landmark === true && k === 'buildings' ? undefined : mod.premises?.[k], m.premises?.[k]);
+    const b = meet(m.landmark === true && (k === 'buildings' || m.premises?.[k]) ? undefined : mod.premises?.[k], m.premises?.[k]);
     if (b && (b.min !== undefined || b.max !== undefined)) out[k] = b;
   }
   // The shares of the storeys (T689): the massing's own, else the module's; a landmark only its own (as `storeySharesFor`).

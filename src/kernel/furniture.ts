@@ -44,6 +44,8 @@ export interface FurnitureSpec {
    * living room, the fitting rooms and the vending machines of the kinds of unit of a world of complexes (`usedFunctions`).
    */
   used?: boolean;
+  /** One of it in a room, however large the room is (T837): the altar of a chapel. Absent, as many as the count of the room draws. */
+  once?: boolean;
   /**
    * What a body does on it (T832, ADR-0451), what it is for first: one sits on a chair, lies on a bed and sits on its edge, sits on a sofa and lies on it if
    * it is long enough. A kind that does not say it is neither, and the kernel looks for no place on it; where on the thing, its model says (`area="seat"`…) or
@@ -56,7 +58,7 @@ export interface FurnitureSpec {
 export interface RoomSpec {
   use?: RoomUse;
   zone?: ZoneKind;
-  /** The things it takes, in order: a kind of `furniture` by its key, or words of its own. */
+  /** The things it takes, in order: a kind of `furniture` by its key, or words of its own; a kind said twice is drawn twice as often (T837). */
   things: Array<string | WordsByLanguage>;
   /** How many pieces a room takes. */
   count: number;

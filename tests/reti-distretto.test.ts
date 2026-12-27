@@ -288,7 +288,7 @@ describe('i blocchi del distretto in un mondo che tesse complessi (T730)', () =>
     expect(seamBreaks(k, places).breaks).toEqual([]);
     const nets = (k as unknown as { worldNets(): WorldNets }).worldNets();
     // The blocks of the district: each of its cell, its four plans with one mark, its complex in its first place, no seat inside it.
-    const blocks = new Map<string, ReturnType<typeof readBlockMark>>();
+    const blocks = new Map<string, ReturnType<typeof readBlockMark>>(), works = new Set<string>();
     let lots = 0, opened = 0;
     for (const [cx, cy] of places) {
       const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
@@ -306,7 +306,11 @@ describe('i blocchi del distretto in un mondo che tesse complessi (T730)', () =>
         if (mark.level !== undefined) expect(Object.values(ch.pins ?? {}).filter((v) => Math.abs(v - mark.level!) <= 2).length).toBeGreaterThan(Object.keys(ch.pins ?? {}).length / 2);
         continue;
       }
-      expect(blockCell(seed, cx, cy)).toEqual([mark.x, mark.y]);
+      // The great work of a land (T837, ADR-0452) stands on a block of its own, that is of no cell: none is drawn across it.
+      if (ch.plan!.land === true) {
+        works.add(`${mark.x},${mark.y}`);
+        expect((k as unknown as { blockCellOf(cx: number, cy: number): unknown }).blockCellOf(cx, cy), `${cx},${cy}`).toBeUndefined();
+      } else expect(blockCell(seed, cx, cy)).toEqual([mark.x, mark.y]);
       blocks.set(`${mark.x},${mark.y}`, mark);
     }
     for (const mark of blocks.values()) {
@@ -320,7 +324,7 @@ describe('i blocchi del distretto in un mondo che tesse complessi (T730)', () =>
       for (const b of [{ x: mark!.x + 1, y: mark!.y, axis: 1 as const }, { x: mark!.x + 1, y: mark!.y + 1, axis: 1 as const }, { x: mark!.x, y: mark!.y + 1, axis: 0 as const }, { x: mark!.x + 1, y: mark!.y + 1, axis: 0 as const }]) expect(nets.seatsOn(b)).toEqual([]);
     }
     // In this world: a block of the district at least, complexes of a lot, some of them with their edge on a street.
-    expect(blocks.size).toBeGreaterThan(0);
+    expect(blocks.size - works.size).toBeGreaterThan(0);
     expect(lots).toBeGreaterThan(0);
     expect(opened).toBeGreaterThan(0);
   }, 900_000);

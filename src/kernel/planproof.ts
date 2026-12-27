@@ -10,8 +10,8 @@
 //   of them out within its tries (no bay left undecided, the minimums at every seed). What does not hold goes back to who wrote it with the
 //   reason and the measures, as a massing does.
 
-import { quarterOf, runMassing, type ComplexBuilding, type ComplexMassing, type ComplexModule, type MassingSpec } from './complex';
-import { STOREY_SHEET, UNIT_SHEET, checkPlan, leastBays, mendWays, planErrors, planLibrary, planOf, plansErrors, unitsErrors, type ComplexPlan, type Mended, type PlanCheck, type PlanLevel, type PlanLibrary, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
+import { quarterOf, runMassing, type ComplexBuilding, type ComplexMassing, type ComplexModule, type MassingSpec, type TypologySpec } from './complex';
+import { PLAN_LEVELS, STOREY_SHEET, UNIT_SHEET, checkPlan, plansAt, leastBays, mendWays, planErrors, planLibrary, planOf, plansErrors, unitsErrors, type ComplexPlan, type Mended, type PlanCheck, type PlanLevel, type PlanLibrary, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
 import { SHEET_LIMITS, sheetProgramErrors } from './sheet';
 
 /** The plan of a complex at a seed, with what it was made on and what rule 10 finds on it. */
@@ -79,6 +79,9 @@ const proofMassings = (mod: ComplexModule): Array<{ spec: MassingSpec; quarters:
  * its own (a program of a storey on the levels `levels`, by default all; a kind of unit in place of every kind of its own `unit`), and the
  * plans of the module's massings are laid out on the seeds of proof; it must hold on every sheet it is asked (a kind of unit only on the
  * units of its bays), and rule 10 must hold on every plan. `files` the module's files (`moduleFiles`).
+ *
+ * A massing that names its typologies (T837, `MassingSpec.typologies`: a castle) is worn by those alone, as they are: what they name is proved there
+ * and only there, the typologies keeping their own plans; what no such typology names is never asked of it.
  */
 export function provePlan(
   mod: ComplexModule,
@@ -135,12 +138,20 @@ export function provePlan(
     }
     tried = { units: lib.units, plans: swapped };
   }
+  // Who names the entry (T837): the typologies of a massing that names its own, the others.
+  const apart = new Set(mod.massings.flatMap((m) => m.typologies ?? []));
+  const said = new Set('plan' in entry ? [entry.plan.name] : plans.filter((p) => [...Object.values(p.letters), p.small ?? {}].some((v) => (typeof v === 'string' ? v === entry.unit.id : Object.hasOwn(v, entry.unit.id)))).map((p) => p.name));
+  const names = (t: Pick<TypologySpec, 'plan'>, at: readonly PlanLevel[] = PLAN_LEVELS) => at.some((l) => plansAt(t, l).some((n) => said.has(n)));
+  const wearers = mod.typologies.filter((t) => apart.has(t.id) && names(t)).map((t) => t.id);
+  const elsewhere = !wearers.length || mod.typologies.some((t) => !apart.has(t.id) && names(t));
   const failed: string[] = [];
   for (const seed of o.seeds ?? PLAN_PROOF_SEEDS)
     for (const { spec, quarters } of proofMassings(trial)) {
+      const its = !!spec.typologies;
+      if (its ? !spec.typologies!.some((id) => wearers.includes(id)) : !elsewhere) continue;
       let got: PlannedComplex;
       try {
-        got = complexPlan(trial, trialFiles, spec.name, seed, { quarter: quarters[seed % quarters.length], lib: tried });
+        got = complexPlan(its ? { ...mod, units, plans } : trial, trialFiles, spec.name, seed, { quarter: quarters[seed % quarters.length], lib: its ? lib : tried });
       } catch {
         // A seed whose massing does not run proves nothing of the plan (the world takes the next one).
         continue;
@@ -157,8 +168,8 @@ export function provePlan(
           const [b, z] = key.split('|').map(Number);
           const bays = plan.units.filter((u) => u.building === b && u.storey <= z && u.top >= z).reduce((n, u) => n + u.bays.filter((i) => Math.floor(i / (plan.X * plan.Y)) === z).length, 0);
           const top = Math.max(...plan.units.filter((u) => u.building === b).map((u) => u.top));
-          const level: PlanLevel = z === 0 ? 'ground' : z === top ? 'top' : 'upper';
-          return !got.buildings[b]?.annex && levels.includes(level) && (entry.plan.bays?.min ?? 0) <= bays && (entry.plan.bays?.max ?? Infinity) >= bays;
+          const level: PlanLevel = z === 0 ? 'ground' : z === top ? 'top' : its && z === 1 ? 'first' : 'upper';
+          return !got.buildings[b]?.annex && (its ? names(got.buildings[b].typology, [level]) : levels.includes(level)) && (entry.plan.bays?.min ?? 0) <= bays && (entry.plan.bays?.max ?? Infinity) >= bays;
         };
         for (const key of asked) {
           if (!fits(key)) continue;
