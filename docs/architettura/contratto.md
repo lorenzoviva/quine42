@@ -731,7 +731,7 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `body` | `{r}` | un modulo | sì | The half-size of a body. |
 | `needs` | `{hunger, thirst, energy, health, mana, oxygen}` | un modulo | non su un viandante | From 0 to 100, changeable field by field (`ecs.get(user, "needs")`); `oxygen` only where the world counts the breath, and the kernel writes it. |
 | `states` | `name → {speed, weight, light, climb, expires}` | un modulo | sì | The states of the wanderer (on horseback, with a backpack): the kernel applies speed and carrying weight; `climb` the levels a state lets one climb; `expires` 0 until taken off. |
-| `light` | `{radius, lit, color}` | un modulo | sì | — |
+| `light` | `{radius, lit, color, high, night}` | un modulo | sì | `high`, how many tiles over its floor it hangs (0.9 where it says none); `night: true`, the kernel writes `lit` by itself, at dusk and at dawn. |
 | `fire` | `{radius}` | un modulo | sì | — |
 | `ephemeral` | `{expires}` | un modulo | sì | The entity disappears at that time. |
 | `shield` | `{expires, off}` | un modulo | sì | — |
@@ -842,6 +842,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `themes` | data (`world.settings`) | `themesErrors` | autore | The themes of the Genesis by id: `name`, `text` (its lines), `nature`, `hydro`. The first is the seed's own. |
 | `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
 | `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
+| `props` | data (`world.settings`) | `propsByThemeErrors` | autore | The outdoor things a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor's), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`. |
 | `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `request` (without it, only recognised), `words`. |
 | `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words), `count`. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
@@ -869,7 +870,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-71 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+72 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -880,6 +881,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `themes`: the kernel reads them from the seed it is made of, before a universe exists; the theme of a world is its `prompts/theme.md`
 - `timeless`: only a Genesis reads them, from the seed the kernel is made of
 - `rides`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
+- `props`: a universe has its own list, `world/props.json`, which the Artist writes at the Genesis (`genesis.style`) and after (`library.props`); this is the example in the request, and what a world without one has
 - `furniture`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
 - `rooms`: the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
@@ -944,7 +946,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | Compito | Agente | Manopola | Tetto | Token | Forma | Scrive |
 |---|---|---|---|---|---|---|
 | `genesis.bible` | Narratore | nessuna: la Genesi | — | 16000 | JSON | `world/bible.json` |
-| `genesis.style` | Artista | nessuna: la Genesi | — | 8192 | JSON | `world/style.md`, `modules/world.*/manifest.json`, `modules/core.player/manifest.json` |
+| `genesis.style` | Artista | nessuna: la Genesi | — | 16000 | JSON | `world/style.md`, `world/props.json`, `modules/world.*/manifest.json`, `modules/core.player/manifest.json` |
 | `genesis.terrain` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `genesis.physics` | Fisico | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `genesis.cover` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
@@ -964,6 +966,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.names` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/names.json` |
 | `library.people` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.interiors` | Scenografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/interiors.json` |
+| `library.props` | Artista | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/props.json` |
 | `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `models/index.json` |
 | `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/net.*/**` |
 | `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `models/index.json` |
@@ -1029,7 +1032,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-85 compiti: 75 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 64 scrivono nell'universo.
+86 compiti: 76 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 65 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto

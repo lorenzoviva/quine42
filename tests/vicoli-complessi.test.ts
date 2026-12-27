@@ -32,8 +32,10 @@ describe('una cosa in un vano di strada o di vicolo lascia la via (T697, T834)',
       const plain = set.patterns.findIndex((p) => p.brick.name === 'strada' && p.t === 0);
       for (const b of set.bricks) {
         if (!replaceable(b) || !['street', 'lane'].includes(propPlace(b)!)) continue;
-        const at = Int32Array.of(plain, set.patterns.findIndex((p) => p.brick.name === b.name && p.t === 0), plain);
-        const fabric: Fabric = { set, X: 3, Y: 1, Z: 1, at };
+        // The walls of two rows of rooms, and the lane between them.
+        const wall = (d: number) => set.patterns.findIndex((p) => p.brick.family === 'room' && p.brick.size.every((n) => n === 1) && p.faces[d].k === 'W' && !p.brick.props?.length);
+        const at = Int32Array.of(wall(1), wall(1), wall(1), plain, set.patterns.findIndex((p) => p.brick.name === b.name && p.t === 0), plain, wall(3), wall(3), wall(3));
+        const fabric: Fabric = { set, X: 3, Y: 3, Z: 1, at };
         const v = fabricVoxels(fabric);
         for (const piece of PIECES)
           for (const seed of [1, 2, 3]) {
@@ -46,8 +48,9 @@ describe('una cosa in un vano di strada o di vicolo lascia la via (T697, T834)',
             // As large as it is, off the band of the sides where its bays do not meet; beside it a person of the world goes by.
             const [x0, y0, , x1, y1] = r.dressed[0].box;
             expect([x1 - x0 + 1, y1 - y0 + 1].sort((p, q) => p - q)).toEqual([piece.X, piece.Y].sort((p, q) => p - q));
-            expect(Math.min(y0, BAY - 1 - y1), `${m.setting} ${b.name} ${piece.model}`).toBeGreaterThanOrEqual(PROP_BAND);
-            expect(Math.max(y0, BAY - 1 - y1)).toBeGreaterThanOrEqual(Math.ceil(2 * PERSON_R * 16));
+            const [above, below] = [y0 - BAY, 2 * BAY - 1 - y1];
+            expect(Math.min(above, below), `${m.setting} ${b.name} ${piece.model}`).toBeGreaterThanOrEqual(PROP_BAND);
+            expect(Math.max(above, below)).toBeGreaterThanOrEqual(Math.ceil(2 * PERSON_R * 16));
           }
       }
     }

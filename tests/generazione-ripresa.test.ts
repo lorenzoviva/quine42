@@ -79,7 +79,7 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     const house = commonHouseModel(HOUSE, 'structure');
     const asked = first.sculpting.missing(true).map((r) => r.id);
     const complexes = first.complexModule()!;
-    const props = propsFor(propsOf(k.files, complexes.setting), placesOf(complexes.spec.bricks)).map((t) => propModelId(complexes.setting, t.key));
+    const props = propsFor(propsOf(first.files, complexes.setting), placesOf(complexes.spec.bricks)).map((t) => propModelId(complexes.setting, t.key));
     // The world as the test wants it: the common houses, the bakery and complexes with their props.
     expect(asked).toEqual(expect.arrayContaining([house, BAKERY_MODEL, ...props]));
     const interiors = first.furnishing.missing();
