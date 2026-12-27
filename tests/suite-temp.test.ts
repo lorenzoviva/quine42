@@ -15,12 +15,15 @@ describe('the temporary folders of the tests (T177)', () => {
 
   it('the sweep takes the folders of the runs that are over, nothing else', () => {
     const base = mkdtempSync(path.join(tmpdir(), 'spazzata-'));
-    const names = ['quine-suite-111-aaa', 'quine-suite-222-bbb', 'quine-turni-111', 'quine-suite-x-ccc', 'coda-111'];
-    for (const n of names) mkdirSync(path.join(base, n));
-    writeFileSync(path.join(base, 'quine-suite-111-aaa', 'dentro.txt'), 'x');
-    expect(sweepSuites(base, (pid) => pid === 222)).toEqual(['quine-suite-111-aaa']);
-    expect(readdirSync(base).sort()).toEqual(names.filter((n) => n !== 'quine-suite-111-aaa').sort());
-    rmSync(base, { recursive: true, force: true });
+    try {
+      const names = ['quine-suite-111-aaa', 'quine-suite-222-bbb', 'quine-turni-111', 'quine-suite-x-ccc', 'coda-111'];
+      for (const n of names) mkdirSync(path.join(base, n));
+      writeFileSync(path.join(base, 'quine-suite-111-aaa', 'dentro.txt'), 'x');
+      expect(sweepSuites(base, (pid) => pid === 222)).toEqual(['quine-suite-111-aaa']);
+      expect(readdirSync(base).sort()).toEqual(names.filter((n) => n !== 'quine-suite-111-aaa').sort());
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
   });
 
   it('a base that is not there is nothing to sweep', () => {

@@ -247,6 +247,8 @@ worktree e branch). Le dipendenze contano come fatte solo quando il loro `fatto`
 integrato presto. Il diario di `orchestrazione.md` lo scrive lo script (lanci, esiti, limiti, integrazioni) e l'orchestratore
 (`nota`, il passaggio di consegne).
 
+- **cartelle temporanee** (T848): i test della pipeline tolgono le proprie anche in caso di errore; `tools/vesti/cdp.mjs` aspetta l'uscita di Chrome e riprova a togliere il profilo (`maxRetries`, `retryDelay`), e prima di partire spazza le cartelle `quine-*` ferme da più di sei ore senza processi aperti.
+
 **Verifica nel browser.** Se il «Fatto quando» di un task la chiede, chi esegue la fa e chiude con
 `BROWSER: verificato|da verificare — …`, che `esegui` riporta nel diario.
 - **Solo su Claude Code**: Claude gira con `--chrome` (`"browser": true` in `config.json`), che avvia un'istanza Chromium isolata ed espone gli strumenti del browser all'agente.
