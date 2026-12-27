@@ -1,4 +1,4 @@
-// The signposts of the crossroads (T835, ADR-0455): what is written on the post where the streets of the nets cross, and what whoever lives there says to
+// The signposts of the crossroads (T835, ADR-0456): what is written on the post where the streets of the nets cross, and what whoever lives there says to
 // who asks the way. The author's note on the fifth run: the underground found by chance, the racecourse only with the map of the studio open in
 // another window. The kernel writes them with what the world knows already, without a call: the stops of its lines, its precincts, its delves, its
 // regions, the places that have a name. Of each the way (an arrow, the same as the board of the post that points there) and how far it is on foot.

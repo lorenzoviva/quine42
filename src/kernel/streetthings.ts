@@ -1,4 +1,4 @@
-// What stands along the streets of a universe (T835, ADR-0455): the things its own list puts in the street (`world/props.json`, worldprops.ts) on the spots
+// What stands along the streets of a universe (T835, ADR-0456): the things its own list puts in the street (`world/props.json`, worldprops.ts) on the spots
 // of the nets (netspots.ts), each as long as it is: a hydrant on its tile of the kerb, a bench over two, a billboard over three where the kerb goes on for
 // three. Until here a street read from the list only its lamp. What the kernel makes work stands there too: the post of a crossroads (signposts.ts),
 // the signal that says who goes, the sign over the mouth of an underground railway.

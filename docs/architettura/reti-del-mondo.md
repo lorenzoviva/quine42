@@ -629,7 +629,7 @@ ADR-0420 (T770): una linea servita senza un mezzo suo è una **mancanza della li
 
 ## Ciò che sta lungo le strade
 
-[ADR-0455](../adr/0455-l-arredo-di-strada-di-ogni-mondo-e-i-cartelli.md) (T835), `streetthings.ts` e `signposts.ts` (puri), `Kernel.placeStreet`: le cose che l'elenco dell'universo
+[ADR-0456](../adr/0456-l-arredo-di-strada-di-ogni-mondo-e-i-cartelli.md) (T835), `streetthings.ts` e `signposts.ts` (puri), `Kernel.placeStreet`: le cose che l'elenco dell'universo
 mette in strada ([`strutture-modulari.md`](strutture-modulari.md), gli arredi all'aperto), i nomi, i pali, i segnali, l'insegna di una bocca.
 
 - **Ricavato, mai scritto** (`Chunk.street`): ogni volta che un luogo si posa, dalla sua sede firmata, dal seme e dall'elenco di adesso. Un elenco che arriva dopo, o i nomi delle vie, arredano anche la terra

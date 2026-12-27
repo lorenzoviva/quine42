@@ -1,4 +1,4 @@
-// T835, ADR-0455: the streets of a world furnished. A town with its streets, the list of the author's five with those of its age: at its crossings a post that tells the truth (walked, the way and
+// T835, ADR-0456: the streets of a world furnished. A town with its streets, the list of the author's five with those of its age: at its crossings a post that tells the truth (walked, the way and
 // the length), two signals across from each other that change with the clock of the world and are the same when it is opened again; along the kerbs the things of its list and of no other, with
 // their names, a bench one sits on, a hoarding as long as it is; the same in every order; what is broken stays broken. An offline Genesis of every theme with the names on its signs.
 import { beforeAll, describe, expect, it } from 'vitest';

@@ -1,4 +1,4 @@
-// T835, ADR-0455: what stands along the streets of a universe, pure. The list says it (`world/props.json`, with the spots of the streets), the kerb holds it (as long as it is, a body and a half
+// T835, ADR-0456: what stands along the streets of a universe, pure. The list says it (`world/props.json`, with the spots of the streets), the kerb holds it (as long as it is, a body and a half
 // behind it), the corners of a crossing share the works (the post, the signals, the names), the posts say what is where and how far; the reserve asks names for streets and lines; the
 // Sculptor is told what a signal and a signpost must do, and sent back when they do not; the seed's programs are as their generator writes them.
 import { describe, expect, it } from 'vitest';

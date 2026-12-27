@@ -25,7 +25,7 @@ export const PROP_CLASSES = ['furniture', 'monument', 'object', 'tree', 'bush', 
 export type PropClass = (typeof PROP_CLASSES)[number];
 
 /**
- * The spots of a street a thing of the list may be made for (T835, ADR-0455; the spots of the nets, netspots.ts): what stands there does something the
+ * The spots of a street a thing of the list may be made for (T835, ADR-0456; the spots of the nets, netspots.ts): what stands there does something the
  * kernel makes work, whatever it looks like. The rest of what the list puts along the streets is furniture (`road.furniture`), a lamp what gives light.
  *
  * - `road.sign`: it carries the names of the streets at their corners, of a line, of a shop (without one, the seed's sign);

@@ -5479,7 +5479,7 @@ export class Kernel {
     });
   }
 
-  // --- What stands along the streets (T835, ADR-0455; streetthings.ts, signposts.ts) ----------------------------------------------------
+  // --- What stands along the streets (T835, ADR-0456; streetthings.ts, signposts.ts) ----------------------------------------------------
 
   /**
    * The things of the world whose rule of appearance says the sidewalk (T731), as the furniture of a kerb: never a thing one reads (a sign without a

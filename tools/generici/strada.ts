@@ -1,4 +1,4 @@
-// T835, ADR-0455: the seed's street things, written by hand: what stands along the streets of a world until the Sculptor gives it its own (`streetStandIn`, src/kernel/streetthings.ts), and
+// T835, ADR-0456: the seed's street things, written by hand: what stands along the streets of a world until the Sculptor gives it its own (`streetStandIn`, src/kernel/streetthings.ts), and
 // the looks of the three things the kernel makes work: the post of a crossroads with a board for each way, the signal with its lamps on four sides, the sign over the mouth of a station.
 // Kept in `universe/models/` (rule 11; the files are the truth, this writes them again: `tools/generici/costruisci.ts`, checked by `tests/strada.test.ts`). 20 voxels a tile, the front toward
 // large y; what stops a body never deeper than a kerb takes (`KERB_DEPTH`). They belong to no age: iron, wood, a plain paint; the seed picks a colour.

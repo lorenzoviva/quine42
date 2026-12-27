@@ -1,4 +1,4 @@
--- The signals of the crossings (T835, ADR-0455): each says to the two streets it stands between who goes and who waits. What it says is a function of
+-- The signals of the crossings (T835, ADR-0456): each says to the two streets it stands between who goes and who waits. What it says is a function of
 -- the clock of the world and of its crossing alone, so it is the same for every wanderer, for every post of the crossing and when the world is
 -- opened again; nothing is kept but what it says now, in the component `signal`, which who drives reads (`{x=, y=, left=}`, rule 4).
 local M = {}

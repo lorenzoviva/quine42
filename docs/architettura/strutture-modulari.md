@@ -452,7 +452,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   `src/kernel/complexprops.ts` la posa): che cosa sta nei cortili, nei giardini, nei vicoli, lungo le strade e sui terrazzi dei complessi.
   - **L'elenco è dell'universo**: `world/props.json`, scritto dall'Artista (→ `concilio.md`), al più `PROPS_LIMITS.most` cose. Una cosa (`WorldProp`): `key`, `name` e
     `description` (ciò che si legge), `look` (lo Scultore, mai mostrato), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (larghezza, il lato lungo,
-    profondità, altezza, a mezze caselle), `weight`, `tall` (solo su un edificio di `PROP_TALL` piani o a sé), `light`, `spot` (ADR-0455: il lavoro che fa in strada, `PROP_SPOTS`; uno per mondo, oltre i venti,
+    profondità, altezza, a mezze caselle), `weight`, `tall` (solo su un edificio di `PROP_TALL` piani o a sé), `light`, `spot` (ADR-0456: il lavoro che fa in strada, `PROP_SPOTS`; uno per mondo, oltre i venti,
     mai in un complesso, → [`reti-del-mondo.md`](reti-del-mondo.md#ciò-che-sta-lungo-le-strade)). Chi non ne ha uno suo ha quello da cui parte la sua epoca
     (`propsOf`: per l'ambientazione del set, così server e client leggono lo stesso; `SEED_PROPS`, dal seme impacchettato). `worldPropsErrors` dice perché un elenco non regge.
   - **Il tassello dice solo il posto** (T645): i voxel di un suo prop non si disegnano mai (`propShown`; il lucernario è del suo tetto) e il genere non decide niente.

@@ -923,7 +923,7 @@ Modello di una voce:
 - Contromisura: `world.form_show` al più 64 volte a tick per modulo, poi non cambia niente e il modulo ha il guasto `module:<id>:form`; mai su un viandante, su un edificio, in uno specchio; al più otto nomi di azioni, puliti; una forma mostrata si fa una volta sola (`changedBody`) e non si salva. Delle parole escono `name`, `about` e `text`, tagliati, e lo specchio le legge allo stesso modo; `status` a schermo è una riga di 80 caratteri. Le regioni trattenute dal master non sono fra ciò che un palo nomina (`landmarks`). Un posto della strada fuori elenco, due cose per lo stesso posto, un testo fuori dal mondo tornano indietro
 - Task: T835
 - Test: `tests/sicurezza/strada.test.ts`
-- Esito: chiusa alla nascita da T835 (ADR-0455), 27/12/2026, branch `task/T835`
+- Esito: chiusa alla nascita da T835 (ADR-0456), 27/12/2026, branch `task/T835`
 
 ## Le prove dell'autore
 
