@@ -4411,9 +4411,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `world/state.json → ambient` (`key`, `value`, `amount`, `tiles`, `region`, `land`, `until`, `by`), il campo `ambient` di `welcome` e `update` (`looks`, `at`), le chiavi e i valori di `world.ambient_set`.
 
 ### Tempo che fa
-- **Inglese**: `sys.weather`, `weather`, `weather_now`, `weather_here`, `weatherAt`, `weatherWords`; uno **spazio di tempo** è `spell`, il **fronte** `front`
+- **Inglese**: `weather`, `weatherAt`, `weatherWords`
 - **Definizione**: il cielo di ogni regione in un'ora del mondo (sereno, coperto, pioggia, neve, nebbia, polvere, cenere), dal clima dei suoi terreni, dal giorno e dal seme: un sistema del seme lo chiede al kernel come **atmosfera** (ADR-0455). Uno spazio di tempo dura qualche ora e sfuma nel successivo; il fronte è la parte dell'estrazione che tutte le terre hanno in comune.
-- **Dove vive**: `universe/modules/sys.weather/`, `src/kernel/ambient.ts` (`weatherWords`), `src/kernel/kernel.ts` (`weatherAt`); `docs/architettura/fisica.md`
+- **Dove vive**: `universe/modules/sys.weather/` (i componenti `weather`, `weather_now`, `weather_here`; uno spazio di tempo è `spell`, il fronte `front`), `src/kernel/ambient.ts` (`weatherWords`), `src/kernel/kernel.ts` (`weatherAt`); `docs/architettura/fisica.md`
 - **Da non usare**: «meteo», «clima» (è ciò da cui dipende: `climates`), «tempo» da solo dove si può confondere coi secondi del mondo (`time`)
 
 ### Effetto di un modulo
