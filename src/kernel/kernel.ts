@@ -26439,7 +26439,7 @@ export class Kernel {
     if (source === 'items') {
       for (const d of [...this.content.items.values()].sort((a, b) => a.id.localeCompare(b.id))) {
         const path = `modules/${this.content.itemSource.get(d.id) ?? d.module ?? ''}/manifest.json`;
-        out.push({ id: `item:${d.id}`, label: d.name, model: this.forms.resolve(d.model, 'object'), tint: d.color, color: d.color, path: this.files[path] ? path : undefined, facts: [['Oggetto', d.id], ['Categoria', d.category], ['Descrizione', d.description], ...(d.look ? [['Aspetto', d.look] as [string, string]] : []), ['Peso', String(d.weight)]] });
+        out.push({ id: `item:${d.id}`, label: d.name, model: this.forms.resolve(d.model, 'object'), tint: d.color, color: d.color, path: this.files[path] ? path : undefined, facts: [['Oggetto', d.id], ['Categoria', d.category], ['Descrizione', d.description ?? this.glanceText(d)], ...(d.look ? [['Aspetto', d.look] as [string, string]] : []), ['Peso', String(d.weight)]] });
       }
       return out;
     }
@@ -26492,7 +26492,7 @@ export class Kernel {
       const envModule = p.ambiente ? [...this.modules.values()].find((m) => m.manifest.layouts?.[p.ambiente!]) : undefined;
       const path = envModule ? `modules/${envModule.manifest.id}/manifest.json` : undefined;
       const facts: Array<[string, string]> = [['Dove', `luogo ${p.cx}, ${p.cy}${p.cx === here.cx && p.cy === here.cy ? ' (qui sei stato per ultimo)' : ''}`]];
-      if (region) facts.push(['Regione', `${region.name}: ${region.description}`]);
+      if (region) facts.push(['Regione', `${region.name}: ${region.description ?? this.glanceText(region)}`]);
       if (p.descrizione) facts.push(['Descrizione', p.descrizione]);
       if (p.ambiente) facts.push(['Ambiente', env ? `${env.name} (${p.ambiente}): ${env.description}` : p.ambiente]);
       if (plan) {
