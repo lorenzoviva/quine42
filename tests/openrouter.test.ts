@@ -452,9 +452,9 @@ describe('la Genesi attraverso OpenRouter', () => {
     // The same world; only what the cards cost differs, said by OpenRouter (T365, ADR-0195): the local models say nothing.
     const world = (k: Kernel) => Object.fromEntries(Object.entries(k.repo.working).filter(([p]) => p !== USAGE_FILE && p !== SHORTFALLS_FILE).map(([p, v]) => [p, v?.replace(/,\s*"usd": [0-9.e-]+/g, '').replace(/"hash":"[0-9a-f]+"/, '')]));
     expect(world(through)).toEqual(world(direct));
-    // The local models write no outdoor things, and it is no fault of theirs; whoever is not one and leaves them out has a shortfall (T834, ADR-0450): the only one.
+    // The local models write no outdoor things, and it is no fault of theirs; whoever is not one and leaves them out has a shortfall (T834, ADR-0450), and one for the signs of its houses (T836): the only ones.
     expect(direct.repo.working[SHORTFALLS_FILE]).toBeUndefined();
-    expect(JSON.parse(through.repo.working[SHORTFALLS_FILE]!).entries).toMatchObject([{ agent: 'artist', task: 'genesis.style', outcome: 'invalid', times: 1 }]);
+    expect(JSON.parse(through.repo.working[SHORTFALLS_FILE]!).entries).toMatchObject([{ agent: 'artist', task: 'genesis.style', request: 'gli arredi all’aperto di questo universo', outcome: 'invalid', times: 1 }, { agent: 'artist', task: 'genesis.style', request: 'gli ornamenti delle case di questo universo', outcome: 'invalid', times: 1 }]);
     expect(Object.values(through.repo.working).some((v) => /"usd": /.test(v ?? '') && !/usage/.test(v ?? ''))).toBe(true);
     expect(through.cardsOf().some((c) => (c.usd ?? 0) > 0)).toBe(true);
     // The ledger has the calls under OpenRouter's ids, at the cost it said.

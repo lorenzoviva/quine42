@@ -131,6 +131,17 @@
   banco** (`lab/banco/parti/`, `lab/scripts/banco-parti.ts`, `tests/seed-parts.test.ts`): le parti da sole, l'armadio e il carretto del
   Mobiliere, la casetta del Capomastro, la villetta dello Scultore con `part-window` al posto delle sue finestre (passa i controlli a Grande e
   a Enorme, 31 finestre, mezzo secondo in più ai controlli); nel laboratorio 3D il gruppo «Banco: le parti del seme, da sole e nei modelli».
+- **Le parti degli ornamenti** (ADR-0459, T836, dallo stesso `lab/banco/taglie/parti.mjs`; Architetto e Capomastro): offerte solo quando la richiesta nomina
+  un ornamento che le dice (`ornament: true` nella voce dell'indice, `partResources(…, asked)`), dopo quelle in cui si vive. **`part-chimney`**: chi include segna con
+  `#70` il quadrato dove il comignolo finisce, nell'aria sopra il tetto; la canna `#71` scende fino a ciò che trova (un tetto di qualunque pendenza, la terra
+  accanto a un muro), il cappello `#72` sporge di uno, la bocca `#73`. **`part-pipe`**: chi include posa il tubo `#75` e segna `#74` la prima fetta di ogni tratto
+  dritto; una flangia `#76` ogni otto celle, solo nell'aria. **`part-clock`**: una fila di 3 celle `#64` lungo il muro fa un quadrante di 11, una di 5 di 17; guarda dalla
+  parte dell'aria; ghiera `#65`, quadrante `#66`, ore e lancette `#67`. Prove: `tests/ornamenti.test.ts`.
+- **Gli ornamenti delle case** (ADR-0459, T836; `src/kernel/ornaments.ts`): la richiesta di ogni `structure` (la Media dei lotti sotto 7 e ciò che cresce a regole) nomina i segni
+  del suo mondo che quella casa porta, due, o tre dalla Grande in su, estratti dall'id del modello fra quelli che il suo genere regge (`ornamentsFor`: se ci si abita, `dwellingOf`; se è grande), su
+  parti diverse della casa. Che cosa sono e chi li scrive: → [`concilio.md`](concilio.md); nella richiesta e nel giudizio: → [`markovjunior-modelli.md`](markovjunior-modelli.md).
+  **Una via non è fatta di copie**: una `structure` Media appena scolpita tiene nel mondo fino a `STRUCTURE_SEEDS` semi, quanti ne passano i controlli, se almeno uno riempie altri voxel del primo
+  (`seedsHeld` → `SculptResult.seeds` → `ModelInfo.seeds`, dal `ModelDirector` e dalla rigenerazione); prima ne aveva uno, e la casa comune era la stessa su ogni lotto. Quelle già scolpite restano com'erano.
 - **Le parti del mondo estratte da un modello buono** (ADR-0243, T472, S6 dello studio T458 § 4.3-4.4, kernel 0.10.19). **Quando**: il
   `ModelDirector`, subito dopo un modello che entra con voto dell'Artista ≥ `EXAMPLE_SCORE` (6), chiede allo Scultore del suo mestiere una parte
   (`model.part`, manopola `models`, una carta del mondo, lenta come `model.sculpt` per la coda), sul modello che l'ha scolpito e col nucleo e la

@@ -85,15 +85,21 @@ export function ornamentsProblems(list: unknown, words: readonly string[], lang:
   });
 }
 
+/** How large a sign is at least, in tiles, for who looks at a street from above: across and tall; one that is slender (a mast, a pipe), how thick. */
+export const SIGN_LEAST = { across: 0.6, tall: 1, slender: 0.2 } as const;
+
 /**
  * What the request of a building says of the ornaments it wears (T836): each with its place, its look and the part that makes it, few and large, and how
- * its seeds wear them, so that a street of one program is not made of copies. The Sculptor decides what its concept does not bear.
+ * its seeds wear them, so that a street of one program is not made of copies. The measures are in voxels of its box (`vpt` a tile): asked in words alone,
+ * the first trial made a chimney two voxels wide. The Sculptor decides what its concept does not bear.
  */
-export function ornamentsLine(list: readonly WorldOrnament[]): string | undefined {
+export function ornamentsLine(list: readonly WorldOrnament[], vpt: number): string | undefined {
   if (!list.length) return undefined;
+  const v = (tiles: number) => Math.round(tiles * vpt);
   return [
     'The signs of this world it wears, by which one tells from afar of which world it is:',
-    ...list.map((o) => `- ${o.key}, ${ornamentPlaces(o)}: ${o.look}${o.part ? ` (<import file="${o.part}"/> makes it)` : ''}`),
-    `Each is one large plain shape, standing clear of the wall or the roof, in its own colours within the guide, away from the door, the windows and the floors one walks on. Leave out one that this very building would not have, and add no small details of the theme in its place. The houses of one street are the seeds of this program: every seed wears at least one of them, and let the seed choose which${list.length > 2 ? ' two' : ''} and where (a mark drawn by <one>, a <prl> with p), so that no two are copies.`,
+    ...list.map((o) => `- ${o.key}, ${ornamentPlaces(o)}: ${o.look}${o.part ? ` (made by <import file="${o.part}"/>: include it at the full scale, after the last map, instead of writing it)` : ''}`),
+    `The game looks at it from the front and from above: each sign stands where that view sees it (over the ridge, on the front slope of the roof, on the front wall or at a front corner), never hidden on a side or at the back. It is one large plain shape: on the finished box at least ${v(SIGN_LEAST.across)} voxels across and ${v(SIGN_LEAST.tall)} tall, a slender one (a mast, a pipe) at least ${v(SIGN_LEAST.slender)} thick and as long as the wall is high. What stands over the roof needs room in the box: a lower ridge. Its own colours, within the guide and well apart from the wall or the roof behind it; clear of the door, of the windows and of the floors one walks on.`,
+    `Leave out one that this very building would not have, and put no small details of the theme in its place. The houses of one street are the seeds of this program: every seed wears them all, or all but one, and the seed chooses which is missing and where the others stand (a mark drawn by <one>, a <prl> with p), so that no two are copies.`,
   ].join('\n');
 }

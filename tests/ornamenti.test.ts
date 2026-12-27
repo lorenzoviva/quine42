@@ -65,7 +65,7 @@ async function asked(files: FileMap, req: SculptRequest, ai = new Heard()) {
 /** The signs a request names, by their keys. */
 const named = (prompt: string) => {
   const from = prompt.indexOf('The signs of this world it wears');
-  return from < 0 ? [] : [...prompt.slice(from).split('\nEach is one large')[0].matchAll(/^- ([a-z0-9-]+), /gm)].map((m) => m[1]);
+  return from < 0 ? [] : [...prompt.slice(from).split('\nThe game looks at it')[0].matchAll(/^- ([a-z0-9-]+), /gm)].map((m) => m[1]);
 };
 
 describe('l’elenco degli ornamenti: che cosa vi sta (T836)', () => {
@@ -165,13 +165,15 @@ describe('la richiesta di una casa ne nomina due o tre (T836)', () => {
     const { sculptor, artist } = await asked(world('steampunk'), request('casa', 'una casa operaia', { ornaments: [] }));
     expect(sculptor).not.toContain('The signs of this world');
     expect(artist).not.toMatch(/tells at a glance/);
-    expect(ornamentsLine([])).toBeUndefined();
+    expect(ornamentsLine([], 16)).toBeUndefined();
   }, 60_000);
 
   it('l’Artista che giudica legge gli stessi segni e dice se si riconosce il mondo', async () => {
     const { sculptor, artist } = await asked(world('steampunk'), request('struttura-bottega', 'una bottega'));
     expect(named(artist)).toEqual(named(sculptor));
     expect(artist).toMatch(/whether one tells at a glance of which world it is/);
+    // How large, in voxels of its box: asked in words alone, the first trial made a chimney two voxels wide.
+    expect(sculptor).toMatch(/at least 10 voxels across and 16 tall, a slender one .* at least 3 thick/);
   }, 60_000);
 
   it('le parti che fanno un ornamento solo dove la richiesta lo nomina, dopo quelle in cui si vive, e mai più di otto', async () => {
@@ -183,15 +185,15 @@ describe('la richiesta di una casa ne nomina due o tre (T836)', () => {
     expect(fort.slice(0, 6)).toEqual(['part-battlements', 'part-cellar', 'part-door', 'part-slits', 'part-stair', 'part-window']);
     const only = (o: Partial<WorldOrnament>) => [sign('tubo', o), sign('altro', { places: ['wall'] })];
     const withPipe = (await asked(world('steampunk'), request('casa', 'una casa', { ornaments: only({ part: 'part-pipe' }) }))).sculptor;
-    expect(withPipe).toMatch(/- tubo, over the roof: .*\(<import file="part-pipe"\/> makes it\)/);
+    expect(withPipe).toMatch(/- tubo, over the roof: .*\(made by <import file="part-pipe"\/>: include it at the full scale/);
     expect(withPipe).toMatch(/^- <import file="part-pipe"\/>: A pipe with its flanges/m);
     expect((await asked(world('steampunk'), request('casa', 'una casa', { ornaments: only({}) }))).sculptor).not.toContain('part-pipe');
   }, 60_000);
 
-  it('la richiesta cresce di poco: gli ornamenti stanno in 2 200 caratteri, tre dei più lunghi del seme compresi', () => {
+  it('la richiesta cresce di poco: gli ornamenti stanno in 2 600 caratteri, tre dei più lunghi del seme compresi', () => {
     for (const [id, list] of Object.entries(SEED_ORNAMENTS)) {
       const longest = [...list].sort((a, b) => b.look.length - a.look.length).slice(0, 3);
-      expect(ornamentsLine(longest)!.length, id).toBeLessThanOrEqual(2200);
+      expect(ornamentsLine(longest, 16)!.length, id).toBeLessThanOrEqual(2600);
     }
     // And what the Artist is asked at the Genesis: about nine hundred tokens.
     for (const [id, list] of Object.entries(SEED_ORNAMENTS)) expect(ornamentsAsk(list, ornamentPartsOf(bundledFiles)).length, id).toBeLessThanOrEqual(3000);

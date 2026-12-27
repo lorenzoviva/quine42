@@ -1178,7 +1178,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     fromMetre(cls, req.taglia) && mediumLine(cls, req.taglia),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     styleLine(req, cls),
-    cls.id === 'structure' && req.ornaments && ornamentsLine(req.ornaments),
+    cls.id === 'structure' && req.ornaments && ornamentsLine(req.ornaments, densityFor(cls, req.taglia)),
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
@@ -1211,7 +1211,7 @@ const JUDGE_STYLE =
 
 /** What the Artist judges of the signs of a building that wears some (T836): one tells its world at a glance, by few large things. */
 const JUDGE_SIGNS =
-  '. Say too whether one tells at a glance of which world it is: at least one of the signs the request names is there, large and read from afar; none of them, or one lost in small details, is a problem, and so are too many';
+  '. Say too whether one tells at a glance of which world it is: at least one of the signs the request names is there, as large as it asks and seen from the front; none of them, one too small or hidden, or one lost in small details is the first of the problems, and too many are one too';
 
 /**
  * What a building's request says of the style (T688): the guide's materials, its doors, windows and roofs of the world's age and land, and
