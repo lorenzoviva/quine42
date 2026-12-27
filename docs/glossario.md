@@ -1547,7 +1547,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Servizio di un impianto
 - **Inglese**: `PrecinctService`, `net_ride`, `netRide`, `rideTick`, `readRideOptions`, `rideTarget`
-- **Definizione**: ciò che corre sulla sede interna di un impianto a ogni fase del giorno tranne la notte (i cavalli di un ippodromo): un modulo di base del seme (`world.precinct-service`, guidato solo da eventi senza `update`, ADR-0432) scopre l'anello con `world.net_route`, mette i corridori con tinta e corsia e li affida a `world.net_ride(who, via, { speed, laps, lane })` (`rideTick` nel kernel); cose del luogo che nessuno monta, tolte allo scarico (T742, T781). Fra due corse e di notte i corridori stanno nei box delle scuderie (T831, ADR-0448).
+- **Definizione**: ciò che corre sulla sede interna di un impianto a ogni fase del giorno tranne la notte (i cavalli di un ippodromo): un modulo di base del seme (`world.precinct-service`, guidato solo da eventi senza `update`, ADR-0432) legge da `world.precincts` quali impianti in piedi hanno un servizio (anche quelli scritti dal Concilio, ADR-0454), scopre l'anello con `world.net_route`, mette i corridori con tinta e corsia e li affida a `world.net_ride(who, via, { speed, laps, lane })` (`rideTick` nel kernel); cose del luogo che nessuno monta, tolte allo scarico (T742, T781). Fra due corse e di notte i corridori stanno nei box delle scuderie (T831, ADR-0448).
 - **Dove vive**: `universe/modules/world.precinct-service/`, `src/kernel/netlua.ts`, `src/kernel/precinct.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «linea» (è una tratta delle reti), «corsa» per il servizio intero (la corsa è una delle sue)
 

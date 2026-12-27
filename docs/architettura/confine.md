@@ -164,7 +164,26 @@ censimento rilanciato con `node lab/scripts/confine-censimento.mjs` a fine Tappa
 - **Il seme (`universe/`)**: da 56 moduli e 20 file Lua (1 320 righe, 1,1 % di `src/kernel/`) a **61 moduli e 24 file Lua (2 043 righe, 1,6 %)**,
   con cinque nuovi moduli di base (`world.society`, `world.calendar`, `world.outfits`, `world.forks`, `world.precinct-service`).
 
-I numeri finali dello step si rifanno a Tappa A conclusa (quando usciranno anche cataloghi, timbri e le ultime primitive).
+### Il censimento a fine step (27/12/2026, kernel 0.14.74)
+
+Lo stesso script, dopo T795. Il kernel è cresciuto anche per ciò che lo step non chiedeva (idrografia, castelli, pose, treni): i numeri assoluti misurano tutto, le quote e le parole il confine.
+
+| | 23/12 (prima) | fine Tappa B (T793) | 27/12 (T795) |
+|---|---:|---:|---:|
+| file di `src/kernel/` | 216 | 231 | 257 |
+| righe | 117 251 | 126 251 | 139 635 |
+| pavimento | 33 387 (28,5 %) | 39 105 (31,0 %) | 43 228 (31,0 %) |
+| motore | 52 312 (44,6 %) | 53 466 (42,3 %) | 59 037 (42,3 %) |
+| Concilio | 19 949 (17,0 %) | 21 119 (16,7 %) | 24 485 (17,5 %) |
+| studio | 2 376 (2,0 %) | 2 377 (1,9 %) | 2 377 (1,7 %) |
+| dominio | 9 227 (7,9 %) | 10 184 (8,1 %) | 10 508 (7,5 %) |
+| espressioni su parole di un mondo | 111 in 26 file | 96 in 22 file | 177 in 33 file (un altro contatore) |
+| citazioni di moduli del seme | 25 in 7 file | — | 28 in 10 file |
+| moduli del seme | 56 | 61 | 65 |
+| Lua del seme | 20 file, 1 320 righe (1,1 %) | 24 file, 2 043 righe (1,6 %) | 24 file, 2 683 righe (1,9 %) |
+
+Le espressioni non si confrontano con le due colonne prima: da T824 si contano dall'albero del codice, che vede quelle che il vecchio contatore perdeva. Con lo stesso contatore erano 224 prima dei cataloghi nei
+dati (ADR-0443): 177 è quanto resta, 67 nei modelli locali, e T795 non ne ha aggiunte (il cricchetto di `tests/contratto.test.ts`).
 
 ## Che cosa ha deciso l'autore, e che cosa non c'è ancora
 
