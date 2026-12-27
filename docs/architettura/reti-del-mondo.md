@@ -808,7 +808,7 @@ muro di chi cammina.**
 - **I posti nascono dalla geometria** (`seatSpots`, puro, sulla sede del luogo: `SeatGround` dice di ogni casella la fascia, il nodo e la
   rete). `kerb` (`platform`): la casella di un marciapiede (di una banchina) con la carreggiata, il binario o la sosta da un lato e il
   marciapiede dietro, solo dove è largo due; `corner`: la casella interna del marciapiede nel quadrato di un nodo, con la carreggiata su due
-  lati; `verge` e `trackside`: il ciglio accanto alla carreggiata e al binario; `parking`: la sosta. Lungo una fascia un posto ogni
+  lati (dove la via curva sono una scala: ne vale una per quadrante, la più vicina al nodo); `verge` e `trackside`: il ciglio accanto alla carreggiata e al binario; `parking`: la sosta. Lungo una fascia un posto ogni
   `every` caselle **sulla coordinata del mondo**, lo scarto dal seme, il marciapiede di fronte a mezzo passo: una fila di lampioni
   continua oltre il bordo. Ogni posto è della prima regola della sua rete che lo vuole; un tipo senza `spots` ha `DEFAULT_SPOTS` (il
   cartello negli angoli, il lampione ogni 8, l'arredo ogni 11, le cose dell'elenco ogni 6 e sul ciglio ogni 13, i mezzi ogni 4 nella sosta, il cartello

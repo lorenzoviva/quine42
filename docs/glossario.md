@@ -1632,20 +1632,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `spots` nel piano e nel tipo di rete, `spot` nel manifest, i nomi dei posti (`road.lamp`, `road.sign`, `line.sign`, `road.parking`).
 
 ### Cosa di strada
-- **Inglese**: `streetthings.ts`, `StreetRec`, `Chunk.street`, `placeStreet`, `raiseStreet`, `streetStandIn`, `kerbRow`, `kerbPoint`, `KERB_DEPTH`, `streetThings`, `SpotComp`, `PROP_SPOTS`, `PropSpot`, `SPOT_ACTS`
+- **Inglese**: `StreetRec`, `placeStreet`, `raiseStreet`, `streetStandIn`, `kerbRow`, `kerbPoint`, `KERB_DEPTH`, `streetThings`, `SpotComp`, `PROP_SPOTS`, `PropSpot`, `SPOT_ACTS`
 - **Definizione**: ciò che l'elenco dell'universo mette lungo le sue strade, sul cordolo, lungo quante caselle è, e i quattro lavori che una cosa può fare lì (portare i nomi, dire dove si va, dire chi passa, segnare una bocca). Si ricava ogni volta che il luogo si posa, mai scritta nel piano; finché il mondo non ha il suo modello ne tiene il posto un generico del seme scelto dalla misura (T835, ADR-0455).
 - **Dove vive**: `src/kernel/streetthings.ts`, `src/kernel/worldprops.ts`, `src/kernel/kernel.ts`, `tools/generici/strada.ts`
 - **Da non usare**: «arredo urbano» (vale anche in un borgo), «prop» nei testi
 - **Fermo**: l'origine `#t<casella>`, il campo `spot` di `world/props.json` e i suoi valori, il posto `road.prop`.
 
 ### Palo dei cartelli
-- **Inglese**: `signposts.ts`, `Landmark`, `signLines`, `signText`, `boardFor`, `cornerWork`, `waysidePosts`, `object.signpost`, `road.signpost`
+- **Inglese**: `Landmark`, `signLines`, `signText`, `boardFor`, `cornerWork`, `waysidePosts`, `road.signpost`
 - **Definizione**: il palo di un incrocio, di una strada che finisce, di un sentiero: dice i nomi delle vie e, di ciò che il mondo ha di notevole, la direzione e i passi; ha una tavola verso ogni strada che ci va. Lo scrive il kernel con ciò che il mondo sa, senza chiamate (T835, ADR-0455).
 - **Dove vive**: `src/kernel/signposts.ts`, `src/kernel/netspots.ts`, `src/kernel/kernel.ts`, `universe/modules/object.signpost`
 - **Da non usare**: «cartello» (è quello coi nomi delle vie, delle botteghe e delle linee, `object.sign`), «insegna» (è il nome che un cartello porta)
 
 ### Segnale di un incrocio
-- **Inglese**: `signal`, `sys.signals`, `object.signal`, `road.signal`, `form_show`, `FormComp.show`, `status`
+- **Inglese**: `signal`, `road.signal`, `form_show`, `showForm`, `status`
 - **Definizione**: ciò che agli angoli di due strade carrabili dice chi passa e chi aspetta (il semaforo di una città), solo nei mondi che ne hanno uno nel loro elenco; cambia con l'ora del mondo, uguale per tutti, e chi guida lo legge nel componente `signal` (T835, ADR-0455).
 - **Dove vive**: `universe/modules/sys.signals`, `universe/modules/object.signal`
 - **Da non usare**: «semaforo» fuori dal mondo che lo chiama così

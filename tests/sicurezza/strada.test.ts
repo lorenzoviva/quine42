@@ -45,7 +45,7 @@ describe('V-082 · ciò che sta lungo le strade parla a tutti, entro i suoi tett
     run(server, all, 90);
   }, 120_000);
 
-  it('ognuno vede lo stesso segnale: ciò che mostra e ciò che dice, una riga tagliata; mai altro', () => {
+  it('V-082 ognuno vede lo stesso segnale: ciò che mostra e ciò che dice, una riga tagliata; mai altro', () => {
     k.ecs.set(signal, 'status', { text: `via libera\u0000 ${'a'.repeat(3000)}`, who: 'anna' });
     run(server, all, 6);
     for (const c of all) {
@@ -65,7 +65,7 @@ describe('V-082 · ciò che sta lungo le strade parla a tutti, entro i suoi tett
     expect(ENTITY_PARTS).not.toContain('signal');
   });
 
-  it('un modulo mostra al più tante cose a tick, mai un viandante, mai ciò che non c’è; oltre ha il suo guasto', () => {
+  it('V-082 un modulo mostra al più tante cose a tick, mai un viandante, mai ciò che non c’è; oltre ha il suo guasto', () => {
     const body = k.wandererAt('anna')!.entity;
     const tried = k.ecs.query('tried').map((e) => k.ecs.get(e, 'tried'))[0];
     expect(tried).toMatchObject({ me: false, none: false, odd: false });
@@ -78,7 +78,7 @@ describe('V-082 · ciò che sta lungo le strade parla a tutti, entro i suoi tett
     expect(k.faults.list().map((f) => f.key)).toContain('module:prova.rumore:form');
   });
 
-  it('l’elenco degli arredi non apre altro: un posto inventato, un nome che rompe la quarta parete, due segnali tornano indietro; al client mai l’aspetto per lo Scultore', () => {
+  it('V-082 l’elenco degli arredi non apre altro: un posto inventato, un nome che rompe la quarta parete, due segnali tornano indietro; al client mai l’aspetto per lo Scultore', () => {
     const v = new Validator({ check: () => undefined } as never);
     const base = startingProps('moderno');
     const signal: WorldProp = { key: 'light', name: 'semaforo', description: 'Dice chi passa.', look: 'a post', class: 'monument', places: ['street'], tiles: [1, 1, 3], spot: 'road.signal' };

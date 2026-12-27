@@ -49,7 +49,7 @@ Guardando, altre due: una cosa alta (un lampione, un palo) stava per il kernel s
 
 ## Conseguenze
 
-- Ad `aurora` si va dalla partenza all'ippodromo seguendo solo i cartelli: quattro pali letti, 417 passi contro i 350 scritti (`lab/banco/strada/segui.ts`; nel browser, `docs/catture/T835/`).
+- Ad `aurora` si va dalla partenza all'ippodromo seguendo solo i cartelli: nel gioco cinque pali letti e 393 passi, contro i 350 scritti sul primo (`docs/catture/T835/`; in Node `lab/banco/strada/segui.ts`).
 - La richiesta degli arredi cresce di circa 300 token, la risposta di quattro voci; un nome di via costa circa 25 token (`costi.md`). Una riga in più fra ciò che sa chi risponde a un viandante.
 - Confine: K5 (`world.form_show`, `status`), K2 (le garanzie del cordolo, un cartello che dice il vero), K3 (la lettura delle fermate nelle pause); il ritmo del segnale, i cartelli e i loro aspetti sono seme, l'elenco è del
   Concilio. Sicurezza: V-082.

@@ -140,7 +140,12 @@ describe('il rientro e le strade larghe non toccano il kernel (T548)', () => {
       expect(cb.network!.moved, key).toEqual(ca.network!.moved);
       expect(cb.network!.enclaves.map((e) => e.cells), key).toEqual(ca.network!.enclaves.map((e) => e.cells));
       expect(cb.network!.stranded, key).toEqual(ca.network!.stranded);
-      // The ground and the floor the kernel reads, the collision: the inset is not there.
+      // The ground and the floor the kernel reads, the collision: the inset is not there. A signpost stands beside the paths (T835): where they lie, it goes.
+      for (const [k, ch] of [[before, ca], [after, cb]] as const) {
+        ch.street = undefined;
+        for (const id of k.ecs.query('spot')) k.ecs.destroy(id);
+        (k as unknown as { rebuildSolids(): void }).rebuildSolids();
+      }
       for (let r = 0; r < S; r++)
         for (let c = 0; c < S; c++) {
           const x = ca.cx * S + c + 0.5, y = ca.cy * S + r + 0.5;
