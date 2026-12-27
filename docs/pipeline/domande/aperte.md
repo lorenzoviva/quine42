@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T854 (aperta, 27/12, numero 19: le tre primitive che l'Ingegnere chiede nei mondi nuovi, il richiamo a tempo, la moneta, i dati di una cosa portata. Consiglio: A → `T854` prima di `T840` se a `T840` restano almeno 28 punti, `T855` e `T856` dopo la run 6):** `domande/T854.md`.
 - **D/T853 (chiusa, autore 27/12: A → `T853` approvato dalla pagina: prima della run 6, dopo `T845`, quando piove forte si ripara anche chi non ha un mestiere a programma):** `domande/T853.md`.
 - **D/T852 (chiusa, autore 27/12: A → `T852` approvato dalla pagina: dopo la run 6 il kernel mette una regione sul terreno del suo ambiente; i sei mondi si correggono nei dati, in `T840` e `T841`):** `domande/T852.md`.
 - **D/T851 (aperta, rimandata dall'autore al 28/12: la metropolitana ha le rotaie ma nessun treno. Consiglio: `T851` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T851.md`.
