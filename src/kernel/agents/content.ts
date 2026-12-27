@@ -14,6 +14,7 @@ import { DECLARED_USES, type DeclaredUse } from '../itemuse';
 import { EFFECT_SCHEMA } from './effects';
 import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, OCCASION_NOTE, OCCASIONS, readOpinions, readRepertoire, readTraits, RELATION_KINDS, RELATION_WORDS, RESERVE_WRITE, TRAITS, WHERES, type Activity, type DayPhase, type Gender, type Opinion, type Relation, type RepertoireLine, type RoutineStep, type Species, type Traits, type Where } from '../npc/model';
 import { lexiconWords } from '../fourthwall';
+import { GLANCE_ASK, GLANCE_FIELD } from '../glance';
 import { languageOf } from '../language';
 import { readWorldLexicon, WORLD_WORD_KINDS, worldLexiconErrors, worldLexiconRule, worldOrigin, worldProperNames, type WorldWord } from '../worldlexicon';
 
@@ -59,7 +60,8 @@ const ITEM_SCHEMA: Schema = {
   type: 'OBJECT',
   properties: {
     name: { type: 'STRING' },
-    description: { type: 'STRING' },
+    description: { type: 'STRING', description: 'what it is and what it is for' },
+    glance: GLANCE_FIELD,
     // Categories and shapes are internal since T310 (the prompts are English); an Italian one of the contract 0.1 is still made internal by toItemDef.
     category: { type: 'STRING', enum: internalValues('categorie') },
     weight: { type: 'NUMBER' },
@@ -74,7 +76,7 @@ const ITEM_SCHEMA: Schema = {
     shape: { type: 'STRING', enum: internalValues('impronte').filter((f) => f !== 'shape'), description: 'the common shape it looks like (one model per shape, coloured like the thing)' },
     ...USE_FIELDS,
   },
-  required: ['name', 'description', 'category', 'weight', 'stack', 'tags', 'look', 'shape', 'use'],
+  required: ['name', 'description', 'glance', 'category', 'weight', 'stack', 'tags', 'look', 'shape', 'use'],
 };
 
 /**
@@ -94,6 +96,8 @@ export function useRule(places: readonly string[], known: readonly string[]): st
 interface RawItem {
   name: string;
   description: string;
+  /** What one sees of it (T838): the bag and the label show it. */
+  glance?: string;
   category: string;
   weight: number;
   stack: number;
@@ -142,6 +146,7 @@ export function toItemDef(r: RawItem, taken: Set<string>): ItemDef | null {
     id,
     name: r.name.trim().slice(0, 40),
     description: String(r.description ?? '').slice(0, 240),
+    ...(typeof r.glance === 'string' && r.glance.trim() ? { glance: r.glance.trim() } : {}),
     category,
     weight: clamp(r.weight, 0, 30, 1),
     stack: bag ? 1 : Math.round(clamp(r.stack, 1, 50, 1)),
@@ -222,6 +227,7 @@ export async function itemPack(
   const nonEarth = worldOrigin(files).nonEarth;
   const existingLex = nonEarth ? readWorldLexicon(files) : [];
   const properNames = nonEarth ? worldProperNames(files) : [];
+  const glances = (o: RawItem) => c.glanceFault(o.glance);
   const askItems = (feedback = '') =>
     c.ask<{ items?: RawItem[]; oggetti?: RawItem[]; lexicon?: unknown[] }>(
       'narrator',
@@ -291,7 +297,8 @@ export async function itemPack(
     ...earthIssues.map((e) => e.reason),
   ];
   if (allIssues.length) {
-    const issues = allIssues.join('; ');
+    // What one sees of a thing (T838) goes back with what else does; alone it would not be worth a pack: the local rule mends it.
+    const issues = [...allIssues, ...items.flatMap((o) => (glances(o) ? [`${o.name}: ${glances(o)}`] : []))].join('; ');
     c.say(earthIssues.length && review.approved ? 'kernel' : 'arbiter', 'obietta', issues, 'narrator');
     const retry = await askItems(issues);
     items = itemsOf(retry);
@@ -442,6 +449,8 @@ export interface Identity {
   name: string;
   persona: string;
   look: string;
+  /** What one sees of them in passing (T838): the text of the label. */
+  glance?: string;
   carrying: string[];
   /** What they wear on the head, the torso and the back (T353, ADR-0181): names of garments, the common ones first; empty if the card says nothing. */
   wearing: string[];
@@ -474,6 +483,7 @@ const INDIVIDUAL_SCHEMA: Schema = {
     name: { type: 'STRING' },
     persona: { type: 'STRING' },
     look: { type: 'STRING' },
+    glance: GLANCE_FIELD,
     carries: { type: 'ARRAY', items: { type: 'STRING' } },
     wears: { type: 'ARRAY', items: { type: 'STRING' }, description: 'what they wear on the head, the torso and the back, 0-3 garments by name: the common ones that exist when they fit, else new ones' },
     job: { type: 'STRING' },
@@ -509,7 +519,7 @@ const INDIVIDUAL_SCHEMA: Schema = {
       items: { type: 'OBJECT', properties: { when: { type: 'STRING', enum: internalValues('momenti') }, does: { type: 'STRING', description: 'what they do, short, in the language of the world (e.g. "impasta il pane")' }, where: { type: 'STRING', enum: internalValues('dove') }, activity: { type: 'STRING', enum: internalValues('attivita'), description: 'the gesture one sees them make' } }, required: ['when', 'does', 'where', 'activity'] },
     },
   },
-  required: ['name', 'persona', 'look', 'carries', 'job', 'gender', 'family', 'routine'],
+  required: ['name', 'persona', 'look', 'glance', 'carries', 'job', 'gender', 'family', 'routine'],
 };
 
 /** What the Narrator must know of relations for this species (the kernel repairs the rest). */
@@ -527,9 +537,9 @@ function relationRules(specie: Species): string {
  * Behind every archetype there are individuals: a name, a past, their own pockets — and a place in
  * society: a job, a family related to the people already known, a daily routine.
  */
-export async function individuate(c: Council, archetype: { name: string; description: string; persona: string; specie?: Species }, ctx: { place: string; common: string[]; society?: string; avoid?: string[]; focus?: string[]; facts?: string; name?: string }, chi?: string): Promise<Identity> {
+export async function individuate(c: Council, archetype: { name: string; description: string; persona: string; specie?: Species }, ctx: { place: string; common: string[]; society?: string; avoid?: string[]; focus?: string[]; facts?: string; name?: string; feedback?: string }, chi?: string): Promise<Identity> {
   const specie = archetype.specie ?? 'person';
-  const r = await c.ask<{ name: string; persona: string; look: string; carries: string[]; wears?: string[]; job?: string; gender?: string; age?: string; story?: string; storia?: string; traits?: unknown; opinions?: unknown; lines?: unknown; family?: Array<{ name: string; bond: string; kind?: string }>; routine?: Array<{ when: string; does: string; where: string; activity?: string; action?: string }> }>(
+  const r = await c.ask<{ name: string; persona: string; look: string; glance?: string; carries: string[]; wears?: string[]; job?: string; gender?: string; age?: string; story?: string; storia?: string; traits?: unknown; opinions?: unknown; lines?: unknown; family?: Array<{ name: string; bond: string; kind?: string }>; routine?: Array<{ when: string; does: string; where: string; activity?: string; action?: string }> }>(
     'narrator',
     'npc.individuate',
     [
@@ -544,6 +554,7 @@ export async function individuate(c: Council, archetype: { name: string; descrip
       'Put them into society: give them a family (1-3 bonds) and, when it makes sense, bind them to people already known using EXACTLY their names (the miller\'s daughter, the mechanic\'s brother, the barmaid\'s rival: the trades of your world); they may also name relatives not met yet. If among the people named and never met there is one that fits this kind, you can be that very one (use their name).',
       relationRules(specie),
       ctx.avoid?.length ? `Names already taken or too similar, NOT to use: ${ctx.avoid.join(', ')}.` : '',
+      ctx.feedback ? `Your answer came back, write them again: ${ctx.feedback}` : '',
       'Describe their day in "routine": morning, day, evening, night — what they do and where (home, work, square, about).',
       specie === 'animal' ? '' : `Give them a character in "traits" (${TRAITS.join(', ')}: from -1 to 1, only the axes that stand out) and, if they have any, 1-4 opinions of their world in "opinions" (what they think of a power, a neighbour, a custom, strangers: they change what they do, not only what they say).`,
       `Prefer common things that exist already when they make sense: ${ctx.common.slice(0, 60).join(', ')}.`,
@@ -572,6 +583,7 @@ export async function individuate(c: Council, archetype: { name: string; descrip
     name: String(r.name ?? archetype.name).slice(0, 40),
     persona: String(r.persona ?? archetype.persona),
     look: String(r.look ?? ''),
+    ...(typeof r.glance === 'string' && r.glance.trim() ? { glance: r.glance.trim() } : {}),
     carrying: (r.carries ?? []).map(String).slice(0, 8),
     // An animal wears nothing, whatever the card says (T353).
     wearing: specie === 'animal' ? [] : (Array.isArray(r.wears) ? r.wears : []).filter((n) => typeof n === 'string' && n.trim()).map((n) => String(n).trim().slice(0, 60)).slice(0, 3),
@@ -731,6 +743,46 @@ export async function writeRepertoires(
   return (Array.isArray(raw.people) ? raw.people : []).flatMap((p) => (p && typeof p === 'object' && typeof (p as Record<string, unknown>).name === 'string' ? [{ name: String((p as Record<string, unknown>).name), repertoire: (p as Record<string, unknown>).lines }] : []));
 }
 
+/** The task of the round over the texts of a universe born before the glances (T838, ADR-0458): never in a world that plays. */
+export const LIBRARY_GLANCE_TASK = 'library.glance';
+
+/**
+ * What one sees of the people, the places and the things a world has already (T838): the Narrator writes a glance each, from what the world says of
+ * them (`glanceround.ts`), many in a call. What comes back with a fault goes once more with the reasons (`feedback`); the kernel checks every one.
+ */
+export async function writeGlances(
+  c: Council,
+  input: { targets: ReadonlyArray<{ id: string; kind: 'person' | 'animal' | 'thing' | 'place'; name: string; text: string }>; feedback?: string },
+  opts: { chi?: string } = {},
+): Promise<Map<string, string>> {
+  const ids = input.targets.map((t) => t.id);
+  const raw = await c.ask<{ glances?: unknown }>(
+    'narrator',
+    LIBRARY_GLANCE_TASK,
+    [
+      `These people, places and things are in the world already. For each write "glance": ${GLANCE_ASK}.`,
+      'It is what the wanderer reads on them as they pass, under their name: of a person or an animal how they look, not their trade said as such, not what they are doing (the world says it beside); of a thing how it stands there, never how it works; of a place what one finds before oneself on arriving, without people, for at night there may be nobody. It is read every time, by day and by night. Take it only from what is said of each below: no detail of your own, one sentence is enough.',
+      input.targets.map((t) => `- ${t.id} · ${t.kind} · «${t.name}»: ${t.text.replace(/\s+/g, ' ').slice(0, 500)}`).join('\n'),
+      input.feedback ? `SOME CAME BACK, write these again: ${input.feedback}` : '',
+      'Every one of the list, with its exact id.',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    {
+      type: 'OBJECT',
+      properties: { glances: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING', enum: ids }, glance: { type: 'STRING' } }, required: ['id', 'glance'] } } },
+      required: ['glances'],
+    },
+    { data: { targets: input.targets, ...(input.feedback ? { feedback: input.feedback } : {}) }, temperature: 0.7, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  const out = new Map<string, string>();
+  for (const g of Array.isArray(raw.glances) ? raw.glances : []) {
+    const o = (g && typeof g === 'object' ? g : {}) as Record<string, unknown>;
+    if (typeof o.id === 'string' && ids.includes(o.id) && typeof o.glance === 'string' && o.glance.trim() && !out.has(o.id)) out.set(o.id, o.glance.trim());
+  }
+  return out;
+}
+
 /** Task of the regeneration that renames terrestrial library items of a non-Earth universe into its lexicon (ADR-0360). */
 export const LIBRARY_RENAME_ITEMS_TASK = 'library.renameItems';
 
@@ -738,6 +790,8 @@ export interface RenamedItemDraft {
   id: string;
   name: string;
   description: string;
+  /** What one sees of it (T838). */
+  glance?: string;
   look: string;
 }
 
@@ -770,9 +824,10 @@ export async function renameItems(
             id: { type: 'STRING', enum: input.items.map((i) => i.id) },
             name: { type: 'STRING', description: 'new name in the language of this world (at most 40 chars)' },
             description: { type: 'STRING', description: 'short description in the language of this world (at most 240 chars, never a glossary)' },
+            glance: GLANCE_FIELD,
             look: { type: 'STRING', description: 'short visual appearance for its model (at most 200 chars)' },
           },
-          required: ['id', 'name', 'description', 'look'],
+          required: ['id', 'name', 'description', 'glance', 'look'],
         },
       },
       lexicon: WORLD_LEXICON_SCHEMA,
@@ -783,7 +838,7 @@ export async function renameItems(
     'narrator',
     LIBRARY_RENAME_ITEMS_TASK,
     [
-      'These items already exist in this non-Earth universe, but their names sound terrestrial. Rewrite ONLY the name, description and look of each item into the language and lexicon of this world, keeping its exact "id" and what it is for (food stays food, drink stays drink, medicine stays medicine, fiber/material stays material).',
+      'These items already exist in this non-Earth universe, but their names sound terrestrial. Rewrite ONLY the name, description, glance and look of each item into the language and lexicon of this world, keeping its exact "id" and what it is for (food stays food, drink stays drink, medicine stays medicine, fiber/material stays material).',
       worldLexiconRule(existingLex, properNames),
       input.items.map((it) => `- ${it.id} · «${it.name}» [${it.category}]: ${it.description}${it.look ? ` (aspetto: ${it.look})` : ''} — motivo: ${it.reason}`).join('\n'),
       input.taken.length ? `Existing item names not to duplicate: ${input.taken.slice(0, 120).join(', ')}.` : '',
@@ -800,7 +855,7 @@ export async function renameItems(
     if (!x || typeof x !== 'object') continue;
     const o = x as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string') continue;
-    items.push({ id: o.id, name: o.name.trim(), description: String(o.description ?? '').trim(), look: String(o.look ?? o.name).trim() });
+    items.push({ id: o.id, name: o.name.trim(), description: String(o.description ?? '').trim(), ...(typeof o.glance === 'string' && o.glance.trim() ? { glance: o.glance.trim() } : {}), look: String(o.look ?? o.name).trim() });
   }
   return { items, lexicon: keptWorldWords(c, raw.lexicon) };
 }

@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "Una cassa abbandonata. Si può spingere.",
+  "glance": "Una cassa di legno coi rinforzi di ferro, lasciata lì.",
   "context": "sentieri e borghi",
   "appearance": {
     "model": "furniture",

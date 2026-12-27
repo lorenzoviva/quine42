@@ -10,6 +10,7 @@ import { designEnvironments } from './cartography';
 import { fitStamps, repairProgram } from '../mj';
 import { SEED_STAMPS, stampShapeErrors, type StampDef } from '../stamps';
 import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
+import { languageOf } from '../language';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
 import { environmentFor, THEME_SETTINGS, themeOfText } from '../themes';
@@ -639,11 +640,11 @@ async function bornGenesis(
   let propsMissing: string | undefined;
   if (style.props !== undefined || c.ai.name !== 'offline') {
     let said = propsOfAnswer(style.props);
-    let errs = propsProblems(said, places, wordsOf(base));
+    let errs = propsProblems(said, places, wordsOf(base), languageOf(base));
     if (errs.length) {
       c.say('kernel', 'scarta', `arredi all’aperto: ${errs.slice(0, 6).join('; ')}`, 'artist', 'genesis.style');
       said = propsOfAnswer((await askStyle(bible, `the list in "props" did not hold: ${errs.join('; ')}`)).props);
-      errs = propsProblems(said, places, wordsOf(base));
+      errs = propsProblems(said, places, wordsOf(base), languageOf(base));
     }
     if (errs.length) {
       propsMissing = errs.join('; ');

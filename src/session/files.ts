@@ -7,7 +7,9 @@ import { CARDS_FILE } from '../kernel/cards';
 import { RELIEF_PATH } from '../kernel/relief';
 import type { FileMap } from '../kernel/types';
 import { PER_WANDERER } from '../kernel/wanderers';
+import { glanceOf } from '../kernel/glance';
 import { internalEffect, internalFields } from '../kernel/internalNames';
+import { languageOf, type WorldLanguage } from '../kernel/language';
 import { PROPS_FILE } from '../kernel/worldprops';
 import type { FileChanges } from './protocol';
 
@@ -23,7 +25,8 @@ const LOBBY_AI_FIELDS = ['textModel', 'sculptors', 'sculptorTier', 'engineerTier
  * What a client reads of a manifest. An entity in the world reaches it from the server (form, body, menu: `ENTITY_PARTS`), so
  * what spawns it is not here: `spawn`, `interaction`, `container`, `inventory`, `loot`, `layouts`, `fragments`, `drops`; nor what only the
  * Council reads: `persona`, `lore`, `context`, `prompts`, `origin`; nor `cases`. A field added to `Manifest` stays home until it is
- * named here. `card` is on the list because anyone may read it (`publicFiles`, ADR-0102). `ui` is whole: it is the panel drawn.
+ * named here. `description` is of what is no thing of the world (a system, the terrain): of a thing, of somebody goes what one sees (`seen`, T838).
+ * `card` is on the list because anyone may read it (`publicFiles`, ADR-0102). `ui` is whole: it is the panel drawn.
  * `takeable` (T292): the client's menu offers «Prendi», and makes the item of a thing carried, with its name and look.
  * `aim` (T783): the client says where its wanderer points only while a module that reads it is in their hands, before them or at their helm.
  * `coverByName` (T600): the master's switch of the cover by the name (ADR-0275), on the terrains' manifest; the client scatters the cover itself.
@@ -64,7 +67,7 @@ const PROP_FIELDS = ['key', 'name', 'description', 'class', 'places', 'tiles', '
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
 const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
-const ITEM_FIELDS = ['id', 'name', 'description', 'category', 'weight', 'stack', 'tags', 'glyph', 'color', 'model', 'equippable', 'effects', 'container', 'module', 'bonus', 'slot', 'card'];
+const ITEM_FIELDS = ['id', 'name', 'category', 'weight', 'stack', 'tags', 'glyph', 'color', 'model', 'equippable', 'effects', 'container', 'module', 'bonus', 'slot', 'card'];
 // How a body crosses a tile (T437, ADR-0224): the client predicts its own wanderer's steps, and draws who swims. What the wind takes from it
 // (T551, ADR-0294): the client draws the particles itself, from the wind's coarse view. How its ground looks (T600), as every client draws it
 // itself: the grain (ADR-0267), the cover (ADR-0269), the inset (ADR-0271), the line (ADR-0280); and the cut (ADR-0284) only because a terrain
@@ -74,8 +77,8 @@ const RECIPE_FIELDS = ['id', 'name', 'inputs', 'tools', 'output', 'card'];
 const RUNE_FIELDS = ['name', 'glyph', 'color', 'element', 'description', 'card'];
 const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];
 const LAYOUT_FIELDS = ['name', 'description', 'card'];
-/** What a client reads of a region of the atlas (T375): not whether the master declared it nor what it does to the places inside it; the island it names (T441). */
-const REGION_FIELDS = ['id', 'name', 'description', 'environment', 'center', 'radius', 'island'];
+/** What a client reads of a region of the atlas (T375), with what one sees arriving there (`seen`): not its description (T838), not whether the master declared it nor what it does to the places inside it; the island it names (T441). */
+const REGION_FIELDS = ['id', 'name', 'environment', 'center', 'radius', 'island'];
 /** What a client reads of a named river or lake of the atlas (T706, ADR-0373): public geography, any other field stays home. */
 const WATER_FIELDS = ['id', 'name', 'kind', 'band', 'sheet', 'center', 'places', 'spring', 'mouth', 'end', 'terminal', 'dry', 'frozen'];
 
@@ -97,6 +100,14 @@ function parsed(text: string | undefined): Record<string, unknown> | undefined {
 }
 
 type Fields = Record<string, unknown>;
+/**
+ * What one sees of a person, a thing or a region (T838, ADR-0458): the only text of them a client gets. Their description is the Council's and stays
+ * home, and with nothing written what goes is what the local rule takes from it.
+ */
+const seen = (o: Fields, lang: WorldLanguage): Fields => {
+  const glance = glanceOf(o, lang);
+  return glance ? { glance } : {};
+};
 const eachOf = (list: unknown, fn: (e: Fields) => unknown) => (Array.isArray(list) ? list.map((e) => fn(e ?? {})) : undefined);
 const eachValue = (o: unknown, fn: (e: Fields) => unknown) => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fn((v ?? {}) as Fields)])) : undefined);
 
@@ -110,13 +121,16 @@ function withActions(o: Fields, fields: string[]): Fields {
   return { ...only(o, fields), ...(actions ? { actions } : {}) };
 }
 
-function manifestShown(m: Fields, logic: boolean): Fields {
+function manifestShown(m: Fields, logic: boolean, lang: WorldLanguage): Fields {
+  // A thing or somebody of the world: what one sees of it. Of a system, of the terrain, of the data the description says what the module is.
+  const { description, ...shown } = only(m, MANIFEST_FIELDS);
+  const thing = m.kind === 'entity' || m.kind === 'item';
   const own = m.kind === 'player' || PER_WANDERER.has(String(m.id));
   const parts: Array<[string, unknown]> = [
     ['logic', logic ? m.logic : undefined],
     ['appearance', m.appearance === undefined ? undefined : only(m.appearance, APPEARANCE_FIELDS)],
     ['actions', eachOf(m.actions, actionShown)],
-    ['items', eachOf(m.items, (it) => withActions(it, ITEM_FIELDS))],
+    ['items', eachOf(m.items, (it) => ({ ...withActions(it, ITEM_FIELDS), ...seen(it, lang) }))],
     ['tiles', eachValue(m.tiles, (t) => withActions(t, TILE_FIELDS))],
     ['recipes', eachOf(m.recipes, (r) => only(r, RECIPE_FIELDS))],
     ['runes', eachValue(m.runes, (r) => only(r, RUNE_FIELDS))],
@@ -126,7 +140,7 @@ function manifestShown(m: Fields, logic: boolean): Fields {
     ['vehicle', m.vehicle === undefined ? undefined : only(m.vehicle, VEHICLE_FIELDS)],
     ['ladder', m.ladder === true ? true : m.ladder === undefined ? undefined : only(m.ladder, LADDER_FIELDS)],
   ];
-  return { ...only(m, MANIFEST_FIELDS), ...(own ? only(m, OWN_FIELDS) : {}), ...(m.kind === 'data' && m.bricks !== undefined ? complexShown(m) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
+  return { ...shown, ...(thing ? seen(m, lang) : description !== undefined ? { description } : {}), ...(own ? only(m, OWN_FIELDS) : {}), ...(m.kind === 'data' && m.bricks !== undefined ? complexShown(m) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
 }
 
 /** What a client reads of a module of complexes: the named fields, and of the premises only those the weaving reads (none, nothing). */
@@ -150,13 +164,13 @@ const shownWhole = (path: string) => path === RELIEF_PATH || path.startsWith('mo
  * The atlas a player's client gets (T375): every region with the fields named above, but not the regions the master holds (`kind: held`, a valley
  * they will write later: their plan, not the world's yet). Unreadable, nothing.
  */
-function atlasShown(text: string | undefined): string | undefined {
+function atlasShown(text: string | undefined, lang: WorldLanguage): string | undefined {
   const read = parsed(text);
   if (!read) return undefined;
   // An atlas of the contract 0.3 (`regioni`, `centro`) reads internal, as the kernel reads it.
   const raw = internalFields('atlas', read) as { regions?: unknown; waters?: unknown };
   const list: Fields[] = Array.isArray(raw.regions) ? raw.regions.filter((r): r is Fields => !!r && typeof r === 'object') : [];
-  const regions = list.filter((r) => !(r.master && r.kind === 'held')).map((r) => only(r, REGION_FIELDS));
+  const regions = list.filter((r) => !(r.master && r.kind === 'held')).map((r) => ({ ...only(r, REGION_FIELDS), ...seen(r, lang) }));
   const waterList: Fields[] = Array.isArray(raw.waters) ? raw.waters.filter((w): w is Fields => !!w && typeof w === 'object') : [];
   const waters = waterList.map((w) => only(w, WATER_FIELDS));
   return JSON.stringify(waters.length ? { regions, waters } : { regions }, null, 2) + '\n';
@@ -179,13 +193,13 @@ function complexDirs(files: FileMap): Set<string> {
  * (`PER_WANDERER`). Prompts, the bible, the rules, the people and their memories, the plots, the graph, the cards, the costs and
  * the other wanderers stay on the server: they are the studio's, the master's.
  */
-export function playerFiles(files: FileMap): FileMap {
+export function playerFiles(files: FileMap, lang: WorldLanguage = languageOf(files)): FileMap {
   const out: FileMap = {};
   let complexes: Set<string> | undefined;
   for (const [path, text] of Object.entries(files)) {
     if (shownWhole(path)) out[path] = text;
     if (path === ATLAS_FILE) {
-      const shown = atlasShown(text);
+      const shown = atlasShown(text, lang);
       if (shown !== undefined) out[path] = shown;
     }
     if (path === PROPS_FILE) {
@@ -206,7 +220,7 @@ export function playerFiles(files: FileMap): FileMap {
     const dir = path.slice(0, -'manifest.json'.length);
     const logic = typeof m.logic === 'string' && PER_WANDERER.has(String(m.id)) && files[dir + m.logic] !== undefined;
     if (logic) out[dir + m.logic] = files[dir + m.logic];
-    out[path] = JSON.stringify(manifestShown(m, logic), null, 2) + '\n';
+    out[path] = JSON.stringify(manifestShown(m, logic, lang), null, 2) + '\n';
   }
   return out;
 }
@@ -225,7 +239,7 @@ export function playerChanges(files: FileMap, changed: string[]): FileChanges {
     else if (files[p] !== undefined) subset[p] = files[p];
   }
   for (const [p, v] of Object.entries(files)) if (dirs.has(dirOf(p) ?? '')) subset[p] = v;
-  const out: FileChanges = { ...playerFiles(subset) };
+  const out: FileChanges = { ...playerFiles(subset, languageOf(files)) };
   for (const p of changed) if (files[p] === undefined && (dirOf(p) || p === 'universe.json' || p === ATLAS_FILE || p === PROPS_FILE || shownWhole(p))) out[p] = null;
   return out;
 }

@@ -343,7 +343,7 @@ export class InventoryPanel {
         side.append(
           el('div', { class: 'big' }, itemIcon(k, s.item, 96)),
           el('div', { class: 'name' }, `${info.name}${s.count > 1 ? ` ×${s.count}` : ''}`),
-          el('div', { class: 'descr' }, info.description),
+          el('div', { class: 'descr' }, info.glance),
           el('div', { class: 'props' }, `${info.category} · peso ${info.spec.weight}${info.spec.stackable ? ` · pila fino a ${info.spec.maxStack}` : ''}${thing ? ' · si porta sopra la testa (F per posare)' : info.spec.equippable ? ' · si impugna (F)' : ''}${zone ? ` · si indossa ${ZONE_WORDS[zone]}${worn.has(this.sel) ? ' (indossato)' : ''}` : ''}`),
           effects ? el('div', { class: 'control' }, effects) : '',
           // What one does with it (T489, ADR-0251), in the world's words.

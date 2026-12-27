@@ -88,6 +88,8 @@ export interface ReserveContext {
   fit?: (member: Individual) => Individual;
   /** The fourth wall (rule 0): what breaks it, or undefined. */
   meta: (text: string) => string | undefined;
+  /** What one sees of a member (T838, the Council's `glanceFault` and `glance`): why it does not hold, and what of it is kept. */
+  glances?: { glanceFault: (text: unknown) => string | undefined; glance: (text: unknown) => { glance?: string } };
 }
 
 /**
@@ -152,7 +154,10 @@ export function reserveErrors(raw: unknown, ctx: ReserveContext): { kept: Nucleu
     kept.push({ ...(n.region !== undefined ? { region: n.region } : {}), ...(n.fits !== undefined ? { fits: n.fits } : {}), world: ctx.world, members: n.members.map((m) => members.find((x) => x.name === m.name)!).map((m) => ctx.fit?.(m) ?? m) });
     written.push(...names);
   }
-  return { kept, errors };
+  // What one sees of someone that does not hold (T838) goes back only with what else does: a family is not written again for a word, and the local
+  // rule mends it.
+  const unseen = ctx.glances && errors.length ? read.flatMap((n) => n.members.flatMap((m) => { const why = ctx.glances!.glanceFault(m.glance); return why ? [`${m.name}: ${why}`] : []; })) : [];
+  return { kept: ctx.glances ? kept.map((n) => ({ ...n, members: n.members.map(({ glance, ...m }) => ({ ...m, ...ctx.glances!.glance(glance) })) })) : kept, errors: [...errors, ...unseen.slice(0, 3)] };
 }
 
 /**

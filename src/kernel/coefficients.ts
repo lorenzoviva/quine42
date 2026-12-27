@@ -214,6 +214,8 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
   { compito: 'library.renameItems', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nella rinomina degli oggetti (`--rigenera oggetti`): porta i nomi terrestri della libreria di un mondo non terrestre nel lessico del mondo', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 16_000 },
+  // T838 (ADR-0458): only in `--rigenera testi`, what one sees of the people, the things and the places of a universe born before it was written.
+  { compito: 'library.glance', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nel giro dei testi (`--rigenera testi`): ciò che si vede delle persone, delle cose e dei luoghi nati prima, venti alla volta', shape: 'json', writes: [PEOPLE, ATLAS, PACKS, WORLD_MODULES, 'modules/npc.*/manifest.json', 'modules/item.*/manifest.json', 'modules/obj.*/manifest.json'], maxOutputTokens: 8_192 },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona', shape: 'json', writes: [WORLD_MODULES, ATLAS], maxOutputTokens: 64_000 },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.
   { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
@@ -502,9 +504,11 @@ export interface CallTokens {
   output: number;
   measured?: boolean;
 }
+// What one sees of what a task writes (T838, ADR-0458) is counted over what was measured: some 40 tokens of answer for each person, thing or region
+// (sixteen in a pack, eight in the nuclei of a land) and 120 of the schema that asks it.
 export const CALL_TOKENS: Record<string, CallTokens> = {
   'council.session': { prompt: 8042, prefix: 7362, output: 1124, measured: true },
-  'forge.concept': { prompt: 9354, prefix: 8152, output: 1687, measured: true },
+  'forge.concept': { prompt: 9474, prefix: 8152, output: 1727, measured: true },
   'forge.physics': { prompt: 2807, prefix: 2283, output: 404, measured: true },
   /**
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
@@ -519,12 +523,12 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
   /** Never called in those universes: the same system and world context as `forge.code`, the module to repair and its answer (T777), a guess. */
   'forge.fix': { prompt: 35600, prefix: 28400, output: 1100 },
-  'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
+  'content.items': { prompt: 9525, prefix: 8157, output: 4230, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },
   'content.recipes': { prompt: 9124, prefix: 8186, output: 3999, measured: true },
-  'content.define': { prompt: 8781, prefix: 8197, output: 1339, measured: true },
-  'npc.individuate': { prompt: 8529, prefix: 5762, output: 2132, measured: true },
+  'content.define': { prompt: 8901, prefix: 8197, output: 1419, measured: true },
+  'npc.individuate': { prompt: 8649, prefix: 5762, output: 2172, measured: true },
   // The line of the weather (T813), ~15 tokens, counted over what was measured.
   'npc.dialogue': { prompt: 6694, prefix: 5762, output: 500 },
   'npc.reply': { prompt: 7373, prefix: 5762, output: 842, measured: true },
@@ -575,9 +579,9 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * (what the implicit cache served from the second call on); the output with Flash-Lite's thinking (a role's interior thinks five times what it
    * writes). The concept of a structure was not in the run (the knob of the models at 0): the Cartographer's prefix and a short answer, a guess.
    */
-  'library.region': { prompt: 6700, prefix: 3700, output: 580, measured: true },
+  'library.region': { prompt: 6820, prefix: 3700, output: 620, measured: true },
   'library.names': { prompt: 6800, prefix: 3800, output: 1900, measured: true },
-  'library.people': { prompt: 11250, prefix: 8600, output: 4300, measured: true },
+  'library.people': { prompt: 11370, prefix: 8600, output: 4620, measured: true },
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
   'library.props': { prompt: 4700, prefix: 1700, output: 2800 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
@@ -586,6 +590,8 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.delve': { prompt: 9900, prefix: 8300, output: 3000 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
+  /** T838 (ADR-0458), measured on a copy of neapolis with the round of the texts (`--rigenera testi`, Haiku 5.5 through the queue, 27/12): twenty glances a call. Tokens of Claude. */
+  'library.glance': { prompt: 18980, prefix: 17200, output: 1190, measured: true },
   /**
    * T786 (ADR-0426), measured with real calls of Flash-Lite straight to Google on the seed's world (`lab/scripts/domande-lua-prova.ts`,
    * 24/12, `lab/banco/domande-lua/prova.md`): 6 lines and 4 texts made of references. The Narrator's role, the principles, the head of the

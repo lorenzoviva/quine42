@@ -8,6 +8,7 @@
 // Nothing reaches the universe unless it passes the validator.
 
 import type { Schema } from '../ai/models';
+import { GLANCE_FIELD } from '../glance';
 import { hashStr } from '../rng';
 import { normName } from '../content';
 import type { Manifest } from '../types';
@@ -146,6 +147,8 @@ export interface Concept {
   name: string;
   type: ForgeKind;
   description: string;
+  /** What one sees of it in passing (T838, ADR-0458): what the label and the bag show. */
+  glance?: string;
   lore: string;
   look: string;
   class?: string;
@@ -250,8 +253,9 @@ const CONCEPT_SCHEMA: Schema = {
   properties: {
     name: { type: 'STRING' },
     type: { type: 'STRING', enum: [...FORGE_KINDS] },
-    description: { type: 'STRING' },
-    lore: { type: 'STRING' },
+    description: { type: 'STRING', description: 'what it is and what it does, for the Council' },
+    glance: GLANCE_FIELD,
+    lore: { type: 'STRING', description: 'its story, which one finds out by looking closely or by talking' },
     look: { type: 'STRING', description: 'what it is made like: shape, proportions, materials, colours (the Sculptor makes a 3D model of it)' },
     // Classes and sizes are internal since T310 (the prompts are English); the Forge still makes an Italian one of the contract 0.1 internal.
     // Never `structure` (T515): a building one enters is the Cartographer's; a fountain, a well, a statue are a building or a monument.
@@ -283,7 +287,7 @@ const CONCEPT_SCHEMA: Schema = {
     vehicle: { type: 'STRING', enum: [...VEHICLE_MEDIA, 'none'], description: 'for an object a wanderer rides and steers: what it moves on (water: a boat, a barge, a raft; land: a cart, a wagon, a sledge; void: a capsule; rail: a tram, a train, a mine cart, only in a world that has rails); none for everything else, and for what only looks like one (a wreck, a model, a toy)' },
     vehicle_kind: { type: 'STRING', enum: [...LAND_KINDS], description: `only with vehicle "land": which kind it is, the nearest by how one is on it and how large it is, in tiles of about a metre across × long × high: ${LAND_KINDS.map((k) => `${k} (${LANDCRAFT[k].hint}; ${LANDCRAFT[k].tiles.join(' × ')})`).join('; ')}` },
   },
-  required: ['name', 'type', 'description', 'lore', 'look', 'context', 'interaction', 'controls', 'tags'],
+  required: ['name', 'type', 'description', 'glance', 'lore', 'look', 'context', 'interaction', 'controls', 'tags'],
 };
 
 const PHYSICS_SCHEMA: Schema = {
@@ -359,6 +363,9 @@ const REVIEW_SCHEMA: Schema = {
   },
   required: ['approved', 'problems'],
 };
+
+/** A concept as the other agents are told it: what one sees of it (T838) is who looks at it's, and says nothing more of what it is. */
+const told = ({ glance: _glance, ...concept }: Concept): Concept => concept;
 
 const clamp = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
@@ -456,6 +463,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
     kind: item ? 'item' : 'entity',
     version: '0.1.0',
     description: concept.description,
+    ...(concept.glance ? { glance: concept.glance } : {}),
     lore: concept.lore,
     context: concept.context?.places ?? '',
     tags: concept.tags ?? [],
@@ -573,7 +581,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       'physicist',
       'forge.physics',
       [
-        `Define the physics of this element consistently with what it is and with the look described:\n${JSON.stringify(concept, null, 1)}`,
+        `Define the physics of this element consistently with what it is and with the look described:\n${JSON.stringify(told(concept), null, 1)}`,
         'Units: "radius" in tiles (0.2-0.5), "speed" in tiles/s (0 if it does not move by itself), "mass" in kg, "friction" 0-1 (how fast it stops if pushed), "weight" in inventory units (the wanderer carries 20 without slowing down).',
         vehicleLine(conceptMedium(concept, req.media)),
         feedback && `The Arbiter objected: ${feedback}`,
@@ -592,7 +600,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       'engineer',
       'forge.code',
       [
-        `Write logic.lua for this module.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}`,
+        `Write logic.lua for this module.\nConcept:\n${JSON.stringify(told(concept), null, 1)}\nPhysics:\n${JSON.stringify(physics)}`,
         req.worldContext ?? '',
         `Required functions: ${requiredHooks(concept).join(', ') || 'none (return a table M anyway)'}.`,
         'In "components_json" any extra components as a JSON object (a string), e.g. {"light":{"lit":false}}. No state in Lua variables.',
@@ -623,16 +631,22 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
   c.say('narrator', 'propone', `«${concept.name}» (${concept.type}): ${concept.description}`);
   // Inside the world nothing knows of the Council's table; nor is anything made twice.
   // The words metaBreak knows, then the four questions of `text.fourthwall` (T350): what breaks goes back to the Narrator with the reason.
+  // What one sees of it (T838) is held apart: long, or in the words of the sculptor's bench, it goes back once; the second time the local rule mends it.
   const breaks = (x: Concept) => c.fourthWall(`${x.name} ${x.description} ${x.persona ?? ''} ${x.lore ?? ''}`, req.chi);
   for (let tries = 0; tries < 2; tries++) {
     const meta = await breaks(concept);
     const dup = req.existingNames?.find((n) => normName(n) === normName(concept.name));
-    if (!meta && !dup) break;
-    const why = meta ? `«${concept.name}» rompe la quarta parete («${meta}»): dentro il mondo nessuno sa di codice, simulazioni o del Concilio. Crea una persona o una cosa vera del mondo.` : `«${concept.name}» esiste già: crea qualcosa di diverso.`;
+    const unseen = tries === 0 ? c.glanceFault(concept.glance) : undefined;
+    if (!meta && !dup && !unseen) break;
+    const why = !meta && !dup ? `«${concept.name}»: ${unseen}. Il resto resta com'è.` : meta ? `«${concept.name}» rompe la quarta parete («${meta}»): dentro il mondo nessuno sa di codice, simulazioni o del Concilio. Crea una persona o una cosa vera del mondo.` : `«${concept.name}» esiste già: crea qualcosa di diverso.`;
     c.say('kernel', 'scarta', why, 'narrator');
     concept = kindOf(decided(await askConcept(why)));
     if (tries === 1 && ((await breaks(concept)) || req.existingNames?.some((n) => normName(n) === normName(concept.name)))) throw new ForgeRejected(`ancora fuori dal mondo o doppione: ${concept.name}`, 'narrator');
   }
+  const seen = (x: Concept): Concept => {
+    const { glance, ...rest } = x;
+    return { ...rest, ...c.glance(glance) };
+  };
   // Buildings are environments (the Cartographer's layouts), never one-tile objects.
   if (isStructure(concept)) {
     const why = `«${concept.name}» è un edificio o una struttura: quelli sono ambienti del Cartografo, non oggetti. Crea invece qualcosa che sta dentro o fuori un edificio (un mobile, un attrezzo, una persona).`;
@@ -668,7 +682,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
     const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(
       'arbiter',
       'forge.review',
-      `${req.permissive ? 'The wanderer has transcended: they are a member of the Council. Take their request as they want it; refuse only what would destroy the universe, themselves or the laws of the game. Do not object to the idea itself: only to technical inconsistencies that would break the game.\n' : ''}Check that the narrative, the look, the physics and the code of this module agree. Point out only concrete inconsistencies, naming the agent responsible.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}\nlogic.lua:\n${code.logic}`,
+      `${req.permissive ? 'The wanderer has transcended: they are a member of the Council. Take their request as they want it; refuse only what would destroy the universe, themselves or the laws of the game. Do not object to the idea itself: only to technical inconsistencies that would break the game.\n' : ''}Check that the narrative, the look, the physics and the code of this module agree. Point out only concrete inconsistencies, naming the agent responsible.\nConcept:\n${JSON.stringify(told(concept), null, 1)}\nPhysics:\n${JSON.stringify(physics)}\nlogic.lua:\n${code.logic}`,
       REVIEW_SCHEMA,
       { chi: req.chi, data: { ...data, concept, physics, code }, temperature: 0.2 },
     );
@@ -695,7 +709,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
 
     // The kernel's validator has the last word; its errors go back to the Engineer.
     const id = moduleId(concept, req.existingIds);
-    const assemble = () => lineManifest(pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media, req.landcraft), req.piece), req.line);
+    const assemble = () => lineManifest(pieceManifest(assembleManifest(id, seen(concept), physics, code, req.paletteCodes, req.origin, req.media, req.landcraft), req.piece), req.line);
     let manifest = assemble();
     for (let round = 0; ; round++) {
       const missing = requiredHooks(concept).filter((h) => !new RegExp(`function\\s+M\\.${h}\\b|M\\.${h}\\s*=\\s*function`).test(code.logic));

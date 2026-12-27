@@ -9,6 +9,7 @@ import { hashStr, Rng } from '../rng';
 import type { Concept, ForgeLine, ForgeRequest, PhysicsSpec } from '../agents/forge';
 import type { NpcContext } from '../agents/minds';
 import { fallbackDeath } from '../gameSetup';
+import { trimGlance } from '../glance';
 import { italianName } from '../internalNames';
 import { symbolTokens } from '../../mj/symbols';
 import { boxOf, classOf, landmarkClassOf } from '../../mj/classes';
@@ -317,6 +318,32 @@ export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile', 'furni
 /** The world the local models write (T433): the seed's, Valmora; the title of the bible of their Genesis. */
 export const LOCAL_WORLD = SEED_WORLD;
 
+/** Where the answer of a task has what one sees of something (T838): the objects to give it to. */
+const GLANCED: Readonly<Record<string, (r: any) => unknown[]>> = {
+  'forge.concept': (r) => [r],
+  'content.items': (r) => r.items,
+  'content.define': (r) => r.items,
+  'library.renameItems': (r) => r.items,
+  'npc.individuate': (r) => [r],
+  'genesis.people': (r) => (r.nuclei ?? []).flatMap((n: any) => n.members ?? []),
+  'library.people': (r) => (r.nuclei ?? []).flatMap((n: any) => n.members ?? []),
+  'genesis.layouts': (r) => r.environments,
+  'genesis.atlas': (r) => r.regions,
+  'library.region': (r) => [r],
+  'cartographer.environment': (r) => [r, r.region],
+};
+
+/** The answer of a careful writer, with a glance wherever the schema asks one and none was written: of someone from their look, else from the description. */
+function glanced(task: string, r: any): unknown {
+  const list = r && typeof r === 'object' ? GLANCED[task]?.(r) : undefined;
+  for (const o of Array.isArray(list) ? (list as any[]) : []) {
+    if (!o || typeof o !== 'object' || o.glance !== undefined) continue;
+    const seen = trimGlance(String((o.persona !== undefined && o.family !== undefined ? o.look : o.description) ?? ''));
+    if (seen) o.glance = seen;
+  }
+  return r;
+}
+
 export class MockAiModels implements AiModels, DecisionModels {
   readonly name = 'offline';
   /** Only Valmora (T433): over a universe of another world the kernel asks them no new place nor individual. A test may set it to undefined. */
@@ -350,7 +377,7 @@ export class MockAiModels implements AiModels, DecisionModels {
   async text(call: TextCall): Promise<string> {
     this.usage.text++;
     await delay(this.latency);
-    const a = this.answer(call);
+    const a = glanced(call.task, this.answer(call));
     // Programs (the Sculptor's) are text, not JSON.
     return typeof a === 'string' ? a : JSON.stringify(a);
   }
@@ -780,6 +807,8 @@ export class MockAiModels implements AiModels, DecisionModels {
       }
       case 'library.renameItems':
         return this.renameItems(Array.isArray(d.items) ? d.items : [], Array.isArray(d.lexiconWords) ? d.lexiconWords : []);
+      case 'library.glance':
+        return { glances: (Array.isArray(d.targets) ? d.targets : []).map((t: { id: string; text: string }) => ({ id: t.id, glance: trimGlance(t.text) })) };
       case 'content.define':
         return { items: (d.names ?? []).map((n: string) => this.item(n)) };
       case 'content.physics':
@@ -1245,7 +1274,7 @@ export class MockAiModels implements AiModels, DecisionModels {
         return { name: runes.map((r) => r.name.slice(0, 3)).join('').replace(/^./, (c) => c.toUpperCase()), description: `Le rune ${runes.map((r) => italianName('elementi', r.element)).join(' e ')} insieme.`, cost: 8 * runes.length, effects };
       }
       case 'text.examine':
-        return { text: `Osservi ${d.what?.name ?? 'la cosa'} da vicino. ${d.what?.description ?? ''} Per un istante ti sembra di averla già vista, identica, altrove.` };
+        return { text: `Osservi ${d.what?.name ?? 'la cosa'} da vicino. ${d.what?.glance ?? ''} Per un istante ti sembra di averla già vista, identica, altrove.` };
       // What a module asks (T786): stock words about what the question names, never about what its free text says.
       case 'lua.say': {
         // A wanderer is named by no name (the kernel does not give it): the word of the world for them.

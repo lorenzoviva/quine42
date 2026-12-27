@@ -7,6 +7,7 @@
 import type { Schema } from '../ai/models';
 import { readsAim } from '../aim';
 import { BUNDLE_RE, saidEvents } from '../contract';
+import { GLANCE_FIELD } from '../glance';
 import { internalComponents, internalValues } from '../internalNames';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { panelsOf } from '../modulepanel';
@@ -45,6 +46,7 @@ export const BUNDLE_THING: Schema = {
   properties: {
     name: { type: 'STRING', description: 'in the language of the world' },
     description: { type: 'STRING', description: 'what it is, as who lives in the world would say it' },
+    glance: GLANCE_FIELD,
     look: { type: 'STRING', description: 'what it is made like: shape, proportions, materials, colours (the Sculptor makes a model of it); no writing on it' },
     solid: { type: 'BOOLEAN', description: 'whether it stops who walks' },
     takeable: { type: 'BOOLEAN', description: 'true if a wanderer could lift it and set it down elsewhere' },
@@ -63,6 +65,7 @@ export const BUNDLE_TOOL: Schema = {
   properties: {
     name: { type: 'STRING', description: 'in the language of the world' },
     description: { type: 'STRING' },
+    glance: GLANCE_FIELD,
     look: { type: 'STRING', description: 'what it is made like (the Sculptor makes a model of it); no writing on it' },
     weight: { type: 'NUMBER', description: 'in inventory units (the wanderer carries 20 without slowing down)' },
     stackable: { type: 'BOOLEAN' },
@@ -84,7 +87,7 @@ export const BUNDLE_GOOD: Schema = {
   type: 'OBJECT',
   properties: {
     name: { type: 'STRING', description: 'in the language of the world: its id is item.<name in lower case, - for what is not a letter or a digit>' },
-    description: { type: 'STRING' },
+    description: { type: 'STRING', description: 'what one sees of it, one sentence, and what it is for' },
     category: { type: 'STRING', enum: internalValues('categorie') },
     weight: { type: 'NUMBER' },
     stack: { type: 'INTEGER', description: 'how many go in one place of the bag (1: one)' },
@@ -125,6 +128,8 @@ export const BUNDLE_NOTE = `A mechanic may come with what it needs to work, writ
 export interface ThingDraft {
   name: string;
   description: string;
+  /** What one sees of it in passing (T838). */
+  glance?: string;
   look: string;
   solid: boolean;
   takeable: boolean;
@@ -138,6 +143,7 @@ export interface ThingDraft {
 export interface ToolDraft {
   name: string;
   description: string;
+  glance?: string;
   look: string;
   weight: number;
   stackable: boolean;
@@ -189,6 +195,7 @@ export function readBundleParts(r: { things?: unknown; tools?: unknown; pack?: u
     things: list(r.things, BUNDLE_LIMITS.things).map((t) => ({
       name: said(t.name, 40),
       description: said(t.description, 300),
+      ...(said(t.glance, 600) ? { glance: said(t.glance, 600) } : {}),
       look: said(t.look ?? t.description, 300),
       solid: t.solid === true,
       takeable: t.takeable === true,
@@ -201,6 +208,7 @@ export function readBundleParts(r: { things?: unknown; tools?: unknown; pack?: u
     tools: list(r.tools, BUNDLE_LIMITS.tools).map((t) => ({
       name: said(t.name, 40),
       description: said(t.description, 300),
+      ...(said(t.glance, 600) ? { glance: said(t.glance, 600) } : {}),
       look: said(t.look ?? t.description, 300),
       weight: typeof t.weight === 'number' && Number.isFinite(t.weight) ? t.weight : 1,
       stackable: t.stackable === true,
@@ -266,6 +274,8 @@ export interface BundleWorld {
   manifestErrors(manifest: Manifest): string[];
   /** What a text of the world says that breaks the fourth wall, by the words the kernel knows (`metaBreak`), or undefined. */
   wall(text: string): string | undefined;
+  /** What one sees of a thing (T838), as it may be read in this world (`mendGlance`): a turn of the Engineer is not worth a word of it. */
+  glance?(text: unknown): { glance?: string };
 }
 
 /** The system of a mechanic: the same manifest `Kernel.forgeMechanic` always made, with its bundle. */
@@ -304,6 +314,7 @@ function thingManifest(id: string, bundle: string, t: ThingDraft): Manifest {
     name: t.name,
     type: 'object',
     description: t.description,
+    ...(t.glance ? { glance: t.glance } : {}),
     lore: '',
     look: t.look,
     context: { terrains: [], places: '', rarity: 0 },
@@ -318,7 +329,7 @@ function thingManifest(id: string, bundle: string, t: ThingDraft): Manifest {
 }
 
 function toolManifest(id: string, bundle: string, t: ToolDraft): Manifest {
-  const concept: Concept = { name: t.name, type: 'item', description: t.description, lore: '', look: t.look, context: { terrains: [], places: '', rarity: 0 }, interaction: 'none', controls: t.controls, tags: [] };
+  const concept: Concept = { name: t.name, type: 'item', description: t.description, ...(t.glance ? { glance: t.glance } : {}), lore: '', look: t.look, context: { terrains: [], places: '', rarity: 0 }, interaction: 'none', controls: t.controls, tags: [] };
   return ofBundle(assembleManifest(id, concept, { ...STILL, weight: t.weight, stackable: t.stackable, max_stack: t.stackable ? 20 : 1 }, codeOf(t), [], 'agente'), bundle);
 }
 
@@ -346,6 +357,7 @@ export function unknownIds(logic: string, known: ReadonlySet<string>): string[] 
  */
 export function checkBundle(d: BundleDraft, world: BundleWorld): CheckedBundle {
   const errors: string[] = [];
+  const seen = <T extends { glance?: string }>({ glance, ...t }: T): T => ({ ...t, ...(world.glance ? world.glance(glance) : glance ? { glance } : {}) }) as T;
   const taken = new Set(world.ids);
   let id = `mech.${slug(d.name)}`;
   while (taken.has(id)) id += '-2';
@@ -374,7 +386,7 @@ export function checkBundle(d: BundleDraft, world: BundleWorld): CheckedBundle {
     // The id its code names is the one of its name: where the world has it already the Engineer gives another name, the kernel never another id.
     if (tid !== `obj.${slug(t.name)}`) errors.push(`il mondo ha già «obj.${slug(t.name)}»: dai alla cosa «${t.name}» un altro nome`);
     taken.add(tid);
-    modules.push({ id: tid, part: 'thing', manifest: thingManifest(tid, bundle, t), logic: t.logic.endsWith('\n') ? t.logic : `${t.logic}\n` });
+    modules.push({ id: tid, part: 'thing', manifest: thingManifest(tid, bundle, seen(t)), logic: t.logic.endsWith('\n') ? t.logic : `${t.logic}\n` });
     // What a thing promises, its code has.
     if (t.actions.length && !defines(t.logic, 'on_act')) errors.push(`${tid}: ha "actions" ma manca la funzione M.on_act(id, user, action)`);
   }
@@ -386,7 +398,7 @@ export function checkBundle(d: BundleDraft, world: BundleWorld): CheckedBundle {
     const tid = moduleId({ name: t.name, type: 'item' } as Concept, [...taken, ...world.named]);
     if (tid !== `item.${slug(t.name)}`) errors.push(`il mondo ha già «item.${slug(t.name)}»: dai allo strumento «${t.name}» un altro nome`);
     taken.add(tid);
-    modules.push({ id: tid, part: 'tool', manifest: toolManifest(tid, bundle, t), logic: t.logic.endsWith('\n') ? t.logic : `${t.logic}\n` });
+    modules.push({ id: tid, part: 'tool', manifest: toolManifest(tid, bundle, seen(t)), logic: t.logic.endsWith('\n') ? t.logic : `${t.logic}\n` });
     if (!t.controls.length) errors.push(`${tid}: uno strumento dice in "controls" come si usa (use o action)`);
     for (const c of t.controls) if (!defines(t.logic, c.action === 'use' ? 'on_use' : 'on_action')) errors.push(`${tid}: manca la funzione M.${c.action === 'use' ? 'on_use' : 'on_action'}`);
   }

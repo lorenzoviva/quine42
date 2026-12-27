@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { bundledFiles } from '../src/kernel/bundle';
 import type { FormComp } from '../src/kernel/forms';
+import { glanceOf } from '../src/kernel/glance';
 import { InteriorGuard, interiorPlan } from '../src/kernel/interior';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
@@ -151,7 +152,7 @@ describe('E, il tasto destro e il cursore sul piano del viandante (T431)', () =>
       };
       const { ox, oy } = k.offset();
       stand(floor);
-      expect(k.hoverAt(px - ox, py - oy)).toMatchObject({ kind: 'entity', name, description: module?.description ?? 'Arredo — la casa di prova', ...(module?.container ? { extra: 'E per aprire' } : {}) });
+      expect(k.hoverAt(px - ox, py - oy)).toMatchObject({ kind: 'entity', name, description: module ? glanceOf(module) : 'Arredo — la casa di prova', ...(module?.container ? { extra: 'E per aprire' } : {}) });
       // From a storey 2.4 tiles over or under it, not.
       stand(floor + 2.4);
       expect(k.hoverAt(px - ox, py - oy)).not.toMatchObject({ name });

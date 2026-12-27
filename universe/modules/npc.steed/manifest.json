@@ -4,6 +4,7 @@
   "kind": "entity",
   "version": "0.1.0",
   "description": "Un animale da tiro o da sella, di chi lo tiene.",
+  "glance": "Una bestia da soma dal pelo bruno, paziente.",
   "context": "accanto alla sua gente",
   "tags": [
     "stock-animal",

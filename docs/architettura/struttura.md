@@ -78,7 +78,9 @@ src/
     stamps.ts           timbri di strutture (castelli, torri, templi, piramidi, sotterranei…), tagliati per le strutture a 16 (`STAMP_SIZES`, `StampCut`; i piani di prima coi timbri di prima, ADR-0211), letti da `world.stamps` (`SEED_STAMPS`, `StampDef`, `stampsErrors`, ADR-0441); il porto, che posa un molo da una riva fino all'acqua profonda e le secche al largo (`harbour`, `pierTouches`, `stampGround`, ADR-0230); le due procedure che ridisegnano i sotterranei e le tane di prima
     stampprogram.ts     i timbri disegnati da un programma del seme sulla terra del luogo (ADR-0446): la terra (`stampLand`), l'esecuzione e la prova (`drawProgram`, `readDrawing`), la posa (`drawStamp`), lo schema e i tetti (`stampProgramErrors`, `STAMP_PROGRAM_LIMITS`); puro
     universes.ts        client del repository dell'universo, aggiornamenti dal seme
-    fourthwall.ts       principi del Concilio (due tavoli) e filtro della quarta parete, una tabella per lingua (ADR-0165)
+    fourthwall.ts       principi del Concilio (due tavoli) e filtro della quarta parete, una tabella per lingua (ADR-0165); le parole di chi scolpisce, che non si leggono nel mondo (`craftBreak`, ADR-0458)
+    glance.ts           ciò che si vede di una persona, di una cosa, di un luogo (ADR-0458): perché non regge (`glanceFault`), la regola locale (`trimGlance`), ciò che si mostra (`glanceOf`, `glanceOfPerson`), ciò che esce di una persona (`PersonShown`)
+    glanceround.ts      il giro dei testi su un universo di prima (`--rigenera testi`): chi non ne ha (`glanceTargets`), i file con quelli scritti (`withGlances`), i passi
     language.ts         la lingua del mondo (`universe.json → language`, `it` se manca), il blocco «Lingua» di ogni richiesta, il rilevatore (ADR-0165)
     mj.ts               motore di riscrittura stile MarkovJunior
     layout.ts           bozza → varchi → programma → sentieri garantiti → edifici

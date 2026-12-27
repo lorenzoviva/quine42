@@ -3042,6 +3042,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «offline» per dire questo (offline è solo uno dei casi), «modalità locale»
 - **Fermo**: nessuno.
 
+### Ciò che si vede
+- **Inglese**: `glance`, `glanceFault`, `trimGlance`, `glanceOf`, `placeGlance`, `GLANCE`
+- **Definizione**: il testo di una persona, di una cosa, di un oggetto, di una regione o di un ambiente che si legge nel gioco (l'etichetta, la borsa, la riga sotto il nome di un luogo): una o due frasi, ciò che coglierebbe un passante, vere a ogni ora, senza il passato, istruzioni né parole di chi lo disegna. È uno di quattro testi, ognuno col suo lettore: l'**aspetto** (`look`) lo Scultore e l'Artista, la **storia** (`story`, `lore`) chi parla ed «Esamina», la **descrizione** (`description`) il Concilio (ADR-0458). Dove manca lo dice la **regola locale**: la prima frase della descrizione senza gergo
+- **Dove vive**: `src/kernel/glance.ts`, `src/kernel/glanceround.ts`, `src/kernel/fourthwall.ts` (`craftBreak`), `src/kernel/contract.ts` (`WORLD_TEXTS`)
+- **Da non usare**: «descrizione in gioco», «aspetto» (è per lo Scultore), «sguardo» (è ciò che il Narratore scrive per «Esamina»)
+- **Fermo**: il campo `glance` nei manifest, negli oggetti, in `world/people.json`, in `world/atlas.json` e negli ambienti; `identity.glance` e `identity.doing` sul filo.
+
 ### Sguardi scritti
 - **Inglese**: `looks`, `LOOKS_FILE`, `lookOf`, `keepLook`
 - **Definizione**: i testi che il Narratore scrive per «Esamina» e «Leggi», tenuti nell'universo per chiave (la cosa, chi è): chi guarda di nuovo legge lo stesso, e senza il Concilio si legge quello che è stato scritto online (T665, ADR-0349).

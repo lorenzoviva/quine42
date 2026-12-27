@@ -5,6 +5,7 @@
 // there) and lets related people greet each other when they meet. No model calls here.
 
 import { internalFields, internalIndividual, italianName } from '../internalNames';
+import { GLANCE } from '../glance';
 import { hashStr } from '../rng';
 import { fillTemplate, RELATION_GRAPH, SEED_SOCIETY, type RelationGraphEntry, type SocietyData } from '../societydata';
 import type { FileMap } from '../types';
@@ -82,6 +83,8 @@ export interface Individual {
   origin?: string;
   persona?: string;
   look?: string;
+  /** What one sees of them in passing (T838, ADR-0458; `glance.ts`): the text of the label. Unsaid, their `look` by the local rule. */
+  glance?: string;
   carries?: string[];
   /** What the Narrator's card says they wear (T353, ADR-0181): names of garments, head, torso and back; the trade dresses the rest. */
   wears?: string[];
@@ -234,6 +237,8 @@ function readMember(raw: unknown, society: SocietyData = SEED_SOCIETY): Individu
     ...(text(o.story, 300) ? { story: text(o.story, 300) } : {}),
     ...(text(o.persona, 1200) ? { persona: text(o.persona, 1200) } : {}),
     ...(text(o.look, 200) ? { look: text(o.look, 200) } : {}),
+    // Read longer than it may be: what is too long is the writer's to mend (`Council.glance`), never cut in the middle of a word.
+    ...(text(o.glance, GLANCE.chars * 3) ? { glance: text(o.glance, GLANCE.chars * 3) } : {}),
     ...(names(o.carries, 8).length ? { carries: names(o.carries, 8) } : {}),
     ...(names(o.wears, 3).length ? { wears: names(o.wears, 3) } : {}),
     ...(traits ? { traits } : {}),
