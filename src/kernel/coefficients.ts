@@ -569,7 +569,7 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.names': { prompt: 6800, prefix: 3800, output: 1900, measured: true },
   'library.people': { prompt: 11250, prefix: 8600, output: 4300, measured: true },
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
-  'library.props': { prompt: 3400, prefix: 1700, output: 1900 },
+  'library.props': { prompt: 4700, prefix: 1700, output: 2800 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },

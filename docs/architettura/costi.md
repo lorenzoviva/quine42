@@ -15,6 +15,10 @@
   tetto delle strutture nuove (`newStructuresCeiling`); il confronto con il cammino e con la run è in `lab/banco/run-1/consumi.md` § 7. `GeminiAiModels` non ripete mai una richiesta scaduta (può essere stata pagata); ripete solo 429/5xx.
 
 - Testo per mondo: Genesi ~60 chiamate; poi 1 per luogo, 1-2 per individuo, ~4 per pacchetto di oggetti.
+- **Gli arredi all'aperto di ogni universo** (ADR-0449, T834): venti cose sono 2 800 token di risposta, circa 140 l'una (misurato con Opus dalla coda su `neapolis` e `orichalcum`; la
+  richiesta di `library.props` circa 3 000 nuovi oltre al contesto dell'Artista). Alla Genesi vengono con `genesis.style`, che passa da circa 1 900 a 4 700 token di risposta, tetto a 16 000,
+  senza una chiamata in più: 0,07 $ in più con Opus, meno di un centesimo con Flash. Un elenco che non regge rifà la guida intera, una volta. La spesa vera sono i modelli: fino a venti da scolpire
+  (prima 8-14), ognuno due programmi e due giudizi.
 - Niente immagini (step 9): il costo dell'aspetto è testo, un programma per tipo (vedi il report 8.2B, sezione 4).
 - Tick ≈ 5 ms in Node con ~100 entità (`sys.wander` il più costoso); budget di istruzioni Lua ~1.5×.
 - **Il terreno in 3D e gli automi** (T459, [`docs/design/terreno-3d.md`](../design/terreno-3d.md), misurato con `lab/terreno-3d/` e `misura-frame.mjs --terreno`): a colonne col rilievo vero 2,5 ms in più a luogo e 3,5 KB, in voxel a 4 per casella 433 ms e 405 KB a luogo, il frame uguale (la GPU non vede il terreno); l'acqua a tubi virtuali a una cella per casella 0,34 ms a tick, il vento D2Q9 a una cella ogni tre caselle 0,1 ms a passo; lo stesso automa discreto in Lua 34-155 volte la tabella del kernel; `buildChunk` 7,5 ms a luogo sul thread principale (30 al p95), dal T486 in un worker (ADR-0242): il frame peggiore della mesh dei luoghi da 65 a 20 ms al caricamento a freddo, da 61 a 5,4 all'arrivo; la copia per il worker costa 0,7 ms a luogo, quasi tutto `groundAt` (1,15 µs a chiamata: `levelsOf` scorre ogni luogo caricato per sapere se il campo dei livelli è fresco).
