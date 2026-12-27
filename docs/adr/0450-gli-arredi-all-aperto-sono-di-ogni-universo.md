@@ -44,7 +44,7 @@ di un modello i soli colori, quindi la fiamma non brillava più e il vetro del l
    disegnate restano le otto più vicine (`steadylights.ts`).
 8. **I complessi già visti si rifanno uguali con gli arredi nuovi.** La forma di un complesso non si salva: è una funzione del modulo, del seme e dell'elenco, e il seme che
    regge si sceglie senza le cose (quelle che chiudono una via si tolgono). Edifici, stanze, porte, balconi e mobili restano gli stessi, vano per vano; cambia solo ciò che
-   sta nei posti. Tenere la forma di prima avrebbe voluto dire salvarla, e lasciare i pozzi dove l'autore li ha visti.
+   sta nei posti (le case si arredano prima di rimettere le cose nei cortili: fino a qui un albero nuovo poteva spostare una sedia). Tenere la forma di prima avrebbe voluto dire salvarla, e lasciare i pozzi dove l'autore li ha visti.
 
 ## Alternative scartate
 

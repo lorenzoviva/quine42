@@ -423,7 +423,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     (`propsOf`: per l'ambientazione del set, così server e client leggono lo stesso; `SEED_PROPS`, dal seme impacchettato). `worldPropsErrors` dice perché un elenco non regge.
   - **Il tassello dice solo il posto** (T645): i voxel di un suo prop non si disegnano mai (`propShown`; il lucernario è del suo tetto) e il genere non decide niente.
     In ogni posto (`replaceable`, `propPlace`, `placesOf`) `dressProps` tira col seme e col vano niente (`PROP_NOTHING`) o una cosa di quel posto, per peso, ciò che il
-    complesso ha già sempre meno; una per vano. Mai sotto un tetto a falde, sulla bocca di una scala del sottosuolo, nello spazio di un balcone.
+    complesso ha già sempre meno; una per vano. Mai sotto un tetto a falde, sulla bocca di una scala del sottosuolo, nello spazio di un balcone, nei vani dell'orlo che sono della strada (`ringBays`).
   - **Alla sua misura, mai più piccola**: il modello è quello scolpito nella scatola di `tiles` (`SculptRequest.tiles`), o quello più grande della libreria riportato a
     quella misura (`propPieceOf`); lo stesso ovunque. Fino a 26 voxel sta in un vano, fino a 58 in **due in fila** (`Site`), a cavallo del lato comune, se quello accanto è
     aperto come il suo; se non sta tocca alla prossima tirata. `propFit`: di spalle a un lato chiuso se ne ha uno (`back`), fuori dalla fascia dei lati (`PROP_BAND`)
@@ -435,7 +435,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     più vicino dello stesso genere. Facciate e tetti non prendono mai una lettera che brilla o traspare.
   - **Sono cose**: `complexThings` dà di ognuna i voxel nella griglia finita, e la forma le aggiunge ai mobili (`FormResult.furniture`, con `prop` e `light`): `syncFitted` ne fa cose del
     mondo (ADR-0272), con nome e parole dell'elenco (`Forms.propOf`, `FittedComp.about`). Dove qualcosa brilla hanno un `light` a `high` caselle dal pavimento, `night: true`: il kernel lo
-    accende al tramonto (`lampsTick`, `Kernel.LAMP_DUSK`).
+    accende al tramonto (`lampsTick`, `Kernel.LAMP_DUSK`); appesa in alto rischiara di più (`liftOf`, `steadylights.ts`). Le case si arredano senza guardarle: i mobili sono gli stessi qualunque
+    cosa stia nei cortili.
   - **I modelli** `prop-<ambientazione>-<chiave>` li chiede il `ModelDirector` quando un complesso è a portata (`propRequest`; dalla libreria solo ciò che ha circa quella
     misura e il voto dell'Artista); uno di prima troppo piccolo per la sua cosa (`tooSmall`) si chiede di nuovo con lo stesso id e resta finché non c'è il suo. Alberi e cespugli senza un
     modello loro vestono quello della classe (`propStandIn`); senza modelli (offline) gli altri posti restano vuoti.

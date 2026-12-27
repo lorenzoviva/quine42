@@ -407,6 +407,8 @@ export class ModelDirector {
     for (const { id, info } of k.broughtModels()) {
       const xml = k.files[`models/${id}.xml`];
       if (id === req.id || info.class !== req.classe || !xml || !sameName(info.name, req.nome) || own(info.size) !== own(req.taglia)) continue;
+      // With a measure of its own (T834) only one about as large, or it would be asked for again at once.
+      if (req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) continue;
       if (req.classe === 'structure' && !k.habitableStructure(id)) continue;
       const { floor: _f, ...rest } = info;
       return { xml, info: { ...rest, name: req.nome } };
