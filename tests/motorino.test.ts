@@ -128,10 +128,14 @@ describe('the motorino in the kernel (T512)', () => {
     expect(k.carrierOf(k.wandererEntity)).toMatchObject({ by: moto, lx: 0, ly: 0, leave: 'Scendi' });
     expect(k.aboard()).toBe(moto);
     expect(k.atHelm()).toBe(moto);
-    // On its seat, over the ground: the top of its form over its middle.
+    // Astride of it (T832), its feet at the ground: the seat as high as the top of its form over its middle.
     const ground = k.groundAt(k.ecs.get(moto, 'pos').x, k.ecs.get(moto, 'pos').y);
-    expect(k.wandererPos().z! - ground).toBeGreaterThan(0.2);
-    expect(k.wandererPos().z! - ground).toBeLessThan(0.6);
+    expect(k.wandererPos().z!).toBeCloseTo(ground, 3);
+    const how = k.postureOf(k.wandererEntity);
+    expect(how).toMatchObject({ kind: 'straddle', seated: true });
+    expect(how.up).toBeGreaterThan(0.2);
+    expect(how.up).toBeLessThan(0.7);
+    expect(how.yaw).toBeCloseTo(k.ecs.get(moto, 'vehicle').heading, 6);
     expect(k.actionsFor(moto).map((o) => o.id)).toEqual(['unhelm', 'anchor', 'over', 'act:rifornisci', 'esamina']);
     const b0 = { ...k.ecs.get(moto, 'pos') };
     // Its bow toward +x: right goes there (T677: the keys say where to go).
@@ -152,6 +156,7 @@ describe('the motorino in the kernel (T512)', () => {
     // Off, beside it, on the ground, walking again.
     await perform('over');
     expect(k.carrierOf(k.wandererEntity)).toBeUndefined();
+    expect(k.postureOf(k.wandererEntity).kind).toBe('stand');
     expect(k.aboard()).toBeUndefined();
     expect(k.atHelm()).toBeUndefined();
     const b2 = k.ecs.get(moto, 'pos'), w2 = k.wandererCarpet();

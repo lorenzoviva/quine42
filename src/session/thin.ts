@@ -28,6 +28,7 @@ import { readWreckView } from '../kernel/wreck';
 import { outList, readFitted } from '../kernel/fitted';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
 import { readCarrierView, type CarrierView } from '../kernel/carrier';
+import { sanePosture } from '../kernel/posture';
 import { readRelief, SEA_DRAFT } from '../kernel/relief';
 import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
@@ -154,6 +155,7 @@ export class ThinClient {
       this.putMe(s.me.x, s.me.y);
       this.lastStep = { x: s.me.x, y: s.me.y, t: 0 };
       this.myHook = readCarrierView(s.me.carrier);
+      this.postured(k.wandererEntity, s.me.posture);
     }
     const pl = k.wandererComp();
     if (pl && s.me) pl.facing = s.me.facing;
@@ -322,6 +324,13 @@ export class ThinClient {
     }
   }
 
+  /** How somebody is, as the server says (T832), read without trusting it: seated, lying…; on their feet where it says nothing. */
+  private postured(id: Id, said: unknown): void {
+    const p = sanePosture(said);
+    if (p) this.k.ecs.set(id, 'posture', p);
+    else this.k.ecs.remove(id, 'posture');
+  }
+
   /**
    * What is carried (T511) goes where what carries it is here: the server says who carries what (`carrier`, by its ids), this mirror has where
    * each carrier is now (a vehicle carried on, someone gliding, this wanderer walking); the kernel puts each at its point of it, from the roots
@@ -335,7 +344,7 @@ export class ThinClient {
     const hold = (id: Id, h: CarrierView | undefined) => {
       const by = h ? here(h.by) : undefined;
       if (!h || by === undefined || by === id || !k.ecs.alive.has(by)) return k.ecs.remove(id, 'carrier');
-      k.ecs.set(id, 'carrier', { by, lx: h.lx, ly: h.ly, lz: h.lz, yaw: h.yaw, ...(h.leave ? { leave: h.leave } : {}), ...(h.trail !== undefined ? { trail: h.trail } : {}) });
+      k.ecs.set(id, 'carrier', { by, lx: h.lx, ly: h.ly, lz: h.lz, yaw: h.yaw, ...(h.leave ? { leave: h.leave } : {}), ...(h.trail !== undefined ? { trail: h.trail } : {}), ...(h.seat ? { seat: true } : {}) });
     };
     for (const [id, h] of this.hooks) {
       if (!k.ecs.alive.has(id)) this.hooks.delete(id);
@@ -387,6 +396,7 @@ export class ThinClient {
           // What carries them now (T511), or nothing: let go, the server's correction puts them where it has them.
           this.myHook = readCarrierView(m.me.carrier);
           if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
+          this.postured(this.k.wandererEntity, m.me.posture);
         }
         if (m.state || this.adopt) this.state();
         // The sounds and the effects around (T784): on the mirror's bus, where the page hears them as alone.
@@ -442,6 +452,7 @@ export class ThinClient {
     // The new world has heard of no aim (T783).
     this.aimTold = '';
     k.ecs.remove(k.wandererEntity, 'carrier');
+    k.ecs.remove(k.wandererEntity, 'posture');
     this.hidden.clear();
     this.recheck.clear();
     this.pending = 0;
@@ -469,6 +480,7 @@ export class ThinClient {
       this.putMe(s.me.x, s.me.y);
       this.lastStep = { x: s.me.x, y: s.me.y, t: this.clock };
       this.myHook = readCarrierView(s.me.carrier);
+      this.postured(k.wandererEntity, s.me.posture);
     }
     this.state();
     this.told = [...(s.state.hand?.tokens ?? [])];
@@ -525,10 +537,11 @@ export class ThinClient {
    * The server put the wanderer here: in the world, or (T442) at a point of a vehicle's deck, which goes where this client has the deck: the
    * deck here and the server's are a moment apart, the point of it is the same.
    */
-  private correction(m: { seq: number; x: number; y: number; carrier?: unknown } & OnDeck): void {
+  private correction(m: { seq: number; x: number; y: number; carrier?: unknown; posture?: unknown } & OnDeck): void {
     // What carries them now (T511), as the server says with the correction: let go, nothing here puts them back on what carried them.
     this.myHook = readCarrierView(m.carrier);
     if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
+    this.postured(this.k.wandererEntity, m.posture);
     this.putThere(m);
     // The steps sent before it are not walked (`heard`): from here on the server has them where it put them, until it reads a step sent after (T767).
     const { x, y, on } = this.lastStep;
@@ -687,7 +700,8 @@ export class ThinClient {
    * Where the server has an entity: a vehicle (T442) carries on from its word; what stands on a deck goes to its point of it, where the deck
    * is here; anything else glides to where it is. `fresh`: it was just made here, where the server has it.
    */
-  private place(id: Id, t: { x: number; y: number; vehicle?: unknown; carrier?: unknown } & OnDeck, fresh: boolean): void {
+  private place(id: Id, t: { x: number; y: number; vehicle?: unknown; carrier?: unknown; posture?: unknown } & OnDeck, fresh: boolean): void {
+    this.postured(id, t.posture);
     // Carried (T511): where what carries it holds it here (`carryHere`), neither gliding on its own nor on a deck.
     const hook = readCarrierView(t.carrier);
     if (hook) this.hooks.set(id, hook);

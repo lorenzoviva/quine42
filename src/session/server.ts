@@ -1145,9 +1145,9 @@ export class SessionServer {
   private correct(c: Client, seq: number): void {
     const at = this.kernel.wandererAt(c.id);
     if (!at) return;
-    const carrier = this.kernel.carrierSeen(at.entity, true);
+    const carrier = this.kernel.carrierSeen(at.entity, true), posture = this.kernel.postureSeen(at.entity);
     c.corrected = Math.max(c.corrected ?? 0, seq);
-    c.link.send({ t: 'correction', seq, x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), ...(carrier ? { carrier } : {}) });
+    c.link.send({ t: 'correction', seq, x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), ...(carrier ? { carrier } : {}), ...(posture ? { posture } : {}) });
   }
 
   /** Where an entity stands on a vehicle's deck (T442), as the wire says it; nothing when it stands on none. */
@@ -1309,10 +1309,10 @@ export class SessionServer {
     c.paceSeen = paceKey;
     const at = k.wandererAt(c.id);
     if (!at) return out;
-    // What carries them (T511): their mirror puts them there and does not walk them; the words to get off are theirs.
-    const carrier = k.carrierSeen(at.entity, true);
+    // What carries them (T511): their mirror puts them there and does not walk them; the words to get off are theirs. How they are on it (T832).
+    const carrier = k.carrierSeen(at.entity, true), posture = k.postureSeen(at.entity);
     // On a vehicle's deck (T767), where on it, as for the others who see them: the client reads there whether it has them where they are.
-    const me: Me = { x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), facing: at.facing, ...(carrier ? { carrier } : {}) };
+    const me: Me = { x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), facing: at.facing, ...(carrier ? { carrier } : {}), ...(posture ? { posture } : {}) };
     const meKey = JSON.stringify(me);
     // With the last step read (T658): the client compares where it was at that step, not where it is now, a silence later.
     if (meKey !== c.me) Object.assign(out, { me, ack: c.stepSeq });
@@ -1440,8 +1440,8 @@ export class SessionServer {
       const key = JSON.stringify(look);
       // Where it is: the place, and on a deck where on it (T442); a vehicle's way and its helm with every move of it; what carries it (T511).
       const vehicle = k.vehicleSeen(id);
-      const carrier = k.carrierSeen(id);
-      const where: EntityView = { id, x: round(p.x), y: round(p.y), ...this.deckOf(id), ...(vehicle ? { vehicle } : {}), ...(carrier ? { carrier } : {}) };
+      const carrier = k.carrierSeen(id), posture = k.postureSeen(id);
+      const where: EntityView = { id, x: round(p.x), y: round(p.y), ...this.deckOf(id), ...(vehicle ? { vehicle } : {}), ...(carrier ? { carrier } : {}), ...(posture ? { posture } : {}) };
       const at = JSON.stringify(where);
       const seen = c.things.get(id);
       if (!seen || seen.look !== key) things.push({ ...where, ...look });
@@ -1470,13 +1470,13 @@ export class SessionServer {
       // What they wear (T290): the ids by zone, read as the kernel reads them; of the inventory nothing else.
       const worn = wornItems(inv, (item) => k.wornZone(item));
       const dressed = Object.keys(worn).length > 0;
-      const carrier = k.carrierSeen(o.entity);
+      const carrier = k.carrierSeen(o.entity), posture = k.postureSeen(o.entity);
       // Under the water (T481): how deep, in levels, so that a dive goes out a few times a second, not at every tick.
       const dive = diveGrain(k.diveDepthOf(o.entity));
       // Off the ground of their tile (T735): in a gallery under the street, in a cellar, on a storey. Who is carried or dives is where that says.
       const feet = Number(k.ecs.get(o.entity, 'pos')?.z);
       const z = !carrier && !(dive > 0) && Number.isFinite(feet) && Math.abs(feet - k.groundAt(o.x, o.y)) > FEET_SLACK ? Math.round(feet * 16) / 16 : undefined;
-      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), ...(dive > 0 ? { dive } : {}), ...(z !== undefined ? { z } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
+      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), ...(posture ? { posture } : {}), ...(dive > 0 ? { dive } : {}), ...(z !== undefined ? { z } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
       const key = JSON.stringify(v);
       if (c.others.get(w.id) !== key) others.push(v);
       c.others.set(w.id, key);
