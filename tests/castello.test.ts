@@ -333,6 +333,33 @@ describe('chi lo prende: un campo dichiarato, mai il nome', () => {
     expect(works(other)).toEqual(works(one));
   });
 
+  it('una terra già scritta a metà ha il castello dove nessuno è ancora stato; una scritta col suo castello non ne ha un secondo', { timeout: 120_000 }, async () => {
+    const files = world({ environment: 'castle' });
+    const session = async (chunks: MemoryChunks, order: Array<[number, number]>) => {
+      const ai = new MockAiModels();
+      ai.corruptRate = 0;
+      return compose(await Kernel.boot({ files, store: memoryStore(), ai, chunks }), order);
+    };
+    // A world of before: the middle of the land and what is under it written when no complex was built.
+    const old = new MemoryChunks();
+    const cfg = JSON.parse(files['universe.json']);
+    const ai = new MockAiModels();
+    ai.corruptRate = 0;
+    const before = await Kernel.boot({ files: { ...files, 'universe.json': JSON.stringify({ ...cfg, complexes: false }) }, store: memoryStore(), ai, chunks: old });
+    const walked: Array<[number, number]> = [[20, 24], [20, 25], [21, 25]];
+    for (const [x, y] of walked) await before.planAhead(x, y);
+    const there = works(await session(old, LAND));
+    expect(there).toHaveLength(1);
+    expect(walked.map((p) => p.join())).not.toContain(there[0].at);
+    // Another session on the same places: the same castle, however it is come to.
+    expect(works(await session(old, [...LAND].reverse()))).toEqual(there);
+    // And where a session ended with the castle written alone, the next lays the land round it.
+    const half = new MemoryChunks();
+    const [first] = works(await compose(await boot(files)));
+    await session(half, [first.at.split(',').map(Number) as [number, number]]);
+    expect(works(await session(half, [...LAND].reverse()))).toEqual([first]);
+  });
+
   it('una regione che vuole una difesa più di tutto ha il suo castello, anche se il suo ambiente non lo dice (un mondo nato prima)', { timeout: 120_000 }, async () => {
     const plain = { ...village('village'), name: 'Rocca del Vento' };
     const k = await boot(world({ environment: 'rocca-del-vento', layout: plain, structures: { defense: 40, dwelling: 15, none: 20 } }));

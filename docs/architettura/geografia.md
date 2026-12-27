@@ -106,7 +106,8 @@
   regioni, un ambiente che una regione così guidata indossa (un mondo nato prima del campo). Un borgo con la torre di guardia, una caserma, un «castello» che non dichiara niente restano ciò che sono.
   - **Una per terra**: la regione, o la contrada fuori dalle regioni (`wardOf`). La sede è il luogo più vicino al mezzo il cui suolo la regge (`greatGround`: un quarto d'acqua al più, nessun fiume
     né vuoto sotto, una strada delle reti solo lungo l'orlo, un ruscello al più con la riva in un angolo): prima un blocco di 2 × 2 luoghi, poi il lotto di uno; mai la partenza e i suoi
-    dintorni, un luogo già scritto, promesso, di un impianto o di un ipogeo, una regione del master, un pianeta, il vuoto. Funzione del seme e della mappa: la stessa da qualunque luogo si arrivi.
+    dintorni, un luogo promesso, di un impianto o di un ipogeo, una regione del master, un pianeta, il vuoto. Funzione del seme e della mappa: la stessa da qualunque luogo si arrivi. Ciò che di una
+    terra è già scritto si legge una volta a sessione (`prepareGreat`): se il castello c'è è quello, se no sta dove nessuno è ancora stato (un mondo la cui rocca si era camminata a metà).
   - **La sua terra** (`ChunkPlan.land`): gli altri luoghi non fanno correre il programma dell'ambiente (il timbro col fossato sarebbe un secondo castello, a caselle): bozza, natura, reti, e
     in uno su due le case ai suoi piedi (`GREAT_FEET`), del quartiere di case della regione. La regione dà il nome all'opera; fuori dalle regioni tutta la terra ha un nome solo, dalla
     riserva (`namePlace` con `land`, la chiave `land:ward:<i>,<j>`). Chi viene ad abitarci è scritto prima di tutto per quel ruolo (`peopleComposed`). Dove i complessi sono spenti, o il set

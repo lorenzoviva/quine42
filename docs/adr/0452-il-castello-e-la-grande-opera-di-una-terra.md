@@ -53,8 +53,9 @@ I complessi di prima restano gli stessi, voxel per voxel: i tasselli nuovi entra
 
 - Sulla scala del forte (`fortTraits`, riferimento `v2`) il castello di un blocco vale **8,2 su 10**, la rocca di un lotto 6,6: ciò che manca è della grandezza (mura con 17 svolte contro 49, un
   piano raggiunto in meno). Cento semi su cento per massa, a piedi dalla porta a ogni piano, al camminatoio, alle segrete (`lab/banco/castello/`).
-- Un blocco si tesse in 3-10 s e si arreda in 80-90, fra le case di `aurora` (30) e l'isolato di `neapolis` (120): la guardia dei mobili cammina tutta la cinta a ogni pezzo.
+- Un blocco si tesse in 3-10 s e coi mobili ne prende 70, fra le case di `aurora` (30) e l'isolato di `neapolis` (120): le stanze delle mura si arredano una per una, sul loro ritaglio, o la
+  guardia camminerebbe tutta la cinta a ogni pezzo.
 - Un'altra ambientazione ha la sua grande opera scrivendo un quartiere col ruolo: un santuario (`sacred`), un porto (`harbour`). Nessun compito del Concilio scrive ancora masse con le mura: le
   legge (il Contratto), e l'Architetto non le vede offrire per un quartiere di case.
-- La libreria di un mondo nuovo coi castelli chiede alla Fucina, se non li ha, un altare, una panca e un portalance (`used`): nel seme ci sono.
+- La libreria di un mondo nuovo coi castelli chiede alla Fucina, se non li ha, un trono, un altare, una panca e un portalance (`used`): nel seme ci sono.
 - Sicurezza: nessuna superficie nuova. I campi nuovi sono numeri e valori chiusi entro tetti, passano dal validatore e dal collaudo del kernel, e ai client arrivano coi file che già ricevono.

@@ -16,7 +16,7 @@ Il castello dei complessi di `aurora` guardato, misurato e camminato senza il gi
 
 | | sulla scala del forte (`v2`) | semi camminati per intero | un complesso |
 |---|---|---|---|
-| `castle-block` | **8,2** su 10 (semi 1-3) | 100 su 100, nessuno con un altro seme | 3,3 s spoglio, 9-10 s con facciate e tetti, 85 s coi mobili |
+| `castle-block` | **8,2** su 10 (semi 1-3) | 100 su 100, nessuno con un altro seme | 3,3 s spoglio, 9-12 s con facciate e tetti, 68 s coi mobili |
 | `castle-lot` | 6,6 su 10 (semi 1-3) | 100 su 100, nessuno con un altro seme | 0,7 s, 2-3 s, 11 s |
 | gli Scultori (`lab/banco/riferimento/`) | 4,5-6,2 | | |
 

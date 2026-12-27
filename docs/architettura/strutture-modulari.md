@@ -421,7 +421,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **Le segrete**: tasselli del sottosuolo `segreta-*` (la cella con le sbarre e il pancaccio) col tag `cell`, fra gli `ASKED_TAGS`: `underMasks` li dà solo sotto una tipologia che li
     chiede (`cellar: 'cell'`, il mastio), dove nessun mobile delle cantine entra (`ComplexInfo.buildings[].cellar`).
   - **Il banco** (`lab/banco/castello/`): `misura.ts` (sulla scala del forte il blocco 8,2 su 10, il lotto 6,6; gli Scultori 4,5-6,2), `semi.ts` (cento semi su cento per massa, a piedi dalla
-    porta a ogni piano, al camminatoio, alle segrete), `arredo.ts`, `foto.ts`, `mondo.ts` (un universo del disco). Un blocco si tesse in 3-10 s. I test: `tests/castello.test.ts`.
+    porta a ogni piano, al camminatoio, alle segrete), `arredo.ts`, `foto.ts`, `mondo.ts` (un universo del disco). Un blocco si tesse in 3-10 s e coi mobili ne prende 70: le stanze di una cinta si arredano una per
+    una, ognuna sul suo ritaglio (`ComplexInfo.buildings[].walk`). I test: `tests/castello.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

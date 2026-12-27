@@ -1,0 +1,182 @@
+{
+ "reference": "v2",
+ "vpt": 16,
+ "castle-block": {
+  "traits": {
+   "footprintTiles": 546.667,
+   "courtyard": 0.361,
+   "courtyardBends": 13,
+   "wallBends": 16.667,
+   "corners": 20.667,
+   "cornerTowers": 1,
+   "towers": 10,
+   "wallHeight": 1.885,
+   "topHeight": 6.667,
+   "skyline": 8,
+   "storeys": 3,
+   "upperStoreys": 2,
+   "roomFloors": 11,
+   "crenels": 0.663,
+   "openings": 0.954,
+   "keepFromGate": 0.266
+  },
+  "score": 8.2,
+  "seeds": [
+   {
+    "seed": 1,
+    "score": 8.2,
+    "traits": {
+     "footprintTiles": 536,
+     "courtyard": 0.3467102193187121,
+     "courtyardBends": 13,
+     "wallBends": 17,
+     "corners": 21,
+     "cornerTowers": 1,
+     "towers": 10,
+     "wallHeight": 1.8854166666666667,
+     "topHeight": 6.666666666666667,
+     "skyline": 8,
+     "storeys": 3,
+     "upperStoreys": 2,
+     "roomFloors": 12,
+     "crenels": 0.6565749235474007,
+     "openings": 0.9541284403669725,
+     "keepFromGate": 0.2751956736842419
+    }
+   },
+   {
+    "seed": 2,
+    "score": 8.2,
+    "traits": {
+     "footprintTiles": 575,
+     "courtyard": 0.378748370273794,
+     "courtyardBends": 12,
+     "wallBends": 17,
+     "corners": 21,
+     "cornerTowers": 1,
+     "towers": 10,
+     "wallHeight": 1.8854166666666667,
+     "topHeight": 6.666666666666667,
+     "skyline": 8,
+     "storeys": 3,
+     "upperStoreys": 2,
+     "roomFloors": 12,
+     "crenels": 0.6838612368024133,
+     "openings": 0.9535444947209654,
+     "keepFromGate": 0.28856368501455215
+    }
+   },
+   {
+    "seed": 3,
+    "score": 8.2,
+    "traits": {
+     "footprintTiles": 529,
+     "courtyard": 0.3571934798015592,
+     "courtyardBends": 14,
+     "wallBends": 16,
+     "corners": 20,
+     "cornerTowers": 1,
+     "towers": 10,
+     "wallHeight": 1.8854166666666667,
+     "topHeight": 6.666666666666667,
+     "skyline": 8,
+     "storeys": 3,
+     "upperStoreys": 2,
+     "roomFloors": 9,
+     "crenels": 0.6474042027194067,
+     "openings": 0.953646477132262,
+     "keepFromGate": 0.23503947761880778
+    }
+   }
+  ]
+ },
+ "castle-lot": {
+  "traits": {
+   "footprintTiles": 115.333,
+   "courtyard": 0.201,
+   "courtyardBends": 2.333,
+   "wallBends": 6.333,
+   "corners": 10.333,
+   "cornerTowers": 0.377,
+   "towers": 3,
+   "wallHeight": 3.219,
+   "topHeight": 6.667,
+   "skyline": 13,
+   "storeys": 3,
+   "upperStoreys": 2,
+   "roomFloors": 6,
+   "crenels": 0.797,
+   "openings": 1,
+   "keepFromGate": 0.242
+  },
+  "score": 6.6,
+  "seeds": [
+   {
+    "seed": 1,
+    "score": 6.8,
+    "traits": {
+     "footprintTiles": 115,
+     "courtyard": 0.20108695652173914,
+     "courtyardBends": 3,
+     "wallBends": 7,
+     "corners": 11,
+     "cornerTowers": 0.5454545454545454,
+     "towers": 3,
+     "wallHeight": 3.21875,
+     "topHeight": 6.666666666666667,
+     "skyline": 13,
+     "storeys": 3,
+     "upperStoreys": 2,
+     "roomFloors": 6,
+     "crenels": 0.7983425414364641,
+     "openings": 1,
+     "keepFromGate": 0.26060967169215393
+    }
+   },
+   {
+    "seed": 2,
+    "score": 6.7,
+    "traits": {
+     "footprintTiles": 115,
+     "courtyard": 0.19782608695652174,
+     "courtyardBends": 3,
+     "wallBends": 7,
+     "corners": 11,
+     "cornerTowers": 0.36363636363636365,
+     "towers": 3,
+     "wallHeight": 3.21875,
+     "topHeight": 6.666666666666667,
+     "skyline": 13,
+     "storeys": 3,
+     "upperStoreys": 2,
+     "roomFloors": 6,
+     "crenels": 0.8039033457249071,
+     "openings": 1,
+     "keepFromGate": 0.26077361002751287
+    }
+   },
+   {
+    "seed": 3,
+    "score": 6.4,
+    "traits": {
+     "footprintTiles": 116,
+     "courtyard": 0.2050865800865801,
+     "courtyardBends": 1,
+     "wallBends": 5,
+     "corners": 9,
+     "cornerTowers": 0.2222222222222222,
+     "towers": 3,
+     "wallHeight": 3.21875,
+     "topHeight": 6.666666666666667,
+     "skyline": 13,
+     "storeys": 3,
+     "upperStoreys": 2,
+     "roomFloors": 6,
+     "crenels": 0.7895716945996276,
+     "openings": 1,
+     "keepFromGate": 0.2037374663648837
+    }
+   }
+  ]
+ }
+}
