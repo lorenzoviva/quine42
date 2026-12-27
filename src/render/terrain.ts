@@ -48,10 +48,11 @@ import {
   type GroundReads,
   type MeshArrays,
   type TerrainLook,
+  type TrackDraw,
   type WorksReads,
 } from './terrainmesh';
-import { LEVEL } from '../kernel/network';
-import { UNDER_KINDS } from '../kernel/seatworks';
+import { LEVEL, STEP } from '../kernel/network';
+import { BORE_CLEAR, UNDER_KINDS } from '../kernel/seatworks';
 
 // The numbers of the ground's mesh live with its arrays (terrainmesh.ts, T486); here as they were.
 export { VOID_SLAB, WALL_H, WATER_Y } from './terrainmesh';
@@ -191,8 +192,10 @@ export function chunkSig(k: Kernel, ch: Chunk, models = ''): string {
     const o = k.chunks.get(`${ch.cx + dx},${ch.cy + dy}`);
     return o ? holesKey(k, o) : '';
   };
+  // The rails of the places at its corners (T828): its own slope to theirs. Only where it has rails.
+  const rails = ch.track ? `|${v(1, 1)}|${v(-1, 1)}|${v(1, -1)}|${v(-1, -1)}` : '';
   // The still solid things on it (T545): where the cover does not grow.
-  return `${ch.version}.${ch.levels ?? 0}${ch.bed ? '.b' : ''}|${v(1, 0)}|${v(-1, 0)}|${v(0, 1)}|${v(0, -1)}|${models}|${holesKey(k, ch)}|${n(1, 0)}|${n(-1, 0)}|${n(0, 1)}|${n(0, -1)}|${k.coverStamp(ch)}`;
+  return `${ch.version}.${ch.levels ?? 0}${ch.bed ? '.b' : ''}|${v(1, 0)}|${v(-1, 0)}|${v(0, 1)}|${v(0, -1)}|${models}|${holesKey(k, ch)}|${n(1, 0)}|${n(-1, 0)}|${n(0, 1)}|${n(0, -1)}|${k.coverStamp(ch)}${rails}`;
 }
 
 /** The holes over cellars of a place and of the four beside it, by tile of the carpet: what its mesh lowers (T52b, T415). */
@@ -213,6 +216,33 @@ function worksNear(k: Kernel, ch: Chunk): boolean {
     if (o?.works || o?.pins || o?.site || o?.under) return true;
   }
   return false;
+}
+
+/** How far beyond the edges of a place its mesh reads the track of the places around (T828): the ramp of its rails and a little more. */
+const TRACK_MARGIN = 3;
+
+/**
+ * The track of a place as its mesh draws it: its pieces on the ground with their switches (`Kernel.trackIn`), those of the galleries under it
+ * (T828: the underground railway), and the pieces of the eight places around that come near its edges, for the slope of its rails.
+ */
+export function trackDraw(k: Kernel, ch: Chunk): TrackDraw | undefined {
+  if (!ch.track?.pieces.length) return undefined;
+  const ground = k.trackIn(ch);
+  const pieces = [...(ground?.pieces ?? []), ...ch.track.pieces.filter((p) => p.layer === 'under' || p.layer === 'deep')];
+  if (!pieces.length) return undefined;
+  const S = k.config.chunkSize, M = TRACK_MARGIN;
+  const x0 = ch.cx * S - M, z0 = ch.cy * S - M, x1 = x0 + S + 2 * M, z1 = z0 + S + 2 * M;
+  const seen = new Set(pieces.map((p) => p.id));
+  const beyond: typeof pieces = [];
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      for (const p of (dx || dy ? k.chunks.get(`${ch.cx + dx},${ch.cy + dy}`)?.track?.pieces : undefined) ?? []) {
+        // The box of its two ends: an arc of a quarter of a circle at most lies in it.
+        if (seen.has(p.id) || p.layer === 'above' || Math.max(p.x0, p.x1) < x0 || Math.min(p.x0, p.x1) > x1 || Math.max(p.y0, p.y1) < z0 || Math.min(p.y0, p.y1) > z1) continue;
+        seen.add(p.id);
+        beyond.push(p);
+      }
+  return { pieces, switches: ground?.switches ?? [], ...(beyond.length ? { beyond } : {}) };
 }
 
 /** The works of the nets as the mesh reads them of the kernel (T734, `Kernel.worksAt`). */
@@ -267,7 +297,7 @@ function kernelSource(k: Kernel, ch: Chunk): ChunkSource & { forms: Map<string, 
     rgb: (color) => rgbOf(color),
     grain: (code) => grainLook(k.palette[code], (c) => rgbOf(c)),
     ...(worksNear(k, ch) ? { works: kernelWorks(k) } : {}),
-    ...((track) => (track ? { track } : {}))(k.trackIn(ch)),
+    ...((track) => (track ? { track } : {}))(trackDraw(k, ch)),
     ...(hasBed
       ? {
           hasBed: true,
@@ -398,7 +428,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   return {
     S, cx: ch.cx, cy: ch.cy, tiles: ch.tiles, cells: HOLE_CELLS, palette, rgb, x0, z0, w, codes, ground, holes, ready,
     ...(works ? { works } : {}),
-    ...((track) => (track ? { track } : {}))(k.trackIn(ch)),
+    ...((track) => (track ? { track } : {}))(trackDraw(k, ch)),
     ...(tileSeeds.length ? { tileSeeds } : {}),
     ...(covered.size ? { coverSeeds, bare: k.coverMask(ch), ...(uncovered.length ? { uncovered } : {}) } : {}),
     ...(hasBed ? { hasBed: true, clear, bed, bedTop, strataRows, strataHex } : {}),
@@ -528,7 +558,7 @@ export function cutSig(k: Kernel, u: Cut, towards: Towards): string {
  * The cut under the ground (T416, ADR-0091 point 6): the caps of what the shaders do not draw in the disc (`U.cutY`, materials.ts). Every
  * tile of the disc whose top is over the cut has a cap at the cut (on its sub-cells over it, where a cellar opens part of the tile) in the
  * colour of the stratum it reaches there, and every tile around the disc that stands over the cut has its side towards the disc down to the
- * cut in the bands of its strata (T418): the columns cut, never their empty inside. Undefined if nothing is over the cut. In carpet coordinates, with the chunks.
+ * cut in the bands of its strata (T418): the columns cut, never their empty inside; over a gallery that goes on out of the disc, down to its vault. Undefined if nothing is over the cut. In carpet coordinates, with the chunks.
  * The cut towards the camera (T476) is the same on the disc's camera side (`Cut.around` false): the row behind the one standing on keeps its
  * columns, and their sides towards the disc are the cut's back wall, in bands.
  */
@@ -536,27 +566,32 @@ export function buildCut(k: Kernel, u: Cut, towards: Towards): THREE.Mesh | unde
   const S = k.config.chunkSize;
   const N = HOLE_CELLS;
   const byChunk = new Map<string, Map<number, TileHole>>();
-  const holeAt = (x: number, z: number) => {
+  /** The hole over a cellar at a tile: what the places' meshes lower and draw the sides of themselves. */
+  const cellarAt = (x: number, z: number) => {
     const cx = Math.floor(x / S), cy = Math.floor(z / S), key = `${cx},${cy}`;
     let m = byChunk.get(key);
     if (!m) {
       const ch = k.chunks.get(key);
       byChunk.set(key, (m = ch ? k.holesIn(ch) : new Map<number, TileHole>()));
     }
-    const hole = m.get((z - cy * S) * S + (x - cx * S));
-    if (hole) return hole;
-    // A bore (T734) is covered, but the cut of who stands in it opens it down to its floor, as a cellar's hole.
-    const bore = k.worksAt(x, z)?.bore;
-    if (bore !== undefined) return { depth: Math.max(0, k.groundAt(x, z) - bore * LEVEL) };
-    // A bore of the nets under the ground (T735): the one whose floor lies under the cut (the sewer for who stands in it, the tunnel under
-    // it for who stands there), opened as a tunnel is.
-    const under = k.boreAt(x, z, u.cut);
-    return under !== undefined ? { depth: Math.max(0, k.groundAt(x, z) - under * LEVEL) } : undefined;
+    return m.get((z - cy * S) * S + (x - cx * S));
   };
-  const tops = terrainTops(kernelReads(k), holeAt, N);
+  // A bore (T734) is covered, but the cut of who stands in it opens it down to its floor, as a cellar's hole. A bore of the nets under the
+  // ground (T735): the one whose floor lies under the cut (the sewer for who stands in it, the tunnel under it for who stands there).
+  const boreFloor = (x: number, z: number): number | undefined => (cellarAt(x, z) ? undefined : (k.worksAt(x, z)?.bore ?? k.boreAt(x, z, u.cut)));
+  const holeAt = (x: number, z: number) => {
+    const hole = cellarAt(x, z);
+    if (hole) return hole;
+    const bore = boreFloor(x, z);
+    return bore !== undefined ? { depth: Math.max(0, k.groundAt(x, z) - bore * LEVEL) } : undefined;
+  };
+  const reads = kernelReads(k);
+  const tops = terrainTops(reads, holeAt, N);
+  // The tops the places' meshes draw, over the bores: from there down the side of the earth around the disc is the cut's (T828).
+  const drawn = terrainTops(reads, cellarAt, N);
   // Under the water (T481) the column of a tile of clear water is its bed: the surface over the head is the shaders' to cut, not a cap.
   const wet = (x: number, z: number) => !!u.water && k.isClearWater(k.tileAt(x, z));
-  const subTop = (x: number, z: number, s: number, t: number) => (wet(x, z) ? k.bedAt(x + 0.5, z + 0.5) : tops.subTop(x, z, s, t));
+  const subTop = (x: number, z: number, s: number, t: number, of = tops) => (wet(x, z) ? k.bedAt(x + 0.5, z + 0.5) : of.subTop(x, z, s, t));
   const loaded = (x: number, z: number) => k.tileAt(x, z) !== undefined;
   const inDisc = (x: number, z: number) => inCutDisc(x - u.tile.x, z - u.tile.y, towards, u.around);
   // Over the cut by more than the shaders' nudge (`CUT_VERTEX`): what they do not draw.
@@ -588,8 +623,11 @@ export function buildCut(k: Kernel, u: Cut, towards: Towards): THREE.Mesh | unde
       const fine = parted || !!holeAt(nx, nz)?.cover;
       const m = fine ? N : 1;
       // Sub-cell j along the edge: this tile's (`mine`) and the neighbour's next to it (`theirs`).
-      const mine = (j: number) => (dx === 1 ? subTop(x, z, N - 1, j) : dx === -1 ? subTop(x, z, 0, j) : dz === 1 ? subTop(x, z, j, N - 1) : subTop(x, z, j, 0));
-      const theirs = (j: number) => (dx === 1 ? subTop(nx, nz, 0, j) : dx === -1 ? subTop(nx, nz, N - 1, j) : dz === 1 ? subTop(nx, nz, j, 0) : subTop(nx, nz, j, N - 1));
+      const mine = (j: number) => (dx === 1 ? subTop(x, z, N - 1, j, drawn) : dx === -1 ? subTop(x, z, 0, j, drawn) : dz === 1 ? subTop(x, z, j, N - 1, drawn) : subTop(x, z, j, 0, drawn));
+      const theirs = (j: number) => (dx === 1 ? subTop(nx, nz, 0, j, drawn) : dx === -1 ? subTop(nx, nz, N - 1, j, drawn) : dz === 1 ? subTop(nx, nz, j, 0, drawn) : subTop(nx, nz, j, N - 1, drawn));
+      // Where a gallery goes on out of the disc (T828) the earth over it ends at its vault: the mouth its floor and its rails go on into.
+      const here = boreFloor(x, z), there = boreFloor(nx, nz);
+      const down = here !== undefined && there !== undefined && Math.abs(here - there) <= STEP ? (there + BORE_CLEAR) * LEVEL : u.cut;
       const high = (j: number) => {
         const at = fine ? j : 0;
         const y = mine(at);
@@ -602,7 +640,7 @@ export function buildCut(k: Kernel, u: Cut, towards: Towards): THREE.Mesh | unde
         let e = j + 1;
         while (e < m && high(e) === y) e++;
         // The neighbour's side, in the bands of its strata.
-        if (over(y)) strataSide(k, b, nx, nz, -dx, -dz, p, o + j / m, o + e / m, y, u.cut, 0.78);
+        if (over(y)) strataSide(k, b, nx, nz, -dx, -dz, p, o + j / m, o + e / m, y, down, 0.78);
         j = e;
       }
     }
