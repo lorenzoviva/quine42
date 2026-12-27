@@ -301,9 +301,9 @@ describe('the seed of today (0.4: the values of 0.3 under the fields of 0.4)', (
     const lines = lua.split('\n');
     for (const c of json(bundledFiles['modules/sys.work/manifest.json']).cases) for (const n of c.lines as number[]) expect(n, `${c.title}: riga ${n}`).toBeLessThanOrEqual(lines.length);
     // The same lines as before the rename (366), with T245h forks (403), and since T791 without the duplicated `bivio`/`ha_bivio` helpers (382). Since T807 (394)
-    // one has arrived only with nothing in between, and at home up to the place; the cases cite the lines where the walk and the rest are now. Since T819 (403)
+    // one has arrived only with nothing in between, and at home up to the place; the cases cite the lines where the walk and the rest are now. Since T819 (403, 426 with the shelter from the rain of T813)
     // a worker is looked after every third tick.
-    expect(lines.length).toBe(403);
+    expect(lines.length).toBe(426);
     const cited = json(bundledFiles['modules/sys.work/manifest.json']).cases.map((c: { lines: number[] }) => c.lines.map((n) => lines[n - 1]).join(' '));
     for (const part of ['world.path(', 'function B.go(']) expect(cited[0]).toContain(part);
     for (const part of ['function ferma(', 'B.rest = resta(']) expect(cited[1]).toContain(part);

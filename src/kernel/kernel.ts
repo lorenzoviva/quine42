@@ -74,7 +74,7 @@ import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LU
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
-import { Ambience, AMBIENT_HZ, ambientValue, ambientViewOf, isAmbientKey, readAmbientView, type AmbientAsk, type AmbientLook, type AmbientView, type AmbientWhere } from './ambient';
+import { Ambience, AMBIENT_HZ, ambientValue, ambientViewOf, isAmbientKey, readAmbientView, weatherWords, type AmbientAsk, type AmbientLook, type AmbientView, type AmbientWhere } from './ambient';
 import { named, PeopleSeen, placeKey, precinctRow, ventureRow, writtenPlace, WrittenPlaces, type Seen, type WrittenPlace } from './registries';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
 import { Archive } from './archive';
@@ -3238,6 +3238,7 @@ export class Kernel {
 
     const before = this.palette && this.files ? this.worldSignature() : '';
     this.files = files;
+    const was = this.modules;
     this.modules = new Map(modules.map((m) => [m.manifest.id, m]));
     this.systems = modules.filter((m) => m.manifest.kind === 'system').sort((a, b) => (a.manifest.order ?? 50) - (b.manifest.order ?? 50));
     // Who listens to what (T773): what the manifests say, of the modules whose code has the function to hear with (a module that names
@@ -3254,7 +3255,7 @@ export class Kernel {
     this.stampsMap = Object.keys(this.content.stamps).length ? { ...SEED_STAMPS, ...this.content.stamps } : SEED_STAMPS;
     this.seedFaults();
 
-    this.ensureCoreEntities(opts.reset ?? false);
+    this.ensureCoreEntities(opts.reset ?? false, was);
     for (const id of this.ecs.query('module', 'glyph')) {
       const modId = this.ecs.get(id, 'module').id;
       const app = this.modules.get(modId)?.manifest.appearance;
@@ -3981,7 +3982,7 @@ export class Kernel {
     return { ch: app.glyph, color: app.color };
   }
 
-  private ensureCoreEntities(reset: boolean): void {
+  private ensureCoreEntities(reset: boolean, was?: ReadonlyMap<string, ModuleEntry>): void {
     const wandererModule = [...this.modules.values()].find((m) => m.manifest.kind === 'player');
     const defaults: Record<string, any> = clone(wandererModule?.manifest.components ?? FALLBACK_PLAYER);
     for (const [k, v] of Object.entries(FALLBACK_PLAYER)) if (!defaults[k]) defaults[k] = clone(v);
@@ -4010,7 +4011,16 @@ export class Kernel {
       const existing = this.singletons.get(m.manifest.id);
       if (existing && this.ecs.alive.has(existing)) {
         if (reset) this.resetComponents(existing, clone(m.manifest.singleton), m.manifest.persist ?? []);
-        else for (const [name, data] of Object.entries(m.manifest.singleton)) if (!this.ecs.has(existing, name)) this.ecs.set(existing, name, clone(data));
+        else
+          for (const [name, data] of Object.entries(m.manifest.singleton)) {
+            const now = this.ecs.get(existing, name);
+            if (!now) this.ecs.set(existing, name, clone(data));
+            // A number of its manifest somebody wrote again is the module's at once (T813); what it counts in the other fields stays.
+            else if (data && typeof data === 'object') {
+              const before = (was?.get(m.manifest.id)?.manifest.singleton?.[name] ?? data) as Record<string, unknown>;
+              if (before !== data) for (const [f, v] of Object.entries(data)) if (JSON.stringify(v) !== JSON.stringify(before[f])) now[f] = clone(v);
+            }
+          }
       } else {
         this.singletons.set(m.manifest.id, this.ecs.spawn({ ...clone(m.manifest.singleton), module: { id: m.manifest.id } }));
       }
@@ -28440,6 +28450,17 @@ export class Kernel {
   }
 
   /**
+   * The weather over a point in a few words (T813), for the individual who stands there and is asked: of what stands asked of the ambience,
+   * whatever module asked it. Undefined where there is none to speak of: under the ground, and under the stars while nobody asks anything.
+   */
+  weatherAt(at: { x: number; y: number; z?: number }): string | undefined {
+    if (this.mirror || this.underground(at)) return undefined;
+    const S = this.config.chunkSize;
+    const look = this.ambience.look(this.ambientLand(Math.floor(at.x / S), Math.floor(at.y / S)), (a) => this.ambientCounts(a));
+    return look || this.natureAt(at.x).sky !== 'stars' ? weatherWords(look) : undefined;
+  }
+
+  /**
    * The ambience the renderer draws (T774): of the places around the wanderer (or around whom the master follows), the same object while nothing
    * changed; the server's in a mirror. **Nothing once the corona shows** (rule 8: neither in the ring nor in the studio): the weather is of the
    * world, and the kernel says so here, whoever draws.
@@ -30687,6 +30708,7 @@ export class Kernel {
       recordRule: (rule, commit) => k.recordRule(rule, commit),
       directionsAt: (x, y) => k.directionsAt(x, y),
       waysFrom: (x, y) => k.waysFrom(x, y),
+      weatherAt: (at) => k.weatherAt(at),
       worldFacts: (at) => k.worldFacts(at),
       get council() {
         return k.council;

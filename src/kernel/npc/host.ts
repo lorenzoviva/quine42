@@ -211,6 +211,8 @@ export interface NpcHost {
   waysFrom(x: number, y: number): string | undefined;
   /** What a local knows of the moment (the hour, the place, the waters, the wanderer's state), for a reply. */
   worldFacts(at?: { x: number; y: number }): Record<string, unknown>;
+  /** The weather over a point, in a few English words for a prompt (T813); undefined where there is none to speak of. */
+  weatherAt?(at: { x: number; y: number; z?: number }): string | undefined;
 
   // --- The Council ----------------------------------------------------------------------------
   readonly council: Council;

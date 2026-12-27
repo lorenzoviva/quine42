@@ -1005,6 +1005,17 @@
    ]
   }
  },
+ "sound-effect-rain": {
+  "class": "suono",
+  "name": "Pioggia",
+  "author": "Claude (T813)",
+  "sound": {
+   "use": "effect",
+   "effects": [
+    "pioggia"
+   ]
+  }
+ },
  "sound-effect-high-wind": {
   "class": "suono",
   "name": "Vento alta quota",

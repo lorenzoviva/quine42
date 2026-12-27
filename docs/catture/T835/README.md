@@ -1,6 +1,6 @@
 # T835 — L'arredo di strada e i cartelli che dicono dove si va
 
-Kernel 0.14.76, nel gioco offline sulle copie dei mondi di `T743` (gli originali non sono stati toccati). Gli elenchi delle tre copie li ha scritti l'Artista vero, le cose della strada nuove
+Kernel 0.14.77 (le foto prima del merge di `T813`), nel gioco offline sulle copie dei mondi di `T743` (gli originali non sono stati toccati). Gli elenchi delle tre copie li ha scritti l'Artista vero, le cose della strada nuove
 le ha scolpite lo Scultore vero, tutto dalla coda dell'abbonamento; i nomi delle vie sono scritti a mano (in un mondo nuovo li chiede la Genesi). Il banco: [`lab/banco/strada/`](../../../lab/banco/strada/README.md).
 
 ## Un incrocio di `neapolis`

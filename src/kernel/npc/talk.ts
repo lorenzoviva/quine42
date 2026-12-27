@@ -93,6 +93,12 @@ export class Talk {
       }
   }
 
+  /** The weather where one stands (T813), if there is any there. */
+  private weatherOver(id: Id): string | undefined {
+    const p = this.host.ecs.get(id, 'pos');
+    return p && this.host.weatherAt?.(p);
+  }
+
   private async converse(a: Id, b: Id, ia: Identity, ib: Identity, rel?: Relation): Promise<void> {
     this.talking = true;
     this.lastTalk = this.host.time;
@@ -111,7 +117,7 @@ export class Talk {
       // The Actor plays both from their sheets (T157); a dialogue is common, and so are the sheets it needs.
       const by = this.host.interpreter();
       const [sa, sb] = by.agent === 'actor' ? await Promise.all([this.people.ensureSheet(ia.name, COMUNE), this.people.ensureSheet(ib.name, COMUNE)]) : [undefined, undefined];
-      const r = await npcDialogue(this.host.council, as(a, ia, ib, sa, rel), as(b, ib, ia, sb), this.host.chunkAt(this.host.ecs.get(a, 'pos')?.x ?? 0, this.host.ecs.get(a, 'pos')?.y ?? 0)?.place?.name ?? 'qui', this.host.focusOn([ia.name, ib.name], this.host.ecs.get(a, 'pos')), by);
+      const r = await npcDialogue(this.host.council, as(a, ia, ib, sa, rel), as(b, ib, ia, sb), this.host.chunkAt(this.host.ecs.get(a, 'pos')?.x ?? 0, this.host.ecs.get(a, 'pos')?.y ?? 0)?.place?.name ?? 'qui', this.host.focusOn([ia.name, ib.name], this.host.ecs.get(a, 'pos')), by, this.weatherOver(a));
       r.lines.forEach((l, i) => this.speech.later(l.who === 'a' ? a : b, l.say, this.host.time + i * 2.6));
       if (r.memoryA) this.people.rememberAbout(ia.name, r.memoryA, ib.name, 1);
       if (r.memoryB) this.people.rememberAbout(ib.name, r.memoryB, ia.name, 1);
@@ -170,7 +176,7 @@ export class Talk {
         bond: individual ? bondWith(individual, me.id) : undefined,
         secrets: secretsOf(readPlots(this.host.files()), name, this.host.day()),
         sheet: scheda,
-        persona: (identity?.persona ?? m.persona) + social, mood: mind.mood, mode: mind.mode, carrying, place: this.host.chunkHere()?.name ?? '', history: mind.history.filter((t) => (t.con ?? SOLO) === me.id), facts: { ...this.host.worldFacts(at), ...(waysFromHere ? { waysFromHere } : {}) } }, text, this.host.focusOn([name], this.host.ecs.get(id, 'pos')), by);
+        persona: (identity?.persona ?? m.persona) + social, mood: mind.mood, mode: mind.mode, carrying, place: this.host.chunkHere()?.name ?? '', history: mind.history.filter((t) => (t.con ?? SOLO) === me.id), facts: { ...this.host.worldFacts(at), ...(waysFromHere ? { waysFromHere } : {}) }, weather: this.weatherOver(id) }, text, this.host.focusOn([name], this.host.ecs.get(id, 'pos')), by);
       this.host.council.say(by.agent, 'info', `${name} a ${me.name}: «${reply.say}»`, undefined, 'npc.reply');
     } catch (e) {
       return { say: `(${name} ti guarda in silenzio — ${(e as Error).message})`, action: 'none', mood: mind.mood };

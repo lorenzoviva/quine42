@@ -1,0 +1,60 @@
+{
+  "id": "sys.weather",
+  "name": "Il tempo che fa",
+  "kind": "system",
+  "version": "0.1.0",
+  "description": "Dà a ogni regione il suo tempo: sereno, coperto, pioggia, neve, nebbia, polvere o cenere, secondo il clima dei suoi terreni, il giorno e il seme del mondo. Durate, probabilità e forze sono nel componente weather.",
+  "logic": "logic.lua",
+  "order": 90,
+  "events": [
+    "place:loaded",
+    "place:left"
+  ],
+  "singleton": {
+    "weather": {
+      "hours": 8,
+      "turn": 2,
+      "fair": 1,
+      "apart": 0.35,
+      "heavy": 0.65,
+      "shelter": 0.45,
+      "lying": 0.75,
+      "few": 0.15,
+      "lands": 6,
+      "every": 4,
+      "beat": 4,
+      "climates": [
+        { "id": "burnt", "codes": "v", "share": 0.04, "anywhere": true, "odds": { "clear": 40, "overcast": 25, "ash": 30, "fog": 5 } },
+        { "id": "frozen", "codes": "n", "share": 0.3, "odds": { "clear": 35, "overcast": 22, "snow": 35, "fog": 8 } },
+        { "id": "desert", "codes": "s", "share": 0.55, "odds": { "clear": 75, "overcast": 7, "dust": 18 } },
+        { "id": "jungle", "codes": "j", "share": 0.2, "odds": { "clear": 34, "overcast": 18, "rain": 40, "fog": 8 } },
+        { "id": "temperate", "odds": { "clear": 45, "overcast": 22, "rain": 23, "fog": 10 } }
+      ],
+      "kinds": [
+        { "id": "clear" },
+        { "id": "overcast", "sky": "overcast" },
+        { "id": "rain", "sky": "overcast", "storm": "storm", "precip": "rain", "least": 0.2, "most": 0.95, "sound": "rain" },
+        { "id": "snow", "sky": "overcast", "precip": "snow", "least": 0.2, "most": 0.8, "ground": "#eef4fa" },
+        { "id": "dust", "precip": "dust", "least": 0.25, "most": 0.8, "fog": 0.25, "tint": "#d8b07a", "tinted": 0.25, "sound": "high-wind" },
+        { "id": "ash", "sky": "overcast", "precip": "ash", "least": 0.2, "most": 0.6, "tint": "#6b6560", "tinted": 0.2, "ground": "#8f8a84" },
+        { "id": "fog", "sky": "overcast", "fog": 1, "least": 0.35, "most": 0.7 }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "title": "Che tempo fa qui",
+      "story": "In un prato il viandante è sotto il cielo delle terre temperate: il modulo riconosce il clima dai terreni e gli dice addosso che tempo fa.",
+      "terrain": ["ggggg", "ggggg", "ggggg", "ggggg", "ggggg"],
+      "duration": 3,
+      "watch": ["weather_here.kind", "weather_here.amount"]
+    },
+    {
+      "title": "Nella neve",
+      "story": "Sul terreno innevato il cielo è quello delle terre gelate: dove di solito pioverebbe, nevica.",
+      "terrain": ["nnnnn", "nnnnn", "nnnnn", "nnnnn", "nnnnn"],
+      "duration": 3,
+      "watch": ["weather_here.kind", "weather_here.amount"]
+    }
+  ]
+}

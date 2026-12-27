@@ -146,6 +146,9 @@
   `sys.work`, il luogo è `job.chunk`, `placeDeposit`), `produce` consuma `con` e fa un pezzo al banco, `use` chiama l'`on_act`
   di una cosa con l'individuo come chi la usa (`world.act`, solo azioni senza effetti, entro 2,5 caselle). La via vede le forme dei
   modelli (`free`); chi è fermo a meno di tre caselle dalla meta è arrivato, chi è fermo lontano per otto secondi lascia il compito.
+- **Al coperto quando viene giù forte** (T813, [ADR-0455](../adr/0455-il-tempo-che-fa-e-un-modulo-del-seme.md)): `sys.work` legge `weather_now` di `sys.weather`; chi ora dovrebbe solo stare in piazza (`chat`, o `go` verso `square` per una `chat`: non chi ci porta qualcosa) va a casa e
+  aspetta lì (`work.riparo`), e quando smette ricomincia la sua fase; chi lavora continua. Chi non ha un programma resta fuori: la sua giornata la decide `npc/walks.ts`. Che tempo fa
+  sopra di loro la gente lo sa: `NpcHost.weatherAt`, una riga in `npc.reply` e `npc.dialogue` (→ [`fisica.md`](fisica.md#il-tempo-che-fa)).
 - **Le imprese** (T245d, ADR-0147, `src/kernel/npc/ventures.ts` i dati, `npc/worksites.ts` il lavoro): il lavoro di molti verso un risultato che si vede, in `world/ventures.json`,
   scritto solo dal kernel (in memoria, nel file con il salvataggio come il magazzino; mai ai client; torna indietro con `R`). Il
   **progresso è derivato** da `portati` e `lavorato` (`ventureProgress`: la fase di adesso è la prima con materiali o lavoro che
