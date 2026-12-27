@@ -43,7 +43,9 @@
   <box at="25.5 41.5 19" size="12 8 1" color="D"/>
   <box at="13.5 41.5 19" size="12 8 1" color="A"/>
   <box at="19.5 37 19" size="24 1 9" color="O"/>
-  <box at="19.5 49 10" size="24 5 2" color="o"/>
+  <box at="19.5 49 11" size="24 5 2" color="o"/>
+  <box at="9.5 44 11" size="2 5 2" color="I"/>
+  <box at="29.5 44 11" size="2 5 2" color="I"/>
   <box at="8.5 52 11" size="2 1 11" color="I"/>
   <box at="30.5 52 11" size="2 1 11" color="I"/>
   <box at="19.5 52 21" size="24 1 2" color="H"/>
@@ -113,6 +115,6 @@
   <line at="20 50 21" to="20 49 9" r="1" color="M"/>
   <box at="20 74.5 11" size="11 2 14" color="X" on="q"/>
   <box at="20 63.5 11" size="13 2 13" color="X" on="q"/>
-  <line at="14 52 23" to="18 82 27" r="0" color="X"/>
-  <line at="26 52 23" to="22 82 27" r="0" color="X"/>
+  <line at="14 52 23" to="18 80 23" r="0" color="X"/>
+  <line at="26 52 23" to="22 80 23" r="0" color="X"/>
 </sequence>

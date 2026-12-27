@@ -1309,7 +1309,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 ### Mezzo di terra
 - **Inglese**: `landcraft` (la classe), `LANDCRAFT`, `LandKind`, `landcraftOf`, `isLandcraft`, `measureLandcraft`, `landcraftErrors`, `LANDCRAFT_LEAST`, `landcraftIn`, `landKindIn`, `landStandIn`, `LANDCRAFT_GENERICS`
 - **Definizione**: ciò che va su terra e si guida: una bicicletta, un carro, un'auto. È la classe dei suoi modelli, lunga verso y grande, col posto di chi guida e i comandi detti da una lettera; quanto è grande e come ci si sta lo dice il suo **genere**, uno di otto (T833, ADR-0453). Finché lo Scultore non ne ha fatto uno suo veste il generico del suo genere.
-- **Dove vive**: `src/mj/classes.ts`, `src/kernel/landcraft.ts`, `src/kernel/vehicleclaim.ts`, `tools/generici/mezzi.ts`, `universe/models/landcraft*.xml`, `world.settings`
+- **Dove vive**: `src/mj/classes.ts`, `src/kernel/landcraft.ts`, `src/kernel/vehicleclaim.ts`, `tools/generici/mezzi.ts`, `universe/models/landcraft.xml` e gli altri `landcraft-…`, `world.settings`
 - **Da non usare**: `cart` (è un genere), `wagon`, «mobile» (era la sua classe prima), «taglia» (non ne ha), «tipo» per il genere
 - **Fermo**: `landcraft` in `appearance.class` e in `models/index.json`; `vehicle.kind` con `bicycle`, `motorbike`, `handcart`, `cart`, `carriage`, `car`, `van`, `bus`; il campo `landcraft` di `world.settings`.
 

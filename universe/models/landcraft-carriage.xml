@@ -31,6 +31,7 @@
   <box at="19.5 29.5 10" size="16 52 3" color="I"/>
   <box at="19.5 12.5 10" size="34 2 2" color="I"/>
   <box at="19.5 45.5 7" size="34 2 2" color="I"/>
+  <box at="19.5 45.5 9" size="10 6 1" color="I"/>
   <!-- The cabin: the box with its rounded foot, a belt of brass, panes over it, the roof that juts out. -->
   <box at="19.5 22.5 13" size="26 36 28" color="P"/>
   <box at="19.5 5.5 13" size="26 2 2" color="B"/>

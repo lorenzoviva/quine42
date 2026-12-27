@@ -103,6 +103,7 @@
   <box at="19.5 54.5 6" size="30 4 12" color="K"/>
   <box at="26.5 51 12" size="8 1 8" color="H"/>
   <box at="26.5 51 14" size="4 1 4" color="B"/>
+  <box at="26.5 51 15" size="4 1 2" color="H"/>
   <box at="26.5 52.5 15" size="2 2 2" color="K"/>
   <!-- The wheels in their arches, the hub caps. -->
   <box at="4 16.5 5" size="3 18 8" color="K" on="P"/>

@@ -102,6 +102,7 @@
   <box at="29.5 151 9" size="50 5 17" color="K"/>
   <box at="41.5 146 18" size="10 1 10" color="H"/>
   <box at="41.5 146 20" size="6 1 6" color="B"/>
+  <box at="41.5 146 22" size="6 1 2" color="H"/>
   <box at="41.5 148 21" size="2 3 4" color="K"/>
   <box at="14 16.5 9" size="17 10 5" color="S"/>
   <box at="45 16.5 9" size="17 10 5" color="S"/>

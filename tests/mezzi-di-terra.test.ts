@@ -18,6 +18,7 @@ import type { Manifest } from '../src/kernel/types';
 import { helmCourse, newVehicle, turnBetween, vehicleSpecErrors, vehicleSpecOf, type VehicleState } from '../src/kernel/vehicle';
 import { PASSAGE, repairVehicleClaims, spotTiles, vehicleClaimErrors, vehicleFor, vehicleSpot, type SpotGround } from '../src/kernel/vehicleclaim';
 import { drive, landStep, newDriver, WHEELS, wheelsOf } from '../src/kernel/wheels';
+import { analyse } from '../src/mj/check';
 import { boxOf, LAND_KINDS, LANDCRAFT, landcraftOf, landKindOfBox, TILE, type LandKind } from '../src/mj/classes';
 import { compileMjx } from '../src/mj/model';
 import { runMjx } from '../src/mj/run';
@@ -32,7 +33,7 @@ function read(xml: string, kind: LandKind, seed = 1) {
   const box = boxOf(landcraftOf(kind)), m = compileMjx(xml, { size: box });
   const r = runMjx(m, instanceSeed(seed), { deadline: 20_000 });
   const measure = measureLandcraft(r.grid, m.program.palette, TILE, kind);
-  return { measure, errors: landcraftErrors(measure, TILE, kind, box) };
+  return { measure, errors: landcraftErrors(measure, TILE, kind, box), whole: analyse(r, m.program.palette, { grounded: true }) };
 }
 /** A program of plain blocks in the box of a kind: from a voxel to another, a letter; P the paint, D, S, A, H the letters of the places. */
 const blocks = (kind: LandKind, list: ReadonlyArray<readonly [string, number, number, number, number, number, number]>): string => {
@@ -119,8 +120,11 @@ describe('i generici dei mezzi di terra', () => {
   it.each(LAND_KINDS.map((k) => [k]))('%s: a ogni seme va verso y grande, riempie la sua scatola, chi guida ci sta e ha i comandi davanti', (kind) => {
     const { ride, tiles } = LANDCRAFT[kind];
     for (let seed = 1; seed <= (library[modelOf(kind)].seeds ?? 1); seed++) {
-      const { measure: m, errors } = read(xmlOf(kind), kind, seed);
+      const { measure: m, errors, whole } = read(xmlOf(kind), kind, seed);
       expect(errors, `seme ${seed}`).toEqual([]);
+      // Of one piece: the horse in its shafts, the pedals on their cranks, the wheel on its column.
+      expect(whole.errors, `seme ${seed}`).toEqual([]);
+      expect(whole.parts, `seme ${seed}`).toBe(1);
       expect(m.length).toBeGreaterThan(m.width);
       if (ride === 'afoot') {
         // Who pushes it stands behind, its grips at small y.

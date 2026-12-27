@@ -154,6 +154,7 @@ function car(): string {
   p.box(5, 53, 6, 34, 56, 17, 'K');
   p.box(23, 51, 12, 30, 51, 19, 'H');
   p.box(25, 51, 14, 28, 51, 17, 'B');
+  p.box(25, 51, 15, 28, 51, 16, 'H');
   p.box(26, 52, 15, 27, 53, 16, 'K');
   p.note('The wheels in their arches, the hub caps.');
   for (const y of [16.5, 62.5]) {
@@ -229,7 +230,9 @@ function bicycle(): string {
   p.box(11, 11, 4, 11, 19, 4, 'K');
   p.box(11, 11, 7, 11, 18, 7, 'K');
   p.box(7, 18, 4, 12, 20, 5, 'K');
+  p.box(7, 20, 6, 7, 20, 6, 'K');
   p.box(5, 20, 7, 7, 22, 7, 'K');
+  p.box(12, 18, 3, 12, 18, 3, 'K');
   p.box(12, 16, 2, 14, 18, 2, 'K');
   p.note('The saddle, the bar with its grips, the bell and the lamp; a basket before, a rack and a red lamp behind.');
   p.box(8, 10, 14, 11, 12, 14, 'S');
@@ -424,15 +427,16 @@ function cart(): string {
   p.box(20, 38, 19, 31, 45, 19, 'D');
   p.box(8, 38, 19, 19, 45, 19, 'A');
   p.box(8, 37, 19, 31, 37, 27, 'O');
-  p.box(8, 47, 10, 31, 51, 11, 'o');
+  p.box(8, 47, 11, 31, 51, 12, 'o');
+  p.both(9, 42, 11, 10, 46, 12, 'I');
   p.both(8, 52, 11, 9, 52, 21, 'I');
   p.box(8, 52, 21, 31, 52, 22, 'H');
   p.note('The two wheels, their hoops and spokes; the shafts to the collar of the horse.');
   p.spoked([5, 4, 34, 35], 22, 24, 'I', 'J', 6);
   p.both(11, 44, 14, 12, 78, 15, 'o');
   horse(p, 20, 51);
-  p.line([14, 52, 23], [18, 82, 27], 'X');
-  p.line([26, 52, 23], [22, 82, 27], 'X');
+  p.line([14, 52, 23], [18, 80, 23], 'X');
+  p.line([26, 52, 23], [22, 80, 23], 'X');
   return p.text(
     'A cart with its horse, the generic of the carts (T833): 2 × 4.5 tiles, the horse toward large y; who drives sits on the bench before the load, the reins on the rail before them.',
     'Carro',
@@ -456,6 +460,7 @@ function carriage(): string {
   p.box(12, 4, 10, 27, 55, 12, 'I');
   p.box(3, 12, 10, 36, 13, 11, 'I');
   p.box(3, 45, 7, 36, 46, 8, 'I');
+  p.box(15, 43, 9, 24, 48, 9, 'I');
   p.note('The cabin: the box with its rounded foot, a belt of brass, panes over it, the roof that juts out.');
   p.box(7, 5, 13, 32, 40, 40, 'P');
   p.box(7, 5, 13, 32, 6, 14, 'B');
@@ -631,6 +636,7 @@ function bus(): string {
   p.box(5, 149, 9, 54, 153, 25, 'K');
   p.box(37, 146, 18, 46, 146, 27, 'H');
   p.box(39, 146, 20, 44, 146, 25, 'B');
+  p.box(39, 146, 22, 44, 146, 23, 'H');
   p.box(41, 147, 21, 42, 149, 24, 'K');
   for (const y of [12, 34, 56, 78, 100]) {
     p.both(6, y, 9, 22, y + 9, 13, 'S');
