@@ -144,14 +144,14 @@ describe('il generatore chiede solo i mobili (T711, --rigenera libreria --generi
       expect(m.vehicle).toBeUndefined();
       expect(k.forms.furniture()).toContain(m.appearance!.model);
     }
-    // The kitchens of the seed's block, as the world furnishes them now: a table and a chair.
+    // A kitchen of the seed's lot, as the world furnishes it now: a table and a chair (T834: whatever stands in its yards).
     const table = made.find((m) => m.name === 'Tavolo')!.appearance!.model!;
     const chair = made.find((m) => m.name === 'Sedia')!.appearance!.model!;
     const forms = new Forms(new InlineRunner(new FormCache()));
     forms.load(k.repo.working);
-    const block = complexModelId('neapolis', 'block');
+    const block = complexModelId('neapolis', 'lot');
     expect(forms.interiorSpec(block)!.rules.find((r) => r.use === 'kitchen')?.furniture).toEqual(expect.arrayContaining([table, chair]));
-    const f = await forms.settled(block, 1);
+    const f = await forms.settled(block, 2);
     const r = f!.result!;
     const info = r.complex as ComplexInfo;
     const useAt = roomUseAt(info);

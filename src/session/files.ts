@@ -8,6 +8,7 @@ import { RELIEF_PATH } from '../kernel/relief';
 import type { FileMap } from '../kernel/types';
 import { PER_WANDERER } from '../kernel/wanderers';
 import { internalEffect, internalFields } from '../kernel/internalNames';
+import { PROPS_FILE } from '../kernel/worldprops';
 import type { FileChanges } from './protocol';
 
 /** What a client reads of `universe.json`. Not `ai` (budgets, models, providers), not the theme's path, not the heritage. */
@@ -55,6 +56,11 @@ const LADDER_FIELDS = ['reach'];
  */
 const FURNITURE_FIELDS = ['words', 'essential', 'used', 'seat'];
 const ROOM_FIELDS = ['use', 'zone', 'things', 'count'];
+/**
+ * What a client reads of the outdoor things of the universe (T834, `world/props.json`): it weaves the complexes they stand in, and says what each is
+ * under the cursor. What the Sculptor is told of their look stays home; the lists the seed starts from the client has with its own kernel.
+ */
+const PROP_FIELDS = ['key', 'name', 'description', 'class', 'places', 'tiles', 'weight', 'tall', 'light'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
 const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
@@ -182,6 +188,10 @@ export function playerFiles(files: FileMap): FileMap {
       const shown = atlasShown(text);
       if (shown !== undefined) out[path] = shown;
     }
+    if (path === PROPS_FILE) {
+      const shown = cutDown(text, 'props', PROP_FIELDS);
+      if (shown !== undefined) out[path] = shown;
+    }
     if (path === 'universe.json') {
       const shown = configShown(text, UNIVERSE_FIELDS);
       if (shown !== undefined) out[path] = shown;
@@ -215,7 +225,7 @@ export function playerChanges(files: FileMap, changed: string[]): FileChanges {
   }
   for (const [p, v] of Object.entries(files)) if (dirs.has(dirOf(p) ?? '')) subset[p] = v;
   const out: FileChanges = { ...playerFiles(subset) };
-  for (const p of changed) if (files[p] === undefined && (dirOf(p) || p === 'universe.json' || p === ATLAS_FILE || shownWhole(p))) out[p] = null;
+  for (const p of changed) if (files[p] === undefined && (dirOf(p) || p === 'universe.json' || p === ATLAS_FILE || p === PROPS_FILE || shownWhole(p))) out[p] = null;
   return out;
 }
 

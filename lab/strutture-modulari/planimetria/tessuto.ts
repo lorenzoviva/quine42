@@ -257,14 +257,7 @@ export function weavePlanned(mod: ComplexModule, spec: MassingSpec, set: BrickSe
   const voxels = assemble(set, massing, buildings, fabric.at);
   const storey = complexStorey(mod, spec);
   // The props as the game has them without models of the library (T645): the set's voxels of a prop are never drawn, the place stays empty.
-  const colour = (key: string, name: string, c: string) => {
-    try {
-      return voxels.colours.code(key, name, c);
-    } catch {
-      return undefined;
-    }
-  };
-  dressProps(set, fabric, { X: voxels.grid.X, Y: voxels.grid.Y, cells: voxels.grid.cells, code: colour }, {}, seed, storey);
+  dressProps(set, fabric, { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code: () => undefined }, [], seed);
   const roofs = roofPlans(massing, buildings, fabric, reached);
   const facades = dressFacades(voxels, massing, buildings, fabric, seed);
   roofComplex(voxels, massing, roofs, seed);

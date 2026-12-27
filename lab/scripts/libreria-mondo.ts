@@ -9,7 +9,8 @@ import path from 'node:path';
 import { readAtlas, regionAt } from '../../src/kernel/atlas';
 import { readIndex } from '../../src/kernel/bring';
 import { complexModuleOf, settles } from '../../src/kernel/complex';
-import { PROP_CLASS, propModelId, wantedProps } from '../../src/kernel/complexprops';
+import { placesOf } from '../../src/kernel/complexprops';
+import { propModelId, propsFor, propsOf } from '../../src/kernel/worldprops';
 import { matchJob, type JobProgram } from '../../src/kernel/npc/jobs';
 import { reusableOf, reusableStructures, structureModel } from '../../src/kernel/reuse';
 import { hashStr, hex } from '../../src/kernel/rng';
@@ -116,7 +117,7 @@ async function measure(dir: string): Promise<Json> {
   // The types of building the world wears: what a plan may wear again, its common houses, its complexes.
   const worn = [...new Set([...reusable.flatMap((s) => s.entries.map((e) => e.id)), ...ids.filter((id) => id.startsWith('casa-comune-')), ...complexEntries])];
   const mod = complexModuleOf(files, themeOfText(files[String(config.theme ?? 'prompts/theme.md')] ?? '')?.id, config.setting);
-  const props = mod ? wantedProps(mod.spec.bricks).filter((k) => PROP_CLASS[k] !== undefined) : [];
+  const props = mod ? propsFor(propsOf(files, mod.setting), placesOf(mod.spec.bricks)).map((t) => t.key) : [];
 
   const jobs: Json[] = manifests.flatMap((m) => (m.kind === 'data' && Array.isArray(m.jobs) ? m.jobs.map((j: Json) => ({ ...j, module: m.id, origin: m.origin })) : []));
   const programs = jobs.filter((j) => j.day && Array.isArray(j.names));

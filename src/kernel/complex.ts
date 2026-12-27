@@ -36,8 +36,8 @@ import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import { THEME_SETTINGS } from './themes';
 import type { FileMap } from './types';
-import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
-import { dressProps, PROP_TALL, type PropPiece, type PropsRun } from './complexprops';
+import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { dressProps, PROP_TALL, type DressedProp, type PropLook, type PropsRun, type PropVoice } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
@@ -48,7 +48,7 @@ import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, planZones, type ZoneKind, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
 import { homeUnits } from './homes';
 import { dressPlan, planKit } from './planfabric';
-import { balconyClear, balconyDoors, balconyFloor, balconyPlaces, layBalconies, type BalconyPlace } from './balconies';
+import { balconyClear, balconyRoom, balconyDoors, balconyFloor, balconyPlaces, layBalconies, type BalconyPlace } from './balconies';
 import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
 import type { LeafSides } from './doors';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
@@ -878,16 +878,23 @@ export function openRing(grid: { X: number; Y: number; Z: number; cells: Uint8Ar
         for (let z = from + (dug ? 1 : 0); z < grid.Z; z++) grid.cells[i + z * XY] = 0;
       }
   };
+  for (const [x, y] of ringBays(n, mask)) clear(x, y);
+}
+
+/** The bays of the ring of a lot of `n` bays a side that are the street's by the mask (`openRing`): no outdoor thing stands there either (T834). */
+export function ringBays(n: number, mask: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
   for (let k = 1; k < n - 1; k++) {
-    if (mask & 1) clear(n - 1, k);
-    if (mask & 2) clear(k, n - 1);
-    if (mask & 4) clear(0, k);
-    if (mask & 8) clear(k, 0);
+    if (mask & 1) out.push([n - 1, k]);
+    if (mask & 2) out.push([k, n - 1]);
+    if (mask & 4) out.push([0, k]);
+    if (mask & 8) out.push([k, 0]);
   }
-  if (mask & 16) clear(n - 1, n - 1);
-  if (mask & 32) clear(0, n - 1);
-  if (mask & 64) clear(0, 0);
-  if (mask & 128) clear(n - 1, 0);
+  if (mask & 16) out.push([n - 1, n - 1]);
+  if (mask & 32) out.push([0, n - 1]);
+  if (mask & 64) out.push([0, 0]);
+  if (mask & 128) out.push([n - 1, 0]);
+  return out;
 }
 
 /** The files a complex reads: its module's manifest and programs (what its form's key is made of, and what a worker receives). */
@@ -1928,6 +1935,14 @@ export class Colours {
     this.byKey.set(key, i);
     return i;
   }
+  /** The letter of a colour of a thing of the universe (T834), with its light and its glass: one a look. */
+  look(l: PropLook): number {
+    const i = this.code(`prop:${l.color}|${l.glow ? 1 : 0}|${l.alpha ?? 1}`, 'arredo', l.color);
+    const e = this.palette[this.alphabet[i]];
+    if (l.glow) e.glow = true;
+    if (l.alpha !== undefined) e.alpha = l.alpha;
+    return i;
+  }
   /**
    * The code of a colour, or past the 255 letters the nearest one the complex has (T697): what dresses a complex (its facades, its roofs)
    * never takes away what stands under it (before, a block of `neapolis` filled the letters with its facades and lost its underground).
@@ -1938,7 +1953,10 @@ export class Colours {
     if (this.alphabet.length <= 255) return this.code(key, name, color);
     let best = 1, bestDist = Infinity;
     for (let c = 1; c < this.alphabet.length; c++) {
-      const d = colourDistance(this.palette[this.alphabet[c]]?.color ?? '#888888', color);
+      const e = this.palette[this.alphabet[c]];
+      // Never what gives light or lets it through (T834): a wall is neither.
+      if (e?.glow || e?.alpha !== undefined) continue;
+      const d = colourDistance(e?.color ?? '#888888', color);
       if (d < bestDist) (best = c), (bestDist = d);
     }
     this.byKey.set(key, best);
@@ -2050,8 +2068,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // garage, the fitting rooms, the vending machines) and the plan's zones (`PlanInfo.zones`); the voxels as before; 17 since T728: the attics
 // (`setBackAttics`, the top storey set back with the home's terrace), the walkable balconies (balconies.ts: the door, the slab, the railing,
 // laid after the facades), a terrace's door from the first room of a home beside it that is no bathroom; 18 since T735: where the edge of its
-// lot gives on a street the slab of its lane stays over a column dug under it (`openRing`: the seam of its sewer, fed by the line of the border).
-export const COMPLEX_VERSION = 18;
+// lot gives on a street the slab of its lane stays over a column dug under it (`openRing`: the seam of its sewer, fed by the line of the border);
+// 19 since T834: the things of the universe's own list in its places, at their measure (one of three tiles in two bays), with their light and their
+// glass, never under a pitched roof; what is a building (its bays, its rooms, its doors) as before, seed by seed.
+export const COMPLEX_VERSION = 19;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -2250,6 +2270,56 @@ export interface ComplexResult {
    */
   leaves?: LeafSides[];
   pre?: { X: number; Y: number; Z: number };
+  /** The things of the universe that stand in its places (T834), on the grid before the stretch: its form says them as things (`complexThings`). */
+  things?: DressedProp[];
+}
+
+/** A thing of the universe in a complex as its form says it (T834): the model, the key of the list, its box and its voxels in the finished grid. */
+export interface ComplexThing {
+  id: string;
+  prop: string;
+  box: [number, number, number, number, number, number];
+  cells: number[];
+  /** What gives light of it: its colour, and how high its middle is over the floor of the thing (voxels). */
+  light?: { color: string; high: number };
+}
+
+/** The share of its voxels a thing keeps at the end to be one still: the passes after it write only in air, a joint may take its floor away. */
+const THING_LEFT = 0.6;
+
+/**
+ * The things of a complex in its finished grid (T834): the storeys stretched to the universe's height, the underground (`base` voxels) under them, the
+ * edge that is the street's gone (`openRing`). Of each, the voxels that are still its own; one that lost most of itself is no thing, and what is left
+ * of it leaves the grid.
+ */
+export function complexThings(grid: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells' | 'alphabet'>, palette: Record<string, PaletteEntry>, things: readonly DressedProp[], storey: number, base: number): ComplexThing[] {
+  const XY = grid.X * grid.Y;
+  return things.flatMap((t): ComplexThing[] => {
+    const cells: number[] = [];
+    const box: ComplexThing['box'] = [Infinity, Infinity, Infinity, -1, -1, -1];
+    let was = 0, lit = 0, high = 0;
+    const colours = new Map<string, number>();
+    t.cells.forEach((g, n) => {
+      const z = Math.floor(g / XY), i = g - z * XY;
+      // The layers this one is stretched to (`stretchVoxels` copies layer floor(k · 32 / storey) into k).
+      for (let k = Math.ceil((z * storey) / STOREY); Math.floor((k * STOREY) / storey) === z; k++) {
+        was++;
+        const at = i + (k + base) * XY;
+        if (at >= grid.cells.length || grid.cells[at] !== t.codes[n]) continue;
+        cells.push(at);
+        const x = i % grid.X, y = Math.floor(i / grid.X);
+        (box[0] = Math.min(box[0], x)), (box[1] = Math.min(box[1], y)), (box[2] = Math.min(box[2], k + base)), (box[3] = Math.max(box[3], x)), (box[4] = Math.max(box[4], y)), (box[5] = Math.max(box[5], k + base));
+        const e = palette[grid.alphabet[t.codes[n]]];
+        if (e?.glow && e.color) (lit++, (high += k + base), colours.set(e.color, (colours.get(e.color) ?? 0) + 1));
+      }
+    });
+    if (!cells.length || cells.length < THING_LEFT * was) {
+      for (const i of cells) grid.cells[i] = 0;
+      return [];
+    }
+    const color = [...colours].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+    return [{ id: t.model, prop: t.kind, box, cells, ...(color ? { light: { color, high: Math.round(high / lit - box[2]) } } : {}) }];
+  });
 }
 
 /**
@@ -2367,7 +2437,10 @@ export interface ComplexOptions {
   bare?: boolean;
   measure?: boolean | 'above';
   quarter?: string;
-  props?: Readonly<Partial<Record<BrickProp, PropPiece>>>;
+  /** The things of the universe that stand in its places (T834, worldprops.ts), those whose model the library has. Absent, the places stay empty. */
+  props?: readonly PropVoice[];
+  /** The sides and the corners of its lot that are the street's (T730, `openRing` in its form): no thing stands in those bays. */
+  open?: number;
   under?: boolean;
   explain?: boolean;
   net?: UnderAsk;
@@ -2456,6 +2529,14 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     }
     // Where the walkable balconies may stand (T728): laid after the wave, where the guard finds their room free.
     const places = kit && plan && !o.bare ? balconyPlaces(massing, buildings, plan, s) : [];
+    // The room they want, where no outdoor thing goes (T834): a building has its balconies whatever stands before it.
+    const kept = new Set<number>();
+    if (o.props?.length)
+      for (const p of places)
+        balconyRoom(p, (x, y, z) => {
+          if (x >= 0 && y >= 0 && z >= 0) kept.add(x + y * massing.X * BAY + z * massing.X * BAY * massing.Y * BAY);
+          return true;
+        });
     ms.massing = performance.now() - ta;
     ta = performance.now();
     // An annex (T721) never has the shop's doors: a storeroom, a shed.
@@ -2533,30 +2614,34 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       const voxels = assemble(fab.set, massing, buildings, fab.at);
       // The colours of the underground before what dresses the complex (T697): the props, the facades and the roofs take what is left.
       if (under) reserveUnderColours(under.fabric, under.um, voxels.colours);
-      // The props of the bays from their tags (T595, T645): the set's voxels of a prop never drawn, in their place a model of the library by
-      // place and by the building's height, or nothing; before the passes, as they stood. A complex woven bare keeps the set's.
+      const plans = roofPlans(massing, buildings, fab, reached);
+      // The things of the universe in the places of its bays (T595, T645, T834): the set's voxels of a prop never drawn, in their place one of the
+      // list by place and by the building's height, or nothing; before the passes, as they stood. Never under a pitched roof, whose bays the
+      // roofs clear, nor on the mouths of the underground, whose slab goes with what stood on it. A complex woven bare keeps the set's.
       let props: PropsRun | undefined;
       if (!o.bare) {
         const cols = voxels.colours;
-        const code = (key: string, name: string, colour: string) => {
+        const code = (l: PropLook) => {
           try {
-            return cols.code(key, name, colour);
+            return cols.look(l);
           } catch {
             return undefined;
           }
         };
+        const roofed = new Set(plans.filter((q) => q.kind !== 'terrace').flatMap((q) => q.bays.map(([x, y]) => x + y * massing.X + q.layer * massing.X * massing.Y)));
+        const ring = new Set(o.open ? ringBays(massing.X, o.open).map(([x, y]) => x + y * massing.X) : []);
+        const shut = (bay: number) => roofed.has(bay) || !!mouths?.has(bay) || ring.has(bay % (massing.X * massing.Y));
         const tall = (bay: number) => {
           const x = bay % massing.X, y = Math.floor(bay / massing.X) % massing.Y;
           return !!m.landmark || (buildings[massing.building(x, y)]?.storeys ?? Math.floor(bay / (massing.X * massing.Y))) >= PROP_TALL;
         };
-        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, cells: voxels.grid.cells, code }, o.props ?? {}, s, storey, only, tall);
+        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code }, o.props ?? [], s, { tall, shut, kept, ...(only ? { only } : {}) });
       }
       // The balconies whose room nothing of the ground rises into (T728): the guard, before the facades leave their walls without windows.
       const balconies = places.filter((p) => balconyClear(voxels.grid, p));
       /** The plan with the doors of the balconies laid (`terrace`): what the leaves of the pool and the record read. */
       const withBalconies = (p: ComplexPlan): ComplexPlan => (balconies.length ? { ...p, doors: [...p.doors, ...balconyDoors(balconies)] } : p);
       ms2.voxels = performance.now() - ta;
-      const plans = roofPlans(massing, buildings, fab, reached);
       if (!o.bare) {
         pause(yield);
         ta = performance.now();
@@ -2651,7 +2736,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         ...(renounced.length ? { renounced } : {}),
       };
       ms2.total = performance.now() - t0;
-      const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}), ...(openings?.leaves.length ? { leaves: openings.leaves, pre: { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z } } : {}) };
+      const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}), ...(openings?.leaves.length ? { leaves: openings.leaves, pre: { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z } } : {}), ...(props?.dressed.length ? { things: props.dressed } : {}) };
       return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + 4 * (proof.storeysOut?.length ?? 0) + (facades.failed + roofs.failed) * 0.5 + (proof.balconiesOut?.length ?? 0) };
     };
     let done: { result: ComplexResult; score: number };
@@ -2669,7 +2754,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       // The leaves of the doors (T725) the same: a way a leaf closes takes away the leaves near it, then all of them.
       const worn = (r: ComplexResult) => (r.info.props?.dressed ?? 0) + (r.info.openings?.placed ?? 0) > 0;
       if (worn(done.result) && (done.score > 0 || (!!done.result.info.props?.dressed && modelBy(done.result)))) {
-        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut, ...(done.result.info.proof.storeysOut ?? [])].map((t) => t.split(' ')[0].split(',').map(Number)).concat(openAt(done.result));
+        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut, ...(done.result.info.proof.storeysOut ?? []), ...(done.result.info.proof.balconiesOut ?? [])].map((t) => t.split(' ')[0].split(',').map(Number)).concat(openAt(done.result));
         const X = massing.X, Y = massing.Y;
         const far = (bay: number) => {
           const x = bay % X, y = Math.floor(bay / X) % Y;
@@ -2683,7 +2768,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
           pause(yield);
           const again = yield* dressed(only, doors);
           if (better(again, done)) done = again;
-          if (done.score === 0 && !openOf(done)) break;
+          // An open bay no model stands by is the set's own to close (T834): taking the others away opens nothing.
+          if (done.score === 0 && !modelBy(done.result)) break;
         }
       }
     } catch (e) {

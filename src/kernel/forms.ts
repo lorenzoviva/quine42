@@ -28,11 +28,12 @@ import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIM
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
 import { drain, type Steps } from './steps';
-import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexMarks, complexModelId, complexModules, openRing, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
-import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
+import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexMarks, complexModelId, complexModules, complexThings, openRing, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
+import { placesOf, propStandIn, type PropPiece, type PropVoice } from './complexprops';
+import { propModelId, PROPS_LIMITS, propsFor, propsOf, type WorldProp } from './worldprops';
 import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type OpeningTags } from './openings';
 import { complexDoors, type DoorLeaf } from './doors';
-import { BRICK_VPT, type BrickProp } from './bricks';
+import { BRICK_VPT } from './bricks';
 import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
 import { SEED_FURNISHING, type Furnishing } from './furniture';
 import { furnishingOf } from './settingsdata';
@@ -263,16 +264,23 @@ export interface FormRequest {
   complex?: ComplexRequest;
 }
 
+/** A thing of the universe a complex may have in its places (T834): what the list says of it, and its model as its program runs (at seed 1). */
+export interface PropRequest extends Pick<WorldProp, 'key' | 'places' | 'tiles' | 'class'> {
+  weight: number;
+  tall?: true;
+  request: FormRequest;
+}
+
 /**
  * What a form of a complex carries to whoever makes it: the module's folder, the massing, the module's files (`moduleFiles`); the quarter of
- * its region (T595) and the models of the library its props wear, by kind (each as its program runs, at seed 1).
+ * its region (T595) and the things of the universe's list that stand in its places, those whose model the library has (T834).
  */
 export interface ComplexRequest {
   dir: string;
   massing: string;
   files: Record<string, string>;
   quarter?: string;
-  props?: Partial<Record<BrickProp, FormRequest>>;
+  props?: PropRequest[];
   /** The piece of the world's networks under the ground it receives (T613, undernet.ts), in its own frame. */
   net?: UnderPiece;
   /** Not a complex but an underpass between two (T635): the network and the bays, woven from the module's set of the underground. */
@@ -305,8 +313,9 @@ export interface FormResult {
   /**
    * A furnished building (T410): every piece of furniture placed, its library id and its box in the grid (T431), so the cursor finds a piece
    * that is voxels of the building, on the storey one stands on; and its voxels (T514), which leave the instance's grid when it is taken away.
+   * After them the things of the universe in the places of a complex (T834): `prop` the key of the list, `light` what gives light of it.
    */
-  furniture?: Array<{ id: string; box: PieceBox; cells?: number[] }>;
+  furniture?: Array<{ id: string; box: PieceBox; cells?: number[]; prop?: string; light?: { color: string; high: number } }>;
   /** A complex (T592): its buildings with their typologies, its rooms with their functions, the record of its bays, the proof of its seed. */
   complex?: ComplexInfo;
   /** An underpass between two complexes (T635): its network, its bays, its underground with the floors of its two ends. */
@@ -1213,7 +1222,8 @@ export function formKey(q: FormRequest): string {
   if (q.complex) {
     const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     // The quarter and the props' models (T595) only where said: the key of every other complex stays what it was.
-    const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
+    // The things of the universe (T834): what the list says of each is what the complex does with it.
+    const props = q.complex.props?.length ? q.complex.props.map((v) => `${v.key}:${v.request.model}:${v.class}:${v.places.join('+')}:${v.tiles.join('x')}:${v.weight}${v.tall ? ':tall' : ''}:${hashStr(formKey(v.request))}`).join(',') : undefined;
     // The openings' voices (T725), only where the form brings them: the key of a complex without them stays what it was.
     const openings = q.complex.openings?.length ? q.complex.openings.map((o) => `${o.model}:${o.tags.type}:${o.tags.light}:${o.tags.how}:${o.weight}:${o.requests.map((r) => hashStr(formKey(r))).join('/')}`).join(',') : undefined;
     const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(openings ? [`openings:${openings}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : []), ...(q.complex.plan === false ? ['plan:false'] : []), ...(q.complex.open ? [`open:${q.complex.open}`] : [])];
@@ -1265,7 +1275,7 @@ function sealed(r: FormResult): FormResult {
     palette: Object.freeze(palette),
     actions: Object.freeze(r.actions.map((a) => Object.freeze({ ...a }))) as FormResult['actions'],
     animations: Object.freeze([...r.animations]) as string[],
-    ...(r.furniture ? { furniture: Object.freeze(r.furniture.map((p) => Object.freeze({ id: p.id, box: Object.freeze([...p.box]) as PieceBox, ...(p.cells ? { cells: Object.freeze([...p.cells]) as number[] } : {}) }))) as FormResult['furniture'] } : {}),
+    ...(r.furniture ? { furniture: Object.freeze(r.furniture.map((p) => Object.freeze({ id: p.id, box: Object.freeze([...p.box]) as PieceBox, ...(p.cells ? { cells: Object.freeze([...p.cells]) as number[] } : {}), ...(p.prop ? { prop: p.prop } : {}), ...(p.light ? { light: Object.freeze({ ...p.light }) } : {}) }))) as FormResult['furniture'] } : {}),
     ...(r.complex ? { complex: Object.freeze(r.complex) } : {}),
     ...(r.underpass ? { underpass: Object.freeze(r.underpass) } : {}),
     ...(r.doors ? { doors: Object.freeze(r.doors.map((d) => Object.freeze({ ...d, shut: Object.freeze({ ...d.shut }), ...(d.open ? { open: Object.freeze({ ...d.open }) } : {}) }))) as DoorLeaf[] } : {}),
@@ -1405,31 +1415,49 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   const props = complexProps(c.props);
   const openings = complexOpenings(c.openings);
   yield;
-  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
+  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.open ? { open: c.open } : {}), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props.length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
   // Where its lot gives on a seat of the nets (T730) the edge is the street's: the bays of its ring there are not drawn.
   if (c.open) openRing(r.grid, c.open, r.info.under?.base ?? 0);
+  // The things of the universe in its places (T834) are things as the pieces of its interior are: found under the cursor, with the menu of every
+  // thing, taken away with their voxels. Away while the rooms are furnished: what stands in a yard never changes the furniture of a home.
+  const things = r.things?.length ? complexThings(r.grid, r.palette, r.things, r.info.storey, r.info.under?.base ?? 0) : [];
+  const painted = things.map((t) => t.cells.map((i) => r.grid.cells[i]));
+  for (const t of things) for (const i of t.cells) r.grid.cells[i] = 0;
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   yield;
   const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;
   const made: RunForm = furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
+  things.forEach((t, n) => t.cells.forEach((i, k) => (made.grid.cells[i] = painted[n][k])));
   // The real doors (T726): every leaf that is still its door's (the furnishing may have left some bare) leaves the grid, and the form carries
   // it apart in its two states; the instance says which are open.
   const doors = r.leaves?.length && r.pre && r.info.plan ? complexDoors(made.grid, r.pre, r.info.plan.doors, r.leaves, r.info.storey, r.info.under?.base ?? 0) : [];
-  return doors.length ? { ...made, doors } : made;
+  return { ...made, ...(things.length ? { furniture: [...(made.furniture ?? []), ...things] } : {}), ...(doors.length ? { doors } : {}) };
 }
 
 /**
- * The pieces of the props' models of a complex (T595): each model run as its request says and brought to the set's density (`furniturePiece`,
- * kept by key); a model that draws nothing is left out, and its places take another variant or stay empty (T645).
+ * The things of the universe a complex may have (T834): the model of each run as its request says and brought to the set's density and to the
+ * measure the list gives it (`propPieceOf`); a model that draws nothing is left out, and its places take another or stay empty (T645).
  */
-function complexProps(reqs: ComplexRequest['props']): Partial<Record<BrickProp, PropPiece>> | undefined {
-  if (!reqs) return undefined;
-  const out: Partial<Record<BrickProp, PropPiece>> = {};
-  for (const [kind, q] of Object.entries(reqs) as Array<[BrickProp, FormRequest]>) {
-    const piece = q.model ? furniturePiece(q.model, q, BRICK_VPT) : undefined;
-    if (piece) out[kind] = { ...piece, model: q.model! };
-  }
-  return Object.keys(out).length ? out : undefined;
+function complexProps(reqs: ComplexRequest['props']): PropVoice[] {
+  return (reqs ?? []).flatMap((v): PropVoice[] => {
+    const piece = propPieceOf(v.request, v.tiles);
+    // A tree, a post, a fountain stand where they are; the rest has a back.
+    return piece ? [{ key: v.key, places: v.places, weight: v.weight, ...(v.tall ? { tall: true } : {}), ...(v.class === 'furniture' || v.class === 'object' ? { back: true } : {}), piece }] : [];
+  });
+}
+
+/**
+ * A model at the measure the list gives its thing (T834; tiles: its long side, its short one, its height): as it was sculpted, or smaller where its box
+ * is larger than that (a tree of the library, two tiles wide, in a yard), the same in every place; never larger.
+ */
+export function propPieceOf(q: FormRequest, tiles: readonly [number, number, number]): PropPiece | undefined {
+  const model = q.model;
+  const whole = model ? furniturePiece(model, q, BRICK_VPT) : undefined;
+  if (!model || !whole) return undefined;
+  const long = Math.max(whole.X, whole.Y), short = Math.min(whole.X, whole.Y);
+  const k = Math.min(1, (tiles[0] * BRICK_VPT) / long, (PROPS_LIMITS.depth * BRICK_VPT) / short, (tiles[2] * BRICK_VPT) / whole.Z);
+  const piece = k < 1 ? furniturePiece(model, q, BRICK_VPT * k) : whole;
+  return piece ? { ...piece, model } : undefined;
 }
 
 /**
@@ -1455,8 +1483,8 @@ interface KnownComplex {
   quarter?: QuarterSpec;
   files: Record<string, string>;
   hash: number;
-  /** The prop kinds its set may dress from the library (T595), with their models' ids. */
-  props: Array<{ kind: BrickProp; model: string }>;
+  /** The things of the universe's list for the places of its set (T834), with the model each wears now. */
+  props: Array<{ thing: WorldProp; model: string }>;
   /** The piece of the world's networks it receives (T613): the id says it after `PIECE_MARK`. */
   net?: UnderPiece;
   /** The pool of the openings of its setting (T725): the voices of the library of the class `opening` with their tags. */
@@ -1634,11 +1662,11 @@ export class Forms {
       // The props' models of the library (T595): a model sculpted or worn later is another print, and the complexes are made again with it.
       // A tree or a bush the universe has no model of wears the library's of its class (T645): never the set's voxels.
       const has = (id: string) => this.files[`${MODELS_DIR}${id}.xml`] !== undefined;
-      const props = wantedProps(mod.spec.bricks).map((kind) => {
-        const own = propModelId(mod.setting, kind);
-        return { kind, model: has(own) ? own : (propStandIn(kind, this.library, has) ?? own) };
+      const props = propsFor(propsOf(files, mod.setting), placesOf(mod.spec.bricks)).map((thing) => {
+        const own = propModelId(mod.setting, thing.key);
+        return { thing, model: has(own) ? own : (propStandIn(thing.class, this.library, has) ?? own) };
       });
-      const worn = props.map((p) => `${p.model}:${this.files[`${MODELS_DIR}${p.model}.xml`] !== undefined ? this.hashOf(p.model) : '-'}`).join(',');
+      const worn = props.map((p) => `${p.thing.key}/${p.thing.places.join('+')}/${p.thing.tiles.join('x')}/${p.thing.weight ?? 1}/${p.thing.class}${p.thing.tall ? '/tall' : ''}=${p.model}:${this.files[`${MODELS_DIR}${p.model}.xml`] !== undefined ? this.hashOf(p.model) : '-'}`).join(',');
       // The openings of its setting (T725): a voice sculpted later is another print, and the complexes are made again with it.
       const openings = openingPool(this.library, has, mod.setting);
       const doors = openings.length ? `|${openings.map((e) => `${e.model}:${this.hashOf(e.model)}:${JSON.stringify(e.tags)}:${e.weight}`).join(',')}` : '';
@@ -1694,6 +1722,12 @@ export class Forms {
   /** Whether a model is an underpass between two complexes (T635). */
   isUnderpass(model: string | undefined): boolean {
     return !!model && !!this.underpassAt(model);
+  }
+
+  /** What the list of the universe says of a thing of a complex (T834), by the key its piece says; undefined for a key the list no longer has. */
+  propOf(model: string, key: string | undefined): WorldProp | undefined {
+    const setting = key === undefined ? undefined : this.complexAt(model)?.mod.setting;
+    return setting === undefined ? undefined : propsOf(this.files, setting).find((t) => t.key === key);
   }
 
   /** The complex a model is, if it is one (T592). */
@@ -1883,17 +1917,16 @@ export class Forms {
     if (c) {
       const interior = opts.bare ? undefined : this.interiorOf(model, seed, opts.stratum);
       // The props' models the library has (T595), each at its first seed, bare, as the furniture of an interior.
-      const props: Partial<Record<BrickProp, FormRequest>> = {};
-      for (const p of c.props) {
-        const r = this.usable(p.model) ? this.request(p.model, 1, undefined, { bare: true }) : undefined;
-        if (r) props[p.kind] = r;
-      }
+      const props = c.props.flatMap(({ thing: t, model: m }): PropRequest[] => {
+        const r = this.usable(m) ? this.request(m, 1, undefined, { bare: true }) : undefined;
+        return r ? [{ key: t.key, places: t.places, tiles: t.tiles, class: t.class, weight: t.weight ?? 1, ...(t.tall ? { tall: true as const } : {}), request: r }] : [];
+      });
       // The openings of its setting (T725), each at its first seeds, bare.
       const openings = c.openings.flatMap((e) => {
         const requests = this.usable(e.model) ? Array.from({ length: OPENING_SEEDS }, (_v, i) => this.request(e.model, i + 1, undefined, { bare: true })).filter((r): r is FormRequest => !!r) : [];
         return requests.length ? [{ model: e.model, tags: e.tags, weight: e.weight, requests }] : [];
       });
-      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.open ? { open: c.open } : {}) }, ...(interior ? { interior } : {}) };
+      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(props.length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.open ? { open: c.open } : {}) }, ...(interior ? { interior } : {}) };
     }
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;

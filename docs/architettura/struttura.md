@@ -63,7 +63,8 @@ src/
                         e il repertorio (`reserve.ts`: `reserveErrors`, `drawNucleus`, `foreignNucleus`, `pickLine`, ADR-0348); da fuori si importano
                         solo `npc/index.ts` e `npc/model.ts` (`tests/npc-architecture.test.ts`)
     societydata.ts      schema, validatore (`societyErrors`) e ripiego sul seme impacchettato per `world.society` (`Manifest.society`, ADR-0425)
-    settingsdata.ts     i cataloghi delle ambientazioni nei dati (`world.settings`, ADR-0443): perché un campo non regge (`themesErrors`, `ridesErrors`, `furnitureErrors`, `roomsErrors`, `SETTINGS_LIMITS`), ciò che dice la copia di un universo sopra il seme (`ridesOf`, `furnishingOf`)
+    settingsdata.ts     i cataloghi delle ambientazioni nei dati (`world.settings`, ADR-0443): perché un campo non regge (`themesErrors`, `ridesErrors`, `propsByThemeErrors`, `furnitureErrors`, `roomsErrors`, `SETTINGS_LIMITS`), ciò che dice la copia di un universo sopra il seme (`ridesOf`, `furnishingOf`)
+    worldprops.ts       gli arredi all'aperto di un universo (`world/props.json`, ADR-0450): la voce (`WorldProp`), i tetti (`PROPS_LIMITS`), perché un elenco non regge (`worldPropsErrors`), quello del seme per tema (`SEED_PROPS`), chi vale (`propsOf`); la posa è di `complexprops.ts`, chi lo scrive di `agents/props.ts`
     wordlists.ts        le parole che riconoscono una cosa dal nome, come dati: parole intere e radici per lingua (`WordsByLanguage`, `namesOne`, `wordsErrors`), mai un'espressione
     graph.ts            il grafo del mondo: nodi (anche `river` e `lake`, ADR-0373) e archi (`bagna`) dai file dell'universo, interrogazioni, controlli
     atlas.ts            l'atlante: regioni geolocalizzate, fiumi e laghi nominati (`AtlasWater`, `watersAt`, `waterSummary`, ADR-0373), direzioni; le regioni del master (`masterRegion`, `regionKind`, ADR-0201)

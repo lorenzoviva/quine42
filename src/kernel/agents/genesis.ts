@@ -13,6 +13,8 @@ import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
 import { environmentFor, THEME_SETTINGS, themeOfText } from '../themes';
+import { plainProp, PROPS_FILE, startingProps, writeWorldProps, type PropPlace, type WorldProp } from '../worldprops';
+import { PROPS_FIELD_SCHEMA, propsAsk, propsOfAnswer, propsProblems } from './props';
 import { asksRide, GENESIS_RIDES, settingRides } from '../rides';
 import { ridesOf } from '../settingsdata';
 import { worldMedia } from '../vehicleclaim';
@@ -87,6 +89,8 @@ export interface GenesisPlan {
    * Only applied by the kernel when the theme is written by hand (not one of the preset `WORLD_THEMES`).
    */
   naturePatch?: Partial<Pick<WorldNature, 'gravity' | 'oxygen' | 'sky' | 'day'>>;
+  /** Why the world has no list of its own of outdoor things (T834): two answers that do not hold. The kernel notes the shortfall. */
+  propsMissing?: string;
 }
 
 /** What the Narrator is told at the Genesis of a world of the void (T450, § 2.9): concrete space words, never weakening rule 0. */
@@ -125,8 +129,10 @@ const STYLE_SCHEMA: Schema = {
     rules: { type: 'ARRAY', items: { type: 'STRING' } },
     protagonist: { type: 'STRING', description: 'what the wanderer (the one who plays) looks like' },
     common_houses: { type: 'STRING', description: 'what the common houses look like, if they are not cottages of stone, wood and straw; empty otherwise' },
+    // The outdoor things of this universe (T834, ADR-0450): with the guide, so a birth has no call more.
+    props: PROPS_FIELD_SCHEMA,
   },
-  required: ['style', 'shapes', 'palette', 'accents', 'buildings', 'light', 'rules', 'protagonist'],
+  required: ['style', 'shapes', 'palette', 'accents', 'buildings', 'light', 'rules', 'protagonist', 'props'],
 };
 
 const TERRAIN_SCHEMA: Schema = {
@@ -248,6 +254,8 @@ interface RawStyle {
   rules: string[];
   protagonist: string;
   common_houses?: string;
+  /** The outdoor things of the universe (T834), as the answer writes them (`propsOfAnswer`); absent from the local models. */
+  props?: unknown;
   /** The rare accents (T688): the saturated colours the guide wants on few things; absent in an answer of before. */
   accents?: string[];
   /** The buildings of the age and land (T688): walls, roofs, doors, windows, by climate; absent in an answer of before. */
@@ -437,6 +445,13 @@ export interface GenesisBrought {
 
 const listed = (xs: Array<{ name: string; class: string }>, n = 40) => xs.slice(0, n).map((x) => `«${x.name}» (${x.class})`).join(', ');
 
+/** What a Genesis knows besides its theme and its nature: whether the theme was written by hand, its planets, the places its towns have for outdoor things (T834). */
+export interface GenesisOptions {
+  customTheme?: boolean;
+  planets?: readonly Planet[];
+  propPlaces?: readonly PropPlace[];
+}
+
 export async function planGenesis(
   c: Council,
   theme: string,
@@ -447,7 +462,7 @@ export async function planGenesis(
   breath = false,
   trueRelief = false,
   climates: readonly Climate[] = CLIMATES,
-  opts: { customTheme?: boolean; planets?: readonly Planet[] } = {},
+  opts: GenesisOptions = {},
 ): Promise<GenesisPlan> {
   // The world being born, as the Council sees it (T674, ADR-0355): no bible until the Narrator's (never the seed's, which is Valmora's: a
   // Cartographer that read it named «Centro Storico di Valmora» a quarter of a city of the nineties), then the Narrator's; the terrains of the
@@ -470,7 +485,7 @@ async function bornGenesis(
   breath: boolean,
   trueRelief: boolean,
   climates: readonly Climate[],
-  opts: { customTheme?: boolean; planets?: readonly Planet[] },
+  opts: GenesisOptions,
 ): Promise<GenesisPlan> {
   const data = { theme };
   /** The bible the Council sees from now on: the Narrator's. */
@@ -488,11 +503,14 @@ async function bornGenesis(
       BIBLE_SCHEMA,
       { data },
     ));
+  // The places its towns have for outdoor things, and what its age starts from (T834).
+  const places = opts.propPlaces ?? ['yard', 'garden', 'street'];
+  const start = startingProps(themeOfText(theme)?.id);
   const askStyle = (bible: Bible, feedback = '') =>
     c.ask<RawStyle>(
       'artist',
       'genesis.style',
-      `Write the style guide for all the models of this universe: it is a 3D game where everything (people, animals, trees, rocks, things, buildings) is a voxel model (20 voxels per tile) built by a program of rules, seen from above in 3/4. The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. Say the style (simple and readable from afar), the shapes and proportions (squat and simplified), the palette (a muted, light environment: the common colours) and apart the few saturated accents, each for few things that matter (a roof in several, a flag, a lantern), the buildings of this age and land (walls, roofs, doors, windows: shutters or openings, glass only where the age has it; how they change with each climate of the world${climates.length < CLIMATES.length ? `: ${climates.join(', ')}` : ''}), the light, 3-6 rules (among them: one solid colour per part, neighbouring parts well apart in light and dark, details as dark marks) and the look of the protagonist, all in the age of the theme. In "common_houses", only if the common houses of this age are not cottages of stone, wood and straw, say in one sentence what they are like (a block of flats with balconies, a tin shack with a sign); otherwise leave it empty.${brought?.all.length ? `\nSome models of the library were made before this guide and stay as they are: ${listed(brought.all)}. Let the palette and the shapes welcome them, without naming them in the guide.` : ''}\nTheme: ${theme}\nTitle: ${bible.title}\nTone: ${bible.tone}\nSummary: ${bible.summary}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
+      `Write the style guide for all the models of this universe: it is a 3D game where everything (people, animals, trees, rocks, things, buildings) is a voxel model (20 voxels per tile) built by a program of rules, seen from above in 3/4. The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. Say the style (simple and readable from afar), the shapes and proportions (squat and simplified), the palette (a muted, light environment: the common colours) and apart the few saturated accents, each for few things that matter (a roof in several, a flag, a lantern), the buildings of this age and land (walls, roofs, doors, windows: shutters or openings, glass only where the age has it; how they change with each climate of the world${climates.length < CLIMATES.length ? `: ${climates.join(', ')}` : ''}), the light, 3-6 rules (among them: one solid colour per part, neighbouring parts well apart in light and dark, details as dark marks) and the look of the protagonist, all in the age of the theme. In "common_houses", only if the common houses of this age are not cottages of stone, wood and straw, say in one sentence what they are like (a block of flats with balconies, a tin shack with a sign); otherwise leave it empty.\n${propsAsk(places, start)}${brought?.all.length ? `\nSome models of the library were made before this guide and stay as they are: ${listed(brought.all)}. Let the palette and the shapes welcome them, without naming them in the guide.` : ''}\nTheme: ${theme}\nTitle: ${bible.title}\nTone: ${bible.tone}\nSummary: ${bible.summary}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
       STYLE_SCHEMA,
       { data: { ...data, bible } },
     );
@@ -613,6 +631,28 @@ async function bornGenesis(
     }
   }
 
+  // The outdoor things of this universe (T834, ADR-0450): the list that came with the guide, checked; one that does not hold is asked once more with
+  // the reasons (the guide stays the one approved), and the second time the world has the seed's to start from: a shortfall. The local models
+  // write none: theirs are the seed's.
+  let props: WorldProp[] | undefined;
+  let propsMissing: string | undefined;
+  if (style.props !== undefined || c.ai.name !== 'offline') {
+    let said = propsOfAnswer(style.props);
+    let errs = propsProblems(said, places, wordsOf(base));
+    if (errs.length) {
+      c.say('kernel', 'scarta', `arredi all’aperto: ${errs.slice(0, 6).join('; ')}`, 'artist', 'genesis.style');
+      said = propsOfAnswer((await askStyle(bible, `the list in "props" did not hold: ${errs.join('; ')}`)).props);
+      errs = propsProblems(said, places, wordsOf(base));
+    }
+    if (errs.length) {
+      propsMissing = errs.join('; ');
+      c.say('kernel', 'scarta', `arredi all’aperto, la seconda volta: ${errs.slice(0, 6).join('; ')}: restano quelli da cui parte la sua epoca`, 'artist', 'genesis.style');
+    } else {
+      props = (said as WorldProp[]).map(plainProp);
+      c.say('artist', 'propone', `gli arredi all’aperto di questo mondo: ${props.map((x) => x.name).join(', ')}`, undefined, 'genesis.style');
+    }
+  }
+
   // Environments: the Cartographer writes them as rewrite programs (and optional new stamp shapes, T779); the kernel test-runs each one.
   const layouts: Record<string, EnvironmentDef> = {};
   const stampsPath = 'modules/world.stamps/manifest.json';
@@ -694,6 +734,7 @@ async function bornGenesis(
   const files: FileMap = {
     'world/bible.json': JSON.stringify(bible, null, 2) + '\n',
     'world/style.md': styleMarkdown(style) + '\n',
+    ...(props ? { [PROPS_FILE]: writeWorldProps(props) } : {}),
     'prompts/theme.md': theme.trim() + '\n',
   };
   const terrainPath = 'modules/world.terrain/manifest.json';
@@ -727,7 +768,7 @@ async function bornGenesis(
     sm.stamps = { ...(sm.stamps ?? {}), ...addedStamps };
     files[stampsPath] = JSON.stringify(sm, null, 2) + '\n';
   }
-  return { files, cast: [...moduli.slice(0, 14), ...rides], wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}) };
+  return { files, cast: [...moduli.slice(0, 14), ...rides], wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}), ...(propsMissing ? { propsMissing } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the strata (T478)
