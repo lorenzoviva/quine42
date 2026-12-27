@@ -36,6 +36,8 @@ una persona diceva «undefined» dove c'era l'aspetto, perché l'aspetto (giusta
 7. **A un client esce solo questo** (regola 8f): di cose, oggetti e regioni `glance` al posto della descrizione (calcolato dal server dove manca), di una
    persona nome, mestiere, ciò che si vede e la frase già fatta di `Npc.doing` (`PersonShown`): mai l'aspetto, la storia né la via su cui è.
 
+**Versione**: kernel 0.14.79 (un campo facoltativo in più, nessuna migrazione).
+
 **Confine**: Concilio (un campo in più nelle risposte che ci sono) e kernel per K2 (la quarta parete su ciò che si mostra) e K4 (la derivazione per chi non
 ce l'ha). Le parole vietate stanno nel kernel accanto a quelle della quarta parete: sono del tavolo del Concilio, non di un mondo.
 
