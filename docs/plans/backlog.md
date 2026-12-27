@@ -10914,7 +10914,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `strutture-modulari.md`, `concilio.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T846`.
 - Dipende da: T795, T842
 
-### T847 · Pipeline: un task fermo sulla rete mentre aspetta un comando in sottofondo riprende quando la rete torna — `da fare`
+### T847 · Pipeline: un task fermo sulla rete mentre aspetta un comando in sottofondo riprende quando la rete torna — `fatto` (`28e606a5`)
 - Pipeline: hydrogen · sforzo extra · stima 1% · approvato · priorità 3
 - Step: —
 - Riavvio: sì
@@ -10930,6 +10930,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; `docs/pipeline/README.md` accanto alla ripresa di `T794` e una riga in `orchestra.md`; l'esito dice in quanto tempo dal ritorno della rete riparte un task; commit su `task/T847`.
 - Dipende da: —
+- Esito: Riconoscimento e ripresa automatica dei task su Claude fermi su errore di rete in sottofondo (`tools/pipeline/pipeline.mjs`, `tools/pipeline/rete.mjs`, `tools/pipeline/web.mjs`, `docs/pipeline/README.md`, `docs/pipeline/orchestra.md`, `tests/pipeline-rete.test.ts`, `tests/pipeline.test.ts`, commit `28e606a5`). Dal ritorno verificato della rete un task riparte in 3–4 minuti (3 min di attesa `STALLED_NETWORK_WAIT_MS` più fino a 60 s di `controlloSecondi`, dopo eventuale backoff `1–30` min di `checkNetwork` mentre è giù) se non tiene o aspetta un turno `test`/`typecheck`/`build`; quei turni vengono lasciati finire fino a 2 ore dallo stallo (`STALLED_NETWORK_MAX_WAIT_MS`), dopodiché riprende comunque liberando i turni e nominando nel prompt di `--resume` ciò che è stato fermato. Typecheck nel turno e suite mirata `tests/pipeline*.test.ts` + `tests/documenti.test.ts` (7/7 file, 318/318 test) verdi dopo l'ultima modifica; suite intera del gioco non eseguita perché il gioco non cambia.
 
 ### T848 · Le cartelle temporanee di Chrome e dei test si tolgono da sole — `fatto` (`30a3a9d6`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 2

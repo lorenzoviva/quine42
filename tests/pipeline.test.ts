@@ -4384,6 +4384,105 @@ setInterval(() => {}, 1000);
   }, 90_000);
 });
 
+describe('rete in sottofondo su Claude (T847)', () => {
+  type NetStallApi = {
+    STALLED_NETWORK_WAIT_MS: number;
+    STALLED_NETWORK_MAX_WAIT_MS: number;
+    syntheticNetworkFromTail(text: string, opts?: Record<string, unknown>): { chiave: string; dal: string; motivo: string; testo: string } | undefined;
+    syntheticStallFromTail(text: string, opts?: Record<string, unknown>): { tipo: string; chiave: string; dal: string } | undefined;
+    stalledNetworkLines(runs?: Record<string, any>): string[];
+    taskTurns(id: string, opts?: Record<string, unknown>): Array<{ kind: string; pid: number; ruolo: string; comando?: string }>;
+    tryTurn(kind: string, me: { chi: string; pid: number; comando: string; arrivo?: number }, opts?: Record<string, unknown>): { taken: boolean };
+    holderOf(kind: string, opts?: Record<string, unknown>): { chi: string; pid: number } | undefined;
+    releaseTaskTurns(id: string, opts?: Record<string, unknown>): Array<{ kind: string; pid: number; comando?: string }>;
+    resumeNetworkPrompt(released?: Array<{ kind: string; comando?: string }>): string;
+    checkStalledLimits(opts: Record<string, unknown>): Promise<{ budget: Record<string, any>; actions: Array<{ id: string; action: string }> }>;
+  };
+  const N = () => P as unknown as NetStallApi;
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t847-'));
+  const jsonl = (...entries: unknown[]) => entries.map((e) => JSON.stringify(e)).join('\n') + '\n';
+  const syn = (text: string, timestamp: string, uuid = 'u-syn') => ({
+    type: 'assistant', uuid, timestamp, isApiErrorMessage: true,
+    message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text }] },
+  });
+  const mod = (text: string, timestamp: string, uuid = 'u-mod') => ({
+    type: 'assistant', uuid, timestamp,
+    message: { model: 'claude-opus-5-6', role: 'assistant', content: [{ type: 'text', text }] },
+  });
+
+  it('riconosce rete in coda solo da <synthetic>, lascia finire test/typecheck/build fino a 2h e riprende preview col browser liberato', async () => {
+    const dir = tmp();
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'p-t847');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+    try {
+      const msg = 'API Error: Unable to connect to API: SSL certificate hostname mismatch';
+      const ts = '2026-12-27T10:00:00.000Z';
+      const t0 = Date.parse(ts);
+      expect(N().syntheticNetworkFromTail(jsonl(syn(msg, ts, 'u1')))).toMatchObject({ chiave: 'u1', dal: ts, motivo: 'certificato/SSL' });
+      expect(N().syntheticNetworkFromTail(jsonl(mod(msg, ts)))).toBeUndefined();
+      expect(N().syntheticNetworkFromTail(jsonl(syn(msg, ts, 'u1'), mod('ok', '2026-12-27T10:01:00.000Z')))).toBeUndefined();
+
+      fs.writeFileSync(path.join(proj, 's1.jsonl'), jsonl(syn(msg, ts, 'u-s1')));
+      fs.writeFileSync(path.join(proj, 's2.jsonl'), jsonl(syn(msg, ts, 'u-s2')));
+      const runs: Record<string, any> = {
+        T1: { id: 'T1', provider: 'claude', stato: 'in corso', pid: 101, sessione: 's1', stima: 1, tentativi: 1, dir },
+        T2: { id: 'T2', provider: 'claude', stato: 'in corso', pid: 102, sessione: 's2', stima: 1, tentativi: 1, dir },
+      };
+      const alive = new Set([101, 102, 201, 202]);
+      const isAlive = (p: number) => alive.has(p);
+      const kill = (p: number) => { alive.delete(p); };
+      expect(N().tryTurn('browser', { chi: 'T1', pid: 201, comando: 'vite preview', arrivo: 1 }, { dir: lock, isAlive, nowMs: t0 }).taken).toBe(true);
+      expect(N().tryTurn('build', { chi: 'T2', pid: 202, comando: 'npm run build', arrivo: 1 }, { dir: lock, isAlive, nowMs: t0 }).taken).toBe(true);
+      expect(N().taskTurns('T1', { dir: lock, isAlive, nowMs: t0 })).toHaveLength(1);
+
+      const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+      const budget = { claude: { residuo: 90, sessione: 90, letto: ts, contatori: [{ nome: 'session', finestra: '5h', residuo: 90 }] } };
+      let netOk = false;
+      const said: string[] = [];
+      const resumed: Array<{ id: string; prompt: string }> = [];
+      const check = (nowMs: number) => N().checkStalledLimits({
+        runs, activeIds: ['T1', 'T2'], budget, config, stateDir: dir, lock, home, nowMs, isAlive,
+        sayFn: (l: string) => said.push(l), probe: async () => (netOk ? { ok: true } : { ok: false, motivo: 'certificato/SSL' }),
+        relaunchRun: async (r: any, { hit }: any) => {
+          const rel = N().releaseTaskTurns(r.id, { dir: lock, kill, isAlive });
+          delete r.reteInCorso;
+          r.reteRipreso = { chiave: hit.chiave, dal: hit.dal, tentativo: ++r.tentativi };
+          resumed.push({ id: r.id, prompt: N().resumeNetworkPrompt(rel) });
+          return true;
+        },
+      });
+
+      await check(t0 + 10_000);
+      expect(N().stalledNetworkLines(runs)).toEqual([
+        'T1: fermo per la rete, riprende quando torna',
+        'T2: fermo per la rete, riprende quando torna',
+      ]);
+      expect(resumed).toEqual([]);
+
+      netOk = true;
+      // Il backoff iniziale da t0 + 10s è 1 min -> scade a t0 + 70s.
+      const tBack = t0 + 70_000;
+      await check(tBack);
+      expect(resumed).toEqual([]);
+      await check(tBack + N().STALLED_NETWORK_WAIT_MS);
+      expect(resumed.map((x) => x.id)).toEqual(['T1']);
+      expect(resumed[0].prompt).toContain('turno browser (vite preview)');
+      expect(N().holderOf('browser', { dir: lock, isAlive, nowMs: tBack + N().STALLED_NETWORK_WAIT_MS })).toBeUndefined();
+      expect(N().holderOf('build', { dir: lock, isAlive, nowMs: tBack + N().STALLED_NETWORK_WAIT_MS })?.chi).toBe('T2');
+
+      await check(t0 + N().STALLED_NETWORK_MAX_WAIT_MS);
+      expect(resumed.map((x) => x.id)).toEqual(['T1', 'T2']);
+      expect(N().holderOf('build', { dir: lock, isAlive, nowMs: t0 + N().STALLED_NETWORK_MAX_WAIT_MS })).toBeUndefined();
+      expect(said.filter((l) => l.startsWith('T1:'))).toHaveLength(1);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  });
+});
+
 describe('due task Claude insieme: conto fino al reset, guardia, ripresa e browser (T816, ADR-0438)', () => {
   type T816Api = {
     browserLimitOf(config?: unknown): number;
