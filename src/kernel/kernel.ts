@@ -8007,22 +8007,32 @@ export class Kernel {
     return work ? { quarter, ...work } : undefined;
   }
 
-  /** Whether the lot of a block lies on ground a great work stands on (T837), as a block of the district does (`blockCellOf`): a quarter of water at most, no river under it, no void, no stop of the nets in its places. */
+  /**
+   * Whether the lot of a block lies on ground a great work stands on (T837), as a block of the district does (`blockCellOf`): a quarter of water at most,
+   * no river under it, no void, no stop of the nets in its places; a road only along its edge (the bay round a complex, which gives way to the street it
+   * looks on, `openRing`), never through it, and of a stream no more than its bank at a corner of that edge.
+   */
   private greatGround(b: BlockMark): boolean {
     const S = this.config.chunkSize;
-    let wet = 0, tiles = 0;
+    let wet = 0, tiles = 0, bank = 0;
     for (const [px, py] of blockPlaces(b)) {
       const draft = this.genDraft(px, py);
       const course = this.courseOf(px, py);
       const sign = this.netsWorld() ? this.signNets(px, py) : undefined;
       if (sign && this.stopOf(px, py, { v: NETS_MARK, ...sign })) return false;
       const held = sign ? this.seatOf({ cx: px, cy: py, draft }, { nets: { v: NETS_MARK, ...sign } })?.held : undefined;
+      const l = lotIn(b, S, px, py), ring = groundTiles('lot') / GROUND_BAYS.lot;
       for (const i of reservedCells(b, S, px, py)) {
-        // A way of the nets across the lot: no work stands on a road.
-        if (held?.has(i)) return false;
+        const c = i % S, r = (i - c) / S;
+        const edge = Math.min(c - l.x0, l.x1 - c, r - l.y0, l.y1 - r) < ring;
+        if (held?.has(i)) {
+          if (!edge) return false;
+          continue;
+        }
         tiles++;
         if (this.palette[draft[i]]?.layer === 'liquid') wet++;
-        if (isVoid(this.palette[draft[i]]) || (course && course.kind[i] !== LAND)) return false;
+        if (isVoid(this.palette[draft[i]])) return false;
+        if (course && course.kind[i] !== LAND && (!edge || ++bank > ring * ring)) return false;
       }
     }
     return tiles > 0 && wet * 4 <= tiles;
