@@ -415,27 +415,33 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   del tassello nella stessa simmetria coi voxel della variante, quindi grafo, maschere e ricucitura restano; un complesso senza quartiere o di
   un altro quartiere non la indossa mai. L'Architetto la scrive per una regione (`writeBrick`, la base `variantBase`, i controlli
   `brickProblems`: la forma, il programma, le facce, il cammino, i props).
-- **I props dai tag** (ADR-0302, `src/kernel/complexprops.ts`): i props dei tasselli di un vano solo all'aperto (`replaceable`) vestono il
-  modello della libreria `prop-<ambientazione>-<tipo>` (`propModelId`, `PROP_CLASS`, `PROP_WORDS`; il lucernario no) e, per posto, una variante
-  (`PROP_VARIANTS`, `variantsOf`: sul terrazzo i panni stesi o il lavatoio con la tettoia al posto della transenna di `neapolis`), tirata dal
-  seme e dal vano (`dressProps`, prima dei due passi). Il `ModelDirector` li chiede quando un complesso è a portata (`missing`, `wantedProps`,
-  `SculptRequest.approved`: `model.reuse` offre solo i modelli col voto dell'Artista ≥ `EXAMPLE_SCORE` o scritti a mano, poi lo Scultore). Un
-  modello entra (`propFit`, in cache): fuori dalla fascia dei lati (`PROP_BAND`), ciò che sta ad altezza d'uomo fuori dal grembiule davanti
-  al mezzo di ogni lato aperto (`propFloor`, `PROP_APRON`), vicino a dove stava il prop, la scala più grande che regge (`PROP_SCALES`), solo
-  nell'aria, se il vano tiene le facce (`faceKeeps`) e il cammino del tassello (`walkBrick`); in un vano di strada o di vicolo
-  (`PASSAGE_PLACES`) il posto più vicino che lascia ogni via fra i passaggi larga com'era, fino a una casella (`PROP_WAY`, `waysOf`,
-  `wayGoes`: contro un lato, o più piccolo, o niente; ADR-0363). Le forme portano i modelli che la libreria ha
-  (`ComplexRequest.props`, nella chiave e nell'impronta `hashOf`; `furniturePiece` a 16 voxel per casella), la distinta dice il modello
-  (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
-  varianti, i vani accanto restano vuoti, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
-  `npx vite-node lab/scripts/strutture-quartieri.ts -- --foto`, in `lab/strutture-modulari/quartieri/`. I test: `tests/quarters.test.ts`.
-- **I props a posteriori** (ADR-0327, T645): il voxel del tassello di un prop **non si disegna mai** (`propShown`: ogni tipo con una classe,
-  il lucernario no), è solo il posto taggato. A ogni posto `dressProps` toglie le lettere del prop e tira col seme e col vano, per peso, una
-  variante di `propVariants` (la tabella `PROP_VARIANTS` per tipo e posto, `none` compreso; `pickWeighted`) fra quelle con un modello che
-  entra: sul tetto, al posto della transenna, i panni stesi, il lavatoio, l'antenna solo su un edificio alto (massa `landmark` o da
-  `PROP_TALL` piani, `tall` da `buildComplex`) o niente. Senza modelli (offline, modelli locali) i posti restano vuoti; alberi e cespugli
-  senza modello proprio prendono quello della libreria della loro classe (`propStandIn`, `PROP_STAND_IN`, nelle forme). La distinta segna
-  i posti vuoti (`PropRecord.none`), la forma quanti (`ComplexInfo.props.none`); `COMPLEX_VERSION` 8. I test: `tests/props-complessi.test.ts`.
+- **Gli arredi all'aperto** (ADR-0450, T834; prima ADR-0302 e ADR-0327: i props dai tag, poi a posteriori; `src/kernel/worldprops.ts` l'elenco,
+  `src/kernel/complexprops.ts` la posa): che cosa sta nei cortili, nei giardini, nei vicoli, lungo le strade e sui terrazzi dei complessi.
+  - **L'elenco è dell'universo**: `world/props.json`, scritto dall'Artista (→ `concilio.md`), al più `PROPS_LIMITS.most` cose. Una cosa (`WorldProp`): `key`, `name` e
+    `description` (ciò che si legge), `look` (lo Scultore, mai mostrato), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (larghezza, il lato lungo,
+    profondità, altezza, a mezze caselle), `weight`, `tall` (solo su un edificio di `PROP_TALL` piani o a sé), `light`. Chi non ne ha uno suo ha quello da cui parte la sua epoca
+    (`propsOf`: per l'ambientazione del set, così server e client leggono lo stesso; `SEED_PROPS`, dal seme impacchettato). `worldPropsErrors` dice perché un elenco non regge.
+  - **Il tassello dice solo il posto** (T645): i voxel di un suo prop non si disegnano mai (`propShown`; il lucernario è del suo tetto) e il genere non decide niente.
+    In ogni posto (`replaceable`, `propPlace`, `placesOf`) `dressProps` tira col seme e col vano niente (`PROP_NOTHING`) o una cosa di quel posto, per peso, ciò che il
+    complesso ha già sempre meno; una per vano. Mai sotto un tetto a falde, sulla bocca di una scala del sottosuolo, nello spazio di un balcone, nei vani dell'orlo che sono della strada (`ringBays`).
+  - **Alla sua misura, mai più piccola**: il modello è quello scolpito nella scatola di `tiles` (`SculptRequest.tiles`), o quello più grande della libreria riportato a
+    quella misura (`propPieceOf`); lo stesso ovunque. Fino a 26 voxel sta in un vano, fino a 58 in **due in fila** (`Site`), a cavallo del lato comune, se quello accanto è
+    aperto come il suo; se non sta tocca alla prossima tirata. `propFit`: di spalle a un lato chiuso se ne ha uno (`back`), fuori dalla fascia dei lati (`PROP_BAND`)
+    e dal grembiule davanti alle porte (`PROP_APRON`; fra due vani aperti non c'è), su un pavimento, tutto nell'aria anche sopra il suo piano.
+  - **Le vie** (`Ways`, ADR-0363): attorno al vano, un vano per lato, il terreno su cui si camminava resta uno per un corpo di 14 voxel (`PROP_WAY`, il varco di T710), di 13 (il
+    passaggio più stretto di una persona nel cammino del kernel) e di 9 (il viandante), e in ogni vano resta il posto che il collaudo chiede (`openOut`). Poi il cammino del
+    complesso: se perde qualcosa, i vani accanto (anche a un balcone) restano vuoti, poi tutti; mai un complesso peggiore di prima.
+  - **I colori** (`Colours.look`): una lettera per aspetto in tutto il complesso, con ciò che brilla e il vetro; al più `PROP_COLOURS` per cosa e `PROP_LETTERS` in tutto, poi il
+    più vicino dello stesso genere. Facciate e tetti non prendono mai una lettera che brilla o traspare.
+  - **Sono cose**: `complexThings` dà di ognuna i voxel nella griglia finita, e la forma le aggiunge ai mobili (`FormResult.furniture`, con `prop` e `light`): `syncFitted` ne fa cose del
+    mondo (ADR-0272), con nome e parole dell'elenco (`Forms.propOf`, `FittedComp.about`). Dove qualcosa brilla hanno un `light` a `high` caselle dal pavimento, `night: true`: il kernel lo
+    accende al tramonto (`lampsTick`, `Kernel.LAMP_DUSK`); appesa in alto rischiara di più (`liftOf`, `steadylights.ts`). Le case si arredano senza guardarle: i mobili sono gli stessi qualunque
+    cosa stia nei cortili.
+  - **I modelli** `prop-<ambientazione>-<chiave>` li chiede il `ModelDirector` quando un complesso è a portata (`propRequest`; dalla libreria solo ciò che ha circa quella
+    misura e il voto dell'Artista); uno di prima troppo piccolo per la sua cosa (`tooSmall`) si chiede di nuovo con lo stesso id e resta finché non c'è il suo. Alberi e cespugli senza un
+    modello loro vestono quello della classe (`propStandIn`); senza modelli (offline) gli altri posti restano vuoti.
+  - **Un complesso già visto si rifà uguale con gli arredi nuovi**: la forma non si salva, il seme che regge si sceglie senza le cose, e di ciò che è edificio non cambia niente
+    (`COMPLEX_VERSION` 19). Le misure: `lab/banco/arredi/`. I test: `tests/props-complessi.test.ts`, `tests/arredi-universo.test.ts`, `tests/vicoli-complessi.test.ts`.
 - **Il set del sottosuolo** (ADR-0306, T611, U1 dello studio [`design/sottosuolo-a-blocchi.md`](../design/sottosuolo-a-blocchi.md)): accanto a
   `bricks` il manifest del modulo può avere `under`, lo stesso `BrickSetSpec` con `layer: "under"` (`BRICK_LAYERS`, `layerOf`): i ruoli dei
   tasselli sono le lettere della **massa del sottosuolo** (`UNDER_ROLES`: la terra `E`, la cantina `C`, la fogna `W`, il tombino `M`, la

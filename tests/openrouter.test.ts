@@ -9,6 +9,7 @@ import { MockAiModels } from '../src/kernel/ai/mock';
 import { BudgetError, type Schema, type TextCall } from '../src/kernel/ai/models';
 import { billedModel, costOf, DEAREST_MODEL, ESTIMATED, priceOf, PRICES } from '../src/kernel/ai/prices';
 import { callCost, UsageLog, USAGE_FILE, type CallRecord } from '../src/kernel/ai/usage';
+import { SHORTFALLS_FILE } from '../src/kernel/shortfalls';
 import { JEV_MODEL, JEV_MODELS, jevBody, type DecisionCall, type DecisionQuestion } from '../src/kernel/ai/decisions';
 import { ACTOR_MODEL, pricedAiModels } from '../src/kernel/coefficients';
 import { DEFAULT_SCULPTORS } from '../src/kernel/agents/sculptor';
@@ -449,8 +450,11 @@ describe('la Genesi attraverso OpenRouter', () => {
     expect(schemas.length).toBeGreaterThan(0);
     expect(JSON.stringify(schemas)).not.toMatch(/"(OBJECT|STRING|ARRAY|INTEGER|NUMBER|BOOLEAN)"/);
     // The same world; only what the cards cost differs, said by OpenRouter (T365, ADR-0195): the local models say nothing.
-    const world = (k: Kernel) => Object.fromEntries(Object.entries(k.repo.working).filter(([p]) => p !== USAGE_FILE).map(([p, v]) => [p, v?.replace(/,\s*"usd": [0-9.e-]+/g, '').replace(/"hash":"[0-9a-f]+"/, '')]));
+    const world = (k: Kernel) => Object.fromEntries(Object.entries(k.repo.working).filter(([p]) => p !== USAGE_FILE && p !== SHORTFALLS_FILE).map(([p, v]) => [p, v?.replace(/,\s*"usd": [0-9.e-]+/g, '').replace(/"hash":"[0-9a-f]+"/, '')]));
     expect(world(through)).toEqual(world(direct));
+    // The local models write no outdoor things, and it is no fault of theirs; whoever is not one and leaves them out has a shortfall (T834, ADR-0450): the only one.
+    expect(direct.repo.working[SHORTFALLS_FILE]).toBeUndefined();
+    expect(JSON.parse(through.repo.working[SHORTFALLS_FILE]!).entries).toMatchObject([{ agent: 'artist', task: 'genesis.style', outcome: 'invalid', times: 1 }]);
     expect(Object.values(through.repo.working).some((v) => /"usd": /.test(v ?? '') && !/usage/.test(v ?? ''))).toBe(true);
     expect(through.cardsOf().some((c) => (c.usd ?? 0) > 0)).toBe(true);
     // The ledger has the calls under OpenRouter's ids, at the cost it said.

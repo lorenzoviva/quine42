@@ -172,9 +172,22 @@ export interface SculptRequest {
    * drawn from the universe's shares, and the most the universe builds; the checks want no more than `max` reached on foot.
    */
   storeys?: { want?: number; max: number };
+  /**
+   * The measure of its box in tiles (T834: an outdoor thing of the universe, `WorldProp.tiles`), in place of its class's: the program is written in
+   * that box, along x its long side, and has to fill it. Never of a structure.
+   */
+  tiles?: [number, number, number];
+  /** It gives light at night (T834): its program has a letter that glows, or it does not come in. */
+  light?: boolean;
   /** An opening of the complexes (T725, ADR-0392): its tags, the kernel's (the type, the light, how it opens, the setting), written in its entry. */
   opening?: OpeningTags;
 }
+
+/** The class of a request, in the box the request says where it says one (`tiles`, T834): everything reads the box from the class. */
+const classFor = (req: Pick<SculptRequest, 'classe' | 'tiles'>): AssetClass => {
+  const cls = classOf(req.classe) ?? classOf('object')!;
+  return req.tiles && cls.id !== 'structure' ? { ...cls, tiles: [...req.tiles] } : cls;
+};
 
 /** Whether a structure asked for is a dwelling (T413, ADR-0213): the request says it, or its concept (`isDwelling`). */
 export const dwellingOf = (req: Pick<SculptRequest, 'nome' | 'dwelling'>): boolean => req.dwelling ?? isDwelling(req.nome);
@@ -973,6 +986,9 @@ export interface CheckOptions {
   cellar?: number;
   /** The most storeys the universe builds (T689): more reached on foot do not come in. */
   storeys?: number;
+  /** The request says its measure, which it has to fill (T834), or that it gives light. */
+  measured?: boolean;
+  light?: boolean;
 }
 
 /** The box a program is checked in: its class's at its size, `base` voxels deeper for a cellar (T417), as the library runs it (`sizeFor`). */
@@ -1019,6 +1035,7 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
     const cells = result.grid.X * result.grid.Y * result.grid.Z;
+    if ((opts.measured || opts.light) && !notes.length) notes.push(...measureErrors(result, model.program.palette, opts));
     if (a.voxels > cells * 0.85) notes.push(`riempie il ${Math.round((a.voxels / cells) * 100)}% della scatola: qualcosa cresce senza limite (manca steps?) o la prima lettera di values non è la cella vuota`);
     // A vessel (T440): the hull at its waterline, long and with the bow toward large y; from Medium up a deck reached from where one boards, the helm on it.
     if (isVessel(cls) && !notes.length) notes.push(...vesselNotes(xml, result, model.program.palette, cls, taglia));
@@ -1100,6 +1117,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     cls.id === 'cover' && COVER_LINE,
     cls.id === 'arm' && ARM_LINE,
     cls.id === 'opening' && OPENING_LINE,
+    measureLine(req, cls),
   ]
     .filter(Boolean)
     .join('\n');
@@ -1131,6 +1149,39 @@ function styleLine(req: SculptRequest, cls: AssetClass): string | undefined {
     ? "This one may wear one of the guide's rare accents, on one part (a roof, a door, the shutters), never on all of it."
     : "This one wears none of the guide's rare accents (the saturated colours it calls rare, or accents): its walls, roof, doors and shutters take its common colours.";
   return `Style: the style guide holds for this building as for every other of the world, so that they look of one place: walls, roof, doors and windows of the materials it names for this age and land (shutters, a dark opening, glass only where the age has it; few and small windows where the land is hot), never those of another age or of a modern town. ${accent}`;
+}
+
+/** The share of its width and of its height a thing asked with its measure fills (T834): under it the bench for three is a stool in a long box. */
+export const MEASURE_FILL = 0.75;
+
+/** What the request of a thing with a measure of its own says (T834), and that it gives light. */
+function measureLine(req: SculptRequest, cls: AssetClass): string | undefined {
+  if (!req.tiles && !req.light) return undefined;
+  const box = boxOf(cls, req.taglia);
+  return [
+    req.tiles && `Its box is its own, ${req.tiles.join(' × ')} tiles: ${box[0]} voxels wide along x, ${box[1]} deep along y, ${box[2]} tall. Write size="${box.join(' ')}" on the root and fill at least ${Math.round(MEASURE_FILL * 100)}% of its width and of its height: the kernel shows it as large as it is, never larger. Its front toward large y, its back toward y=0 (it stands against walls).`,
+    req.light && 'It gives light at night: the letter of what shines (a flame, a bulb, a screen) has glow="True"; behind a glass, the glass has alpha="0.35".',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Why a run is not the thing asked with its measure (T834): it fills too little of its box, or nothing of it shines. */
+function measureErrors(result: RunResult, palette: Record<string, PaletteEntry>, opts: CheckOptions): string[] {
+  const g = result.grid;
+  let x0 = g.X, x1 = -1, z1 = -1, glows = false;
+  for (let i = 0; i < g.cells.length; i++) {
+    const e = g.cells[i] ? palette[g.alphabet[g.cells[i]]] : undefined;
+    if (!e?.color || e.hidden) continue;
+    const x = i % g.X;
+    (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, Math.floor(i / (g.X * g.Y))));
+    if (e.glow) glows = true;
+  }
+  const out: string[] = [];
+  if (opts.measured && x1 - x0 + 1 < MEASURE_FILL * g.X) out.push(`misura: largo ${Math.max(0, x1 - x0 + 1)} voxel su ${g.X} (almeno ${Math.ceil(MEASURE_FILL * g.X)}: riempie la sua scatola lungo x)`);
+  if (opts.measured && z1 + 1 < MEASURE_FILL * g.Z) out.push(`misura: alto ${z1 + 1} voxel su ${g.Z} (almeno ${Math.ceil(MEASURE_FILL * g.Z)})`);
+  if (opts.light && !glows) out.push('luce: fa luce di notte, e nessuna sua lettera ha glow="True"');
+  return out;
 }
 
 /** What an opening's request says (T725, ADR-0392): what the kernel does with it and checks. */
@@ -1506,7 +1557,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
       calls++;
       xml = await call(i === 0 ? prompt : `${prompt}\n\nThe program you wrote:\n${last!.xml.slice(0, proc ? 24_000 : 6000)}\nIt does not pass: ${proc ? withMeaning(last!.error!) : last!.error}${seen(last!)}\nFix it and answer with the whole program.`);
     }
-    last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}) });
+    last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}), ...(req.tiles ? { measured: true } : {}), ...(req.light ? { light: true } : {}) });
     if (!last.error) {
       // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
       if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');
@@ -1534,7 +1585,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
  * figure is revised, whether the Artist judges at all (without, the first program that passes is the model).
  */
 export async function sculpt(c: Council, req: SculptRequest, m: SculptorAiModels = DEFAULT_SCULPTORS, plan = { semplici: 2, revisione: true, giudizio: true }): Promise<SculptResult | undefined> {
-  const cls = classOf(req.classe) ?? classOf('object')!;
+  const cls = classFor(req);
   const model = modelFor(req, cls, m);
   const cat = categoryOf(cls);
   c.say('sculptor', 'propone', `«${req.nome}» (${cls.name}, ${SPECIALTY_NAMES[specialtyOf(cls, req)]}, ${model})`, undefined, 'model.sculpt');

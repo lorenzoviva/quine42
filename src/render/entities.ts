@@ -21,7 +21,7 @@ import { heldBy, heldSeedOf, hold, type Holding } from './held';
 import { dressedFor, wornBy } from './dressed';
 import { isStar, starPulse } from './star';
 import { Sea, seaLift, waterTopOf } from './sea';
-import { SteadyLights, type Lamp } from './steadylights';
+import { HAND, liftOf, SteadyLights, type Lamp } from './steadylights';
 import type { RippleSources } from './ripplefield';
 import { onDeck, toWorld } from '../kernel/vehicle';
 import { sunkShare, WRECK_LIST, type WreckComp } from '../kernel/wreck';
@@ -715,26 +715,29 @@ export class Lights {
 
   /** `p`: where the camera looks (the wanderer, or the player the master follows), for the nearest lights. */
   update(k: Kernel, dt: number, night: number, offset: { ox: number; oy: number }, t: number, p = k.wandererPos()): void {
-    const found: Array<{ x: number; y: number; r: number; color: unknown; d: number; id: number }> = [];
+    const found: Array<{ x: number; y: number; z?: number; high?: number; r: number; color: unknown; d: number; id: number }> = [];
     for (const id of k.ecs.query('light')) {
       const l = k.ecs.get(id, 'light');
       if (!l?.lit) continue;
       const pos = id === k.wandererEntity ? k.wandererCarpet() : k.ecs.get(id, 'pos');
       if (!pos) continue;
-      found.push({ x: pos.x, y: pos.y, r: Number(l.radius) || 4, color: l.color, d: Math.hypot(pos.x - offset.ox - p.x, pos.y - offset.oy - p.y), id });
+      // How high it hangs over the floor its thing stands on (T834): a piece of a building says its floor, the rest stands on the ground.
+      const high = Number(l.high);
+      const z = Number.isFinite(high) ? (Number(k.ecs.get(id, 'fitted')?.z ?? NaN) || k.groundAt(pos.x, pos.y)) + Math.max(0, Math.min(8, high)) : undefined;
+      found.push({ x: pos.x, y: pos.y, ...(z !== undefined ? { z, high } : {}), r: Number(l.radius) || 4, color: l.color, d: Math.hypot(pos.x - offset.ox - p.x, pos.y - offset.oy - p.y), id });
     }
     found.sort((a, b) => a.d - b.d);
-    const lamps = found.slice(0, this.pool.length).map(({ id, x, y, r, color }): Lamp => {
+    const lamps = found.slice(0, this.pool.length).map(({ id, x, y, z, high, r, color }): Lamp => {
       this.color.set(typeof color === 'string' && color.startsWith('#') ? color : '#ffb060');
-      return { id, x, y, reach: r, color: [this.color.r, this.color.g, this.color.b] };
+      return { id, x, y, ...(z !== undefined ? { z, high } : {}), reach: r, color: [this.color.r, this.color.g, this.color.b] };
     });
     this.steady.update(lamps, dt).forEach((s, i) => {
       const light = this.pool[i]!;
       if (!s) return void (light.intensity = 0);
-      light.position.set(s.x - offset.ox, (k.zone === 'sim' ? k.groundAt(s.x, s.y) : 0) + 0.9, s.y - offset.oy);
+      light.position.set(s.x - offset.ox, s.z ?? (k.zone === 'sim' ? k.groundAt(s.x, s.y) : 0) + HAND, s.y - offset.oy);
       light.distance = s.reach * 1.6;
       light.color.setRGB(...s.color);
-      light.intensity = s.level * (0.6 + 3 * night) * (0.92 + 0.08 * Math.sin(t * 9 + s.id));
+      light.intensity = s.level * liftOf(s.high) * (0.6 + 3 * night) * (0.92 + 0.08 * Math.sin(t * 9 + s.id));
     });
   }
 }

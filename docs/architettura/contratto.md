@@ -731,7 +731,7 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `body` | `{r}` | un modulo | sì | The half-size of a body. |
 | `needs` | `{hunger, thirst, energy, health, mana, oxygen}` | un modulo | non su un viandante | From 0 to 100, changeable field by field (`ecs.get(user, "needs")`); `oxygen` only where the world counts the breath, and the kernel writes it. |
 | `states` | `name → {speed, weight, light, climb, expires}` | un modulo | sì | The states of the wanderer (on horseback, with a backpack): the kernel applies speed and carrying weight; `climb` the levels a state lets one climb; `expires` 0 until taken off. |
-| `light` | `{radius, lit, color}` | un modulo | sì | — |
+| `light` | `{radius, lit, color, high, night}` | un modulo | sì | `high`, how many tiles over its floor it hangs (0.9 where it says none); `night: true`, the kernel writes `lit` by itself, at dusk and at dawn. |
 | `fire` | `{radius}` | un modulo | sì | — |
 | `ephemeral` | `{expires}` | un modulo | sì | The entity disappears at that time. |
 | `shield` | `{expires, off}` | un modulo | sì | — |
@@ -842,6 +842,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `themes` | data (`world.settings`) | `themesErrors` | autore | The themes of the Genesis by id: `name`, `text` (its lines), `nature`, `hydro`. The first is the seed's own. |
 | `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
 | `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
+| `props` | data (`world.settings`) | `propsByThemeErrors` | autore | The outdoor things a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor's), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`. |
 | `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `request` (without it, only recognised), `words`. |
 | `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words), `count`. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
@@ -869,7 +870,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-71 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+72 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -880,6 +881,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `themes`: the kernel reads them from the seed it is made of, before a universe exists; the theme of a world is its `prompts/theme.md`
 - `timeless`: only a Genesis reads them, from the seed the kernel is made of
 - `rides`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
+- `props`: a universe has its own list, `world/props.json`, which the Artist writes at the Genesis (`genesis.style`) and after (`library.props`); this is the example in the request, and what a world without one has
 - `furniture`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
 - `rooms`: the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
@@ -944,7 +946,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | Compito | Agente | Manopola | Tetto | Token | Forma | Scrive |
 |---|---|---|---|---|---|---|
 | `genesis.bible` | Narratore | nessuna: la Genesi | — | 16000 | JSON | `world/bible.json` |
-| `genesis.style` | Artista | nessuna: la Genesi | — | 8192 | JSON | `world/style.md`, `modules/world.*/manifest.json`, `modules/core.player/manifest.json` |
+| `genesis.style` | Artista | nessuna: la Genesi | — | 16000 | JSON | `world/style.md`, `world/props.json`, `modules/world.*/manifest.json`, `modules/core.player/manifest.json` |
 | `genesis.terrain` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `genesis.physics` | Fisico | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `genesis.cover` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
@@ -964,6 +966,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.names` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/names.json` |
 | `library.people` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.interiors` | Scenografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/interiors.json` |
+| `library.props` | Artista | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/props.json` |
 | `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `models/index.json` |
 | `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/net.*/**` |
 | `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `models/index.json` |
@@ -1029,7 +1032,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-85 compiti: 75 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 64 scrivono nell'universo.
+86 compiti: 76 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 65 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto
@@ -1077,8 +1080,9 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 `origin`; generatori: `tiles` (`id` interno dal contratto 0.2, `name` nella lingua del mondo, `color`, `solid`, `layer`, `indoor`, `speed`, `model`, `actions`, `ripens`; dal contratto 0.10 `cross` `walk|swim|none`, e dove si nuota `depth` `shallow|deep|reef` (la secca, ADR-0230) e `fatigue`; `air`, ADR-0224; `grain` (le macchie del suolo, ADR-0267), `cover` (la copertura, ADR-0269; solo aspetto, → `mondo3d.md`); `name` e `look` di un tipo ancora da scolpire, ADR-0275; `inset` (il rientro della cima, ADR-0271), `align` (i bracci verso i vicini, ADR-0280), solo aspetto; `cut` 1-2, i livelli che scende dove il layout lo scrive, un dislivello vero entro il gradino, solo il suolo che si cammina, mai `g`, nei piani col segno `cuts`, ADR-0284; `windborne`, ciò che il vento ne stacca, particelle o cose con la deriva, ADR-0294 → `automi.md`),
 `roof`, `commonHouse`, `strata` (i terreni sotto il suolo, `layer: 'stratum'`, ADR-0091), `coverByName` (`false`: niente copertura dal nome per i terreni che non la dicono, l'interruttore del master, ADR-0275); dati: `items` (anche `model`, `look`, `container`, `actions`, `slot`, `bonus`, effetti `mana`, `decoration`, da tenere, ADR-0251), `recipes`, `loot`, `bricks` (il set strutturale: le lettere, i tasselli coi ruoli della massa, i `tags`, i `props` e il `program` in `bricks/<nome>.xml`, ADR-0295; `storey`, l'altezza dei piani dei suoi complessi, ADR-0297), `under` accanto (il set del sottosuolo, `layer: "under"`, i programmi in `under/`, ADR-0306; `underPremises`, le reti che i suoi sottosuoli scavano e la quota delle cantine, ADR-0317), `massings` e `typologies` accanto (le masse dei complessi coi programmi in `massings/`, ciò che un edificio sceglie, ADR-0297; `typologies[].massings`, le masse che una tipologia del Concilio veste; `massings[].landmark`, la torre a sé, ADR-0313; `premises.storeyShares`, le quote dei piani, `premises.attic`, gli attici (ADR-0395), e `typologies[].storeys`, ADR-0365; gli ornamenti e `palette.glass`, solo aspetto, ADR-0318), `units` e `plans` (tipi di unità coi minimi e programmi dei piani in `plans/`, `typologies[].plan`, ADR-0386), `quarters` (i quartieri delle regioni: i pesi delle masse, delle tipologie e delle varianti dei vani, `bricks[].variantOf`, ADR-0302), `layouts` (ognuno col suo `program` e, facoltativi, `strata`, il programma degli strati, ADR-0249, `street` `{ width, sidewalk }`, le strade larghe, ADR-0271, `biome`, i biomi della bozza su cui sta, ADR-0345, `band`, la fascia, ADR-0384, `grid`, le vie, ADR-0396), `distributions` e `commons` (i pesi dei ruoli di una regione, `region.distribution`, e le terre comuni a contrade, ADR-0345), `fragments`, `runes`, `spells`, `jobs` (ADR-0140), `precincts` (gli impianti, ADR-0402), `delves` (gli ipogei, coi loro `units` e `plans`, ADR-0406).
 
-I cataloghi delle ambientazioni (`themes`, `timeless`, `rides`, `furniture`, `rooms`, ADR-0443) stanno solo nel modulo dati `world.settings`: ovunque altrove il
-validatore li rifiuta (→ [`concilio.md`](concilio.md)).
+I cataloghi delle ambientazioni (`themes`, `timeless`, `rides`, `props`, `furniture`, `rooms`, ADR-0443) stanno solo nel modulo dati `world.settings`: ovunque altrove il
+validatore li rifiuta (→ [`concilio.md`](concilio.md)). `props` è solo il punto di partenza: l'elenco di un universo è `world/props.json`, una voce per arredo nella stessa forma,
+scritto da `genesis.style` e `library.props` e controllato da `worldPropsFileErrors` (ADR-0450).
 
 ### L'API Lua
 

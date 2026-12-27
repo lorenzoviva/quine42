@@ -36,7 +36,9 @@ import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurO
 import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
 import { BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, railStop, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
-import { pickWeighted, PROP_CLASS, propModelId, wantedProps } from './complexprops';
+import { pickWeighted, placesOf } from './complexprops';
+import { ownProps, propModelId, PROPS_FILE, PROPS_LIMITS, propsFor, propsOf, writeWorldProps, type PropPlace } from './worldprops';
+import { PROPS_TASK, writeProps } from './agents/props';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readBorderText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
 import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
@@ -53,7 +55,7 @@ import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readP
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
-import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
+import { BAY, BRICK_LIMITS, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
 import { aimPoint, readAim, type Aim } from './aim';
@@ -346,6 +348,7 @@ const QUARTER_WRITERS: readonly string[] = [QUARTER_TASK, TYPOLOGY_FORMS_TASK, T
 const GENESIS_PLAN_WRITERS: Readonly<Record<string, readonly string[]>> = {
   'world/bible.json': ['genesis.bible'],
   'world/style.md': ['genesis.style'],
+  [PROPS_FILE]: ['genesis.style'],
   'modules/world.terrain/manifest.json': ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'genesis.strata', 'genesis.style'],
   'modules/world.layouts/manifest.json': ['genesis.layouts', 'genesis.strata'],
   'modules/world.stamps/manifest.json': ['genesis.layouts'],
@@ -5024,20 +5027,87 @@ export class Kernel {
   }
 
   /**
-   * The model of the library a spot of a thing falls back to where no module is made for it (T731): the prop of the setting of the same
-   * kind as the last word of its name (`road.lamp` → `prop-<setting>-lamp`, ADR-0327), if the library has it and it is no wider than a tile.
+   * The model of the library a spot of a thing falls back to where no module is made for it (T731, T834): of the outdoor things of the universe
+   * that stand along its streets, the one its list calls as the last word of the spot's name (`road.lamp` → `lamp`), else for a lamp the first
+   * that gives light; if the library has its model and it is no wider than a tile.
    */
   private spotProp(name: string): string | undefined {
-    const kind = name.split('.').pop() as BrickProp;
+    const kind = name.split('.').pop();
     const setting = this.complexModule()?.setting;
-    if (!setting || !PROP_CLASS[kind]) return undefined;
-    const id = propModelId(setting, kind);
-    const info = this.forms.info(id);
-    if (!info) return undefined;
-    const c = classOf(info.class ?? PROP_CLASS[kind]);
-    if (!c) return undefined;
-    const [x, y] = tilesOf(c, info.size);
-    return Math.max(x, y) <= 1 ? id : undefined;
+    if (!setting || !kind) return undefined;
+    const list = propsFor(propsOf(this.files, setting), ['street', 'lane']);
+    const thing = list.find((t) => t.key === kind) ?? (kind === 'lamp' ? list.find((t) => t.light && this.forms.info(propModelId(setting, t.key))) : undefined);
+    const id = thing && propModelId(setting, thing.key);
+    const box = id && this.forms.info(id) ? this.forms.modelTiles(id) : undefined;
+    return box && Math.max(box[0], box[1]) <= 1 ? id : undefined;
+  }
+
+  /** The places the towns of this world have for the outdoor things of its list (T834): those of the set of its complexes, and its streets. */
+  private propPlaces(): PropPlace[] {
+    const complexes = this.config.complexes === true ? this.complexModule() : undefined;
+    return [...new Set<PropPlace>([...(complexes ? placesOf(complexes.spec.bricks) : []), 'street'])];
+  }
+
+  /**
+   * What the world lacks of its outdoor things (T834, ADR-0450): a list of its own, asked once and only by the deferred generation (what stands in the
+   * towns one knows does not change while one plays); or the places its list has too few things for, while it has room. Nothing in a world with
+   * neither complexes nor streets of its nets: nothing of the list would stand there.
+   */
+  private propsLacking(): string[] {
+    if (this.mirror || (this.config.complexes !== true && !this.netsWorld())) return [];
+    const own = ownProps(this.files);
+    if (!own) return this.deferred ? ['world'] : [];
+    if (own.length + PROPS_LIMITS.eachPlace > PROPS_LIMITS.most) return [];
+    return this.propPlaces().filter((at) => propsFor(own, [at]).length < PROPS_LIMITS.eachPlace);
+  }
+
+  /**
+   * The outdoor things of a universe born without a list of its own, or more of them for a place its list has none for (T834, `library.props`): the
+   * Artist writes them, the validator checks them, and the towns wear them as the Sculptor makes them. The world pays; a list that does not hold twice
+   * is a shortfall, and the world keeps what it had.
+   */
+  private async enrichProps(target: string): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined) return false;
+    const own = ownProps(this.repo.working);
+    if ((target === 'world') === !!own) return false;
+    const setting = this.config.complexes === true ? this.complexModule()?.setting : undefined;
+    const prefix = propModelId(setting ?? '', '');
+    const request = own ? `gli arredi all’aperto per il posto «${target}»` : 'gli arredi all’aperto di questo universo';
+    const lacking = (outcome: 'error' | 'invalid', reason: string) => void this.noteShortfall({ request, who: COMUNE, agent: 'artist', task: PROPS_TASK, outcome, reason });
+    let list: Awaited<ReturnType<typeof writeProps>>;
+    try {
+      const bible = readBible(this.repo.working);
+      list = await writeProps(
+        this.council,
+        {
+          places: own ? [target as PropPlace] : this.propPlaces(),
+          start: propsOf({ ...this.repo.working, [PROPS_FILE]: '' }, setting),
+          words: wordsOf(this.repo.working),
+          ...(bible ? { bible } : {}),
+          ...(this.repo.working['prompts/theme.md'] !== undefined ? { theme: this.repo.working['prompts/theme.md'].trim().slice(0, 3000) } : {}),
+          ...(own ? { had: own } : { sculpted: Object.entries(this.forms.models()).flatMap(([id, info]) => (setting && id.startsWith(prefix) ? [{ key: id.slice(prefix.length), name: info.name ?? id }] : [])) }),
+        },
+        { chi: COMUNE },
+      );
+    } catch (e) {
+      lacking('error', (e as Error).message);
+      return false;
+    }
+    if (!list) {
+      lacking('invalid', this.lastDiscard('artist', PROPS_TASK));
+      return false;
+    }
+    const text = writeWorldProps([...(own ?? []), ...list]);
+    const errors = this.validator.validateFile(PROPS_FILE, text);
+    if (errors.length) {
+      lacking('invalid', errors.join('; '));
+      return false;
+    }
+    this.repo.write(PROPS_FILE, text, PROPS_TASK);
+    this.applyFiles({ ...this.repo.working });
+    const c = this.commitContent(`artista: ${request} (${list.map((t) => t.name).join(', ')})`, PROPS_TASK, 'artist', COMUNE);
+    this.council.say('kernel', 'approva', `arredi all’aperto: ${list.map((t) => t.name).join(', ')} (commit ${c.id})`, undefined, PROPS_TASK);
+    return true;
   }
 
   /**
@@ -6408,7 +6478,7 @@ export class Kernel {
       if (!had || away < had.away || (ride && !had.ride)) out.set(model, { away: Math.min(away, had?.away ?? Infinity), ride: ride || had?.ride === true });
     };
     const complexes = this.complexModule();
-    const props = complexes ? wantedProps(complexes.spec.bricks).map((kind) => propModelId(complexes.setting, kind)) : [];
+    const props = complexes ? propsFor(propsOf(this.files, complexes.setting), placesOf(complexes.spec.bricks)).map((t) => propModelId(complexes.setting, t.key)) : [];
     let entered = Infinity;
     for (const id of this.ecs.query('pos')) {
       const p = this.ecs.get(id, 'pos') as { x: number; y: number };
@@ -10185,6 +10255,7 @@ export class Kernel {
       furnitureKinds: furnitureWanted.length - furnitureMissing.length,
       furnitureKindsWanted: furnitureWanted.length ? floorAt(furnitureWanted.length, c.entities) : 0,
       furnitureLacking: furnitureMissing,
+      ...((props) => (props.length ? { propsLacking: props } : {}))(this.propsLacking()),
       ...(this.lackingOpenings().length ? { openingsLacking: this.lackingOpenings() } : {}),
       ...((nl) => (nl.length ? { netsLacking: nl } : {}))(this.netsLacking(lands, cells)),
       ...(bands.length ? { bands } : {}),
@@ -10246,6 +10317,8 @@ export class Kernel {
         return this.enrichStructure(d.target as Role);
       case 'quarter':
         return this.enrichQuarter(d.target);
+      case 'props':
+        return this.enrichProps(d.target);
       case 'cast':
         return this.growCast(undefined);
       case 'rides':
@@ -16025,9 +16098,10 @@ export class Kernel {
 
   /**
    * The piece of furniture of a furnished building at a point of the simulation (T431): its box (`FormResult.furniture`) over the point's voxel
-   * column, standing on the storey of feet `feet` high (tiles): its foot within half a tile of them. Its name, and the building's concept.
+   * column, standing on the storey of feet `feet` high (tiles): its foot within half a tile of them. Its name, and the building's concept; of an
+   * outdoor thing of the universe in a complex (T834) its name and what one reads of it.
    */
-  private furnitureAt(x: number, y: number, feet: number): { name: string; in?: string } | undefined {
+  private furnitureAt(x: number, y: number, feet: number): { name: string; in?: string; about?: string } | undefined {
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
       const list = s.form.result?.furniture;
       if (!list?.length || s.id < 0 || !this.ecs.alive.has(s.id)) continue;
@@ -16041,6 +16115,8 @@ export class Kernel {
       const keys = out?.length ? pieceKeys(list) : [];
       const piece = list.find(({ box: b }, n) => vx >= b[0] && vx <= b[3] && vy >= b[1] && vy <= b[4] && Math.abs(b[2] - at) <= near && !out?.includes(keys[n]));
       if (!piece) continue;
+      const thing = this.forms.propOf(s.form.model, piece.prop);
+      if (thing) return { name: thing.name, about: thing.description };
       const concept = this.ecs.get(s.id, 'structure')?.concept;
       return { name: this.forms.info(piece.id)?.name ?? piece.id, ...(typeof concept === 'string' && concept ? { in: concept } : {}) };
     }
@@ -17689,7 +17765,10 @@ export class Kernel {
     const stand = this.cellarHeight(sid, p) ?? this.groundAt(p.x, p.y);
     const at = pieceFrame(piece.box, f.result.grid, f.vpt, f.base, { x: p.x, y: p.y, yaw: sfc.yaw, stand });
     if (![at.x, at.y, at.z, at.top, at.hx, at.hy].every(Number.isFinite)) return undefined;
-    const fitted: FittedComp = { of: building, key, model: piece.id, name: this.forms.info(piece.id)?.name ?? piece.id, yaw: sfc.yaw, hx: at.hx, hy: at.hy, z: at.z, top: at.top };
+    // An outdoor thing of the universe (T834) is what its list says it is, whatever its model was called.
+    const thing = this.forms.propOf(f.model, piece.prop);
+    const fitted: FittedComp = { of: building, key, model: piece.id, name: thing?.name ?? this.forms.info(piece.id)?.name ?? piece.id, yaw: sfc.yaw, hx: at.hx, hy: at.hy, z: at.z, top: at.top, ...(thing ? { about: thing.description } : {}) };
+    const light = piece.light && Number.isFinite(piece.light.high) ? { light: this.lampOf(piece.light.color, piece.light.high / f.vpt, p.x) } : {};
     const chunk: string | undefined = this.ecs.get(sid, 'chunk')?.key;
     const man = pieceModule([...this.modules.values()].map((m) => m.manifest), piece.id);
     const entry = man && this.modules.get(man.id);
@@ -17703,10 +17782,72 @@ export class Kernel {
       body: this.pieceBody(fitted),
       form: { model: piece.id, seed: PIECE_SEED, yaw: sfc.yaw } satisfies FormComp,
       fitted,
+      ...light,
       origin: { key: origin },
       ...(box ? { container: box } : {}),
       ...(chunk ? { chunk: { key: chunk } } : {}),
     });
+  }
+
+  /**
+   * The light of what glows at night (T834): a component as any module's, `high` tiles over the floor its thing stands on, which the kernel turns on
+   * at dusk and off at dawn (`night`, `lampsTick`).
+   */
+  private lampOf(color: string, high: number, x: number): { radius: number; color: string; high: number; night: true; lit: boolean } {
+    return { radius: Kernel.LAMP_REACH, color, high: Math.round(high * 100) / 100, night: true, lit: this.lampsOn(x) };
+  }
+
+  /** How far a lamp of a street or of a yard reaches (tiles), and the daylight under which it is on. */
+  static LAMP_REACH = 5;
+  static LAMP_DUSK = 0.4;
+
+  private lampsOn(x: number): boolean {
+    return this.daylight(x) < Kernel.LAMP_DUSK;
+  }
+
+  /** The time of the world the lamps were looked at last. */
+  private lampsAt = -Infinity;
+
+  /**
+   * The lights that burn only at night (T834), once a second of the world: every `light` with `night` is lit while it is dark where it stands. A lamp
+   * a net put on its spot (a model of the library, no module) that glows gets its light here, once its form is known.
+   */
+  private lampsTick(): void {
+    if (this.mirror || (this.time >= this.lampsAt && this.time - this.lampsAt < 1)) return;
+    this.lampsAt = this.time;
+    for (const id of this.ecs.query('spot', 'form', 'pos')) {
+      if (this.ecs.has(id, 'light') || this.ecs.has(id, 'module')) continue;
+      const fc: FormComp = this.ecs.get(id, 'form');
+      const lamp = this.modelLight(fc.model, fc.seed);
+      if (lamp) this.ecs.set(id, 'light', this.lampOf(lamp.color, lamp.high, this.ecs.get(id, 'pos').x));
+    }
+    for (const id of this.ecs.query('light', 'pos')) {
+      const l = this.ecs.get(id, 'light');
+      if (l?.night !== true) continue;
+      const lit = this.lampsOn(this.ecs.get(id, 'pos').x);
+      if (l.lit !== lit) this.ecs.set(id, 'light', { ...l, lit });
+    }
+  }
+
+  /** What glows in a model of the library once its form is ready: its colour, how high its middle is (tiles); null where nothing does. */
+  private modelLights = new WeakMap<object, { color: string; high: number } | null>();
+  private modelLight(model: string, seed: number): { color: string; high: number } | undefined {
+    const f = this.forms.get(model, seed);
+    if (f?.status !== 'ready' || !f.result) return undefined;
+    const known = this.modelLights.get(f.result);
+    if (known !== undefined) return known ?? undefined;
+    const g = f.result.grid;
+    let n = 0, high = 0, color = '';
+    for (let i = 0; i < g.cells.length; i++) {
+      const e = g.cells[i] ? f.result.palette[g.alphabet[g.cells[i]]] : undefined;
+      if (!e?.glow || !e.color || e.hidden) continue;
+      n++;
+      high += Math.floor(i / (g.X * g.Y));
+      color ||= e.color;
+    }
+    const out = n ? { color, high: Math.max(0, high / n - f.base) / f.vpt } : null;
+    this.modelLights.set(f.result, out);
+    return out ?? undefined;
   }
 
   /** A piece's thing leaves the world (T514): what its container holds stays by its origin, as the save keeps it. */
@@ -23204,7 +23345,7 @@ export class Kernel {
         const pk = this.ecs.get(id, 'pickup');
         const use = pk ? this.itemUseWords(pk.item) : [];
         if (!text) {
-          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: fu ? `un mobile: ${fu.name}` : `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
+          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: fu ? (fu.about ?? `un mobile: ${fu.name}`) : `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
           // Without the Council (T665): what is already written of it, its description and its story; no new text.
           const plain = [what.description, (what as { lore?: string }).lore].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
           if (this.councilAbsent('text.examine')) text = plain;
@@ -23270,7 +23411,7 @@ export class Kernel {
         entity: id,
         key: pk ? pk.item : (modId ?? (this.ecs.has(id, 'fitted') ? `piece:${this.ecs.get(id, 'fitted').model}` : this.nameOf(id))),
         name: this.nameOf(id),
-        description: info?.description ?? (m ? `${m.description ?? ''}${identity ? ` ${identity.look}` : ''}` : this.ecs.has(id, 'fitted') ? `un mobile: ${this.nameOf(id)}` : ''),
+        description: info?.description ?? (m ? `${m.description ?? ''}${identity ? ` ${identity.look}` : ''}` : this.ecs.has(id, 'fitted') ? ((this.ecs.get(id, 'fitted') as FittedComp).about ?? `un mobile: ${this.nameOf(id)}`) : ''),
         tags: info?.tags ?? m?.tags ?? [],
         container: this.ecs.has(id, 'container'),
         // What the target is, for the Narrator's prompt (English since T310b; the offline Council reads it too).
@@ -28935,7 +29076,7 @@ export class Kernel {
     const thing = this.pieceAt(cx, cy, feet);
     if (thing !== undefined && this.ecs.has(thing, 'module')) return describe(thing);
     const piece = this.furnitureAt(cx, cy, feet);
-    if (piece) return { kind: 'entity', name: piece.name, description: piece.in ? `Arredo — ${piece.in}` : 'Arredo', ...(thing !== undefined && this.ecs.has(thing, 'container') ? { extra: 'E per aprire' } : {}) };
+    if (piece) return { kind: 'entity', name: piece.name, description: piece.about ?? (piece.in ? `Arredo — ${piece.in}` : 'Arredo'), ...(thing !== undefined && this.ecs.has(thing, 'container') ? { extra: 'E per aprire' } : {}) };
     if (thing !== undefined) return describe(thing);
     const t = this.tileAt(Math.floor(cx), Math.floor(cy));
     // The water of the place: a named river/lake from the atlas (T706), else its region's water from the reserve (T662).
@@ -29238,7 +29379,7 @@ export class Kernel {
         this.config.nature.oxygen,
         this.config.nature.relief === 'true',
         climatesOf(this.config.nature),
-        { customTheme, planets: this.planets() },
+        { customTheme, planets: this.planets(), propPlaces: this.propPlaces() },
       );
       if (customTheme && plan.naturePatch && Object.keys(plan.naturePatch).length) {
         const nextNature = repairNature({ ...this.config.nature, ...plan.naturePatch });
@@ -29256,6 +29397,9 @@ export class Kernel {
         this.writeCommanded('universe.json', JSON.stringify({ ...rawCfg, nature: nextNature, hydro: nextHydro }, null, 2) + '\n');
       }
       for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src, GENESIS_PLAN_WRITERS[p]);
+      // The outdoor things of the world of before go with it (T834): this one has its own, or those its age starts from.
+      if (plan.files[PROPS_FILE] === undefined && this.repo.working[PROPS_FILE] !== undefined) this.repo.write(PROPS_FILE, null);
+      if (plan.propsMissing) this.noteShortfall({ request: 'gli arredi all’aperto di questo universo', who: COMUNE, agent: 'artist', task: 'genesis.style', outcome: 'invalid', reason: plan.propsMissing });
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
       // Example content shipped on disk makes room for the generated world; a thing the wind rolls that the Cartographer gave a terrain
       // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world. In a void world the seed's capsule
@@ -30232,6 +30376,7 @@ export class Kernel {
     this.updateChunks();
     // The furniture of the interiors (T514): its things where the buildings' forms have it, before the solids are made.
     this.syncFitted();
+    this.lampsTick();
     this.waterTick();
     // Cellular automata (T482): deterministic step on the loaded window; stopped when `pace` is `hold`.
     this.automata.tick(this.paceHeld());
@@ -30321,6 +30466,7 @@ export class Kernel {
     this.pumpNets(this.heldTicks);
     this.updateChunks();
     this.syncFitted();
+    this.lampsTick();
     this.pumpDevelopment();
     this.rebuildSolids();
     if (this.runesDirty) this.runeTiles = tileIndex(this.runeList());

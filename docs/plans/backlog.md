@@ -10727,7 +10727,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `markovjunior-modelli.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T833`.
 - Dipende da: T832
 
-### T834 · Gli arredi dei complessi sono del loro mondo, lunghi quanto serve, e sono cose — `da fare`
+### T834 · Gli arredi dei complessi sono del loro mondo, lunghi quanto serve, e sono cose — `fatto` (`41242ca6`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 6
 - Step: 47
 - Confine: compito del Concilio (l'elenco degli arredi lo scrive lui alla Genesi, nei dati dell'universo) e seme (l'elenco di partenza di ogni tema, in `world.settings` accanto a mezzi e mobili); nel kernel resta chi li posa (K3) → espone: la voce dell'elenco e chi la scrive, nel Contratto
@@ -10748,6 +10748,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: sale di uno da quella del base quando chiudi.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `strutture-modulari.md`, `concilio.md`, `costi.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T834`.
+- Esito: arredi all'aperto di ogni universo in `world/props.json` (campo `props` di `genesis.style`, compito `library.props`, elenchi di partenza nel seme), a misura vera anche su due vani, con nome, menu e luce di notte; complessi già visti rifatti uguali con gli arredi nuovi; kernel 0.14.70, ADR-0450, `3d` fuso. Manca: sedersi (aspetta T832), gli arredi lungo le strade (T835), gli ornamenti (T836). Non provato: il multigiocatore a schermo (solo i test degli elenchi) e «Altro…» col Concilio vero. Sicurezza: nessuna superficie nuova.
 
 ### T835 · L'arredo di strada di ogni mondo, e i cartelli che dicono dove si va — `da fare`
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 8

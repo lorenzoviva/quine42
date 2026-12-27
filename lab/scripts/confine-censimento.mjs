@@ -211,6 +211,7 @@ const FILES = {
   'windborne.ts': ['M', 'ciò che il vento porta'],
   'wordlists.ts': ['P', 'le parole che riconoscono una cosa dal nome, come dati: mai un’espressione'],
   'worldPace.ts': ['P', 'il ritmo del mondo'],
+  'worldprops.ts': ['P', 'gli arredi all’aperto di un universo: la voce, i tetti, chi vale (l’elenco è dell’universo, il punto di partenza del seme)'],
   'worldlexicon.ts': ['D', 'vocabolario: i nomi terrestri fuori posto'],
   'worldnet.ts': ['M', 'le reti del mondo'],
   'worldparts.ts': ['C', 'le parti del mondo dello Scultore'],

@@ -1,0 +1,149 @@
+// The Artist writes the outdoor things of its universe (T834, ADR-0450): what stands on the roofs, in the yards, in the gardens and along the
+// streets of this world and of no other (worldprops.ts). At the Genesis the list comes with the style guide (`genesis.style`: whoever says how the
+// houses look says what stands before them), so a birth has no call more; a world born before asks for its own once, with the deferred generation,
+// and a world that plays may be given more for a place its towns have and its list does not (`library.props`). A list that does not hold goes back
+// once with the reasons; the second time the world keeps what it had, the seed's to start from, and the ledger of the shortfalls says it.
+
+import type { Schema } from '../ai/models';
+import { metaBreak } from '../fourthwall';
+import { plainProp, PROP_CLASSES, PROP_PLACES, PROPS_LIMITS, worldPropsErrors, type PropPlace, type WorldProp } from '../worldprops';
+import type { Bible, Council } from './council';
+
+/** How many answers a list has: the second with the reasons of the first. */
+export const PROPS_ROUNDS = 2;
+
+/** The task of the census that writes the list of a world already born, or adds to it. */
+export const PROPS_TASK = 'library.props';
+
+const L = PROPS_LIMITS;
+
+/** The list in an answer: in the style guide's (`genesis.style`) and alone (`library.props`). */
+export const PROPS_FIELD_SCHEMA: Schema = {
+  type: 'ARRAY',
+  description: `the outdoor things of this world, at most ${L.most}`,
+  items: {
+    type: 'OBJECT',
+    properties: {
+      key: { type: 'STRING', description: 'its short name in English: lowercase letters and dashes (bench, water-pump)' },
+      name: { type: 'STRING', description: 'what the people of this world call it, in the language of the world' },
+      description: { type: 'STRING', description: 'one sentence in the language of the world: what whoever passes by sees or knows of it, never how it is drawn' },
+      look: { type: 'STRING', description: 'in English, for the Sculptor: its shape, its parts, its materials and colours' },
+      class: { type: 'STRING', enum: [...PROP_CLASSES] },
+      places: { type: 'ARRAY', items: { type: 'STRING', enum: [...PROP_PLACES] } },
+      width: { type: 'NUMBER', description: `tiles, its long side: 0.5 to ${L.width} by halves` },
+      depth: { type: 'NUMBER', description: `tiles: 0.5 to ${L.solid}; ${L.depth} only for what one walks under` },
+      height: { type: 'NUMBER', description: `tiles: 0.5 to ${L.height}; at most ${L.roof} on a roof` },
+      weight: { type: 'INTEGER', description: `how common it is, 1 to ${L.weight}` },
+      tall: { type: 'BOOLEAN', description: 'true only for what stands on the roof of a tall building alone' },
+      light: { type: 'BOOLEAN', description: 'true if it gives light at night' },
+    },
+    required: ['key', 'name', 'description', 'look', 'class', 'places', 'width', 'depth', 'height', 'weight'],
+  },
+};
+
+const PLACE_WORDS: Readonly<Record<PropPlace, string>> = { roof: 'on the flat roofs', yard: 'in the paved yards', garden: 'in the gardens', lane: 'along the lanes', street: 'along the streets' };
+
+const brief = (p: WorldProp) => `${p.key} (${p.tiles.join('×')}; ${p.places.join(', ')})`;
+
+/**
+ * What the Artist is asked of the list: whose it is, what a thing says, the measures the kernel holds it to, the places the world has, the list
+ * its age starts from as an example.
+ */
+export function propsAsk(places: readonly PropPlace[], start: readonly WorldProp[]): string {
+  return [
+    `Write in "props" the outdoor things of the towns of this world: what stands ${places.map((p) => PLACE_WORDS[p]).join(', ')}, as the people of this age and this land have them and as this bible tells them. It is this world's own list, never a general one: name what belongs to this place and to no other, and leave out whatever its age does not have.`,
+    `${L.least} to ${L.most} things, every one a model to sculpt, so only what one recognises at a glance; at least ${L.eachPlace} for each of: ${places.join(', ')} (one thing may stand in more places). No people, no animals, nothing one rides or drives, nothing one enters, no writing on it.`,
+    `Measures in tiles (a tile is about a metre, a person 1.5 tall): each thing as large as it is in the world, for the kernel never makes it smaller to fit: a bench for three people is 3 wide. At most ${L.width} wide (the long side), ${L.solid} deep (${L.depth} only for what one walks under: a crown, a pergola, at least ${L.over} tall) and ${L.height} tall, at most ${L.roof} tall if it stands on a roof.`,
+    `The common things of an age like this, as an example of the form: ${start.map(brief).join(', ')}. Keep those this world would have, with its own name and look, drop the others, add its own.`,
+  ].join('\n');
+}
+
+type Raw = Record<string, unknown>;
+const isRaw = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
+const halves = (v: unknown): unknown => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0.5, Math.round(v * 2) / 2) : v);
+
+/**
+ * The list of an answer as the library writes a thing, before anyone says whether it holds: the measures by halves with the long side first, a
+ * weight within its bounds, a switch that is off left out. What it does not have stays missing, for the reasons to say it.
+ */
+export function propsOfAnswer(raw: unknown): unknown {
+  const list = isRaw(raw) ? raw.props : raw;
+  if (!Array.isArray(list)) return list;
+  return list.map((p) => {
+    if (!isRaw(p)) return p;
+    const { width, depth, height, weight, tall, light, ...rest } = p;
+    const [w, d] = [halves(width), halves(depth)];
+    const turned = typeof w === 'number' && typeof d === 'number' && d > w;
+    return {
+      ...rest,
+      ...(typeof p.key === 'string' ? { key: p.key.trim().toLowerCase().replace(/[\s_]+/g, '-') } : {}),
+      ...(Array.isArray(p.places) ? { places: [...new Set(p.places)] } : {}),
+      tiles: Array.isArray(p.tiles) ? p.tiles : turned ? [d, w, halves(height)] : [w, d, halves(height)],
+      ...(typeof weight === 'number' && Number.isFinite(weight) ? { weight: Math.max(1, Math.min(L.weight, Math.round(weight))) } : {}),
+      ...(tall === true ? { tall: true } : {}),
+      ...(light === true ? { light: true } : {}),
+    };
+  });
+}
+
+/** Why a list of an answer does not hold (`worldPropsErrors`), or what of it breaks the fourth wall: a name and a description are read in the world. */
+export function propsProblems(list: unknown, places: readonly PropPlace[], words: readonly string[]): string[] {
+  const errs = worldPropsErrors(list, places);
+  if (errs.length) return errs;
+  return (list as WorldProp[]).flatMap((p) => {
+    const m = metaBreak(`${p.name}. ${p.description}`, [...words]);
+    return m ? [`props.${p.key}: «${m}» rompe la quarta parete`] : [];
+  });
+}
+
+/** What the writer of a list knows of the world. */
+export interface PropsRequest {
+  /** The places its towns have (of the sets of its complexes, and its streets). */
+  places: readonly PropPlace[];
+  /** The seed's list for its age. */
+  start: readonly WorldProp[];
+  bible?: Pick<Bible, 'title' | 'tone' | 'summary' | 'places'>;
+  theme?: string;
+  /** What the library sculpted before the world had a list: kept, under the same key, where this world would have it. */
+  sculpted?: ReadonlyArray<{ key: string; name: string }>;
+  /** Its own list, where it has one: only what is missing is asked. */
+  had?: readonly WorldProp[];
+  words: readonly string[];
+}
+
+/**
+ * The list of a world already born (`library.props`), or what is added to the one it has (`had`): the Artist's answer, checked, sent back once with
+ * the reasons. Undefined where the second does not hold either (the reasons are in what the kernel said last).
+ */
+export async function writeProps(council: Council, req: PropsRequest, opts: { chi?: string } = {}): Promise<WorldProp[] | undefined> {
+  const room = L.most - (req.had?.length ?? 0);
+  if (room < 1) return undefined;
+  const world = req.bible ? `The world: «${req.bible.title}». Tone: ${req.bible.tone}\nSummary: ${req.bible.summary}\nPlaces: ${req.bible.places.join('; ')}` : '';
+  const ask = req.had
+    ? [
+        world,
+        `This world has its outdoor things already: ${req.had.map((p) => `${p.name} [${brief(p)}]`).join(', ')}. Its towns now have places with too few of them: write in "props" only the new things, 2 to ${Math.min(6, room)}, that stand ${req.places.map((p) => PLACE_WORDS[p]).join(', ')}, at least ${L.eachPlace} for each of: ${req.places.join(', ')}; as this age and this land have them, none like those it has. No people, no animals, nothing one rides, nothing one enters, no writing.`,
+        `Measures in tiles (a person is 1.5 tall), as large as each is in the world: at most ${L.width} wide, ${L.solid} deep (${L.depth} only for what one walks under), ${L.height} tall, ${L.roof} on a roof.`,
+      ]
+    : [
+        world,
+        req.theme ? `Theme: ${req.theme}` : '',
+        propsAsk(req.places, req.start),
+        req.sculpted?.length ? `These were sculpted already in this world: ${req.sculpted.map((p) => `${p.key} «${p.name}»`).join(', ')}. For those this world would have write the same key; leave out those it would not.` : '',
+      ];
+  let prompt = ask.filter(Boolean).join('\n');
+  for (let round = 0; round < PROPS_ROUNDS; round++) {
+    const answer = await council.ask<unknown>('artist', PROPS_TASK, prompt, { type: 'OBJECT', properties: { props: PROPS_FIELD_SCHEMA }, required: ['props'] }, { data: { places: req.places, start: req.start, had: req.had }, ...(opts.chi ? { chi: opts.chi } : {}) });
+    const list = propsOfAnswer(answer);
+    const whole = req.had && Array.isArray(list) ? [...req.had, ...list] : list;
+    const errs = req.had && Array.isArray(list) && list.length > room ? [`props: al più ${room} cose in più`] : propsProblems(whole, req.places, req.words);
+    if (!errs.length) {
+      const said = (list as WorldProp[]).map(plainProp);
+      council.say('artist', 'propone', `gli arredi all’aperto di questo mondo: ${said.map((p) => p.name).join(', ')}`, undefined, PROPS_TASK);
+      return said;
+    }
+    council.say('kernel', 'scarta', `arredi all’aperto: ${errs.slice(0, 6).join('; ')}`, 'artist', PROPS_TASK);
+    prompt = `${ask.filter(Boolean).join('\n')}\n\nYour answer before did not hold: ${errs.join('; ')}. Write the whole answer again.`;
+  }
+  return undefined;
+}

@@ -123,13 +123,13 @@ function pointOf(p: Pick<BalconyPlace, 'at' | 'd'>, u: number, v: number, z: num
  * of its storey, over its whole slab, nothing stands (a lamp, a tree, a cart, a model of the library that rises from the ground).
  */
 export function balconyClear(g: BalconyGrid, p: Pick<BalconyPlace, 'at' | 'd'>): boolean {
+  return balconyRoom(p, (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < g.X && y < g.Y && z < g.Z && !g.cells[x + y * g.X + z * g.X * g.Y]);
+}
+
+/** Every voxel of the room a balcony wants free, while `each` says true of them; whether it did of all (T834: the outdoor things keep out of it). */
+export function balconyRoom(p: Pick<BalconyPlace, 'at' | 'd'>, each: (x: number, y: number, z: number) => boolean): boolean {
   for (let z = -BALCONY.clear; z < H; z++)
-    for (let v = 0; v < BALCONY.depth; v++)
-      for (let u = BALCONY.margin; u < C - BALCONY.margin; u++) {
-        const [x, y, gz] = pointOf(p, u, v, z);
-        if (x < 0 || y < 0 || gz < 0 || x >= g.X || y >= g.Y || gz >= g.Z) return false;
-        if (g.cells[x + y * g.X + gz * g.X * g.Y]) return false;
-      }
+    for (let v = 0; v < BALCONY.depth; v++) for (let u = BALCONY.margin; u < C - BALCONY.margin; u++) if (!each(...pointOf(p, u, v, z))) return false;
   return true;
 }
 
