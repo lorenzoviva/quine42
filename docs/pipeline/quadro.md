@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 27/12/2026 alle 14:06 CET, epoca 1305 (claude). Crediti: vedi `stato`.
+Aggiornato il 27/12/2026 alle 14:13 CET, epoca 1305 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -21,16 +21,16 @@ Aggiornato il 27/12/2026 alle 14:06 CET, epoca 1305 (claude). Crediti: vedi `sta
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio.
 - **Su Claude, in corso, tutti e due alla suite finale:** `T795` (impianti e ipogei del Concilio, `extra`), partita alle 13:24, verso le 14:15; `T833` (i mezzi di terra, `max`), in coda dietro di lei, verso le 15:15.
-- **Il riavvio è prenotato** (`riavvia --dopo T849`, 14:02): finché `T795` e `T833` non finiscono e `T849` non è nel base non parte altro, nemmeno sul posto libero. Integra i tre man mano. Subito dopo il riavvio `lancia T835 --rischio` e `lancia T828 --rischio`. Se alle 16:20 `T833` è ancora lontano dalla fine: `riavvia --annulla`, `lancia T828 --rischio`, e il riavvio aspetta il prossimo paio vicino. Lo stesso se `T849` resta fermo sulla settimana di Gemini: `T847` da solo basta, il riavvio si dà senza di lui.
+- **Il riavvio è prenotato** (`riavvia --dopo T849`, 14:02; `T849` è nel base): finché `T795` e `T833` non finiscono non parte altro, nemmeno sul posto libero. Integra i due man mano. Subito dopo il riavvio `lancia T835 --rischio` e `lancia T828 --rischio`. Se alle 16:20 `T833` è ancora lontano dalla fine: `riavvia --annulla`, `lancia T828 --rischio`, e il riavvio aspetta il prossimo paio vicino.
 - **L'ordine su Claude:** su un posto `T833`, `T835`, `T839` (il traffico), `T789`; sull'altro `T795`, `T828`, `T813`, `T838`, `T836`, `T823`. **Tutti prima di `T840`** (autore, 27/12: i mondi si rifanno una volta sola): circa 20 ore dalle 11:30 del 27, se non ci sono fermate. `T845` (la gente sale le scale, approvato il 27) accanto a `T840`, che non lo aspetta. `T840` (i tre mondi nuovi al posto dei vecchi) parte entro il **29 a mezzogiorno**; poi `T841` (le altre tre Genesi, 6 ore l'una) e `T842` (la run 6).
-- **Su `hydrogen`:** `T847` (la ripresa dopo la rete) è nel base e vale dal riavvio; `T849`, dalle 14:03, ne chiude un buco: per 2-30 secondi dopo la fine di una suite il task svegliato sembrava ancora fermo, e il controllo (ogni 60 s) lo avrebbe fermato. Poi niente su Gemini fino al 29/12: resta il 3 %, e `neon` consuma da 2 a 6 volte la stima.
+- **Su Gemini niente fino al 29/12:** resta il 2 % della settimana, e `neon` consuma da 2 a 6 volte la stima. `T847` e `T849` (la ripresa dei task fermi per la rete) sono nel base e valgono dal riavvio.
 - **Lasciato aperto dai task finiti, già nei blocchi:** targhe, insegne e nomi delle linee in un mondo appena nato: punto 5 di `T835`. L'«Ippodromo» senza ippodromo, i tavoli nei box, il centro commerciale e la difesa promessi dalla bibbia che prendono un edificio qualunque: `T795`. In molti l'etichetta di chi cammina non dice dove va: `T838`. Gatti e muli generici, la gente per il castello di Roccaserena: `T840`. Arredi di cortile e castello visti in molti: `T842`. Chi ha il letto di sopra dorme per terra: `T845`. La testa fuori dall'utilitaria: `T833`. Le grandi opere degli altri mondi: `T846` (domanda 14).
 - **Gli arredi sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`. **Lo stesso per mezzi, mobili e stanze** (`T823`).
 - **Se il tempo o la settimana stringono** (si guarda il 28 alle 20): `T840` smette di aspettare, nell'ordine, `T789` (entra da sé aprendo un mondo), `T823` e `T839` (vogliono poi un altro giro del generatore), che vanno a dopo il reset. Poi la run 6 parte coi mondi pronti: si toglie `T841` dalle dipendenze di `T842`.
 - **Coppie da evitare** (stessi file): `T835` con `T833`, `T836` e `T838`; `T795` con `T838` (`contract.ts`, il censimento dei compiti); `T813` e `T838` con `T845` (`npc/`, `hoverAt`); `T823` con `T839` (i mezzi di `world.settings`).
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti; i task piccoli (`T836`, `T828`) fanno i test mirati e la lasciano al primo grande che finisce più avanti.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T789`, `T795`, `T813`, `T823`. Le espressioni che nel kernel riconoscono le cose di un mondo dal nome sono 110 in 32 file (più 67 nei modelli locali): `tests/contratto.test.ts` non le lascia crescere. Finiti gli step 46 e 47, della Fase I restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
-- **Integrati di recente** (`dossier Txx`): `T847`, `T848` (le cartelle temporanee), `T837` (il castello, ADR-0452), `T832` (le pose e i posti, ADR-0451), `T834` (gli arredi all'aperto, ADR-0450), `T830` (ADR-0449), `T831` (ADR-0448), `T817` (i suoni da far ascoltare all'autore con `lab/banco/effetti/`).
+- **Integrati di recente** (`dossier Txx`): `T849`, `T847`, `T848` (le cartelle temporanee), `T837` (il castello, ADR-0452), `T832` (le pose e i posti, ADR-0451), `T834` (gli arredi all'aperto, ADR-0450), `T830` (ADR-0449), `T831` (ADR-0448), `T817` (i suoni da far ascoltare all'autore con `lab/banco/effetti/`).
 
 ## Attese dall'autore
 
@@ -49,4 +49,4 @@ Aggiornato il 27/12/2026 alle 14:06 CET, epoca 1305 (claude). Crediti: vedi `sta
 ## Ultime 2 epoche
 
 - **1304 (claude):** `T847` nel base, scritto e lanciato `T849` che lo completa, riavvio prenotato.
-- **1305 (claude):** controllati i tre task in corso, tutti vivi; niente da decidere fino alla fine di `T795`.
+- **1305 (claude):** `T849` nel base, la sua regola provata su 46 errori veri nelle conversazioni dal 15/12.
