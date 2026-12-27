@@ -10615,7 +10615,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: i punti 1 e 2 con le risposte vere nel banco, i documenti allineati, righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T827`.
 - Esito: provate tutte le 9 domande dei moduli su OpenRouter (`prova-openrouter.md`, spesi 0,017 $, `zdr: true` su testo libero e Jev, `choose` scelta da Jev, `say-steer` resistente all'ordine) e aggiornati README del banco, `docs/architettura/gemini.md`, ADR-0426 (con la scelta 1A del 26/12), ADR-0204 e `docs/sicurezza/registro.md` (V-068); `lua.write` uscita media con ragionamento misurata a 697 token su OpenRouter contro 480 in `CALL_TOKENS` (`src/kernel/coefficients.ts` invariato); resta non provato l'Attore a pagamento e la cache di `lua.write` su OpenRouter
 
-### T828 · I binari interi: la stazione della metropolitana, la pendenza fra due tratti; e a schermo chi passa dal ponte — `da fare`
+### T828 · I binari interi: la stazione della metropolitana, la pendenza fra due tratti; e a schermo chi passa dal ponte — `fatto` (`3e9a1c86`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 11
 - Step: 47
 - Confine: bugfix, a schermo (`src/render/`); nel kernel solo se la galleria finisce davvero dove finiscono le rotaie → espone: niente
@@ -10631,6 +10631,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
 - Quando è fatto: i tre posti senza gradino nelle foto, test e typecheck verdi, `reti-del-mondo.md` («Come si vede», `drawTrack`); righe `CONFINE:` e Sicurezza; commit su `task/T828`.
 - Dipende da: T821
+- Esito: rotaie della metropolitana intere (lungo i pezzi, archi compresi, con la bocca della galleria nel taglio) e pendenza di due caselle fra tratti e fra luoghi, solo in `src/render/`; test nuovi, `reti-del-mondo.md`, foto e banco. Manca: treni sotto il suolo (non esistono), carrozza che scatta di 0,33 caselle al cambio di livello (circa dieci righe in `entities.ts`, stima), rotaie nei tunnel delle ferrovie a terra. Difetti visti: `aurora` `-1,-3#s0` al secondo 533 del giorno 1, due persone dormono a 1,7 e 2 caselle dal loro posto; `aurora` `0,-2`, stessa ora, Mirella Palaferma dorme fuori o sulla soglia a `11,2, -32,3`. Non provato: in molti, suite intera (kernel non toccato).
 
 ### T829 · Prima di «Entra nel mondo» il mondo sta fermo: in lobby niente fame né sete — `fatto` (`3118a3ac`)
 - Pipeline: neon · sforzo high · stima 1% · approvato · priorità 1

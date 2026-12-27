@@ -47,7 +47,7 @@ luoghi sono d'accordo è il **pezzo** della sua linea ([Le vie del campo](#le-vi
 | `src/kernel/seatworks.ts` | le opere su un luogo (`PlaceWorks`: impalcati, scavi, pile), dove sta un corpo (`workFloor`, `deckTooLow`), la terra intatta (`pinnedLevels`), il filo (`worksView`, `readWorks`) |
 | `src/kernel/netsite.ts` | la terra già vista: il rilievo del suolo libero (`landOf`, `openLand`, `touchedTiles`, `landText`, `readLand`), la stanza di un confine e di un angolo (`borderRoom`, `cornerRooms`), la revisione di un piano (`PlanWorks`, `addPart`, `readPlanWorks`, `stageAt`), il cantiere sulle caselle (`sitePlace`, `siteStages`: fasi, transenne, varchi), il filo (`siteView`, `readSite`), il registro (`readSites`) |
 | `src/kernel/netunder.ts` | le reti sotto il suolo su un luogo (`placeUnder`, `PlaceUnder`): gli scavi dei due strati, le bocche delle stazioni coi pozzi, i passaggi, i tombini; l'allaccio dei complessi (`spurOf`, `withSpurs`); ciò che resta ai lotti (`underKept`); il filo (`underView`, `readUnder`) |
-| `src/render/terrainmesh.ts` (`drawWorks`, `drawUnder`), `src/render/terrain.ts` | il disegno delle opere e dei fianchi nel terreno del luogo, lo scavo aperto nel taglio di chi ci sta; le gallerie sotto il suolo, i parapetti delle bocche, i tombini |
+| `src/render/terrainmesh.ts` (`drawWorks`, `drawUnder`, `drawTrack`, `railHeights`), `src/render/terrain.ts` (`trackDraw`, `buildCut`) | il disegno delle opere e dei fianchi nel terreno del luogo, lo scavo aperto nel taglio di chi ci sta; le gallerie sotto il suolo, i parapetti delle bocche, i tombini |
 | `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
 | `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima), `placeSpots()` e `composeSpots()` (i posti), `netName()` (i nomi delle vie e delle linee), `complexFronts()` (le porte dei complessi e i passi carrai) |
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
@@ -479,7 +479,8 @@ mancare, mai qualcosa deciso a mondo acceso.
 - **Ai client sottili**: `ChunkView.under` (`UnderView`), letto senza fidarsi (`readUnder`). Di un altro viandante il server dice anche
   l'altezza dei piedi quando non sta sul suolo della sua casella (`OtherView.z`, a sedicesimi; `readFeet` entro `FEET_LIMIT`): lo specchio
   lo tiene sul pavimento più vicino (in galleria, in cantina, a un piano, su un impalcato) e lo riporta sul suolo quando non la dice più.
-- **Come si vedono** (`drawUnder`): il camminamento e la cunetta, le traversine e la rotaia, la banchina con la riga verso il binario,
+- **Come si vedono** (`drawUnder`): il camminamento e la cunetta, il letto del binario (le rotaie le posa `drawTrack` lungo i pezzi, anche sugli
+  archi e di luogo in luogo, T828; una sezione coi binari non a cavallo del confine ha la rotaia casella per casella), la banchina con la riga verso il binario,
   le pedate, le pareti, la volta, il parapetto dei pozzi, l'architrave, il coperchio e i pioli di un tombino; il taglio di chi sta sotto
   il suolo apre lo scavo in cui sta (`Kernel.boreAt`).
 - **I tipi del seme** (`world.nets`): `neapolis` le fogne e la metropolitana, lo steampunk le fogne e la sotterranea
@@ -553,6 +554,16 @@ ADR-0410 (lo studio di T679 § 8; la riga C15 della catena; **la decisione dell'
   pianale (`standOnDeck`).
 - **Come si vede** (`drawTrack`, `Kernel.trackIn`): traversine e rotaie lungo ogni pezzo; a uno scambio le rotaie dei rami a cui non è
   girato sono aperte sulla prima casella, e accanto il segnale con la tavola nella direzione in cui porta.
+- **La pendenza** (`railHeights`, `railPoint`, puri, in `terrainmesh.ts`; `trackDraw` in `terrain.ts`; T828): dove un tratto sta un livello più su
+  le rotaie e le traversine vi salgono inclinate in `RAIL_RAMP` (due) caselle, **tutte prima della casella alta**: mai sotto il suolo su cui posano. La
+  quota fra due mezze caselle è una sola, e così quella di un vertice, qualunque pezzo e luogo vi arrivi: rettilinei, archi e vie del campo si toccano. Sotto
+  la rampa un letto del colore del suolo. Dove la linea è piana il disegno è quello di prima, al bit. Le quote del kernel non cambiano: il veicolo
+  sta sempre al livello più alto sotto la sua lunghezza (`railHeight`), e chi cammina sul suolo della casella. Un luogo legge anche i binari degli otto
+  attorno entro tre caselle (`TrackDraw.beyond`, mai disegnati), quindi la sua firma guarda anche i quattro agli angoli.
+- **In galleria** (T828): i pezzi degli strati `under` e `deep` posano sul pavimento del loro scavo, dove c'è. Nel taglio di chi ci sta, dove una galleria
+  prosegue oltre il disco la terra sopra finisce alla volta (`buildCut`): si vede la bocca in cui le rotaie continuano. Fra due volte a
+  quote diverse la più alta prosegue sopra l'altra: una faccia fra le due sarebbe una striscia attraverso le rotaie. Nello scavo coperto di una
+  sede **a terra** (il tunnel di una ferrovia) le rotaie non si disegnano ancora.
 - **Che cosa non c'è ancora**: i treni sotto il suolo, i binari doppi.
 
 ## I treni e le corse di linea
