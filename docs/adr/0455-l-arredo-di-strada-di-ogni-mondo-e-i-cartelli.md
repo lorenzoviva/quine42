@@ -53,4 +53,4 @@ Guardando, altre due: una cosa alta (un lampione, un palo) stava per il kernel s
 - La richiesta degli arredi cresce di circa 300 token, la risposta di quattro voci; un nome di via costa circa 25 token (`costi.md`). Una riga in più fra ciò che sa chi risponde a un viandante.
 - Confine: K5 (`world.form_show`, `status`), K2 (le garanzie del cordolo, un cartello che dice il vero), K3 (la lettura delle fermate nelle pause); il ritmo del segnale, i cartelli e i loro aspetti sono seme, l'elenco è del
   Concilio. Sicurezza: V-082.
-- Kernel 0.14.77, il contratto non cambia. Le insegne dei negozi nei luoghi già pianificati non arrivano da sé: stanno nel piano, come prima.
+- Kernel 0.14.76, il contratto non cambia. Le insegne dei negozi nei luoghi già pianificati non arrivano da sé: stanno nel piano, come prima.
