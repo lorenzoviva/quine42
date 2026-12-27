@@ -3,7 +3,7 @@
 // stands at a pose is asked of the kernel (`Fits`), which alone moves it.
 
 import { LANDCRAFT } from '../mj/classes';
-import { finite, HELM_EASE, HELM_POWER, HELM_TURN_WAY, helmCourse, ordersToward, REVERSE, TURN_AT_REST, turnBetween, VEHICLE_LIMITS, within, type VehiclePose, type VehicleSpec, type VehicleState } from './vehicle';
+import { finite, HELM_BEHIND, HELM_POWER, HELM_TURN_WAY, HELM_WAYS, helmCourse, ordersToward, REVERSE, TURN_AT_REST, turnBetween, VEHICLE_LIMITS, within, type HelmWay, type VehiclePose, type VehicleSpec, type VehicleState } from './vehicle';
 
 /** Whether a hull stands at a pose: on what carries it, in nothing solid. */
 export type Fits = (x: number, y: number, heading: number) => boolean;
@@ -113,6 +113,9 @@ export interface Driver {
 /** Who sits down to drive: they look at once. */
 export const newDriver = (): Driver => ({ looked: -Infinity, sought: -Infinity });
 
+/** How what goes by land takes a way at its back (`HELM_WAYS`): who is astride of it or behind it turns round with it. */
+const wayOf = (spec: Pick<VehicleSpec, 'kind'>): HelmWay => ((ride) => (ride === 'astride' || ride === 'afoot' ? HELM_WAYS.body : HELM_WAYS.wheels))(spec.kind && LANDCRAFT[spec.kind].ride);
+
 /** The distance of a point from the origin across a heading: the line along it the point is on. */
 const laneOf = (x: number, y: number, course: number): number => x * Math.cos(course) - y * Math.sin(course);
 
@@ -128,7 +131,7 @@ export function driveOrders(d: Driving, v: VehicleState, spec: VehicleSpec, leng
   // As slowly as the corner they are waiting for is taken.
   if (d.waits) return { thrust: Math.min(HELM_TURN_WAY, wheelsOf(spec, length).round / spec.speed), steer: 0 };
   const plain = Math.max(Math.cos(turnBetween(v.heading, d.course)), HELM_TURN_WAY);
-  const o = ordersToward(ontoLane(d, at.x, at.y, Math.max(1, 0.7 * length)), v, HELM_EASE);
+  const o = ordersToward(ontoLane(d, at.x, at.y, Math.max(1, 0.7 * length)), v, wayOf(spec));
   return { thrust: Math.min(plain, Math.max(o.thrust, HELM_TURN_WAY)), steer: o.steer };
 }
 
@@ -159,10 +162,11 @@ export function driveBy(v: VehicleState, spec: VehicleSpec, length: number, at: 
     }
   };
   const same = was && Math.abs(turnBetween(was.course, course)) < 1e-6 ? was : undefined;
-  if (Math.abs(turnBetween(v.heading, course)) > LOOK_AHEAD.turning) {
-    // Round a corner, slowing down for it: now, if there is room; else as soon as there is, if that is soon; else now all the same, and what is there stops it.
-    const d: Driving = { course }, round = wheelsOf(spec, length).tight * Math.abs(turnBetween(v.heading, course)) + length / 2;
-    for (let on = 0; on <= LOOK_AHEAD.corner; on += 2 * ds) {
+  const off = Math.abs(turnBetween(v.heading, course));
+  if (off > LOOK_AHEAD.turning) {
+    // Round a corner, slowing down for it: now, if there is room; else as soon as there is, if that is soon; else now all the same, and what is there stops it. Never on from the way back.
+    const d: Driving = { course }, round = wheelsOf(spec, length).tight * off + length / 2;
+    for (let on = 0; on <= (off > HELM_BEHIND ? 0 : LOOK_AHEAD.corner); on += 2 * ds) {
       const { far } = free(d, on + round, on);
       if (far >= on + round) return on ? { course, waits: true } : d;
       if (far < on) break;
@@ -221,7 +225,7 @@ function wayBack(v: VehicleState, spec: VehicleSpec, length: number, at: { x: nu
 export function drive(who: Driver, held: (action: string) => boolean, v: VehicleState, spec: VehicleSpec, length: number, at: { x: number; y: number }, now: number, fits: Fits): { thrust: number; steer: number } {
   const course = helmCourse(held);
   if (course === undefined) return delete who.doing, { thrust: 0, steer: 0 };
-  const plain = ordersToward(course, v, HELM_EASE);
+  const plain = ordersToward(course, v, wayOf(spec));
   if (plain.thrust < 0 && !who.doing?.back) return delete who.doing, plain;
   const same = who.doing?.course === course ? who.doing : undefined;
   const goes = same && (same.back || now - who.looked < LOOK_AHEAD.every * (v.bumped ? 3 : 1)) ? driveOrders(same, v, spec, length, at) : undefined;
@@ -235,11 +239,11 @@ export function drive(who: Driver, held: (action: string) => boolean, v: Vehicle
 
 // --- The hull that looks -------------------------------------------------------------------------------------------------------------
 
-/** The length of a hull (tiles), by its points (`hullPoints`). */
-export function hullLength(points: Float64Array): number {
-  let lo = Infinity, hi = -Infinity;
-  for (let i = 1; i < points.length; i += 2) (lo = Math.min(lo, points[i])), (hi = Math.max(hi, points[i]));
-  return hi >= lo ? hi - lo : 0;
+/** The box of a hull (tiles, in its own frame) by its points (`hullPoints`): across from, to; along its bow from, to. */
+export function hullBox(points: Float64Array): readonly [number, number, number, number] {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < points.length; i += 2) (x0 = Math.min(x0, points[i])), (x1 = Math.max(x1, points[i])), (y0 = Math.min(y0, points[i + 1])), (y1 = Math.max(y1, points[i + 1]));
+  return points.length ? [x0, x1, y0, y1] : [0, 0, 0, 0];
 }
 
 /**

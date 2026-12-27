@@ -397,7 +397,7 @@ async function welcome(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>): Promise
 /** What stands as a building and is not a house (T656: a well, a pump, a phone booth): right after the houses, its generic is a cottage of the seed. */
 const BUILT: ReadonlySet<string> = new Set(['building', 'monument']);
 /** The classes of the vehicles: what floats, what runs on rails; what goes by land says so in its manifest (`SeenModel.ride`). */
-const RIDES: ReadonlySet<string> = new Set(['vessel', 'railcar']);
+const RIDES: ReadonlySet<string> = new Set(['vessel', 'railcar', 'landcraft']);
 
 /**
  * The models the world lacks in the order the generation makes them (T818): what is seen from the start first, and of it the houses, what stands

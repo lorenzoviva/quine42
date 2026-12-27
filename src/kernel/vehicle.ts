@@ -315,16 +315,30 @@ export function helmCourse(held: (action: string) => boolean): number | undefine
 }
 
 /**
- * What brings a vehicle onto a heading (`helmOrders`): ahead with its bow coming round, astern where that is behind it. `keep`: how near its bow the course must come before a
- * hull going astern goes ahead again (on wheels nearly there, T833: a car against a wall backs until it points away from it, or it would touch it again at once).
+ * How a vehicle takes a way at its back (T833): past so much off its bow (`behind`, radians) it goes astern, from rest, or under way too (`brakes`); once astern it goes ahead again
+ * with its bow so near the way asked (`keep`). A hull comes about where it is under way; on wheels one brakes and backs, for a street is no lake, and backs until the car points away from
+ * the wall it touched; who rides astride or pushes by hand turns round, and backs only from what stops them.
  */
-export function ordersToward(course: number, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>, keep = HELM_KEEP): { thrust: number; steer: number } {
+export interface HelmWay {
+  behind: number;
+  keep: number;
+  brakes: boolean;
+}
+export const HELM_WAYS: Readonly<Record<'hull' | 'wheels' | 'body', HelmWay>> = {
+  hull: { behind: HELM_BEHIND, keep: HELM_KEEP, brakes: false },
+  wheels: { behind: HELM_BEHIND, keep: HELM_EASE, brakes: true },
+  body: { behind: Infinity, keep: HELM_EASE, brakes: false },
+};
+
+/** What brings a vehicle onto a heading (`helmOrders`): ahead with its bow coming round, astern where that is behind it, as it takes such a way (`HELM_WAYS`). */
+export function ordersToward(course: number, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>, how: HelmWay = HELM_WAYS.hull): { thrust: number; steer: number } {
   const off = turnBetween(finite(v.heading) ? v.heading : 0, course);
   const side = Math.abs(off);
   const was = finite(v.thrust) ? Math.sign(v.thrust) : 0;
   const going = finite(v.speed) && Math.abs(v.speed) > 1e-6 ? Math.sign(v.speed) : 0;
   // Stopped against something: the other way, if the bow must still turn (never astern into what stopped the stern).
-  const back = v.bumped && was ? was > 0 && side > HELM_EASE : going && side > (going < 0 ? keep : HELM_KEEP) ? going < 0 : side > HELM_BEHIND;
+  const goes = going && side > (going < 0 ? how.keep : HELM_KEEP) && !(how.brakes && going > 0 && side > how.behind);
+  const back = v.bumped && was ? was > 0 && side > HELM_EASE : goes ? going < 0 : side > how.behind;
   const along = Math.cos(off);
   return { thrust: back ? Math.min(along, -HELM_TURN_WAY) : Math.max(along, HELM_TURN_WAY), steer: within(off / HELM_EASE, [-1, 1]) };
 }
@@ -455,15 +469,23 @@ export function turnBetween(from: number, to: number): number {
 
 /**
  * The points of a hull (tiles from its middle, in its own frame) that must stand on what carries it: its columns with anything in them,
- * one every quarter of a tile and the outermost of every row; a hull with no form yet is the disc of its body.
+ * one every quarter of a tile and the outermost of every row, from the first row with one to the last (T833: a bumper between two rows was not
+ * there, and a car went a fifth of a tile into what it met); a hull with no form yet is the disc of its body.
  */
 export function hullPoints(columns: Uint8Array, X: number, Y: number, vpt: number): Float64Array {
   const stride = Math.max(1, Math.round(vpt / 4));
   const out: number[] = [];
   const add = (vx: number, vy: number) => out.push((vx + 0.5) / vpt - X / (2 * vpt), (vy + 0.5) / vpt - Y / (2 * vpt));
+  const filled = (vy: number): boolean => {
+    for (let vx = 0; vx < X; vx++) if (columns[vx + vy * X]) return true;
+    return false;
+  };
+  let y0 = 0, y1 = Y - 1;
+  while (y0 <= y1 && !filled(y0)) y0++;
+  while (y1 > y0 && !filled(y1)) y1--;
   const rows: number[] = [];
-  for (let vy = 0; vy < Y; vy += stride) rows.push(vy);
-  if (Y > 0 && rows[rows.length - 1] !== Y - 1) rows.push(Y - 1);
+  for (let vy = y0; vy < y1; vy += stride) rows.push(vy);
+  if (y1 >= y0) rows.push(y1);
   for (const vy of rows) {
     let first = -1, last = -1;
     for (let vx = 0; vx < X; vx++) {

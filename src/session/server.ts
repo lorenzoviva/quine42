@@ -1221,7 +1221,8 @@ export class SessionServer {
     if (k.carrierOf(at.entity)?.by === id) return undefined;
     // Beside its deck (T448), whose place one climbs to is within `BOARD_REACH`: its middle may be farther (the stern of a galleon).
     if (k.ecs.has(id, 'vehicle') && k.as(c.id, () => k.canBoard(id))) return undefined;
-    if (Math.hypot(p.x - at.x, p.y - at.y) > this.reach) return 'è troppo lontano';
+    // A vehicle as large as it is (T833): from beside its tail its middle may be farther than a step.
+    if (Math.min(Math.hypot(p.x - at.x, p.y - at.y), k.ecs.has(id, 'vehicle') ? k.hullAway(id, at.x, at.y) : Infinity) > this.reach) return 'è troppo lontano';
     // The water's surface between them (T481): what lies on the bed only for who dives to it, as the server has them; nothing above it from under it.
     if (k.as(c.id, () => k.acrossTheSurface(id))) return k.as(c.id, () => k.diving()) ? DIVE_WORDS.above : DIVE_WORDS.beneath;
     return undefined;

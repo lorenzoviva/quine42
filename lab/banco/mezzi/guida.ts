@@ -6,8 +6,8 @@
 //
 // `--prima`: as it went before T833 (a boat on the land); `--dritto`: on wheels, but steering where the key says whatever is there.
 import { LAND_KINDS, LANDCRAFT, isLandKind, type LandKind } from '../../../src/mj/classes';
-import { HELM_EASE, helmCourse, helmOrders, hullPoints, newVehicle, ordersToward, toWorld, vehicleSpecOf, vehicleStep, type VehicleState } from '../../../src/kernel/vehicle';
-import { drive, GRAZE, grazed, hullLength, hullRim, landStep, newDriver } from '../../../src/kernel/wheels';
+import { HELM_WAYS, helmCourse, helmOrders, hullPoints, newVehicle, ordersToward, toWorld, vehicleSpecOf, vehicleStep, type VehicleState } from '../../../src/kernel/vehicle';
+import { drive, GRAZE, grazed, hullBox, hullRim, landStep, newDriver } from '../../../src/kernel/wheels';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const has = (f: string) => argv.includes(f) && !!argv.splice(argv.indexOf(f), 1);
@@ -60,7 +60,7 @@ const report: string[] = [];
 for (const kind of kinds) {
   const [w, l] = LANDCRAFT[kind].tiles;
   const X = Math.round(w * 20 * 0.92), Y = Math.round(l * 20 * 0.97);
-  const pts = hullPoints(new Uint8Array(X * Y).fill(1), X, Y, 20), long = hullLength(pts);
+  const pts = hullPoints(new Uint8Array(X * Y).fill(1), X, Y, 20), long = ((b) => b[3] - b[2])(hullBox(pts));
   const spec = vehicleSpecOf({ medium: 'land', kind, ...SAID[kind] })!;
   const fits = (x: number, y: number, h: number): boolean => {
     for (let i = 0; i < pts.length; i += 2) {
@@ -97,7 +97,7 @@ for (const kind of kinds) {
         continue;
       }
       const key = sx ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up', held = (q: string) => q === key;
-      Object.assign(v, before ? helmOrders(held, v) : straight ? ordersToward(helmCourse(held)!, v, HELM_EASE) : drive(who, held, v, spec, long, { x, y }, t, rim));
+      Object.assign(v, before ? helmOrders(held, v) : straight ? ordersToward(helmCourse(held)!, v, HELM_WAYS.wheels) : drive(who, held, v, spec, long, { x, y }, t, rim));
       if (process.env.DBG && next === Number(process.env.DBG) && Math.round(t * 60) % 6 === 0) console.log(t.toFixed(1), x.toFixed(2), y.toFixed(2), 'h', ((v.heading * 180) / Math.PI).toFixed(0), 'v', v.speed.toFixed(1), JSON.stringify(who.doing), v.bumped ? 'URTO' : '');
       let tries: Array<{ x: number; y: number; h: number }>, moving: boolean;
       if (before) {

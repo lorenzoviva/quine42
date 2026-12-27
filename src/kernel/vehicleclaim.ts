@@ -298,9 +298,12 @@ export interface SpotGround {
   taken?(col: number, row: number): boolean;
   /**
    * The street of the place (T678), for a vehicle that parks: 2 the road, 1 its sidewalk, 0 the rest. A vehicle parks on the road along it, by
-   * its kerb, as it would be left; without a road on the sidewalk; without a street where it fits. Absent, it does not park (a boat).
+   * its kerb, as it would be left, and another passes beside it (T833, `parking`); without a road on the sidewalk; without a street where it fits.
+   * Absent, it does not park (a boat).
    */
   street?(col: number, row: number): 0 | 1 | 2;
+  /** The border of the place, where nothing parks but a hull goes out by (T833): it parks only where it could have come. Absent, not checked. */
+  border?(col: number, row: number): boolean;
   /**
    * The tiles a body walks that stay joined (T678, rule 10): a hull put there never parts them (a car across a lane, before a door). Absent,
    * not checked (a boat on the water stops nobody who walks).
@@ -335,32 +338,78 @@ export interface VehicleSpot {
 /** How much of a tile is left around a hull's box when it comes into a place (it sways, its form is not the box to the voxel). */
 export const SPOT_MARGIN = 0.25;
 
+/** How wide a way what is parked leaves on one side of it, for its whole length (T833), in tiles: what another car or cart goes by on. */
+export const PASSAGE = 2.5;
+
+/** How much of a road may be left between what is parked and its kerb (tiles): by the kerb, not in the middle of the way. */
+const BY_KERB = 0.5;
+
 /**
- * How a box parks on a street (T678; `SpotGround.street`): 3 on the road, along it (the road goes on past its bow and its stern, or out of the
- * place) and by its kerb (a side of it is not road); 2 on the road along it; 1 all on the street (the sidewalk where there is no road); 0 else.
+ * How a box parks where it is (T678, T833; `SpotGround.street`), the most as one would leave it: 4 on the road along it, by its kerb, with the `PASSAGE` on the road beside it; 3 (a
+ * little less the more it takes of the sidewalk) with its wheels over the kerb, where the road is too narrow for both; 2 along the road or by its kerb, the passage over a sidewalk too;
+ * 1 all on the street (its sidewalk, a square); 0 off every street. Undefined where it would shut the street to whoever drives: a car in a lane, which a bicycle leaves free.
  */
-function parking(street: NonNullable<SpotGround['street']>, S: number, c0: number, c1: number, r0: number, r1: number, heading: number): number {
-  let road = true, onStreet = true;
-  for (let r = r0; r <= r1; r++)
-    for (let c = c0; c <= c1; c++) {
-      const s = street(c, r);
-      if (s !== 2) road = false;
-      if (!s) onStreet = false;
+function parking(g: SpotGround, open: (c: number, r: number) => boolean, spot: VehicleSpot, across: number, along: number, [c0, c1, r0, r1]: readonly [number, number, number, number]): number | undefined {
+  const S = g.side, street = g.street!;
+  const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S;
+  let roads = 0, walks = 0, all = 0;
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) all++, ((k) => (k === 2 ? roads++ : k ? walks++ : 0))(street(c, r));
+  if (!roads && !walks) return 0;
+  // Across the bow (u) and along it (w): the bow toward +y looks at rows, toward +x at columns. Beyond the place the street goes on.
+  const turned = spot.heading !== 0, u0 = turned ? spot.y : spot.x, w0 = turned ? spot.x : spot.y;
+  const road = (u: number, w: number) => ((c, r) => !inside(c, r) || (street(c, r) === 2 && open(c, r)))(turned ? w : u, turned ? u : w);
+  const way = (u: number, w: number) => ((c, r) => !inside(c, r) || open(c, r))(turned ? w : u, turned ? u : w);
+  /** How wide it is free beside the box on a side, row by row of its length (`ends`: and one more at its bow and its stern, to come out). */
+  const beside = (side: 1 | -1, free: (u: number, w: number) => boolean, ends: number): number[] => {
+    const edge = u0 + (side * across) / 2, out: number[] = [];
+    for (let w = Math.floor(w0 - along / 2) - ends; w <= Math.ceil(w0 + along / 2) - 1 + ends; w++) {
+      let u = side > 0 ? Math.floor(edge) : Math.ceil(edge) - 1, wide = 0;
+      for (; wide < PASSAGE && free(u, w); u += side) wide = side > 0 ? u + 1 - edge : edge - u;
+      out.push(wide);
     }
-  if (!onStreet) return 0;
-  if (!road) return 1;
-  const isRoad = (c: number, r: number) => c < 0 || r < 0 || c >= S || r >= S || street(c, r) === 2;
-  // Bow toward +y (heading 0): the rows before and after; toward +x: the columns.
-  const line = (fixed: number, from: number, to: number, alongRows: boolean, test: (c: number, r: number) => boolean) => {
-    for (let a = from; a <= to; a++) if (!(alongRows ? test(a, fixed) : test(fixed, a))) return false;
+    return out;
+  };
+  let best: number | undefined;
+  for (const side of [1, -1] as const) {
+    if (Math.min(...beside(side, way, 1)) < PASSAGE) continue;
+    const onRoad = Math.min(...beside(side, road, 1)) >= PASSAGE, kerb = Math.max(...beside(side === 1 ? -1 : 1, road, 0)) <= BY_KERB;
+    // How much of the box itself is over the kerb, on the side away from the road.
+    let over = 0;
+    for (let k = 0.25; k < across; k += 0.5) if (!road(Math.floor(u0 - side * (across / 2 - k)), Math.floor(w0))) over += 0.5;
+    const how = onRoad && kerb && over < across ? (over ? 3 - over / 10 : 4) : roads && (onRoad || kerb) && over < across ? 2 : roads + walks === all ? 1 : 0;
+    best = Math.max(best ?? 0, how);
+  }
+  return best;
+}
+
+/**
+ * Where a hull so wide goes out of a place (T833): of the squares of tiles it is as wide as, the ones from which it reaches the border of the place without squeezing. What is parked
+ * where none is stays there for ever: a car in a garden behind the houses, which no car could have come into.
+ */
+function outWays(S: number, wide: number, free: (c: number, r: number) => boolean): Uint8Array {
+  const n = Math.max(1, Math.ceil(wide - 1e-9)), room = new Uint8Array(S * S), out = new Uint8Array(S * S);
+  const at = (c: number, r: number) => {
+    for (let y = r; y < r + n; y++) for (let x = c; x < c + n; x++) if (!free(x, y)) return false;
     return true;
   };
-  const turned = heading !== 0;
-  const along = turned ? line(c0 - 1, r0, r1, false, isRoad) && line(c1 + 1, r0, r1, false, isRoad) : line(r0 - 1, c0, c1, true, isRoad) && line(r1 + 1, c0, c1, true, isRoad);
-  if (!along) return 1;
-  const notRoad = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S && street(c, r) !== 2;
-  const kerb = turned ? line(r0 - 1, c0, c1, true, notRoad) || line(r1 + 1, c0, c1, true, notRoad) : line(c0 - 1, r0, r1, false, notRoad) || line(c1 + 1, r0, r1, false, notRoad);
-  return kerb ? 3 : 2;
+  const queue: number[] = [];
+  for (let r = 0; r + n <= S; r++)
+    for (let c = 0; c + n <= S; c++) {
+      if (!at(c, r)) continue;
+      const i = c + r * S;
+      room[i] = 1;
+      if (c === 0 || r === 0 || c + n === S || r + n === S) (out[i] = 1), queue.push(i);
+    }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], c = i % S, r = Math.floor(i / S);
+    for (const [x, y] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) {
+      const j = x + y * S;
+      if (x < 0 || y < 0 || x >= S || y >= S || !room[j] || out[j]) continue;
+      out[j] = 1;
+      queue.push(j);
+    }
+  }
+  return out;
 }
 
 /**
@@ -368,7 +417,8 @@ function parking(street: NonNullable<SpotGround['street']>, S: number, c0: numbe
  * carries it, inside the place, the bow along a side of it, never on what is taken (T678: a lot, a door, the border, another vehicle); of
  * those, first the ones a wanderer boards from the ground (a tile of the hull within `BOARD_REACH` of one that is walked), then, for one that
  * parks (T678, `street`), the ones on the road along it and by its kerb, then the nearest to `near` (the tile the plan gave it), then the first
- * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10).
+ * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10). What parks never shuts
+ * the street to another, and stands only where it could have come (T833, `parking`, `outWays`).
  * Undefined if nowhere: a barge in a place without water does not come into it. Deterministic, no random draw.
  */
 export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?: readonly [number, number]): VehicleSpot | undefined {
@@ -398,6 +448,13 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
   }
   const carried = new Uint8Array(S * S);
   for (let i = 0; i < S * S; i++) carried[i] = g.carries(i % S, Math.floor(i / S)) && !g.taken?.(i % S, Math.floor(i / S)) ? 1 : 0;
+  // Where one who parks goes by and comes out (T833): the border of the place too, where nothing is left.
+  const open = (c: number, r: number) => g.carries(c, r) && (!g.taken?.(c, r) || g.border?.(c, r) === true);
+  const out = g.street && g.border ? outWays(S, across, open) : undefined, wide = Math.max(1, Math.ceil(across - 1e-9));
+  const comesOut = (c0: number, c1: number, r0: number, r1: number) => {
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (out![c + r * S] && c + wide - 1 <= c1 && r + wide - 1 <= r1) return true;
+    return false;
+  };
   type Candidate = { spot: VehicleSpot; boards: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
   const found: Candidate[] = [];
   for (const heading of [0, Math.PI / 2]) {
@@ -416,9 +473,10 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
         }
         if (dist[i] <= reach - 1) boards = true;
       }
-      if (!fits) continue;
+      if (!fits || (out && !comesOut(c0, c1, r0, r1))) continue;
       const d = near ? Math.hypot(x - (near[0] + 0.5), y - (near[1] + 0.5)) : 0;
-      const park = g.street ? parking(g.street, S, c0, c1, r0, r1, heading) : 0;
+      const park = g.street ? parking(g, open, { x, y, heading }, across, along, [c0, c1, r0, r1]) : 0;
+      if (park === undefined) continue;
       found.push({ spot: { x, y, heading }, boards, park, d, n: found.length, box: [c0, c1, r0, r1] });
     }
   }

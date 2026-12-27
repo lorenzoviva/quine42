@@ -11,7 +11,7 @@ import type { Schema } from '../ai/models';
 import { hashStr } from '../rng';
 import { normName } from '../content';
 import type { Manifest } from '../types';
-import { CLASSES, classOf, guessClass, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
+import { CLASSES, classOf, guessClass, LAND_KINDS, LANDCRAFT, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
 import { internalComponents, internalName, internalValues } from '../internalNames';
 import { readsAim } from '../aim';
 import { saidEvents } from '../contract';
@@ -23,6 +23,7 @@ import type { EngineerRequest } from './engineer';
 import { VEHICLE_LIMITS, VEHICLE_MEDIA, type VehicleMedium } from '../vehicle';
 import { vehicleClassFor, vehicleFor, vehicleMediumIn } from '../vehicleclaim';
 import type { ServedNet } from '../rides';
+import type { LandcraftSaid } from '../landcraft';
 import { DRIFT, readDrift } from '../windborne';
 import { MAX_MISSING, NEED_KINDS, readMissing, type ReportedGap } from '../shortfalls';
 
@@ -57,6 +58,8 @@ export interface ForgeRequest {
   takeable?: boolean;
   /** What a vehicle of this world may move on (T487, `worldMedia`): the water and the land, the void only in a world of the void. */
   media?: VehicleMedium[];
+  /** The words of the kinds of its land vehicles (T833, `landcraftIn`): by them the name of one says its kind, where the Narrator does not. */
+  landcraft?: LandcraftSaid;
   /**
    * A piece of furniture for the rooms the kernel asked for (T711, the director's `furniture`): its class, its role and its weight are the
    * kernel's, it is never a vehicle and has no rule of appearance in the places (the rooms' rules put it, not the composer).
@@ -163,6 +166,8 @@ export interface Concept {
    * `none`, or nothing, for everything else and for what only looks like one (a wreck, a model).
    */
   vehicle?: VehicleMedium | 'none';
+  /** On the land, which kind of vehicle it is (T833, ADR-0452): how large it is and how who drives it is on it. */
+  vehicle_kind?: string;
 }
 
 /**
@@ -227,7 +232,8 @@ export type ModuleValidator = (manifest: Manifest, logic: string) => string[];
  * the Cartographer's (its lots). A fountain asked for in the run of 26/11 became a structure, and its model failed on the storeys.
  */
 // A cover (T545) is the terrain's, never a thing the Forge makes: a thing of the world it becomes keeps the instance's look (`Kernel.uncover`).
-export const FORGE_CLASSES: string[] = internalValues('classi').filter((id) => id !== 'structure' && id !== 'cover' && id !== 'arm' && id !== 'railcar');
+// Nor what rolls on rails or by land (T770, T833): the medium and the kind say it, and the kernel writes the class.
+export const FORGE_CLASSES: string[] = internalValues('classi').filter((id) => id !== 'structure' && id !== 'cover' && id !== 'arm' && id !== 'railcar' && id !== 'landcraft');
 
 /**
  * Whether a concept stands where it is built (T515): its name says the built landscape (a fountain, a well, a statue) or its class is a building
@@ -274,6 +280,7 @@ const CONCEPT_SCHEMA: Schema = {
     tags: { type: 'ARRAY', items: { type: 'STRING' } },
     takeable: { type: 'BOOLEAN', description: 'for an object: true if a wanderer could lift it and set it down elsewhere (a cupboard, a chest, a stool, a crate), false if it is fixed or built in place (a well, an oven, a statue, an altar of stone)' },
     vehicle: { type: 'STRING', enum: [...VEHICLE_MEDIA, 'none'], description: 'for an object a wanderer rides and steers: what it moves on (water: a boat, a barge, a raft; land: a cart, a wagon, a sledge; void: a capsule; rail: a tram, a train, a mine cart, only in a world that has rails); none for everything else, and for what only looks like one (a wreck, a model, a toy)' },
+    vehicle_kind: { type: 'STRING', enum: [...LAND_KINDS], description: `only with vehicle "land": which kind it is, the nearest by how one is on it and how large it is, in tiles of about a metre across × long × high: ${LAND_KINDS.map((k) => `${k} (${LANDCRAFT[k].hint}; ${LANDCRAFT[k].tiles.join(' × ')})`).join('; ')}` },
   },
   required: ['name', 'type', 'description', 'lore', 'look', 'context', 'interaction', 'controls', 'tags'],
 };
@@ -428,7 +435,7 @@ export function internalConcept(raw: Concept): Concept {
 }
 
 /** The kernel, not an agent, writes the manifest: agents provide its content, the shape is guaranteed. */
-export function assembleManifest(id: string, concept: Concept, physics: PhysicsSpec, code: CodeSpec, paletteCodes: string[], origin: ForgeOrigin, media?: readonly VehicleMedium[]): Manifest {
+export function assembleManifest(id: string, concept: Concept, physics: PhysicsSpec, code: CodeSpec, paletteCodes: string[], origin: ForgeOrigin, media?: readonly VehicleMedium[], landcraft?: LandcraftSaid): Manifest {
   let extra: Record<string, any> = {};
   try {
     const parsed = code.components_json ? JSON.parse(code.components_json) : {};
@@ -506,13 +513,16 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   // (its deck is its form's floors), never pushed nor taken; on the water a vessel, so the Sculptor makes it float (ADR-0228).
   const medium = conceptMedium(concept, media);
   if (medium) {
-    m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught, sail: physics.vehicle_sail, air: physics.vehicle_air, toughness: physics.vehicle_toughness, sink: physics.vehicle_sink }, concept.name);
+    m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught, sail: physics.vehicle_sail, air: physics.vehicle_air, toughness: physics.vehicle_toughness, sink: physics.vehicle_sink, kind: concept.vehicle_kind }, concept.name, landcraft);
     m.physics = { ...m.physics!, solid: true, pushable: false, speed: 0 };
     delete m.physics.drift;
     delete m.takeable;
     delete m.components!.vel;
     // Drawn as what it is (T573): on the water a vessel, elsewhere never a building one enters.
     m.appearance!.class = vehicleClassFor(medium, m.appearance!.class);
+    // By land its kind is its size (T833).
+    const look = m.appearance as { size?: string; taglia?: string };
+    if (medium === 'land') delete look.size, delete look.taglia;
   }
   return m;
 }
@@ -541,7 +551,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         'For an npc: a concrete trade or role of the world (baker, guard, shepherd, healer, brigand, merchant…), never abstract roles; in "persona" the sheet of the kind of character (every individual will then have a name and a story of their own), in the language of the world: how they speak, what they want, what they know and believe of their world; in "carries" 3-6 common things of their trade.',
         req.existingNames?.length ? `They exist already (no doubles, neither of name nor of role): ${req.existingNames.slice(0, 80).join(', ')}.` : '',
         'For an object: in "actions" 1-4 concrete things one can do with it (open, draw water, sleep, light, pray…; not sitting, lying down nor getting up: the world offers them by itself on what has a seat or a bed), with "requires" if a tool is needed; if it is a piece of furniture that holds things, "container" with capacity and loot table (in Italian: cucina, cassa, bottega, comune, contadino); "takeable" true if a wanderer could lift it and set it down elsewhere (a cupboard, a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
-        `For an object a wanderer rides and steers (a boat, a barge, a raft, a cart, a wagon, a sledge${(req.media ?? []).includes('void') ? ', a capsule' : ''}${(req.media ?? []).includes('rail') ? ', and on the rails of this world a tram, a train, a mine cart' : ''}): "vehicle" says what it moves on, and it is really ridden: a deck one stands on, a helm one steers by. "vehicle": "none" for everything else, and for what only looks like one: then say it in the name (a wreck, a model, a boat hauled out for good).`,
+        `For an object a wanderer rides and steers (a boat, a barge, a raft, a cart, a wagon, a sledge${(req.media ?? []).includes('void') ? ', a capsule' : ''}${(req.media ?? []).includes('rail') ? ', and on the rails of this world a tram, a train, a mine cart' : ''}): "vehicle" says what it moves on, and it is really ridden: a deck one stands on, a helm one steers by; on the land it is as large as it is in the world and one sits at its controls, so "vehicle_kind" says which it is, and its "look" says its seats, its bar, wheel or reins, and what draws it, if something does. "vehicle": "none" for everything else, and for what only looks like one: then say it in the name (a wreck, a model, a boat hauled out for good).`,
         req.piece ? `It is a piece of furniture one puts in a room of a house (class "${req.piece.class}", "vehicle": "none"): of this world's age, materials and craftsmen; its name begins with what it is.` : '',
         req.line ? lineLine(req.line) : '',
         req.takeable !== undefined ? `Who asked for it decided: ${req.takeable ? 'a wanderer can lift it and set it down elsewhere ("takeable": true)' : 'it stays where it is built ("takeable": false)'}.` : '',
@@ -681,7 +691,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
 
     // The kernel's validator has the last word; its errors go back to the Engineer.
     const id = moduleId(concept, req.existingIds);
-    const assemble = () => lineManifest(pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece), req.line);
+    const assemble = () => lineManifest(pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media, req.landcraft), req.piece), req.line);
     let manifest = assemble();
     for (let round = 0; ; round++) {
       const missing = requiredHooks(concept).filter((h) => !new RegExp(`function\\s+M\\.${h}\\b|M\\.${h}\\s*=\\s*function`).test(code.logic));
@@ -715,7 +725,7 @@ const MEDIUM_SAID: Record<VehicleMedium, string> = { water: "sull'acqua", land: 
 function vehicleLine(m: VehicleMedium | undefined): string {
   if (!m) return '';
   const on = m === 'water' ? 'on the water' : m === 'land' ? 'on the land' : m === 'rail' ? 'on the rails of the world: its track turns it, "vehicle_turn" does not count' : 'in the void';
-  return `It is a vehicle a wanderer rides and steers (${on}): "vehicle_speed" its top speed in tiles/s (${VEHICLE_LIMITS.speed.join('-')}; a body walks 6 and swims 2.4: a raft 1.5, a rowing boat or a barge 2-3, a sailing ship 3-5, a cart 3, a tram 4, a train 6, a capsule 6), "vehicle_accel" how fast it gathers way (${VEHICLE_LIMITS.accel.join('-')}), "vehicle_turn" how fast its bow turns in radians/s (${VEHICLE_LIMITS.turn.join('-')}: a barge 0.5, a canoe 1.2)${m === 'water' ? ', "draught" deep only for a ship that sails the open sea, shallow for what floats on every water (a barge, a raft, a rowing boat), "vehicle_sail" 0-1 if driven by wind' : ''}${m !== 'void' ? ', "vehicle_air" true only if it has a sealed cabin holding breathable air (a pressurized rover or submersible)' : ''}, "vehicle_toughness" how sturdy its hull is (${VEHICLE_LIMITS.toughness.join('-')}: a raft 0.5, planks 1, an ironclad 3)${m === 'water' ? `, "vehicle_sink" how many seconds it takes to go down once its hull gives way (${VEHICLE_LIMITS.sink.join('-')}: a raft 3, a rowing boat 5, a galleon 20)` : ''}.`;
+  return `It is a vehicle a wanderer rides and steers (${on}): "vehicle_speed" its top speed in tiles/s (${VEHICLE_LIMITS.speed.join('-')}; a body walks 6 and swims 2.4: a raft 1.5, a rowing boat or a barge 2-3, a sailing ship 3-5, a cart 3, a tram 4, a train 6, a capsule 6), "vehicle_accel" how fast it gathers way (${VEHICLE_LIMITS.accel.join('-')}), "vehicle_turn" how fast its bow turns in radians/s (${VEHICLE_LIMITS.turn.join('-')}: a barge 0.5, a canoe 1.2)${m === 'land' ? '; by its kind, on the land: a handcart 2.5 and 0.8, a cart 2 and 0.5, a carriage 4 and 0.6, a bus 6 and 0.8, a van 7 and 0.9, a car 8 and 1.1, a bicycle 6 and 1.6, a motorbike 8 and 1.5' : ''}${m === 'water' ? ', "draught" deep only for a ship that sails the open sea, shallow for what floats on every water (a barge, a raft, a rowing boat), "vehicle_sail" 0-1 if driven by wind' : ''}${m !== 'void' ? ', "vehicle_air" true only if it has a sealed cabin holding breathable air (a pressurized rover or submersible)' : ''}, "vehicle_toughness" how sturdy its hull is (${VEHICLE_LIMITS.toughness.join('-')}: a raft 0.5, planks 1, an ironclad 3)${m === 'water' ? `, "vehicle_sink" how many seconds it takes to go down once its hull gives way (${VEHICLE_LIMITS.sink.join('-')}: a raft 3, a rowing boat 5, a galleon 20)` : ''}.`;
 }
 
 /** A generated module failed at runtime: the Engineer gets the code and the error, and fixes it. */
