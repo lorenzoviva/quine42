@@ -25,6 +25,9 @@ const withInterior = (model: string, rules: InteriorRule[]): FileMap => {
   return { ...bundledFiles, 'models/index.json': JSON.stringify(index) };
 };
 
+/** The furniture of its rooms: the outdoor things (T834, ADR-0450) are among its pieces, with their `prop`, and stand in no room. */
+const indoors = (r: FormResult) => (r.furniture ?? []).filter((it) => !it.prop);
+
 /** Every piece placed, with the function of the room under its middle (`roomUseAt`, as the record says) and its building. */
 function placed(r: FormResult): Array<{ id: string; use: string | undefined; building: number; down: boolean; storey: number }> {
   const info = r.complex as ComplexInfo;
@@ -32,7 +35,7 @@ function placed(r: FormResult): Array<{ id: string; use: string | undefined; bui
   const bay = 32;
   const buildingAt = new Map(info.record.bays.map((b) => [`${b.at[0]},${b.at[1]}`, b.building]));
   const storeyAt = complexStoreyAt(info);
-  return (r.furniture ?? []).map((it) => {
+  return indoors(r).map((it) => {
     const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
     // In a cellar (T683, ADR-0368): under the ground, no function; the cellar's rule placed it.
     return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1, down: it.box[2] < (info.under?.base ?? 0), storey: storeyAt(it.box[2]) };
@@ -150,7 +153,7 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     // plan (T724) every bay of the tower is of a room with a function, three times the rooms of before: the most a building's furnishing
     // tries (`FURNISH_CAPS`) is reached before its last storeys (the furniture by unit is C5's), so more than half of them, not all but one.
     const storeys = new Set(info.record.rooms.filter((x) => x.use === 'bedroom').map((x) => x.storey));
-    const reached = new Set((r.furniture ?? []).map((it) => Math.floor((it.box[2] + 1 - (info.under?.base ?? 0)) / info.storey)));
+    const reached = new Set(indoors(r).map((it) => Math.floor((it.box[2] + 1 - (info.under?.base ?? 0)) / info.storey)));
     expect(storeys.size).toBeGreaterThan(3);
     expect(reached.size).toBeGreaterThan(storeys.size / 2);
     expect(Math.max(...reached)).toBeGreaterThanOrEqual(4);
