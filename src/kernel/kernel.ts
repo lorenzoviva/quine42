@@ -31230,11 +31230,12 @@ export class Kernel {
       const identity: Identity | undefined = this.ecs.get(eid, 'identity');
       // What they are doing, not what the hour says (T830). A mirror knows neither their mood nor, of who has no name yet, more than the gesture.
       const doing = identity ? this.npc.doing(eid).text : undefined;
-      const extra = mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
+      const status = this.statusOf(eid);
+      const extra = status && !mind ? status : mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
       const sign: SignComp | undefined = this.ecs.get(eid, 'sign'), spot: SpotComp | undefined = this.ecs.get(eid, 'spot');
       if (sign?.text && !identity) return { kind: 'entity', name: spot?.name ?? m?.name ?? '???', description: `«${sign.text}»`, extra };
-      if (spot && !identity) return { kind: 'entity', name: spot.name, description: spot.about ?? m?.description ?? '', extra: this.statusOf(eid) ?? extra };
+      if (spot && !identity) return { kind: 'entity', name: spot.name, description: spot.about ?? m?.description ?? '', extra };
       return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {

@@ -37,7 +37,7 @@ async function town(list: readonly WorldProp[] | undefined, seed = 1337): Promis
   const at = townSite(await boot(base));
   const files = { ...withTown(withNets(base, ['net.road', 'net.street']), at, 2), [NAMES_FILE]: writeNames([...readNames(base), ...ROADS]), ...(list ? { [PROPS_FILE]: writeWorldProps(list) } : {}) };
   const atlas = JSON.parse(files['world/atlas.json']) as { regions: Array<Record<string, unknown>> };
-  atlas.regions.push({ id: 'mulino', name: 'Mulino di Prova', description: 'un mulino', environment: 'meadow', center: [at[0] + 4, at[1] - 3], radius: 0 }, { id: 'pieve', name: 'Pieve Lontana', description: 'una pieve', environment: 'meadow', center: [at[0] - 9, at[1] - 8], radius: 1 });
+  atlas.regions.push({ id: 'mulino', name: 'Mulino di Prova', description: 'un mulino', environment: 'meadow', center: [at[0] + 3, at[1] - 3], radius: 0 }, { id: 'fonte', name: 'Fonte di Prova', description: 'una fonte', environment: 'meadow', center: [at[0] - 3, at[1] + 2], radius: 0 }, { id: 'pieve', name: 'Pieve Lontana', description: 'una pieve', environment: 'meadow', center: [at[0] - 9, at[1] - 8], radius: 1 });
   return { files: { ...files, 'world/atlas.json': JSON.stringify(atlas, null, 2) + '\n' }, at };
 }
 /** The list of a modern city with the author's five, every crossing with its signal. */
@@ -115,6 +115,8 @@ describe('una città col suo elenco (T835)', () => {
 
   it('ai pali: la direzione e la distanza sono quelle che si camminano; le tavole mostrano le strade; si legge senza chiamate', async () => {
     const S = k.config.chunkSize;
+    // The places a tick has let go come back, so that one walks to the lands beside the town.
+    await planAll(k, square(at[0], at[1], 3));
     const posts = recs(k).filter(({ r }) => r.post && !r.post.plain && r.id !== undefined);
     expect(posts.length).toBeGreaterThan(2);
     expect(posts.some(({ r }) => String(k.ecs.get(r.id!, 'sign').text).includes('Mulino di Prova'))).toBe(true);
@@ -122,7 +124,7 @@ describe('una città col suo elenco (T835)', () => {
     expect(marks.map((m) => m.name)).toEqual(expect.arrayContaining(['Mulino di Prova', 'Pieve Lontana']));
     let walked = 0;
     const DIR: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], 'north-east': [1, -1], 'north-west': [-1, -1], 'south-east': [1, 1], 'south-west': [-1, 1] };
-    for (const { ch, r } of posts.slice(0, 6)) {
+    for (const { ch, r } of posts.slice(0, 10)) {
       const x = ch.cx * S + (r.tile % S) + 0.5, y = ch.cy * S + Math.floor(r.tile / S) + 0.5;
       const lines = signLines(x, y, marks, r.post!.arms);
       const text: string = k.ecs.get(r.id!, 'sign').text;
