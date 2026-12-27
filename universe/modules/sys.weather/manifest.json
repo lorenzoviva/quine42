@@ -19,6 +19,7 @@
       "heavy": 0.65,
       "shelter": 0.45,
       "lying": 0.75,
+      "few": 0.15,
       "lands": 6,
       "every": 4,
       "beat": 4,

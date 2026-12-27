@@ -31,6 +31,9 @@
 - **La gente della Genesi** (ADR-0444): un nucleo della riserva sono circa 6 500 token di risposta e 9 000 di richiesta nuovi (13 000 dalla cache), misurati sui mondi di T743: 0,17 $ al listino con Opus, un
   centesimo con Flash-Lite. La Genesi ne chiede 38-51 invece di 18-26, in 5-7 chiamate in più al primo giro: circa 3-4 $ in più con Opus su 12-16, 0,3 $ con Flash-Lite. Il generatore differito ne aggiunge quante
   ne servono a chi manca nei luoghi composti (ADR-0445; nei mondi di T743 19, 13 e 8 famiglie, tre o quattro nuclei a chiamata), sempre sotto `--tetto`.
+- **Che tempo fa** (T813, ADR-0455): la riga nel contesto di `npc.reply` e di `npc.dialogue` («The weather here, now: heavy rain, a stormy sky.») è di 42-75 caratteri, 12-21 token a battuta, nel prompt variabile:
+  15 in più in `CALL_TOKENS` (contati a 3,5 caratteri per token), su 7 358 e 6 679. `sys.weather` a macchina carica: 49 µs a tick quando non ha niente da fare (`sys.fire`, 51),
+  0,3-0,45 ms per il cielo di una terra, una a tick ogni 4 secondi, 0,25 ms per il clima di un luogo che si carica (`lab/scripts/misura-tempo-che-fa.ts` lo misura in un universo).
 - Lezione ricorrente: i modelli non contano caratteri né caselle. Il kernel ripara le forme (griglie,
   regole dei programmi, nomi nelle ricette) e posiziona le cose; si scarta solo ciò che non si capisce.
 - **Una richiesta all'Ingegnere** (T777, ADR-0424; ricontata in T805, ADR-0437, in T784, ADR-0439, e in T795, ADR-0454): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (un prompt di

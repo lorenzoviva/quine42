@@ -354,7 +354,7 @@ M.comportamenti = B
 local ATTESA_BIVIO = 30
 
 -- When it comes down hard (sys.weather, T813) who would only be out in the square goes home and waits there; who works goes on working.
-local function ozio(compito) return compito.does == "chat" or (compito.does == "go" and compito.where == "square") end
+local function ozio(compito, dopo) return compito.does == "chat" or (compito.does == "go" and compito.where == "square" and dopo ~= nil and dopo.does == "chat") end
 
 local function piove_forte(m)
   local w = ecs.first("weather_now")
@@ -397,8 +397,9 @@ function M.update(dt)
       ferma(id, "chat")
       return
     end
-    if s.riparo or ozio(compito) then
-      if m.home and ozio(compito) and piove_forte(m) then
+    local fermo_fuori = ozio(compito, m.tasks[s.step + 1])
+    if s.riparo or fermo_fuori then
+      if m.home and fermo_fuori and piove_forte(m) then
         s.riparo = true
         if cammina(id, p, m.home.x, m.home.y, false, CASA) or s.no_way then ferma(id, "chat") end
         return

@@ -227,7 +227,7 @@ universe/
   prompts/              theme.md, agents/<agente>.md; lo Scultore il nucleo in agents/sculptor.md e una sezione per mestiere in agents/sculptor/<specialità>.md (ADR-0239); le guide dell'Architetto per la massa, il sottosuolo e la planimetria (massing.md, under.md, plan.md)
   models/               index.json + <id>.xml: i programmi MarkovJunior di ogni cosa (ADR-0041), uno per tipo
   modules/<id>/         manifest.json (+ logic.lua): sistemi, terreni, ambienti, pacchetti di oggetti, mobili, individui,
-                        effetti (core.effects), fuoco (sys.fire), rune magiche e incantesimi (magic.runes, magic.spells),
+                        effetti (core.effects), fuoco (sys.fire), il tempo che fa (sys.weather), rune magiche e incantesimi (magic.runes, magic.spells),
                         il lavoro (sys.work), i programmi dei mestieri (job.<trade>, `kind: data` con `jobs`, ADR-0140),
                         i dati della società (world.society, ADR-0425), la politica del giorno (world.calendar, ADR-0429) e gli abiti e i bivi (world.outfits, world.forks, ADR-0431),
                         le forme dei timbri (world.stamps, ADR-0441, 0446), i cataloghi delle ambientazioni (world.settings, ADR-0443)

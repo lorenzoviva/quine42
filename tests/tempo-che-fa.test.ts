@@ -98,6 +98,29 @@ describe('the weather of a land', () => {
     expect(kinds({ temperate: 8, frozen: 8 })).not.toContain('rain');
   }, 60_000);
 
+  it('a few far places of another climate do not stop the rain; standing in one of them does, and what falls goes little by little', async () => {
+    const k = await open(always('rain'));
+    inner(k).time = DAY * 2;
+    play(k, 5);
+    const now = () => k.ecs.get(k.ecs.query('weather_now')[0]!, 'weather_now') as { places: Record<string, string>; lands: Record<string, { places: number; climates: Record<string, number>; look?: Look }> };
+    const [land, l] = Object.entries(now().lands)[0]!;
+    expect(l.look).toMatchObject({ kind: 'rain' });
+    // Snow in the odds of the frozen land only.
+    const cold = k.ecs.get(k.ecs.query('weather')[0]!, 'weather') as Data;
+    cold.climates.find((c) => c.id === 'frozen')!.odds = { clear: 1 };
+    l.places = 20;
+    l.climates = { temperate: 19, frozen: 1 };
+    play(k, 5);
+    const full = l.look!.amount;
+    expect(full).toBeGreaterThan(0.7);
+    for (const ch of k.chunks.values()) ch.tiles = 'n'.repeat(ch.tiles.length);
+    for (const key of Object.keys(now().places)) if (key !== '?') now().places[key] = `${land}|frozen`;
+    const seen: number[] = [];
+    for (let i = 0; i < 30; i++) play(k, 1), seen.push(l.look!.amount);
+    expect(seen.at(-1)).toBe(0);
+    for (let i = 1; i < seen.length; i++) expect(seen[i - 1]! - seen[i]!).toBeLessThanOrEqual(0.26);
+  }, 60_000);
+
   it('comes and goes slowly: never a jump of what falls, of the mist or of what lies on the ground', async () => {
     const k = await open();
     for (const climate of ['temperate', 'frozen', 'desert', 'burnt']) {

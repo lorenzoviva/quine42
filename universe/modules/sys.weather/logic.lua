@@ -12,18 +12,45 @@ local M = {}
 local KEYS = { "sky", "precip", "fog", "tint", "ground" }
 local OPEN = "~" -- the land between the regions, and after it which far land it is (a planet has its own)
 local FAR = 500000 -- tiles: beyond this from who acts the nature read is not the one of that land
+local QUICK = 0.25 -- the most that what falls changes between two looks, whatever comes into sight
 local FULL = 720 -- how far the bodies of the void are looked for, all that world.islands reads
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 -- What is asked goes by steps of a twentieth: a rain that comes is a dozen asks, a steady one is none.
 local function step(v) return math.floor(v * 20 + 0.5) / 20 end
 
-local function data() return ecs.get(ecs.first("weather"), "weather") end
+local NUMBERS = { "hours", "turn", "fair", "apart", "heavy", "shelter", "lying", "few", "lands", "every", "beat" }
+local KIND = { "id", "sky", "storm", "precip", "least", "most", "sound", "ground", "fog", "tint", "tinted" }
+local CLIMATE = { "id", "codes", "share", "anywhere" }
+
+-- The numbers of the manifest as tables of Lua: a field of a component costs a crossing at every reading, and they are read hundreds of times.
+-- Copied again at every round (`gather`), so what the master writes counts at once; nothing is kept here that is not there.
+local copied = nil
+local function data(again)
+  if copied and not again then return copied end
+  local v = ecs.get(ecs.first("weather"), "weather")
+  local c = { kinds = {}, climates = {} }
+  for _, f in ipairs(NUMBERS) do c[f] = v[f] end
+  for i = 1, #v.kinds do
+    local from, to = v.kinds[i], {}
+    for _, f in ipairs(KIND) do to[f] = from[f] end
+    c.kinds[i] = to
+  end
+  for i = 1, #v.climates do
+    local from, to = v.climates[i], { odds = {} }
+    for _, f in ipairs(CLIMATE) do to[f] = from[f] end
+    local odds = from.odds
+    for _, kind in ipairs(c.kinds) do to.odds[kind.id] = odds[kind.id] end
+    c.climates[i] = to
+  end
+  copied = c
+  return c
+end
 local function now()
   local id = ecs.first("weather")
   local n = ecs.get(id, "weather_now")
   if n then return n end
-  ecs.set(id, "weather_now", { places = {}, lands = {}, order = {}, at = 1, next = 0, heard = 0, ear = 0 })
+  ecs.set(id, "weather_now", { places = {}, lands = {}, order = {}, at = 1, next = 0, heard = 0, ear = 0, wake = 0 })
   return ecs.get(id, "weather_now")
 end
 
@@ -46,10 +73,10 @@ function M.climate_at(x, y, reach)
       local px, py = x + i * reach / 2, y + j * reach / 2
       local code = world.tile(px, py)
       seen[code] = (seen[code] or 0) + 1
-      if not world.air_at(px, py) then airless = airless + 1 end
+      if i % 2 == 0 and j % 2 == 0 and not world.air_at(px, py) then airless = airless + 1 end
     end
   end
-  if airless > 12 then return nil end
+  if airless > 4 then return nil end
   local admitted = near and n.climates
   local else_ = nil
   for i = 1, #c.climates do
@@ -173,6 +200,32 @@ function M.look(c, land, climates, t, length)
   return look, to - t + turn
 end
 
+-- The climates that count over a land: those of a share of its places in sight, and those of the places somebody stands in. A far meadow of
+-- snow does not stop the rain here; who walks into it sees the rain stop.
+local function counted(c, l)
+  local out = {}
+  for i = 1, #c.climates do
+    local id = c.climates[i].id
+    local k = l.climates[id] or 0
+    if k >= c.few * l.places or (l.here and l.here[id]) then out[id] = k end
+  end
+  return out
+end
+
+-- When other places come into sight a land may ask another weather at once: what falls goes before what comes, and neither jumps.
+local function ease(was, look)
+  if not was then return end
+  local comes = look.precip and look.precip[1] == was.falls and look.amount or 0
+  if was.falls and was.amount - comes > QUICK then
+    look.kind, look.sound, look.amount = was.kind, was.sound, step(was.amount - QUICK)
+    look.precip = { was.falls, look.amount }
+    if was.sky then look.sky = look.sky or { was.sky } end
+  elseif look.precip and look.amount - (was.falls and was.amount or 0) > QUICK then
+    look.amount = step((was.falls and was.amount or 0) + QUICK)
+    look.precip[2] = look.amount
+  end
+end
+
 -- Asks the kernel for what a land looks like, only what changed since it was last asked: what another module asks after stays over it.
 local function show(l, look, seconds)
   local first = l.asked == nil or l.asked.at == nil
@@ -201,7 +254,7 @@ end
 
 -- The lands to look after: first those the wanderers are in, then what they see around, as many as the kernel keeps asks for.
 local function gather(c, n)
-  local order, taken = {}, {}
+  local order, taken, here_ = {}, {}, {}
   local function add(land)
     if land and not taken[land] and n.lands[land] and #order < c.lands then
       taken[land] = true
@@ -212,11 +265,18 @@ local function gather(c, n)
     -- A place nobody told of (this module came when it was already in sight): learnt from where one stands.
     local here = world.places(w.x, w.y)[1]
     forget(n, "?")
-    learn(n, here and here.key or "?", w.x, w.y, 4)
+    local key = here and here.key or "?"
+    learn(n, key, w.x, w.y, 4)
+    local land, climate = (n.places[key] or ""):match("^(.*)|(.-)$")
+    if land then
+      here_[land] = here_[land] or {}
+      here_[land][climate] = true
+    end
     add(land_at(w.x, w.y))
   end
   local gone = {}
   for land, l in pairs(n.lands) do
+    l.here = here_[land] or {}
     if l.places > 0 then add(land) end
     if not taken[land] then gone[#gone + 1] = land end
   end
@@ -237,10 +297,11 @@ local function tend(c, n)
   local l = n.lands[land]
   if not l then return end
   local t, length = clock()
-  local look, seconds = M.look(c, land, l.climates, t, length)
+  local look, seconds = M.look(c, land, counted(c, l), t, length)
+  ease(l.look, look)
   show(l, look, seconds)
   l.hard = look.amount >= c.shelter
-  l.look = { kind = look.kind, amount = look.amount, sound = look.amount > 0 and look.sound or nil }
+  l.look = { kind = look.kind, amount = look.amount, sound = look.amount > 0 and look.sound or nil, falls = look.precip and look.precip[1], sky = look.sky and look.sky[1] }
 end
 
 -- Whether somebody is under the ground: their feet lower than the land around them.
@@ -279,10 +340,17 @@ function M.on_event(name, d)
 end
 
 function M.update(dt)
-  local n = now()
+  local id = ecs.first("weather_now")
+  local n = id and ecs.get(id, "weather_now") or now()
+  -- Most ticks there is nothing to do.
+  if time < n.wake then
+    -- The world went back to an hour of before (a return): it is looked at anew.
+    if n.wake - time > 60 then n.wake, n.next, n.heard = 0, 0, 0 end
+    return
+  end
   if n.at <= #n.order then return tend(data(), n) end
   if time >= n.next then
-    local c = data()
+    local c = data(true)
     n.next = time + c.every
     return gather(c, n)
   end
@@ -294,6 +362,8 @@ function M.update(dt)
   elseif time >= n.heard then
     n.heard = time + data().beat
     n.ear = 1
+  else
+    n.wake = math.min(n.next, n.heard)
   end
 end
 

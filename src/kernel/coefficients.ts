@@ -525,8 +525,9 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'content.recipes': { prompt: 9124, prefix: 8186, output: 3999, measured: true },
   'content.define': { prompt: 8781, prefix: 8197, output: 1339, measured: true },
   'npc.individuate': { prompt: 8529, prefix: 5762, output: 2132, measured: true },
-  'npc.dialogue': { prompt: 6679, prefix: 5762, output: 500 },
-  'npc.reply': { prompt: 7358, prefix: 5762, output: 842, measured: true },
+  // The line of the weather (T813), ~15 tokens, counted over what was measured.
+  'npc.dialogue': { prompt: 6694, prefix: 5762, output: 500 },
+  'npc.reply': { prompt: 7373, prefix: 5762, output: 842, measured: true },
   'npc.sheet': { prompt: 7131, prefix: 5941, output: 1786, measured: true },
   'plot.weave': { prompt: 8714, prefix: 5941, output: 500 },
   /**
