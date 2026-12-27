@@ -3374,8 +3374,9 @@ export class Kernel {
 
   /** The form of an entity whose actions may be done on it, if it is ready and has any (T775). */
   private formToChange(id: Id): { fc: FormComp; f: Form } | undefined {
-    // A piece of an interior (T514) is voxels of its building: an action on its own model would change nothing one sees.
-    if (this.ecs.has(id, 'fitted')) return undefined;
+    // A piece of an interior (T514) is voxels of its building: an action on its own model would change nothing one sees. What stands along a street
+    // (T835) is shown by the kernel, or by its module, doing its work: the lamps of a signal are not of its menu.
+    if (this.ecs.has(id, 'fitted') || this.ecs.has(id, 'spot')) return undefined;
     // The shell of a promise (T667, ADR-0351): its door barred until the library has what was said; it does not open (rule 10).
     if (this.ecs.get(id, 'structure')?.shut) return undefined;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
@@ -5718,9 +5719,10 @@ export class Kernel {
       for (const r of ch.street ?? []) {
         const t = r.thing ?? propForSpot(list, (r.name === 'line.sign' || r.post?.plain ? 'road.sign' : r.name) as PropSpot);
         const at = { x: ch.cx * S + (r.tile % S), y: ch.cy * S + Math.floor(r.tile / S) };
-        if (!t || r.id === undefined || (!all && !this.inReach(at.x, at.y))) continue;
-        const d = this.wandererDistance(at);
-        if (d < (far.get(t.key)?.d ?? Infinity)) far.set(t.key, { t, d });
+        // What a kerb would not take of the seed's is asked all the same: its own may stand there.
+        if (!t || (r.id === undefined && !r.thing) || this.consumed.has(r.origin) || (!all && !this.inReach(at.x, at.y))) continue;
+        const d = this.wandererDistance(at), had = far.get(t.key);
+        if (!had || d < had.d) far.set(t.key, { t, d });
       }
     return [...far.values()].sort((a, b) => a.d - b.d || (a.t.key < b.t.key ? -1 : 1)).map((x) => x.t);
   }
@@ -5749,6 +5751,8 @@ export class Kernel {
       let seed = this.forms.seedFor(model, r.origin), foot = this.streetFoot(model, seed);
       // Its own model where it would stop who walks behind it: what stands for it stays (the second guarantee).
       if (has && foot && !kerbHolds(foot) && r.place !== 'platform') (model = standIn), (seed = this.forms.seedFor(model, r.origin)), (foot = this.streetFoot(model, seed));
+      // Nor what stands for it (a crown that starts low): then the kerb has nothing there.
+      if (foot && !kerbHolds(foot) && r.place !== 'platform') return this.dropStreet(r);
       const p = kerbPoint(S, r.tiles, r, foot ?? guessedFoot(t.tiles), t.tiles[0] >= 1.5 && t.tiles[2] >= 2);
       const form: FormComp = { model, seed, yaw: p.yaw, ...(has ? {} : { wanted: this.propModel(t), classe: t.class }) };
       Object.assign(r, { shown: model, measured: !!foot, own: !!has });
@@ -5872,8 +5876,8 @@ export class Kernel {
     for (const w of this.walkersNow)
       for (const row of this.placesSeen(w.x, w.y, 5 * S)) {
         const key = String(row.key), name = String(row.name ?? ''), [cx, cy] = key.split(',').map(Number);
-        // A place called as its environment has no name of its own.
-        if (seen.has(key) || !name || name === this.content.layouts[String(row.environment)]?.name || name === row.environment) continue;
+        // A place called as its environment, or as its region, has no name of its own.
+        if (seen.has(key) || !name || atlas.regions.some((r) => r.name === name) || name === this.content.layouts[String(row.environment)]?.name || name === row.environment) continue;
         seen.add(key);
         list.push({ kind: 'place', name, x: (cx + 0.5) * S, y: (cy + 0.5) * S, r: S * 0.75 });
       }
@@ -5912,9 +5916,9 @@ export class Kernel {
         if (r.post) {
           const near = this.walkersNow.some((w) => Math.hypot(w.x - (ch.cx * S + (r.tile % S)), w.y - (ch.cy * S + Math.floor(r.tile / S))) < Kernel.POST_NEAR);
           if (near && r.post.marks !== this.landmarks()) this.raiseStreet(ch, r);
-        } else if (r.thing && r.id !== undefined && this.ecs.alive.has(r.id)) {
-          const fc: FormComp = this.ecs.get(r.id, 'form');
-          if (fc.model !== r.shown || (!r.measured && this.forms.ready(fc.model, fc.seed)) || (!r.own && this.forms.usable(this.propModel(r.thing)))) this.raiseStreet(ch, r);
+        } else if (r.thing) {
+          const fc: FormComp | undefined = r.id !== undefined && this.ecs.alive.has(r.id) ? this.ecs.get(r.id, 'form') : undefined;
+          if (!fc ? !r.own && this.forms.usable(this.propModel(r.thing)) : fc.model !== r.shown || (!r.measured && this.forms.ready(fc.model, fc.seed)) || (!r.own && this.forms.usable(this.propModel(r.thing)))) this.raiseStreet(ch, r);
         }
       }
   }
@@ -32853,6 +32857,11 @@ export class Kernel {
       const piece: FittedComp | undefined = this.ecs.get(id, 'fitted');
       if (piece && Number.isFinite(piece.z)) {
         p.z = piece.z;
+        continue;
+      }
+      // What stands along a street (T835) stands on it, however tall: never on its own top.
+      if (this.ecs.has(id, 'spot')) {
+        p.z = this.groundAt(p.x, p.y);
         continue;
       }
       // What lies on furniture rests on the highest floor no higher than where it was put (T291): its shelf, or, if the furniture is
