@@ -9,8 +9,9 @@ export interface Lamp {
   id: number;
   x: number;
   y: number;
-  /** How high it hangs (tiles), where who asks says it (T834: the lantern of a post, a lamp on a roof). */
+  /** Where it hangs (tiles), where who asks says it, and how high over the floor of its thing (T834: the lantern of a post, a lamp on a roof). */
   z?: number;
+  high?: number;
   reach: number;
   color: readonly [number, number, number];
 }
@@ -21,6 +22,7 @@ export interface LampShown {
   x: number;
   y: number;
   z?: number;
+  high?: number;
   reach: number;
   color: [number, number, number];
   level: number;
@@ -73,6 +75,7 @@ export class SteadyLights {
       s.x += (l.x - s.x) * go;
       s.y += (l.y - s.y) * go;
       if (l.z !== undefined) s.z = (s.z ?? l.z) + (l.z - (s.z ?? l.z)) * go;
+      if (l.high !== undefined) s.high = l.high;
       const reach = reachOf(l);
       s.reach = toward(s.reach, reach, Math.max(s.reach, reach) * step);
       for (const c of [0, 1, 2] as const) s.color[c] = toward(s.color[c], l.color[c], step);
@@ -80,10 +83,15 @@ export class SteadyLights {
     for (const l of fresh) {
       const free = this.slots.indexOf(undefined);
       if (free < 0) break;
-      this.slots[free] = { id: l.id, x: l.x, y: l.y, ...(l.z !== undefined ? { z: l.z } : {}), reach: reachOf(l), color: [...l.color], level: step };
+      this.slots[free] = { id: l.id, x: l.x, y: l.y, ...(l.z !== undefined ? { z: l.z } : {}), ...(l.high !== undefined ? { high: l.high } : {}), reach: reachOf(l), color: [...l.color], level: step };
     }
     return this.slots;
   }
 }
+
+/** How much stronger a light is for hanging high (T834): what the lantern of a post gives the ground is what a torch in a hand does, within three times. */
+export const liftOf = (high: number | undefined): number => (high === undefined ? 1 : Math.max(1, Math.min(3, 0.6 * (high / HAND) ** 1.6)));
+/** How high a light with nothing said hangs (tiles): a torch in a hand. */
+export const HAND = 0.9;
 
 const reachOf = (l: Lamp): number => (Number.isFinite(l.reach) ? Math.max(0, Math.min(REACH, l.reach)) : 4);

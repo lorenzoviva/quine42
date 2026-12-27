@@ -22,7 +22,7 @@ import type { FileMap } from '../src/kernel/types';
 import { Validator } from '../src/kernel/validator';
 import { ownProps, plainProp, propModelId, PROPS_FILE, PROPS_LIMITS, propsByThemeErrors, propsOf, SEED_PROPS, startingProps, tooSmall, worldPropsErrors, writeWorldProps, type PropPlace, type WorldProp } from '../src/kernel/worldprops';
 import { classOf } from '../src/mj/classes';
-import { SteadyLights } from '../src/render/steadylights';
+import { liftOf, SteadyLights } from '../src/render/steadylights';
 import { playerChanges, playerFiles, publicFiles } from '../src/session/files';
 import { DT } from './espressivita/banco';
 
@@ -263,6 +263,7 @@ describe('lo Scultore la scolpisce nella sua misura (T834)', () => {
     expect(tooSmall({ tiles: [3, 1, 1] }, [2.5, 1, 1])).toBe(false);
     expect(tooSmall({ tiles: [1, 1, 3] }, [1, 1, 1])).toBe(true);
     expect(tooSmall({ tiles: [1.5, 1.5, 2.5] }, [2, 2, 3])).toBe(false);
+    expect(tooSmall({ tiles: [0.5, 0.5, 1.5] }, [2.5, 2.5, 2.5])).toBe(true);
     expect(tooSmall({ tiles: [1, 1, 1] }, undefined)).toBe(false);
   });
 });
@@ -384,10 +385,13 @@ describe('in un complesso sono cose del mondo (T834)', () => {
 
   it('una luce appesa si disegna alla sua altezza, dentro le luci che il renderer ha', () => {
     const lights = new SteadyLights(2);
-    const lamp = (id: number, x: number, z?: number) => ({ id, x, y: 0, ...(z !== undefined ? { z } : {}), reach: 5, color: [1, 1, 0] as const });
+    const lamp = (id: number, x: number, z?: number) => ({ id, x, y: 0, ...(z !== undefined ? { z, high: z } : {}), reach: 5, color: [1, 1, 0] as const });
     for (let i = 0; i < 30; i++) lights.update([lamp(1, 0, 2.4), lamp(2, 5), lamp(3, 9, 1)], 0.05);
     expect(lights.slots.map((s) => s?.z)).toEqual([2.4, undefined]);
     expect(lights.slots.every((s) => s!.level === 1)).toBe(true);
+    // Stronger for hanging high, so that the ground under a post is lit; never past three times.
+    expect([liftOf(undefined), liftOf(0.9), liftOf(20)]).toEqual([1, 1, 3]);
+    expect(liftOf(2.1)).toBeGreaterThan(2);
   });
 
   it('la panca corta che il mondo aveva resta finché non c’è quella lunga, che si chiede allo Scultore con lo stesso nome', async () => {

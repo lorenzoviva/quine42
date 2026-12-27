@@ -1415,7 +1415,7 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   const props = complexProps(c.props);
   const openings = complexOpenings(c.openings);
   yield;
-  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props.length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
+  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.open ? { open: c.open } : {}), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props.length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
   // Where its lot gives on a seat of the nets (T730) the edge is the street's: the bays of its ring there are not drawn.
   if (c.open) openRing(r.grid, c.open, r.info.under?.base ?? 0);
   // The things of the universe in its places (T834) are things as the pieces of its interior are: found under the cursor, with the menu of every

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
-import { buildComplex, complexModelId, complexModules, complexSet, complexThings, moduleFiles, type ComplexModule } from '../src/kernel/complex';
+import { buildComplex, complexModelId, complexModules, complexSet, complexThings, moduleFiles, openRing, ringBays, type ComplexModule } from '../src/kernel/complex';
 import { dressProps, pickWeighted, placesOf, PROP_BAND, propShown, propStandIn, type PropLook, type PropPiece, type PropsAt, type PropVoice } from '../src/kernel/complexprops';
 import { BAY, fabricVoxels, STOREY, type BrickProp, type BrickSet, type Fabric } from '../src/kernel/bricks';
 import { formKey, Forms, InlineRunner, propPieceOf } from '../src/kernel/forms';
@@ -309,5 +309,23 @@ describe('le forme portano al complesso l’elenco del suo universo (T834)', () 
     const things = complexThings(r.grid, r.palette, r.things!, r.info.storey, r.info.under?.base ?? 0);
     expect(things.length).toBeGreaterThan(3);
     for (const t of things) expect(t.box[5] - t.box[2] + 1).toBeGreaterThanOrEqual(41);
+  });
+});
+
+describe('dove l’orlo del lotto è della strada (T730, T834)', () => {
+  it('niente sta nei vani che la strada toglie: ogni cosa vestita è una cosa intera', { timeout: 120_000 }, () => {
+    const m = mod('neapolis');
+    const mf = moduleFiles(files, m.dir);
+    const voices = [voice('bin', piece('bin', 8, 8, 14)), voice('bench', piece('bench', 46, 9, 13), { back: true })];
+    const n = 7, ring = new Set(ringBays(n, 255).map(([x, y]) => x + y * n));
+    expect(ring.size).toBe(4 * (n - 1));
+    const r = buildComplex(m, mf, 'lot', 1, { props: voices, open: 255 });
+    openRing(r.grid, 255, r.info.under?.base ?? 0);
+    expect(r.things!.length).toBeGreaterThan(0);
+    for (const t of r.things!) for (const b of [t.bay, t.beside ?? t.bay]) expect(ring.has(b % (n * n))).toBe(false);
+    expect(complexThings(r.grid, r.palette, r.things!, r.info.storey, r.info.under?.base ?? 0)).toHaveLength(r.things!.length);
+    // Without saying it, some would have stood there.
+    const all = buildComplex(m, mf, 'lot', 1, { props: voices });
+    expect(all.things!.some((t) => ring.has(t.bay % (n * n)))).toBe(true);
   });
 });

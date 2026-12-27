@@ -215,9 +215,16 @@ export const propModelId = (setting: string, key: string): string => `prop-${set
 /** The least share of what the list says a model's box must have, across and up: under it the model is of another thing (a bench of one tile for one of three). */
 export const PROP_LEAST = 0.6;
 
-/** Whether a model's box (tiles) is too small for a thing of the list: the Sculptor is asked for it anew, and it stands as it is meanwhile. */
-export const tooSmall = (p: Pick<WorldProp, 'tiles'>, box: readonly [number, number, number] | undefined): boolean =>
-  !!box && (Math.max(box[0], box[1]) < PROP_LEAST * p.tiles[0] || box[2] < PROP_LEAST * p.tiles[2]);
+/**
+ * Whether a model's box (tiles), brought within the measure of a thing of the list, is too small for it: the bench of one tile for three people, the round
+ * fountain of a square for a drinking post. The Sculptor is asked for it anew, and it stands as it is meanwhile.
+ */
+export const tooSmall = (p: Pick<WorldProp, 'tiles'>, box: readonly [number, number, number] | undefined): boolean => {
+  if (!box) return false;
+  const long = Math.max(box[0], box[1]);
+  const k = Math.min(1, p.tiles[0] / long, p.tiles[2] / box[2]);
+  return long * k < PROP_LEAST * p.tiles[0] || box[2] * k < PROP_LEAST * p.tiles[2];
+};
 
 /** The things of a list that stand in some of these places (what a world asks the Sculptor for), in the list's order. */
 export const propsFor = (list: readonly WorldProp[], places: Iterable<PropPlace>): WorldProp[] => {

@@ -878,16 +878,23 @@ export function openRing(grid: { X: number; Y: number; Z: number; cells: Uint8Ar
         for (let z = from + (dug ? 1 : 0); z < grid.Z; z++) grid.cells[i + z * XY] = 0;
       }
   };
+  for (const [x, y] of ringBays(n, mask)) clear(x, y);
+}
+
+/** The bays of the ring of a lot of `n` bays a side that are the street's by the mask (`openRing`): no outdoor thing stands there either (T834). */
+export function ringBays(n: number, mask: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
   for (let k = 1; k < n - 1; k++) {
-    if (mask & 1) clear(n - 1, k);
-    if (mask & 2) clear(k, n - 1);
-    if (mask & 4) clear(0, k);
-    if (mask & 8) clear(k, 0);
+    if (mask & 1) out.push([n - 1, k]);
+    if (mask & 2) out.push([k, n - 1]);
+    if (mask & 4) out.push([0, k]);
+    if (mask & 8) out.push([k, 0]);
   }
-  if (mask & 16) clear(n - 1, n - 1);
-  if (mask & 32) clear(0, n - 1);
-  if (mask & 64) clear(0, 0);
-  if (mask & 128) clear(n - 1, 0);
+  if (mask & 16) out.push([n - 1, n - 1]);
+  if (mask & 32) out.push([0, n - 1]);
+  if (mask & 64) out.push([0, 0]);
+  if (mask & 128) out.push([n - 1, 0]);
+  return out;
 }
 
 /** The files a complex reads: its module's manifest and programs (what its form's key is made of, and what a worker receives). */
@@ -2282,7 +2289,8 @@ const THING_LEFT = 0.6;
 
 /**
  * The things of a complex in its finished grid (T834): the storeys stretched to the universe's height, the underground (`base` voxels) under them, the
- * edge that is the street's gone (`openRing`). Of each, the voxels that are still its own; one that lost most of itself is no thing.
+ * edge that is the street's gone (`openRing`). Of each, the voxels that are still its own; one that lost most of itself is no thing, and what is left
+ * of it leaves the grid.
  */
 export function complexThings(grid: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells' | 'alphabet'>, palette: Record<string, PaletteEntry>, things: readonly DressedProp[], storey: number, base: number): ComplexThing[] {
   const XY = grid.X * grid.Y;
@@ -2305,7 +2313,10 @@ export function complexThings(grid: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells' | 'alp
         if (e?.glow && e.color) (lit++, (high += k + base), colours.set(e.color, (colours.get(e.color) ?? 0) + 1));
       }
     });
-    if (!cells.length || cells.length < THING_LEFT * was) return [];
+    if (!cells.length || cells.length < THING_LEFT * was) {
+      for (const i of cells) grid.cells[i] = 0;
+      return [];
+    }
     const color = [...colours].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
     return [{ id: t.model, prop: t.kind, box, cells, ...(color ? { light: { color, high: Math.round(high / lit - box[2]) } } : {}) }];
   });
@@ -2428,6 +2439,8 @@ export interface ComplexOptions {
   quarter?: string;
   /** The things of the universe that stand in its places (T834, worldprops.ts), those whose model the library has. Absent, the places stay empty. */
   props?: readonly PropVoice[];
+  /** The sides and the corners of its lot that are the street's (T730, `openRing` in its form): no thing stands in those bays. */
+  open?: number;
   under?: boolean;
   explain?: boolean;
   net?: UnderAsk;
@@ -2616,7 +2629,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
           }
         };
         const roofed = new Set(plans.filter((q) => q.kind !== 'terrace').flatMap((q) => q.bays.map(([x, y]) => x + y * massing.X + q.layer * massing.X * massing.Y)));
-        const shut = (bay: number) => roofed.has(bay) || !!mouths?.has(bay);
+        const ring = new Set(o.open ? ringBays(massing.X, o.open).map(([x, y]) => x + y * massing.X) : []);
+        const shut = (bay: number) => roofed.has(bay) || !!mouths?.has(bay) || ring.has(bay % (massing.X * massing.Y));
         const tall = (bay: number) => {
           const x = bay % massing.X, y = Math.floor(bay / massing.X) % massing.Y;
           return !!m.landmark || (buildings[massing.building(x, y)]?.storeys ?? Math.floor(bay / (massing.X * massing.Y))) >= PROP_TALL;
