@@ -6,7 +6,7 @@
 
 import type { Schema } from '../ai/models';
 import { metaBreak } from '../fourthwall';
-import { plainProp, PROP_CLASSES, PROP_PLACES, PROPS_LIMITS, worldPropsErrors, type PropPlace, type WorldProp } from '../worldprops';
+import { plainProp, PROP_CLASSES, PROP_PLACES, PROP_SPOTS, PROPS_LIMITS, worldPropsErrors, type PropPlace, type PropSpot, type WorldProp } from '../worldprops';
 import type { Bible, Council } from './council';
 
 /** How many answers a list has: the second with the reasons of the first. */
@@ -36,12 +36,23 @@ export const PROPS_FIELD_SCHEMA: Schema = {
       weight: { type: 'INTEGER', description: `how common it is, 1 to ${L.weight}` },
       tall: { type: 'BOOLEAN', description: 'true only for what stands on the roof of a tall building alone' },
       light: { type: 'BOOLEAN', description: 'true if it gives light at night' },
+      spot: { type: 'STRING', enum: [...PROP_SPOTS], description: 'only for what does one of the works of a street: which; omit for everything else' },
     },
     required: ['key', 'name', 'description', 'look', 'class', 'places', 'width', 'depth', 'height', 'weight'],
   },
 };
 
 const PLACE_WORDS: Readonly<Record<PropPlace, string>> = { roof: 'on the flat roofs', yard: 'in the paved yards', garden: 'in the gardens', lane: 'along the lanes', street: 'along the streets' };
+
+const SPOT_WORDS: Readonly<Record<PropSpot, string>> = {
+  'road.sign': 'what carries the name of a street at its corner, of a shop, of a line (a plate on a post, a hanging board, a slab)',
+  'road.signpost': 'what tells whoever comes to a crossroads where things are, with a board toward each way',
+  'road.signal': 'what tells who drives at a crossing when to go, only where the age has streets that need it; its "weight" is how many of the crossings have one, 5 all of them',
+  'metro.sign': `the sign over the stairs of the underground railway, seen from far off (3 to ${L.mouth} tall), only where the age has one`,
+};
+
+/** What a street of the world works with (T835): one thing for each, made as this world makes it; the kernel writes on them and moves them. */
+const SPOTS_ASK = `Over those, the things that do a work in the streets, at most one for each "spot", each on one tile (${PROP_SPOTS.map((s) => `"${s}": ${SPOT_WORDS[s]}`).join('; ')}). They stand in "street" only; the world writes and changes what they say, so their look names no word.`;
 
 const brief = (p: WorldProp) => `${p.key} (${p.tiles.join('×')}; ${p.places.join(', ')})`;
 
@@ -53,6 +64,7 @@ export function propsAsk(places: readonly PropPlace[], start: readonly WorldProp
   return [
     `Write in "props" the outdoor things of the towns of this world: what stands ${places.map((p) => PLACE_WORDS[p]).join(', ')}, as the people of this age and this land have them and as this bible tells them. It is this world's own list, never a general one: name what belongs to this place and to no other, and leave out whatever its age does not have.`,
     `${L.least} to ${L.most} things, every one a model to sculpt, so only what one recognises at a glance; at least ${L.eachPlace} for each of: ${places.join(', ')} (one thing may stand in more places). No people, no animals, nothing one rides or drives, nothing one enters, no writing on it.`,
+    ...(places.includes('street') ? [SPOTS_ASK] : []),
     `Measures in tiles (a tile is about a metre, a person 1.5 tall): each thing as large as it is in the world, for the kernel never makes it smaller to fit: a bench for three people is 3 wide. At most ${L.width} wide (the long side), ${L.solid} deep (${L.depth} only for what one walks under: a crown, a pergola, at least ${L.over} tall) and ${L.height} tall, at most ${L.roof} tall if it stands on a roof.`,
     `The common things of an age like this, as an example of the form: ${start.map(brief).join(', ')}. Keep those this world would have, with its own name and look, drop the others, add its own.`,
   ].join('\n');
@@ -71,7 +83,7 @@ export function propsOfAnswer(raw: unknown): unknown {
   if (!Array.isArray(list)) return list;
   return list.map((p) => {
     if (!isRaw(p)) return p;
-    const { width, depth, height, weight, tall, light, ...rest } = p;
+    const { width, depth, height, weight, tall, light, spot, ...rest } = p;
     const [w, d] = [halves(width), halves(depth)];
     const turned = typeof w === 'number' && typeof d === 'number' && d > w;
     return {
@@ -82,6 +94,8 @@ export function propsOfAnswer(raw: unknown): unknown {
       ...(typeof weight === 'number' && Number.isFinite(weight) ? { weight: Math.max(1, Math.min(L.weight, Math.round(weight))) } : {}),
       ...(tall === true ? { tall: true } : {}),
       ...(light === true ? { light: true } : {}),
+      // «none» and an empty text are how a model says it has none.
+      ...(typeof spot === 'string' && spot.trim() && spot !== 'none' ? { spot: spot.trim() } : {}),
     };
   });
 }
@@ -116,7 +130,7 @@ export interface PropsRequest {
  * the reasons. Undefined where the second does not hold either (the reasons are in what the kernel said last).
  */
 export async function writeProps(council: Council, req: PropsRequest, opts: { chi?: string } = {}): Promise<WorldProp[] | undefined> {
-  const room = L.most - (req.had?.length ?? 0);
+  const room = L.most - (req.had?.filter((p) => !p.spot).length ?? 0);
   if (room < 1) return undefined;
   const world = req.bible ? `The world: «${req.bible.title}». Tone: ${req.bible.tone}\nSummary: ${req.bible.summary}\nPlaces: ${req.bible.places.join('; ')}` : '';
   const ask = req.had

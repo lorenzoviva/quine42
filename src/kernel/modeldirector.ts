@@ -27,7 +27,7 @@ import { LANDCRAFT_GENERICS } from './landcraft';
 import { isComplexModel } from './complex';
 import { structureStoreys } from './massing';
 import { placesOf } from './complexprops';
-import { propModelId, propsFor, propsOf, tooSmall, type WorldProp } from './worldprops';
+import { propModelId, propsFor, propsOf, SPOT_ACTS, tooSmall, type WorldProp } from './worldprops';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -152,9 +152,11 @@ export const propRequest = (id: string, t: WorldProp): SculptRequest => ({
   nome: t.name,
   aspetto: t.look,
   classe: t.class,
-  contesto: `outdoors in the towns of this world (${t.places.join(', ')})`,
+  contesto: t.spot ? `in the streets of this world (${t.spot}); the world writes what it says: no letter, no word on it` : `outdoors in the towns of this world (${t.places.join(', ')})`,
   tiles: [...t.tiles],
   ...(t.light ? { light: true } : {}),
+  // What the kernel shows doing its work (T835) is sculpted for it: no model of the library has those actions.
+  ...(t.spot && SPOT_ACTS[t.spot] ? { acts: SPOT_ACTS[t.spot] } : {}),
   approved: true,
 });
 
@@ -350,7 +352,7 @@ export class ModelDirector {
    */
   reuseOptions(req: SculptRequest): Array<{ id: string; name: string }> {
     // A request to sculpt again (what it had, what is wished: maybe a wanderer's words) and a thing worn or tinted are the Sculptor's.
-    if (!REUSE_CLASSES.includes(req.classe) || req.previous !== undefined || req.desiderio !== undefined || req.worn || req.tinta) return [];
+    if (!REUSE_CLASSES.includes(req.classe) || req.previous !== undefined || req.desiderio !== undefined || req.worn || req.tinta || req.acts) return [];
     const k = this.k;
     const models = Object.entries(k.forms.models());
     const eligible = models.filter(([id, info]) => {
@@ -414,6 +416,7 @@ export class ModelDirector {
       if (id === req.id || info.class !== req.classe || !xml || !sameName(info.name, req.nome) || own(info.size) !== own(req.taglia)) continue;
       // With a measure of its own (T834) only one about as large, or it would be asked for again at once; a land vehicle (T833) only in its kind's box.
       if (req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) continue;
+      if (req.acts && !Object.keys(req.acts).every((n) => k.forms.compiled(id)?.actions.some((a) => a.name === n))) continue;
       if (req.land && String(k.forms.modelTiles(id)) !== String(LANDCRAFT[req.land.kind].tiles)) continue;
       if (req.classe === 'structure' && !k.habitableStructure(id)) continue;
       const { floor: _f, ...rest } = info;
