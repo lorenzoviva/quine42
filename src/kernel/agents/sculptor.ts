@@ -184,7 +184,7 @@ export interface SculptRequest {
   /** An opening of the complexes (T725, ADR-0392): its tags, the kernel's (the type, the light, how it opens, the setting), written in its entry. */
   opening?: OpeningTags;
   /**
-   * What goes by land (T833, ADR-0452): its kind, whose box it is sculpted in and whose way of sitting the checks want; and the model that stands for it
+   * What goes by land (T833, ADR-0453): its kind, whose box it is sculpted in and whose way of sitting the checks want; and the model that stands for it
    * meanwhile (`like`), written by hand in that box, which is its first example.
    */
   land?: { kind: LandKind; like?: string };
@@ -1301,7 +1301,7 @@ function railcarLine(cls: AssetClass, taglia?: string): string {
 }
 
 /**
- * What a land vehicle's request says (T833, ADR-0452): the body at its density, which way it goes, what fills its box, the place of who drives it and its controls, with the
+ * What a land vehicle's request says (T833, ADR-0453): the body at its density, which way it goes, what fills its box, the place of who drives it and its controls, with the
  * numbers the kernel checks (`landcraftErrors`). The prompt's «Land vehicles» says how; this says how much.
  */
 function landcraftLine(kind: LandKind): string {

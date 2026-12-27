@@ -1,4 +1,4 @@
-// What goes by land (T833, ADR-0452): a bicycle, a cart, a car. Until then the Council's were pieces of furniture, a tile or two long and with the front where a
+// What goes by land (T833, ADR-0453): a bicycle, a cart, a car. Until then the Council's were pieces of furniture, a tile or two long and with the front where a
 // cupboard has its doors: who pressed the key ahead saw a bicycle go across its own wheels, a car was smaller than who drove it, and they stood through its roof.
 // Vessels and railcars had a class, a box and a trade that knew their bow; the wheels did not. Here, pure:
 //

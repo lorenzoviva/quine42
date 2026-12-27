@@ -48,7 +48,7 @@ the rails nor a second one: the kernel couples the cars and drives them; the req
   controls' letter; a car that follows has neither.
 
 ## Land vehicles
-<!-- T833, ADR-0452: what goes by land; the kinds and their boxes are LANDCRAFT (src/mj/classes.ts), the checks src/kernel/landcraft.ts -->
+<!-- T833, ADR-0453: what goes by land; the kinds and their boxes are LANDCRAFT (src/mj/classes.ts), the checks src/kernel/landcraft.ts -->
 A land vehicle (class `landcraft`: a bicycle, a motorbike, a handcart, a cart, a carriage, a car, a van, a bus) is as large as it is in the world: the
 request says its kind, its box, which is its true measure, and the numbers checked. It goes toward large y with its wheels turning along y: drawn
 across its box, it would ride sideways.

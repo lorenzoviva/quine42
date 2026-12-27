@@ -1,9 +1,9 @@
-// What goes by land rolls (T833, ADR-0452): on wheels, on runners, pushed by hand, never as a boat on the ground. Here its step (`landStep`), what its wing only just touches (`grazed`)
+// What goes by land rolls (T833, ADR-0453): on wheels, on runners, pushed by hand, never as a boat on the ground. Here its step (`landStep`), what its wing only just touches (`grazed`)
 // and what whoever drives it does for the way their keys say (`drive`): the keys say one of eight ways, the street has lamps, corners and parked cars. Pure functions: whether the hull
 // stands at a pose is asked of the kernel (`Fits`), which alone moves it.
 
 import { LANDCRAFT } from '../mj/classes';
-import { finite, HELM_BEHIND, HELM_POWER, HELM_TURN_WAY, HELM_WAYS, helmCourse, ordersToward, REVERSE, TURN_AT_REST, turnBetween, VEHICLE_LIMITS, within, type HelmWay, type VehiclePose, type VehicleSpec, type VehicleState } from './vehicle';
+import { finite, HELM_BEHIND, HELM_EASE, HELM_POWER, HELM_TURN_WAY, HELM_WAYS, helmCourse, ordersToward, REVERSE, TURN_AT_REST, turnBetween, VEHICLE_LIMITS, within, type HelmWay, type VehiclePose, type VehicleSpec, type VehicleState } from './vehicle';
 
 /** Whether a hull stands at a pose: on what carries it, in nothing solid. */
 export type Fits = (x: number, y: number, heading: number) => boolean;
@@ -103,11 +103,15 @@ export interface Driving {
   back?: VehiclePose & { steer: number };
 }
 
-/** Who drives a land vehicle: what they are doing, when they last looked and last sought a way back (the world's seconds). Only while they drive; never saved. */
+/**
+ * Who drives a land vehicle: what they are doing, when they last looked and last sought a way back (the world's seconds), whether they back from something they touched (`hit`). Only
+ * while they drive; never saved.
+ */
 export interface Driver {
   doing?: Driving;
   looked: number;
   sought: number;
+  hit?: boolean;
 }
 
 /** Who sits down to drive: they look at once. */
@@ -143,15 +147,15 @@ export function driveOrders(d: Driving, v: VehicleState, spec: VehicleSpec, leng
 export function driveBy(v: VehicleState, spec: VehicleSpec, length: number, at: { x: number; y: number }, course: number, fits: Fits, was?: Driving, stuck = v.bumped === true): Driving {
   const ds = LOOK_AHEAD.step, reach = LOOK_AHEAD.reach + (v.speed * v.speed) / (2 * WHEELS.brake);
   /**
-   * How far one goes doing it before something is in the way, up to `most`, as they would go, slowing down and turning as the wheels let them; and how much of that is the way asked
-   * (`on`). `straight`: how far on before a corner.
+   * How far one goes doing it before something is in the way, as they would go, slowing down and turning as the wheels let them; and how much of that is the way asked (`on`). Up to
+   * `most` the way asked, or of the arc of a corner, `straight` on before it.
    */
-  const free = (d: Driving, most = reach, straight = 0, from?: VehiclePose): { far: number; on: number } => {
+  const free = (d: Driving, most = reach, from?: VehiclePose, straight?: number): { far: number; on: number } => {
     const u: VehicleState = { ...v, bumped: false, ...(from ? { speed: 0, heading: from.heading } : {}) }, p = from ? { x: from.x, y: from.y } : { ...at };
     const sx = Math.sin(course), sy = Math.cos(course), start = p.x * sx + p.y * sy;
     for (let far = 0, i = 0, on = 0; ; i++) {
-      if (far >= most || i > 60) return { far, on };
-      Object.assign(u, driveOrders(far < straight ? { course, waits: true } : d, u, spec, length, p));
+      if ((straight === undefined ? on : far) >= most || i > 60) return { far, on };
+      Object.assign(u, driveOrders(straight !== undefined && far < straight ? { course, waits: true } : d, u, spec, length, p));
       u.speed = Math.max(u.speed, Math.min(1, spec.speed));
       // One step of the way at most, gathering speed in it: nothing is stepped over.
       const dt = (Math.sqrt(u.speed * u.speed + 4 * spec.accel * ds) - u.speed) / (2 * spec.accel), st = landStep(u, spec, length, dt);
@@ -167,7 +171,7 @@ export function driveBy(v: VehicleState, spec: VehicleSpec, length: number, at: 
     // Round a corner, slowing down for it: now, if there is room; else as soon as there is, if that is soon; else now all the same, and what is there stops it. Never on from the way back.
     const d: Driving = { course }, round = wheelsOf(spec, length).tight * off + length / 2;
     for (let on = 0; on <= (off > HELM_BEHIND ? 0 : LOOK_AHEAD.corner); on += 2 * ds) {
-      const { far } = free(d, on + round, on);
+      const { far } = free(d, on + round, undefined, on);
       if (far >= on + round) return on ? { course, waits: true } : d;
       if (far < on) break;
     }
@@ -175,11 +179,11 @@ export function driveBy(v: VehicleState, spec: VehicleSpec, length: number, at: 
   }
   const mine = same?.lane ?? laneOf(at.x, at.y, course), here: Driving = { course, lane: mine };
   let best = here, most = free(here);
-  for (let k = 1; most.far < reach && k * LOOK_AHEAD.lane <= LOOK_AHEAD.aside; k++)
+  for (let k = 1; most.on < reach && k * LOOK_AHEAD.lane <= LOOK_AHEAD.aside; k++)
     for (const side of [1, -1]) {
       const d: Driving = { course, lane: mine + side * k * LOOK_AHEAD.lane }, got = free(d);
-      if (got.far >= reach) return d;
       // Farther the way asked, not farther round: before a wall every line is as short.
+      if (got.on >= reach) return d;
       if (got.on > most.on + ds) (best = d), (most = got);
     }
   if (most.far >= 2 * ds || !stuck) return best;
@@ -190,7 +194,7 @@ export function driveBy(v: VehicleState, spec: VehicleSpec, length: number, at: 
  * Right against something: the nearest line that is open from here on, and back as far as it takes to come onto it, straight or with the helm round. Undefined where there is none: against
  * a wall one stays.
  */
-function wayBack(v: VehicleState, spec: VehicleSpec, length: number, at: { x: number; y: number }, course: number, mine: number, fits: Fits, free: (d: Driving, most: number, straight: number, from: VehiclePose) => { far: number }): Driving | undefined {
+function wayBack(v: VehicleState, spec: VehicleSpec, length: number, at: { x: number; y: number }, course: number, mine: number, fits: Fits, free: (d: Driving, most: number, from: VehiclePose) => { on: number }): Driving | undefined {
   const ds = LOOK_AHEAD.step, on = at.x * Math.sin(course) + at.y * Math.cos(course);
   let poses = LOOK_AHEAD.poses;
   const open = (lane: number): boolean => {
@@ -211,7 +215,7 @@ function wayBack(v: VehicleState, spec: VehicleSpec, length: number, at: { x: nu
           if (i % 2) continue;
           const from: VehiclePose = { x: p.x, y: p.y, heading: u.heading }, far = i * ds + LOOK_AHEAD.reach + length / 2;
           poses -= Math.ceil(far / ds);
-          if (free(d, far, 0, from).far >= far) return { ...d, back: { ...from, steer } };
+          if (free(d, far, from).on >= far) return { ...d, back: { ...from, steer } };
         }
       }
     }
@@ -225,7 +229,10 @@ function wayBack(v: VehicleState, spec: VehicleSpec, length: number, at: { x: nu
 export function drive(who: Driver, held: (action: string) => boolean, v: VehicleState, spec: VehicleSpec, length: number, at: { x: number; y: number }, now: number, fits: Fits): { thrust: number; steer: number } {
   const course = helmCourse(held);
   if (course === undefined) return delete who.doing, { thrust: 0, steer: 0 };
-  const plain = ordersToward(course, v, wayOf(spec));
+  // From what one touched one backs until one points away from it.
+  if (v.bumped) who.hit = true;
+  else if (v.speed > 0) who.hit = false;
+  const way = wayOf(spec), plain = ordersToward(course, v, who.hit ? { ...way, keep: HELM_EASE } : way);
   if (plain.thrust < 0 && !who.doing?.back) return delete who.doing, plain;
   const same = who.doing?.course === course ? who.doing : undefined;
   const goes = same && (same.back || now - who.looked < LOOK_AHEAD.every * (v.bumped ? 3 : 1)) ? driveOrders(same, v, spec, length, at) : undefined;

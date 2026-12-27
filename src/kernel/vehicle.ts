@@ -316,8 +316,8 @@ export function helmCourse(held: (action: string) => boolean): number | undefine
 
 /**
  * How a vehicle takes a way at its back (T833): past so much off its bow (`behind`, radians) it goes astern, from rest, or under way too (`brakes`); once astern it goes ahead again
- * with its bow so near the way asked (`keep`). A hull comes about where it is under way; on wheels one brakes and backs, for a street is no lake, and backs until the car points away from
- * the wall it touched; who rides astride or pushes by hand turns round, and backs only from what stops them.
+ * with its bow so near the way asked (`keep`). A hull comes about where it is under way; on wheels one brakes and backs a quarter round, then goes on ahead, for a street is no lake; who
+ * rides astride or pushes by hand turns round, and backs only from what stops them, until they point away from it (`HELM_EASE`), or they would touch it again at once.
  */
 export interface HelmWay {
   behind: number;
@@ -326,7 +326,7 @@ export interface HelmWay {
 }
 export const HELM_WAYS: Readonly<Record<'hull' | 'wheels' | 'body', HelmWay>> = {
   hull: { behind: HELM_BEHIND, keep: HELM_KEEP, brakes: false },
-  wheels: { behind: HELM_BEHIND, keep: HELM_EASE, brakes: true },
+  wheels: { behind: HELM_BEHIND, keep: Math.PI / 2, brakes: true },
   body: { behind: Infinity, keep: HELM_EASE, brakes: false },
 };
 

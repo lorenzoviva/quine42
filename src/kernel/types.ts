@@ -493,7 +493,7 @@ export interface Manifest {
   themes?: Record<string, import('./themes').ThemeSpec>;
   timeless?: string[];
   rides?: Record<string, import('./rides').SettingRide[]>;
-  /** Of `world.settings` (T833, ADR-0452): the words that say which kind of land vehicle one is, and the model that stands for it until it has its own. */
+  /** Of `world.settings` (T833, ADR-0453): the words that say which kind of land vehicle one is, and the model that stands for it until it has its own. */
   landcraft?: import('./landcraft').LandcraftSaid;
   furniture?: Record<string, import('./furniture').FurnitureSpec>;
   props?: Record<string, import('./worldprops').WorldProp[]>;

@@ -123,7 +123,7 @@ const within = (v: number, [lo, hi]: readonly [number, number]) => Math.round(Ma
 /**
  * The `vehicle` of a manifest the kernel writes (T487, T450, T444): the medium, the numbers the Physicist said within the kernel's limits (else
  * the medium's own), the draught and optional sail only on the water (shallow if not said deep), optional airtight cabin (`air`), and the hull's toughness and sinking time when said (ADR-0333).
- * On land its kind (T833, ADR-0452): the one said, else the one its name says in the words of its world (`landcraft`), else an open cart.
+ * On land its kind (T833, ADR-0453): the one said, else the one its name says in the words of its world (`landcraft`), else an open cart.
  */
 export function vehicleFor(
   medium: VehicleMedium,
@@ -158,7 +158,7 @@ const ENTERED: ReadonlySet<string> = new Set(['structure', 'building']);
 /**
  * Whether a vehicle of a medium may wear a model of a class (T573, the «gozzo» of the third run that looked like a house): on the water only
  * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on rails only a railcar
- * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land only a landcraft (T833, ADR-0452: as large as
+ * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land only a landcraft (T833, ADR-0453: as large as
  * its kind, its bow ahead, a place for who drives it), never a piece of furniture on wheels; in the void never a building one enters. An unknown class
  * (a model the library does not have) does not fit.
  */

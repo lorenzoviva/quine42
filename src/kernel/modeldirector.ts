@@ -87,7 +87,7 @@ export const GENERIC = new Set([
   ...['person', 'animal', 'beast', 'tree', 'bush', 'rock', 'pebble', 'object', 'furniture', 'building', 'monument', 'structure', 'vessel', 'railcar'],
   // The generic houses of the settings (T712, ADR-0372): what waits for nothing in a world of that setting.
   ...GENERIC_SETTINGS.flatMap((s) => [settingGenericId('building', s), settingGenericId('structure', s)]),
-  // One for each kind of what goes by land (T833, ADR-0452).
+  // One for each kind of what goes by land (T833, ADR-0453).
   ...LANDCRAFT_GENERICS,
 ]);
 

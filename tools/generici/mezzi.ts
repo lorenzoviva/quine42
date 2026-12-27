@@ -1,4 +1,4 @@
-// T833, ADR-0452: the seed's land vehicles, one for each kind of `LANDCRAFT` (src/mj/classes.ts): what a bicycle, a car, a cart wears until the Sculptor gives it a
+// T833, ADR-0453: the seed's land vehicles, one for each kind of `LANDCRAFT` (src/mj/classes.ts): what a bicycle, a car, a cart wears until the Sculptor gives it a
 // model of its own, and the program the Sculptor learns each kind from. Written here by hand, part by part, in the voxels of the box of the kind (a tile is 20), and kept
 // in `universe/models/` (rule 11: an aspect is a program; the files are the truth, this writes them again: `tools/generici/costruisci.ts`, checked by
 // `tests/mezzi-di-terra.test.ts`). Every one obeys what the kernel asks of a land vehicle (`src/kernel/landcraft.ts`): the bow toward large y, its box filled from end to

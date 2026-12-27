@@ -50,7 +50,7 @@ export const CLASSES: AssetClass[] = [
   // What carries people on rails (T770, ADR-0420): long enough for more than one, never past what its track leaves it (`RAILCAR_ROOM`). Its box is the
   // whole car, the bow toward the front; at Medium the cart of a mine.
   { id: 'railcar', taglia: 'large', name: 'carrozza su rotaia', tiles: [1.5, 3.5, 2], minHeight: 0.2, hint: 'what runs on rails: the bow toward the front (large y), a floor at the height of the platforms, a gate on each long side (see «Railcars»)' },
-  // What goes by land (T833, ADR-0452): its box is its kind's (`LANDCRAFT`), never the class's scaled; this is the cart's, for who says no kind.
+  // What goes by land (T833, ADR-0453): its box is its kind's (`LANDCRAFT`), never the class's scaled; this is the cart's, for who says no kind.
   { id: 'landcraft', taglia: 'large', name: 'mezzo di terra', tiles: [2, 4.5, 2], minHeight: 0.5, hint: 'what goes by land, in the box of its kind (a bicycle, a motorbike, a handcart, a cart, a carriage, a car, a van, a bus): the bow toward the front (large y), a place for who drives it (see «Land vehicles»)' },
 ];
 
@@ -93,7 +93,7 @@ export const isVessel = (c: Pick<AssetClass, 'id'> | undefined): boolean => c?.i
 export type LandRide = 'astride' | 'inside' | 'bench' | 'afoot';
 
 /**
- * The kinds of what goes by land (T833, ADR-0452) and the box of each, in tiles: across, along its bow, high. From the metre (a tile is about one, a person
+ * The kinds of what goes by land (T833, ADR-0453) and the box of each, in tiles: across, along its bow, high. From the metre (a tile is about one, a person
  * 1.5 tall), not from the sizes of D&D: until then a car was a piece of furniture of one or two tiles, smaller than who drove it. A closed list, for a kind is a
  * measure and a way of sitting; which words of a world are which kind is its own to say (`world.settings → landcraft`).
  */

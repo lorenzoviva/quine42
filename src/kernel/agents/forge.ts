@@ -166,7 +166,7 @@ export interface Concept {
    * `none`, or nothing, for everything else and for what only looks like one (a wreck, a model).
    */
   vehicle?: VehicleMedium | 'none';
-  /** On the land, which kind of vehicle it is (T833, ADR-0452): how large it is and how who drives it is on it. */
+  /** On the land, which kind of vehicle it is (T833, ADR-0453): how large it is and how who drives it is on it. */
   vehicle_kind?: string;
 }
 

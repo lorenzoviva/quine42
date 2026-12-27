@@ -188,7 +188,7 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
   if (ride && !vehicleWears(ride, info.class)) return requestOf(id, { ...info, class: vehicleClassFor(ride, info.class) }, wearers);
   const thing = wearers.find((w) => w.prop)?.prop;
   if (thing) return propRequest(id, thing);
-  // What goes by land (T833, ADR-0452): in the box of its kind, whatever size it was sculpted at.
+  // What goes by land (T833, ADR-0453): in the box of its kind, whatever size it was sculpted at.
   const land = wearers.find((w) => w.land);
   if (land) return { id, nome: land.name, aspetto: land.look ?? land.name, classe: info.class, ...(land.context ? { contesto: land.context } : {}), land: land.land };
   const cls = classOf(info.class);
