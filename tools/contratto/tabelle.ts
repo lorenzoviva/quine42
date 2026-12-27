@@ -36,6 +36,7 @@ const REGISTRY: Record<keyof typeof LUA_REGISTRY_FIELDS, [title: string, by: str
   places: ['i luoghi scritti', 'world.places'],
   people: ['gli individui', 'world.people, world.person'],
   ventures: ['le imprese', 'world.ventures'],
+  precincts: ['gli impianti', 'world.precincts'],
 };
 const SHAPE = { json: 'JSON', text: 'testo', choice: 'decisione chiusa', loop: 'JSON, a turni dove il livello lo dice' } as const;
 const MJ_KIND = { node: 'nodo', rule: 'regola', aside: 'accanto al programma', tileset: 'tileset', sound: 'suono' } as const;

@@ -3,7 +3,7 @@
   "name": "Gli impianti del seme",
   "kind": "data",
   "version": "0.1.0",
-  "description": "The seed's precincts (T742, ADR-0402): the large and special buildings of a setting, each a piece of a district with a program of its own on the sheet of its places, an inner seat laid with the primitive of the nets, lots with their roles dressed by the library. The shopping centre of neapolis (its region of the atlas says it) and the hippodrome of aurora (on the free land, as a promise).",
+  "description": "The seed's precincts (T742, ADR-0402): the large and special buildings of a setting, each a piece of a district with a program of its own on the sheet of its places, an inner seat laid with the primitive of the nets, lots with their roles dressed by the library. The shopping centre of neapolis (its region of the atlas says it) and the hippodrome of aurora (on the free land, as a promise). And the author's premises (T795, ADR-0454): what precincts the worlds of a setting bear, which the Cartographer writes where a land asks for one by its name.",
   "precincts": [
     {
       "id": "centro-commerciale",
@@ -42,8 +42,38 @@
         "radius": 9
       },
       "premises": { "ring": true, "length": 54, "lots": 2 },
+      "service": { "module": "race.runner", "count": 4, "speed": 5, "laps": 2 },
       "environments": ["stables", "fields", "village"],
       "tags": ["civic"]
     }
-  ]
+  ],
+  "precinctPremises": {
+    "aurora": {
+      "own": 1,
+      "kinds": [
+        { "key": "racecourse", "names": ["ippodromo", "galoppatoio", "corse dei cavalli"], "about": "a racecourse: an oval track of sand in one closed ring around an infield, a grandstand along a straight and the stables across it, where the horses run at their hours", "like": "ippodromo", "service": { "module":  "race.runner", "count":  4, "speed":  5, "laps":  2 } },
+        { "key": "fairground", "names": ["fiera", "campo della fiera", "mercato grande"], "about": "a fairground: a trodden field where the merchants of the valleys raise their stalls on fair days, with the weigh house, an inn and the pens of the beasts at its edge" },
+        { "key": "tiltyard", "names": ["lizza", "giostra", "campo dei tornei"], "about": "a tiltyard: the long fenced field where knights ride at each other, the stand of the ladies, the armourer's house" },
+        { "key": "abbey", "names": ["abbazia", "monastero", "certosa"], "about": "an abbey: its church, the house of the monks, the guest house and the store around a cloister, with its orchard" }
+      ]
+    },
+    "neapolis": {
+      "own": 1,
+      "kinds": [
+        { "key": "mall", "names": ["centro commerciale", "galleria commerciale"], "about": "a shopping centre: the covered gallery with its shops and, outside, the yard where one parks", "like": "centro-commerciale" },
+        { "key": "racecourse", "names": ["ippodromo", "galoppatoio", "corse dei cavalli"], "about": "a racecourse: an oval track of sand in one closed ring around an infield, a grandstand along a straight and the stables across it, where the horses run at their hours", "like": "ippodromo", "service": { "module":  "race.runner", "count":  4, "speed":  5, "laps":  2 } },
+        { "key": "sports-ground", "names": ["stadio", "campo sportivo", "velodromo", "palasport"], "about": "a sports ground: the pitch or the track, the stand along its long side, the changing rooms and the bar, the yard where one parks" },
+        { "key": "amusement-park", "names": ["luna park", "parco dei divertimenti", "giostre"], "about": "an amusement park: the avenue of the rides, the shooting gallery, the bar, the ticket office at the gate" },
+        { "key": "hospital", "names": ["ospedale", "policlinico"], "about": "a hospital: the pavilions of the wards around their garden, the emergency entrance, the chapel, the yard of the ambulances" }
+      ]
+    },
+    "steampunk": {
+      "own": 1,
+      "kinds": [
+        { "key": "racecourse", "names": ["ippodromo", "galoppatoio", "corse dei cavalli"], "about": "a racecourse: an oval track of sand in one closed ring around an infield, a grandstand along a straight and the stables across it, where the horses run at their hours", "like": "ippodromo", "service": { "module":  "race.runner", "count":  4, "speed":  5, "laps":  2 } },
+        { "key": "exhibition", "names": ["esposizione", "fiera", "palazzo di cristallo"], "about": "the grounds of a great exhibition: the hall of iron and glass, the pavilions of the inventors along an avenue, the bandstand square" },
+        { "key": "works", "names": ["acciaieria", "fonderia", "stabilimento", "officine"], "about": "a great works: the foundry hall and the store around the yard where the carts are loaded, the gatehouse, the canteen of the workers" }
+      ]
+    }
+  }
 }

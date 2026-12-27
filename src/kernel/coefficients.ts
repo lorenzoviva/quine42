@@ -141,6 +141,9 @@ const PACKS = 'modules/items.*/manifest.json';
 const COMPLEXES = 'modules/bricks.*/**';
 /** The kinds of net, each a module with its route. */
 const NETS = 'modules/net.*/**';
+/** The precincts and the delves of the world's own, each a module with its programs (T795). */
+const PRECINCTS = 'modules/precinct.*/**';
+const DELVES = 'modules/delve.*/**';
 /** The runes and the incantations. */
 const MAGIC = 'modules/magic.*/manifest.json';
 /** The programs of the models and their index. */
@@ -176,6 +179,9 @@ export const CENSUS: CensusRow[] = [
   { compito: 'genesis.under', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
   // T732 (ADR-0398): the kinds of net of the world, within the author's premises for its setting; the seed's where they do not hold.
   { compito: 'genesis.nets', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  // T795 (ADR-0454): a precinct and a delve of the world, where a land or a promise asks for one by its name, or one of its own; the seed's of its kind where no answer holds.
+  { compito: 'genesis.precincts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [PRECINCTS], maxOutputTokens: 16_000 },
+  { compito: 'genesis.delves', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [DELVES], maxOutputTokens: 16_000 },
   { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).
   { compito: 'genesis.strata', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 32_000 },
@@ -201,6 +207,9 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 8_192 },
   // T669 (ADR-0354): only in the round of the library over a universe of before (`npm run genera --rigenera libreria`), never in a world that plays.
   { compito: 'library.net', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un tipo di rete che una terra abitata vicina chiede e il mondo non ha (la strada maestra, le vie), entro le premesse dell’ambientazione; vale per i luoghi nuovi, mai per quelli scritti', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  // T795 (ADR-0454): the same with the world on, within «Strutture nuove all'ora» too.
+  { compito: 'library.precinct', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un impianto che una terra o una promessa chiede per nome e il mondo non ha, o uno suo, fra i generi della sua ambientazione; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [PRECINCTS], maxOutputTokens: 16_000 },
+  { compito: 'library.delve', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un ipogeo che una terra o una promessa chiede per nome e il mondo non ha, o uno suo, fra i generi della sua ambientazione; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [DELVES], maxOutputTokens: 16_000 },
   { compito: 'library.review', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il ruolo, il nome comune e se è unica di ogni struttura di prima che non dice il suo ruolo', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 16_000 },
   { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
@@ -501,15 +510,15 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
    * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
    * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role and reference grew since
-   * those runs (15 976 characters then, 61 962 with today's reference including the traps in `engineerReference` and the sounds and effects of T784, `npm run contratto -- --riferimento`,
-   * some 13 100 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
+   * those runs (15 976 characters then, 65 700 with the reference of 27/12, the postures of T832 and the precincts of T795 in it, `npm run contratto -- --riferimento`,
+   * some 14 200 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
    * context in the prompt (`engineerContext`: 2 691 characters on the seed, ~770 tokens, up to 1 370 at the 4 800-character ceiling, never in the
    * prefix). Reckoned, not measured again.
    */
-  'forge.code': { prompt: 33300, prefix: 26400, output: 2259, measured: true },
+  'forge.code': { prompt: 34400, prefix: 27500, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
   /** Never called in those universes: the same system and world context as `forge.code`, the module to repair and its answer (T777), a guess. */
-  'forge.fix': { prompt: 33500, prefix: 26400, output: 1100 },
+  'forge.fix': { prompt: 34600, prefix: 27500, output: 1100 },
   'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },
@@ -571,6 +580,9 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
   'library.props': { prompt: 4700, prefix: 1700, output: 2800 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
+  /** T795: the Cartographer's role, the guide of the family, the world's lists and the example (36 000 characters on the seed, 3.5 a token), the answer a program and its voice with its thinking; reckoned, no real call. */
+  'library.precinct': { prompt: 10300, prefix: 8300, output: 3200 },
+  'library.delve': { prompt: 9900, prefix: 8300, output: 3000 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
   /**

@@ -184,6 +184,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.daylight(x, y)` | a number, 0 (deep night) to 1 (full day) | Ingegnere | 0.14 | — |
 | `world.region_at(x, y)` | `{name=, description=, island=}` or `nil` | Ingegnere | 0.10 | — |
 | `world.places(x, y, r)` | a list of `{key=, cx=, cy=, name=, region=, environment=, loaded=}` | Ingegnere | 0.14 | r at most 5 places, so 121 places; 8 readings of the registries a tick for a module |
+| `world.precincts()` | a list of `{id=, name=, x=, y=, width=, height=, ring=, lane=, runs=, count=, speed=, laps=}` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
 | `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
 | `world.air_at(x, y)` | `true` or `false` | Ingegnere | 0.10 | — |
 | `world.stratum_at(x, y, depth)` | `{code=, id=, name=, description=, color=}` or `nil` | Ingegnere | 0.10 | depth 0-5 |
@@ -269,7 +270,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-93 funzioni in 8 tabelle, 92 per l'Ingegnere.
+94 funzioni in 8 tabelle, 93 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -430,6 +431,8 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
   hanno un piano: le mappe dell'universo lette all'apertura e ogni piano salvato da allora (`WrittenPlaces`); finché le mappe non sono lette
   valgono i luoghi del grafo dell'ultimo commit. Il registro degli individui si legge una volta per ogni volta che è scritto (`PeopleSeen`).
 - **Ciò che è ancora del master non esce**: il nome di una regione trattenuta, dove sarà un individuo dichiarato e atteso.
+- **Gli impianti** (`world.precincts()`, T795, ADR-0454, `precinctsSeen`): dove sta ogni impianto del mondo, la rete del suo anello, che cosa vi corre e come. Un modulo che fa correre qualcosa li legge da lì, mai per nome
+  (`world.precinct-service`, → [`impianti.md`](impianti.md)).
 - **Una sola scrittura**, `world.chronicle(name, text)`: una riga pulita nella cronaca di un individuo vivo, col filtro locale della quarta parete,
   4 all'ora del mondo per modulo; solo da un modulo, mai da una riga del tappeto. Risponde `true`, o `false` e il perché.
 - **I tetti**: 8 letture a tick per modulo in tutto (le righe del tappeto ne hanno una quota sola); oltre non torna niente e il guasto è
@@ -453,6 +456,18 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
 | gli individui | `world.people`, `world.person` | `home` | the key of the place they belong to |
 | gli individui | `world.people`, `world.person` | `stage` | `"child"`, `"adult"` or `"old"` |
 | gli individui | `world.people`, `world.person` | `alive` | false for the dead, whom the registry keeps |
+| gli impianti | `world.precincts` | `id` | its id, as the names of the nets of its way say it (`precinct.<id>.<n>`) |
+| gli impianti | `world.precincts` | `name` | what the world calls it |
+| gli impianti | `world.precincts` | `x` | its middle, a tile of the world |
+| gli impianti | `world.precincts` | `y` | the same |
+| gli impianti | `world.precincts` | `width` | how many places it takes, eastward |
+| gli impianti | `world.precincts` | `height` | the same, southward |
+| gli impianti | `world.precincts` | `ring` | the net of its way, when it is one closed ring one walks (`world.net_route`) |
+| gli impianti | `world.precincts` | `lane` | how wide that way is, in tiles |
+| gli impianti | `world.precincts` | `runs` | what is made to run on it, a module or the name of a spot, when something is |
+| gli impianti | `world.precincts` | `count` | how many of them |
+| gli impianti | `world.precincts` | `speed` | how fast, in tiles a second |
+| gli impianti | `world.precincts` | `laps` | how many rounds |
 | le imprese | `world.ventures` | `id` | its id |
 | le imprese | `world.ventures` | `title` | its title |
 | le imprese | `world.ventures` | `type` | `"construction"`, `"harvest"`, `"feast"`, `"research"`, `"reclamation"`, `"journey"` or `"election"` |
@@ -675,11 +690,12 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `forms.reads` | 16 | the `world.form_actions` of a module in a tick |
 | `forms.minute` | 240 | the changes of form the modules make in a minute of the world, in the whole universe |
 | `forms.voxels` | 128000 | the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done) |
-| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
+| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`, `precincts`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
 | `registries.reach` | 5 | how far `world.places` looks from the place of its point, in places |
 | `registries.places` | 121 | the places `world.places` gives |
 | `registries.people` | 64 | the individuals `world.people` gives |
 | `registries.ventures` | 40 | the ventures `world.ventures` gives |
+| `registries.precincts` | 32 | the precincts `world.precincts` gives |
 | `registries.lines` | 4 | the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds) |
 | `registries.text` | 160 | the characters of a line of `world.chronicle` |
 | `council.open` | 2 | the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"` |
@@ -878,14 +894,16 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `typologies` | data | `complexErrors`, `proveTypology` | autore, `typology.forms`, `typology.palette`, `typology.plan` | What a building chooses once, before the wave: its forms, its palette, the functions and the `plan` of its storeys (`ground`, `first`, `upper`, `top`). For what encloses and defends: `walk` (its terraces are one way, from stair to stair), `entry` (`court`: one enters from inside the gate), `parapet` (`merlons`), `relief` (voxels its walls stand out), `window` `slit`, `cellar` (the tag of the bricks under it). |
 | `premises` | data | `complexErrors` | autore | What every massing of the module keeps. |
 | `underPremises` | data | `complexErrors` | autore | The networks the undergrounds may dig. |
-| `units` | data | `planErrors`, `delveModuleErrors` | autore, `typology.plan` | The kinds of unit of the plans. |
-| `plans` | data | `planErrors`, `provePlan` | autore, `typology.plan` | The programs of the storeys, in `plans/`. |
+| `units` | data | `planErrors`, `delveModuleErrors` | autore, `typology.plan`, `genesis.delves`, `library.delve` | The kinds of unit of the plans. |
+| `plans` | data | `planErrors`, `provePlan`, `judgeDelve` | autore, `typology.plan`, `genesis.delves`, `library.delve` | The programs of the storeys, in `plans/`. |
 | `quarters` | data | `quartersErrors` | autore, `region.quarter` | The quarters of the regions: the weights of the massings, of the typologies and of the variants. One with a `role` is no quarter of houses: the great work of a land that asks that role (an environment that says it, a distribution led by it), once in it. |
 | `jobs` | data | `validateJobProgram` | autore, `job.program` | The trades: the program of a day, or another name of one. |
 | `net` | data | `netErrors`, `proveNet` | `genesis.nets`, `library.net`, `net.design`, kernel | A kind of net of the world (`service.ride` names what runs on its rails, `service.vehicle`/`coach` its modules). |
 | `netPremises` | data | `netPremisesFieldErrors` | autore | What the nets of every setting keep. |
-| `precincts` | data | `precinctErrors`, `provePrecinct` | autore | The precincts of the library: the large and special buildings of a setting. |
-| `delves` | data | `delveModuleErrors` | autore | The delves of the library: the mines and the dungeons of a setting. |
+| `precincts` | data | `precinctErrors`, `provePrecinct`, `judgePrecinct` | `genesis.precincts`, `library.precinct`, autore | The precincts of the library: the large and special buildings of a setting. The Council's is a module `precinct.<name>` with one voice; `service` says what runs on a ring, for the module of the seed that runs it (`world.precincts`). |
+| `precinctPremises` | data (`world.precincts`) | `precinctPremisesErrors` | autore | By setting, the kinds of precinct its worlds bear and how many of its own a world has (`own`): of a kind `key`, `names` (the words a region says it with), `about`, `like` (a voice of the seed), `service`. |
+| `delves` | data | `delveModuleErrors`, `judgeDelve` | `genesis.delves`, `library.delve`, autore | The delves of the library: the mines and the dungeons of a setting. The Council's is a module `delve.<name>` with one voice, its kinds of unit and the program of its floors. |
+| `delvePremises` | data (`world.delves`) | `delvePremisesErrors` | autore | By setting, the kinds of delve its worlds bear, as `precinctPremises`. |
 | `society` | data | `societyErrors` | autore | The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines. |
 | `aim` | system, entity, item | `parseManifest` | kernel, autore | `true`: the module reads where a wanderer points (`input.aim`), who has it in hand, before one of its panels or at its helm says it to the server. The kernel writes it when the code reads it. |
 | `ui` | system, entity, item | `cleanPanel`, `panelErrors` | `mechanic.design`, `forge.code`, autore | The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system's that is no tab of the inventory). |
@@ -895,7 +913,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-72 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+74 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -913,8 +931,8 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `premises`: the premises are the author's: the Council writes within them (ADR-0301)
 - `underPremises`: the premises are the author's: the Council writes within them (ADR-0317)
 - `netPremises`: the premises are the author's: the Council writes within them (ADR-0398)
-- `precincts`: no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)
-- `delves`: no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)
+- `precinctPremises`: the premises are the author's: the Council writes within them (ADR-0454)
+- `delvePremises`: the premises are the author's: the Council writes within them (ADR-0454)
 - `society`: the base module of the seed gives the tables of the society per language (ADR-0425); the Council writes the people and their trades, not the tables
 <!-- /contratto:manifest -->
 
@@ -997,6 +1015,8 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `genesis.massing` | Scultore | nessuna: la Genesi | — | 32000 | JSON | `modules/bricks.*/**` |
 | `genesis.under` | Scultore | nessuna: la Genesi | — | 32000 | JSON | `modules/bricks.*/**` |
 | `genesis.nets` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/net.*/**` |
+| `genesis.precincts` | Cartografo | nessuna: la Genesi | — | 16000 | JSON | `modules/precinct.*/**` |
+| `genesis.delves` | Cartografo | nessuna: la Genesi | — | 16000 | JSON | `modules/delve.*/**` |
 | `genesis.layouts` | Cartografo | nessuna: la Genesi | — | 64000 | JSON | `modules/world.*/manifest.json` |
 | `genesis.strata` | Cartografo | nessuna: la Genesi | — | 32000 | JSON | `modules/world.*/manifest.json` |
 | `genesis.atlas` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `world/atlas.json` |
@@ -1012,6 +1032,8 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.props` | Artista | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/props.json` |
 | `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `models/index.json` |
 | `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/net.*/**` |
+| `library.precinct` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `modules/precinct.*/**` |
+| `library.delve` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `modules/delve.*/**` |
 | `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `models/index.json` |
 | `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
@@ -1075,7 +1097,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-86 compiti: 76 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 65 scrivono nell'universo.
+90 compiti: 80 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 69 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto
@@ -1085,7 +1107,7 @@ Lo studio ne aveva contati 14 aperti e 8 dichiarati (§ 2.2). Costruendo il regi
 | Scollamento | Fine |
 |---|---|
 | `world.free_real` fuori dal prompt dell'Ingegnere | **dichiarato nel registro**: è per i moduli `core.*` (`for: 'core'`). È il passo del viandante nello spazio vero, e solo `core.movement` lo chiama: ogni altro modulo chiede `world.free` |
-| `precincts`, `delves` senza un compito che li scriva | **dichiarati** col motivo nella riga (`why`): scrivere un impianto o un ipogeo è di un altro task |
+| `precincts`, `delves` senza un compito che li scriva | **chiuso** (ADR-0454): `genesis.precincts`, `genesis.delves`, `library.precinct`, `library.delve`; dichiarate restano le premesse, dell'autore |
 | `persist` senza un compito | **dichiarato**: ciò che dura per un modulo generato è il suo magazzino |
 | `review.fourthwall` del Narratore nel censimento, chiesto dall'Arbitro | **chiuso**: nel censimento è dell'Arbitro |
 | 4 hook e 5 campi mancanti nel nucleo | **chiusi**: le due sezioni non sono più nel nucleo, la tabella è generata |

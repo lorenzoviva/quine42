@@ -1,4 +1,4 @@
--- Precinct ring service (T781, T806, ADR-0432): runs runners along a precinct's closed seat purely on
+-- Precinct ring service (T781, T806, ADR-0432): runs runners along the closed seat of the precincts that say what runs on it, purely on
 -- kernel events (`place:loaded`, `place:left`, `day:phase`, `net:arrived`, `net:left`), with zero
 -- per-tick Lua work. The kernel moves the bodies (`world.net_ride`); all runner state lives in
 -- each entity's `track_runner` component (rule 4, never sent to clients).
@@ -10,35 +10,67 @@ local CHUNK = 18
 local STEP = 2
 local STAGGER = 0.6
 
-local SERVICES = {
-  {
-    id = "ippodromo",
-    net = "precinct.ippodromo.1",
-    -- The name of a spot: whatever horse the world has for it, its own first, else the seed's (`npc.cavallo`).
-    module = "race.runner",
-    -- The parts of the day without a race.
-    rest = { night = true },
-    -- The stables, in tiles from the middle of their model, its front toward +y: the way out (the aisle, the doorway, before it), the
-    -- stalls nearest the door first, where a horse stands in one with its head over the half door.
-    stable = { model = "impianto-scuderia", aisle = -1.25, door = 1.6, front = 3.4, y = 0.45, stalls = { -1.56, 1.56, -3.62, 3.62, -5.75, 5.75 }, walk = 2, lead = 9 },
-    count = 4,
-    speed = 5,
-    laps = 2,
-    width = 4,
-    tints = { "#b3261e", "#2f5fa7", "#2e7d4f", "#c9a227", "#6b3fa0", "#d0632a" },
-  },
+-- What a race of horses is, whatever precinct it is run on: a spot, not a module (whatever horse the world has, its own first, else the seed's).
+local RACE = {
+  runs = "race.runner",
+  count = 4,
+  speed = 5,
+  laps = 2,
+  -- The parts of the day without a race.
+  rest = { night = true },
+  -- The stables, in tiles from the middle of their model, its front toward +y: the way out (the aisle, the doorway, before it), the
+  -- stalls nearest the door first, where a horse stands in one with its head over the half door.
+  stable = { model = "impianto-scuderia", aisle = -1.25, door = 1.6, front = 3.4, y = 0.45, stalls = { -1.56, 1.56, -3.62, 3.62, -5.75, 5.75 }, walk = 2, lead = 9 },
+  tints = { "#b3261e", "#2f5fa7", "#2e7d4f", "#c9a227", "#6b3fa0", "#d0632a" },
 }
 
 local STEP_EVENT = "precinct_step"
-
-local BY_ID = {}
-for _, s in ipairs(SERVICES) do BY_ID[s.id] = s end
 
 -- What the kernel gives is a table for `type` since 0.14.54 (T804); on a kernel of before it is a
 -- `userdata`: accept both (same convention as `world.terrain`).
 local function is_data(v)
   local t = type(v)
   return t == "table" or t == "userdata"
+end
+
+-- The services of the world (T795, ADR-0454): one for every precinct whose voice says what runs on its ring, whoever wrote it (`world.precincts`).
+-- Read once a tick: many places may load in one. A voice of a universe born before says nothing, or the horse by its module: it is the race.
+local read_at, read_list = nil, {}
+local function services()
+  if read_at == time then return read_list end
+  local out = {}
+  local rows = world.precincts()
+  if is_data(rows) then
+    for i = 1, #rows do
+      local r = rows[i]
+      local runs = r.runs
+      if runs == "npc.cavallo" or (not runs and r.id == "ippodromo") then runs = RACE.runs end
+      if r.ring and runs then
+        local race = runs == RACE.runs
+        out[#out + 1] = {
+          id = r.id,
+          net = r.ring,
+          module = runs,
+          count = r.count or RACE.count,
+          speed = r.speed or RACE.speed,
+          laps = r.laps or RACE.laps,
+          width = r.lane or 4,
+          rest = race and RACE.rest or nil,
+          stable = race and RACE.stable or nil,
+          tints = race and RACE.tints or nil,
+        }
+      end
+    end
+  end
+  read_at, read_list = time, out
+  return out
+end
+
+local function service_of(id)
+  for _, s in ipairs(services()) do
+    if s.id == id then return s end
+  end
+  return nil
 end
 
 local function net_level_at(cache, x, y, net)
@@ -852,7 +884,7 @@ end
 local function on_step(data)
   local dt = math.max(0, math.min(0.25, time - (tonumber(data.t) or time)))
   local walking = false
-  for _, svc in ipairs(SERVICES) do
+  for _, svc in ipairs(services()) do
     local list = runners_of(svc.id)
     local out, ready = 0, 0
     for _, item in ipairs(list) do
@@ -900,7 +932,7 @@ end
 
 local function on_place_loaded(data)
   if type(data.x) ~= "number" or type(data.y) ~= "number" then return end
-  for _, svc in ipairs(SERVICES) do
+  for _, svc in ipairs(services()) do
     local existing = runners_of(svc.id)
     if #existing == 0 then
       local seed = world.net_near(svc.net, data.x, data.y, 12)
@@ -931,7 +963,7 @@ end
 
 local function on_day_phase()
   local today = world.day()
-  for _, svc in ipairs(SERVICES) do
+  for _, svc in ipairs(services()) do
     local list = runners_of(svc.id)
     if #list == 0 then
       local ring = find_ring_for_service(svc)
@@ -978,7 +1010,7 @@ local function on_net_ended(data, arrived)
   tr.more_laps = 0
   tr.running = false
   -- Its race run, it goes back to its stall; stopped halfway, too.
-  local svc = BY_ID[tr.service]
+  local svc = service_of(tr.service)
   if svc and send_home(svc, data.who, tr) then
     say_step()
   else

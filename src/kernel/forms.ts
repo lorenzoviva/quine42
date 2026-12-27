@@ -178,7 +178,8 @@ export interface ModelInfo {
   was?: string;
   /**
    * The interior of a building that grows by rules (T410, ADR-0214): the Scenografo's rules over the library's furniture, once for the type;
-   * the kernel places them on every seed (`src/kernel/furnish.ts`). Read without trusting it (`readInterior`).
+   * the kernel places them on every seed (`src/kernel/furnish.ts`). Read without trusting it (`readInterior`). With no rules at all
+   * (`{ "rules": [] }`, T795) its rooms are its own program's: neither the Scenografo nor its role puts anything in them.
    */
   interior?: InteriorSpec;
   /**
@@ -2052,6 +2053,8 @@ export class Forms {
     const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
     if (!info?.interior || !cls || !furnishedClass(cls, info.size, complexBaseId(model)) || !this.info(model)) return undefined;
+    // An entry with no rules at all (T795): its program makes its rooms itself (the stalls of the stables), and nobody furnishes them, not even its role.
+    if (Array.isArray(info.interior.rules) && !info.interior.rules.length) return { rules: [] };
     const offered = new Set(this.furniture());
     return readInterior(info.interior, (id) => offered.has(id));
   }

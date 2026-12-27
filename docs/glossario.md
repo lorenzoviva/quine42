@@ -1531,6 +1531,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «complesso» (è un pezzo di un impianto, non l'impianto), «distretto» (è lo strato), «blocco», «struttura» per l'impianto
 - **Fermo**: `precincts` nel manifest, `world/precincts.json`, `precinct` nel piano.
 
+### Premesse degli impianti e degli ipogei
+- **Inglese**: `precinctPremises`, `delvePremises`, `GroundPremises`, `GroundKind`, `groundPremisesOf`, `GROUND_FAMILIES`
+- **Definizione**: che cosa un'ambientazione regge delle due famiglie di opere più grandi di un edificio, scritto dall'autore nel seme: quanti suoi ne ha un mondo e i **generi**, ognuno con le parole con cui una regione o una promessa lo dice, che cos'è, la voce del seme a cui somiglia, ciò che corre sul suo anello (T795, ADR-0454). Il Cartografo scrive dentro di loro; un'ambientazione che non ne ha non ne chiede.
+- **Dove vive**: `src/kernel/groundasks.ts`, `universe/modules/world.precincts/`, `universe/modules/world.delves/`
+- **Da non usare**: «premesse di un impianto» per queste (sono l'anello e i lotti che una voce promette, `premises`), «catalogo»
+- **Fermo**: `precinctPremises` e `delvePremises` nei manifest, le famiglie di moduli `precinct.<nome>` e `delve.<nome>`.
+
 ### Sede interna di un impianto
 - **Inglese**: `PrecinctSeatSpec`, `seatArms`, `seatLines`, `seatField`, `ringPath`, `markField`, `sectionRings`, `FieldStrand` (col suo `tile`)
 - **Definizione**: la sede che un impianto ha dentro di sé (la pista di un ippodromo): passa per il mezzo dei luoghi che il suo programma le dà e attraversa i confini fra loro, gira su un arco dove gira, piana alla quota dell'impianto, con la sezione di fasce della voce; si posa coi corsi del campo delle reti, sotto le sedi dei confini del luogo (T742).
@@ -1540,7 +1547,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Servizio di un impianto
 - **Inglese**: `PrecinctService`, `net_ride`, `netRide`, `rideTick`, `readRideOptions`, `rideTarget`
-- **Definizione**: ciò che corre sulla sede interna di un impianto a ogni fase del giorno tranne la notte (i cavalli di un ippodromo): un modulo di base del seme (`world.precinct-service`, guidato solo da eventi senza `update`, ADR-0432) scopre l'anello con `world.net_route`, mette i corridori con tinta e corsia e li affida a `world.net_ride(who, via, { speed, laps, lane })` (`rideTick` nel kernel); cose del luogo che nessuno monta, tolte allo scarico (T742, T781). Fra due corse e di notte i corridori stanno nei box delle scuderie (T831, ADR-0448).
+- **Definizione**: ciò che corre sulla sede interna di un impianto a ogni fase del giorno tranne la notte (i cavalli di un ippodromo): un modulo di base del seme (`world.precinct-service`, guidato solo da eventi senza `update`, ADR-0432) legge da `world.precincts` quali impianti in piedi hanno un servizio (anche quelli scritti dal Concilio, ADR-0454), scopre l'anello con `world.net_route`, mette i corridori con tinta e corsia e li affida a `world.net_ride(who, via, { speed, laps, lane })` (`rideTick` nel kernel); cose del luogo che nessuno monta, tolte allo scarico (T742, T781). Fra due corse e di notte i corridori stanno nei box delle scuderie (T831, ADR-0448).
 - **Dove vive**: `universe/modules/world.precinct-service/`, `src/kernel/netlua.ts`, `src/kernel/precinct.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «linea» (è una tratta delle reti), «corsa» per il servizio intero (la corsa è una delle sue)
 

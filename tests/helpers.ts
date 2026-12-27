@@ -27,6 +27,7 @@ export function fakeHost() {
     people: () => [],
     person: () => undefined,
     ventures: () => [],
+    precincts: () => [],
     chronicle: () => 'prova',
     choose: () => 'prova',
     draw: () => 0.5,

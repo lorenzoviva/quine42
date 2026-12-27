@@ -561,6 +561,9 @@ export interface Manifest {
    * its service.
    */
   precincts?: import('./precinct').PrecinctSpec[];
+  /** The author's premises for the precincts and the delves of every setting (T795, ADR-0454; `src/kernel/groundasks.ts`): the kinds its worlds bear, how many of its own a world has. */
+  precinctPremises?: Record<string, import('./groundasks').GroundPremises>;
+  delvePremises?: Record<string, import('./groundasks').GroundPremises>;
   /**
    * The delves of the library (T736, ADR-0406; `src/kernel/delve.ts`), in a data module beside the kinds of unit of their halls (`units`, with
    * their spots) and the programs of their floors (`plans`): the mines and the dungeons of a setting, each its blocks in places, its floors,

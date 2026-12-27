@@ -193,6 +193,9 @@
   "role": "farm",
   "name": "Le scuderie dell’ippodromo",
   "author": "a mano (T742, l'ippodromo)",
+  "interior": {
+   "rules": []
+  },
   "floor": {
    "floor": 40.828125,
    "side": 3.25

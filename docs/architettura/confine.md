@@ -164,7 +164,26 @@ censimento rilanciato con `node lab/scripts/confine-censimento.mjs` a fine Tappa
 - **Il seme (`universe/`)**: da 56 moduli e 20 file Lua (1 320 righe, 1,1 % di `src/kernel/`) a **61 moduli e 24 file Lua (2 043 righe, 1,6 %)**,
   con cinque nuovi moduli di base (`world.society`, `world.calendar`, `world.outfits`, `world.forks`, `world.precinct-service`).
 
-I numeri finali dello step si rifanno a Tappa A conclusa (quando usciranno anche cataloghi, timbri e le ultime primitive).
+### Il censimento a fine step (27/12/2026, kernel 0.14.74)
+
+Lo stesso script, dopo T795. Il kernel è cresciuto anche per ciò che lo step non chiedeva (idrografia, castelli, pose, treni): i numeri assoluti misurano tutto, le quote e le parole il confine.
+
+| | 23/12 (prima) | fine Tappa B (T793) | 27/12 (T795) |
+|---|---:|---:|---:|
+| file di `src/kernel/` | 216 | 231 | 257 |
+| righe | 117 251 | 126 251 | 139 636 |
+| pavimento | 33 387 (28,5 %) | 39 105 (31,0 %) | 43 229 (31,0 %) |
+| motore | 52 312 (44,6 %) | 53 466 (42,3 %) | 59 037 (42,3 %) |
+| Concilio | 19 949 (17,0 %) | 21 119 (16,7 %) | 24 485 (17,5 %) |
+| studio | 2 376 (2,0 %) | 2 377 (1,9 %) | 2 377 (1,7 %) |
+| dominio | 9 227 (7,9 %) | 10 184 (8,1 %) | 10 508 (7,5 %) |
+| espressioni su parole di un mondo | 111 in 26 file | 96 in 22 file | 177 in 33 file (un altro contatore) |
+| citazioni di moduli del seme | 25 in 7 file | — | 28 in 10 file |
+| moduli del seme | 56 | 61 | 65 |
+| Lua del seme | 20 file, 1 320 righe (1,1 %) | 24 file, 2 043 righe (1,6 %) | 24 file, 2 683 righe (1,9 %) |
+
+Le espressioni non si confrontano con le due colonne prima: da T824 si contano dall'albero del codice, che vede quelle che il vecchio contatore perdeva. Con lo stesso contatore erano 224 prima dei cataloghi nei
+dati (ADR-0443): 177 è quanto resta, 67 nei modelli locali, e T795 non ne ha aggiunte (il cricchetto di `tests/contratto.test.ts`).
 
 ## Che cosa ha deciso l'autore, e che cosa non c'è ancora
 
@@ -194,5 +213,5 @@ E ci sono **i suoni e gli effetti** (`world.sound`, `world.flash`, [ADR-0439](..
 E ci sono **i timbri nei dati del seme** (`world.stamps`, 10 forme × 3 generazioni, generazioni di prima dal seme impacchettato K4, regola degli ambienti, schema nel validatore e forme nuove `new_stamps` dal Cartografo, [ADR-0441](../adr/0441-i-timbri-nei-dati-del-seme.md), → [`geografia.md`](geografia.md)).
 E ci sono **i cataloghi delle ambientazioni** (`world.settings`: i temi della Genesi, letti sempre dal seme impacchettato; i mezzi, i mobili e ciò che ogni stanza prende, dell'universo; gli arredi all'aperto da cui ogni mondo parte, che poi ha i suoi in `world/props.json`, [ADR-0450](../adr/0450-gli-arredi-all-aperto-sono-di-ogni-universo.md); liste di parole per lingua al posto di 34 espressioni, [ADR-0443](../adr/0443-i-cataloghi-nei-dati-del-seme.md), → [`concilio.md`](concilio.md)).
 E ci sono **il sotterraneo e la tana come programmi del seme** (`program` in `world.stamps`, disegnati sulla terra del luogo; `setting` negli ambienti, che dice di quali ambientazioni sono; `dungeon` non è più senza epoca, [ADR-0446](../adr/0446-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md), → [`geografia.md`](geografia.md#timbri-a-programma)).
-Non ci sono ancora: le librerie `lib.*`, l'Ingegnere a turni, un compito che scriva un impianto o
-un ipogeo, o una forma a programma. Sono la catena dello step 46, un task per voce.
+E ci sono **gli impianti e gli ipogei scritti dal Concilio** (`precinctPremises`, `delvePremises` nel seme, quattro compiti del Cartografo, `world.precincts` per Lua, [ADR-0454](../adr/0454-il-concilio-scrive-impianti-e-ipogei.md), → [`impianti.md`](impianti.md#il-concilio-li-scrive)): le ultime due voci dichiarate del Contratto che un mondo generato non sapeva scrivere.
+Non ci sono ancora: le librerie `lib.*` e una forma a programma scritta dal Cartografo (i timbri nuovi sono griglie).

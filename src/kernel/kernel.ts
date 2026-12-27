@@ -33,7 +33,7 @@ import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_R
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, DECK_THICK, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
-import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
+import { DELVE_LIMITS, DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
 import { BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, railStop, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, placesOf } from './complexprops';
@@ -41,7 +41,7 @@ import { ownProps, propModelId, PROPS_FILE, PROPS_LIMITS, propsFor, propsOf, wri
 import { PROPS_TASK, writeProps } from './agents/props';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readBorderText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
-import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
+import { FACING_TURN, NO_SIGN, PRECINCT_LIMITS, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
@@ -49,6 +49,10 @@ import { crossingCodes, doorFootbridges, footbridgeTerrain, FORD_DEPTH, fordTerr
 import { GROUND_BAYS, type ComplexGround, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexHomes, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
+import { DELVES_GENESIS_TASK, GENESIS_GROUNDS, LIBRARY_DELVE_TASK, LIBRARY_PRECINCT_TASK, PRECINCTS_GENESIS_TASK, writeDelve, writePrecinct, type DelveTask, type PrecinctTask } from './agents/grounds';
+import { freeKinds, groundAsks, groundPremisesOf, GROUND_FAMILIES, kindSaid, type GroundAsk, type GroundFamily, type GroundPremises, type GroundSayer } from './groundasks';
+import { precinctModuleFiles, type PrecinctGround } from './precinctgenesis';
+import { delveModuleFiles, type DelveGrounds } from './delvegenesis';
 import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNets, type NetsTask } from './agents/nets';
 import { dueNets, ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises, type SeedNet } from './netgenesis';
 import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readPoints, readRideOptions, rideTarget, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
@@ -69,7 +73,7 @@ import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type Ask
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
 import { Ambience, AMBIENT_HZ, ambientValue, ambientViewOf, isAmbientKey, readAmbientView, type AmbientAsk, type AmbientLook, type AmbientView, type AmbientWhere } from './ambient';
-import { named, PeopleSeen, placeKey, ventureRow, writtenPlace, WrittenPlaces, type Seen, type WrittenPlace } from './registries';
+import { named, PeopleSeen, placeKey, precinctRow, ventureRow, writtenPlace, WrittenPlaces, type Seen, type WrittenPlace } from './registries';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
 import { Archive } from './archive';
 import { bibleBreaks, cleanBible, metaBreak } from './fourthwall';
@@ -159,7 +163,7 @@ import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, seatUses, usedFunctions, wantedFurniture, type Furnishing } from './furniture';
 import { garageSpots, homeFor, homeUnitOf, homeUnits, HOUSEHOLDS, householdsWanted, inUnit, PEOPLED_ROLES, wayHome, UNIT_ROLES, type PlaceHome } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
-import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
+import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, promisedGreat, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
 import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, EMPTY_HANDED, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
@@ -1568,6 +1572,7 @@ export class Kernel {
       people: (place) => flat(this.registryRead() ? this.peopleSeen(place) : []),
       person: (name) => (this.registryRead() ? flat(this.personSeen(name)) : undefined),
       ventures: (place) => flat(this.registryRead() ? this.venturesSeen(place) : []),
+      precincts: () => flat(this.registryRead() ? this.precinctsSeen() : []),
       chronicle: (name, text) => this.chronicleAsked(name, text),
       choose: (offer, choice, keyCount) => this.chooseAsked(offer, choice, keyCount),
       // A draw of the universe (T785): of its seed, never of the tick; a knob of the lobby, read.
@@ -2167,6 +2172,16 @@ export class Kernel {
     const key = placeKey(place);
     if (this.mirror || ((place !== undefined && place !== null) && key === undefined)) return [];
     return this.npc.venturesNow().filter((v) => key === undefined || v.chunk === key).slice(0, LUA_LIMITS.registries.ventures.value).map(ventureRow);
+  }
+
+  /** What `world.precincts()` gives Lua (T795): the precincts laid in the world, by the name of their voice (never of a region: the master may hold one back), at most 32. */
+  precinctsSeen(): Array<Seen<'precincts'>> {
+    if (this.mirror) return [];
+    const voices = this.precinctVoices();
+    return this.precinctsBound().slice(0, LUA_LIMITS.registries.precincts.value).map((b) => {
+      const v = voices.find((x) => x.id === b.id);
+      return precinctRow(b, v, this.config.chunkSize, v?.name ?? b.id);
+    });
   }
 
   /** What `world.knob(name)` gives Lua (T785): a knob of the lobby, of those the Contract names; never another setting. */
@@ -6884,15 +6899,18 @@ export class Kernel {
     const around = await this.plansAround(ch);
     if (!unloaded && !this.alive(ch) && keep) return undefined;
     // A structure promised here comes before every draw (T667, § 4.1 point 9): its name, its building, shut until it is written.
-    const bound = this.structurePromiseAt(ch.cx, ch.cy);
+    // What it named may be the great work of its land (T795): the place that work stands on has the promise, and no other building is raised for it.
+    const work = this.greatWorkOf(ch.cx, ch.cy);
+    const great = work?.promise && this.greatStands(ch.cx, ch.cy) ? work.promise : undefined;
+    const bound = work?.promise ? undefined : this.structurePromiseAt(ch.cx, ch.cy);
     // The seats of the nets on its sides (T730): signed before the place is composed, for its environment is laid with them.
     const sign = this.signNets(ch.cx, ch.cy, around);
     // The building of a stop of a line (T739): beside its platform; a station promised that waits for its rails is this one.
-    const station = sign && (!bound || this.ofRails(bound.name)) ? this.stationOf(ch, { v: NETS_MARK, ...sign }) : undefined;
-    const promised = bound ?? (station && this.stationPromise());
-    const raw = this.composedRaw(ch, this.structureUses(ch, around), sign && { v: NETS_MARK, ...sign }, !!promised || !!station);
+    const station = sign && !great && (!bound || this.ofRails(bound.name)) ? this.stationOf(ch, { v: NETS_MARK, ...sign }) : undefined;
+    const promised = great ?? bound ?? (station && this.stationPromise());
+    const raw = this.composedRaw(ch, this.structureUses(ch, around), sign && { v: NETS_MARK, ...sign }, !!bound || !!station);
     if (!raw) return undefined;
-    const said = promised ? this.promisedPlan(ch, raw, promised) : raw;
+    const said = great ? promisedGreat(raw, great) : promised ? this.promisedPlan(ch, raw, promised) : raw;
     const plan = station ? this.stationPlan(ch, said, station) : said;
     if (station && promised && !promised.at && keep) this.updatePromise(promised.id, { at: [ch.cx, ch.cy] });
     this.finishPlan(ch, plan, keep);
@@ -7281,7 +7299,7 @@ export class Kernel {
 
   /** The people of a place composed now (T819), once its buildings are the ones it will have: `peopleComposed`, with the places around read. A place promised, a precinct's, a station's has its own. */
   private async settleHouseholds(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, plan: ChunkPlan): Promise<void> {
-    if (this.mirror || plan.promise || plan.precinct) return;
+    if (this.mirror || (plan.promise && !this.workOf(plan)) || plan.precinct) return;
     const around = !this.reserveOf().length ? undefined : await this.plansAround(ch, HOUSEHOLDS.radius);
     this.peopleComposed(ch, plan, true, around);
   }
@@ -7291,7 +7309,7 @@ export class Kernel {
    * what its wanderers see (`sightsKept`) and nobody saw it; a place the library composed, never one a wanderer has seen.
    */
   private mayWelcome(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan): boolean {
-    if (this.mirror || plan.awaits === 0 || plan.promise || plan.precinct) return false;
+    if (this.mirror || plan.awaits === 0 || (plan.promise && !this.workOf(plan)) || plan.precinct) return false;
     if (plan.awaits === undefined && (!this.sightsKept || plan.seen !== undefined || plan.seenParts !== undefined)) return false;
     // The other places of a block (the kernel's own plans, without a structure) have no home, a filler of the master nobody.
     return !(plan.block && !plan.structures?.length) && !this.masterRegionOf(ch);
@@ -7896,7 +7914,7 @@ export class Kernel {
     }
     // A place a promise is bound to (T667) keeps the building said: never a complex.
     // Nor over a delve (T736): its underground is its own.
-    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise || plan.precinct || this.delveAt(ch.cx, ch.cy)) return;
+    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || (plan.promise && !this.greatWorkOf(ch.cx, ch.cy)?.promise) || plan.precinct || this.delveAt(ch.cx, ch.cy)) return;
     // A place the district made a square or a park (T730) has no building.
     if (readPlanNets(plan.nets)?.role) return;
     const seed = this.config.seed;
@@ -8018,13 +8036,26 @@ export class Kernel {
    * and its places; of a ward, which of them take its environment (`takesWard`: the others are the wood or the sand their own biome draws). Undefined
    * where it asks none, on a planet, in the void, in a region of the master.
    */
-  private greatLand(cx: number, cy: number): { key: string; layout: string; quarter: QuarterSpec; middle: readonly [number, number]; places: () => Array<[number, number]>; own?: (x: number, y: number) => boolean } | undefined {
+  private greatLand(cx: number, cy: number): { key: string; layout: string; quarter: QuarterSpec; middle: readonly [number, number]; places: () => Array<[number, number]>; own?: (x: number, y: number) => boolean; promise?: PromiseEntry } | undefined {
     if (this.mirror || this.bandOf(cx) !== 0 || this.config.nature.geography === 'void' || !this.greatWorks().length) return undefined;
     const atlas = this.atlasNow();
     const region = regionAt(atlas, cx, cy);
     if (region?.master) return undefined;
     const layout = this.destinedEnvironment(cx, cy);
     const quarter = layout !== undefined ? this.greatQuarter(layout, region) : undefined;
+    // What a promise named (T795, ADR-0454): a building of the role of a great work is that work, on the land reserved for it, or on the place it was
+    // said to be in; not where the land it was said in has that work of its own, which is the one.
+    const promise = layout !== undefined ? this.promisedWork(cx, cy, region, quarter) : undefined;
+    if (layout !== undefined && promise) {
+      const at = promise.at!, own = region?.promise === promise.id ? region : undefined;
+      const places = () => {
+        if (!own) return [[at[0], at[1]] as [number, number]];
+        const out: Array<[number, number]> = [];
+        for (let y = own.center[1] - own.radius; y <= own.center[1] + own.radius; y++) for (let x = own.center[0] - own.radius; x <= own.center[0] + own.radius; x++) if (regionAt(atlas, x, y)?.id === own.id) out.push([x, y]);
+        return out;
+      };
+      return { key: `promise:${promise.id}`, layout, quarter: this.greatWorks().find((q) => q.role === promise.role)!, middle: at, places, promise };
+    }
     if (layout === undefined || !quarter) return undefined;
     const seed = this.config.seed;
     const ward = region ? undefined : wardOf(seed, cx, cy);
@@ -8043,6 +8074,13 @@ export class Kernel {
       return !!env && takesWard(env, { ...(weights ? { environments: weights } : {}), biome: placeBiome(this.genDraft(x, y), this.palette) }, drawn);
     };
     return { key: `ward:${ward!.i},${ward!.j}`, layout, quarter, middle, places, own };
+  }
+
+  /** The promise of a building whose role is a great work's (T795), where a place is of it: its own region, or the place it is bound to. None for one a precinct took. */
+  private promisedWork(cx: number, cy: number, region: Region | undefined, asked: QuarterSpec | undefined): PromiseEntry | undefined {
+    const p = region?.promise ? this.promises().find((x) => x.id === region.promise) : this.structurePromiseAt(cx, cy);
+    if (!p || p.kind !== 'structure' || p.unseen || !p.at || !p.role || !this.greatWorks().some((q) => q.role === p.role)) return undefined;
+    return (!region?.promise && asked?.role === p.role) || this.precinctPromised(p) ? undefined : p;
   }
 
   /**
@@ -8097,12 +8135,12 @@ export class Kernel {
    * places is asked first and in whatever order: a function of the map of the world, of the seed and of what was written there before (`greatWritten`;
    * where the map changes in a session, what was kept in it too). Undefined where the land asks none, where nothing of it can hold one.
    */
-  private greatWorkOf(cx: number, cy: number): { quarter: QuarterSpec; seat: [number, number]; block?: BlockMark } | undefined {
+  private greatWorkOf(cx: number, cy: number): { quarter: QuarterSpec; seat: [number, number]; block?: BlockMark; promise?: PromiseEntry } | undefined {
     const land = this.greatLand(cx, cy);
     const mod = this.complexModule();
     if (!land || !mod) return undefined;
-    const { key, quarter } = land, written = this.greatWritten.get(key);
-    if (written?.work) return { quarter, ...written.work };
+    const { key, quarter } = land, written = this.greatWritten.get(key), said = land.promise ? { promise: land.promise } : {};
+    if (written?.work) return { quarter, ...written.work, ...said };
     const district = this.districtState();
     const was = this.greatRead;
     if (was?.district !== district || was.before !== this.netsBefore || Kernel.GREAT_BOUND.some((f, i) => was.bound[i] !== this.files[f])) this.greatRead = { district, before: this.netsBefore, bound: Kernel.GREAT_BOUND.map((f) => this.files[f]), made: new Map() };
@@ -8116,7 +8154,11 @@ export class Kernel {
       // The places of the land, the nearest to its middle first, then by row.
       const mine = new Set(land.places().map(([x, y]) => this.chunkKey(x, y)));
       const taken = (key: string) => !!written?.places.has(key) || this.keptNow.has(key) || !!this.netsBefore?.has(key);
-      const free = (x: number, y: number) => mine.has(this.chunkKey(x, y)) && !taken(this.chunkKey(x, y)) && !(x === 0 && y === 0) && this.complexFar({ cx: x, cy: y }) && !this.structurePromiseAt(x, y) && !this.precinctAt(x, y) && !this.delveAt(x, y);
+      const promised = (x: number, y: number) => {
+        const p = this.structurePromiseAt(x, y);
+        return !!p && p.id !== land.promise?.id;
+      };
+      const free = (x: number, y: number) => mine.has(this.chunkKey(x, y)) && !taken(this.chunkKey(x, y)) && !(x === 0 && y === 0) && this.complexFar({ cx: x, cy: y }) && !promised(x, y) && !this.precinctAt(x, y) && !this.delveAt(x, y);
       const places = land.places().filter(([x, y]) => free(x, y));
       const far = ([x, y]: [number, number]) => (x - mx) ** 2 + (y - my) ** 2;
       places.sort((a, b) => far(a) - far(b) || a[1] - b[1] || a[0] - b[0]);
@@ -8142,7 +8184,7 @@ export class Kernel {
       if (read.made.size >= 1024) read.made.clear();
       read.made.set(key, (work = found ?? null));
     }
-    return work ? { quarter, ...work } : undefined;
+    return work ? { quarter, ...work, ...said } : undefined;
   }
 
   /**
@@ -9384,11 +9426,18 @@ export class Kernel {
     return hi - lo <= Kernel.PRECINCT_RISE;
   }
 
+  /** The places a side a promise's land is widened to at most, for a precinct nobody has written yet (T795). */
+  static PROMISED_SIDE = 3;
+
+  /** How much of the seat of a precinct may lie on ponds and crags to be filled and levelled (T795), where the land that asks for it is that one and no other. */
+  static SEAT_FILL = 0.15;
+
   /**
-   * Whether the seat of a precinct laid from `(x, y)` stays on dry land (T742): its centre line and its edges over no water nor rock of the
-   * draft (a pond the track crossed would be a bridge in the sand, a crag a cut). A voice without a ring is dry.
+   * Whether the seat of a precinct laid from `(x, y)` stays on dry land (T742): its centre line and its edges over no water nor rock of the draft, but
+   * for a share `fill` of it, which the seat fills and levels (T795, `seatGround`); never over a river or a lake of the hydrography, the void. A
+   * voice without a ring is dry.
    */
-  private precinctDry(v: PrecinctVoice, x: number, y: number): boolean {
+  private precinctDry(v: PrecinctVoice, x: number, y: number, fill = 0): boolean {
     if (!v.seat || !v.section) return true;
     const read = runPrecinct(v, this.config.seed, [x, y], (m) => this.massingSide(m));
     if ('why' in read) return false;
@@ -9396,21 +9445,25 @@ export class Kernel {
     const path = ringPath(read, v, S, [x, y]);
     const half = v.section.reduce((n, st) => n + st.width, 0) / 2 - 0.5;
     const drafts = new Map<string, string>();
-    const wet = (wx: number, wy: number): boolean => {
-      const cx = Math.floor(wx / S), cy = Math.floor(wy / S);
+    let wet = 0, seen = 0;
+    const holds = (wx: number, wy: number): boolean => {
+      const cx = Math.floor(wx / S), cy = Math.floor(wy / S), i = (Math.floor(wy) - cy * S) * S + (Math.floor(wx) - cx * S);
       const key = `${cx},${cy}`;
       let d = drafts.get(key);
       if (d === undefined) drafts.set(key, (d = this.genDraft(cx, cy)));
-      const t = this.palette[d[(Math.floor(wy) - cy * S) * S + (Math.floor(wx) - cx * S)]];
-      return t?.layer === 'liquid' || t?.layer === 'rock' || isVoid(t);
+      const t = this.palette[d[i]];
+      seen++;
+      if (t?.layer !== 'liquid' && t?.layer !== 'rock' && !isVoid(t)) return true;
+      wet++;
+      return fill > 0 && !isVoid(t) && (this.courseOf(cx, cy)?.kind[i] ?? LAND) === LAND;
     };
     const L = pathLength(path);
     for (let s = 0; s < L; s += 1) {
       const p = pointAt(path, s);
       const nx = -Math.sin(p.heading), ny = Math.cos(p.heading);
-      for (const o of [-half, 0, half]) if (wet(p.x + nx * o, p.y + ny * o)) return false;
+      for (const o of [-half, 0, half]) if (!holds(p.x + nx * o, p.y + ny * o)) return false;
     }
-    return true;
+    return wet <= fill * seen;
   }
 
   /** The environment the places of a precinct are of (T742): its region's where the world has it, else the first of its voice's, else a settlement's, else the first. */
@@ -9421,6 +9474,54 @@ export class Kernel {
     if (said) return said;
     const ids = Object.keys(this.content.layouts).sort();
     return ids.find((id) => settles(this.content.layouts[id])) ?? ids[0] ?? 'village';
+  }
+
+  /** The places somebody may have seen (T742): those with a plan, on disk or loaded; undefined where the places with a plan cannot be listed. `born`: at the Genesis, where what is loaded is of the world before. */
+  private async exploredPlaces(born = false): Promise<Set<string> | undefined> {
+    const stored = await this.storedPlaces();
+    if (!stored) return born ? new Set() : undefined;
+    const explored = new Set(stored);
+    if (!born) for (const ch of this.chunks.values()) if (ch.stage === 'planned' || ch.developing) explored.add(ch.key);
+    return explored;
+  }
+
+  /** Whether a footprint is nobody's and is land a precinct stands on (T742): none of its places seen, of another precinct, of the master, of the great work of its land (T837), and `precinctLand`. */
+  private precinctFree(x: number, y: number, w: number, h: number, explored: ReadonlySet<string>, list: readonly PrecinctBound[]): boolean {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (explored.has(`${x + i},${y + j}`) || list.some((b) => inBound(b, x + i, y + j)) || this.masterRegionOf({ cx: x + i, cy: y + j }) || this.greatStands(x + i, y + j)) return false;
+    return this.precinctLand(x, y, w, h);
+  }
+
+  /**
+   * The land that names a precinct, moved or widened to hold its footprint (T795, ADR-0454): a square of places with its own middle (a promise's, the place
+   * it is bound to) and the footprint in it, as large as the footprint asks and never smaller than it was; none of it seen, before nor after, nor of another
+   * region, nor the start; the footprint nearest to the middle first. Undefined where what is round it is somebody's or does not hold it: the land stays as
+   * it was.
+   */
+  private widened(atlas: Atlas, region: Region, [w, h]: readonly [number, number], explored: ReadonlySet<string>, free: (x: number, y: number) => boolean): { at: [number, number]; center: [number, number]; radius: number } | undefined {
+    const p = (region.promise ? this.promises().find((x) => x.id === region.promise)?.at : undefined) ?? region.center;
+    const radius = Math.max(region.radius, Math.ceil((Math.max(w, h) - 1) / 2)), side = 2 * radius;
+    const others = atlas.regions.filter((r) => r !== region);
+    const near = (from: number, n: number) => Array.from({ length: n }, (_, i) => from - i).sort((a, b) => Math.abs(2 * (a - from) + n - 1) - Math.abs(2 * (b - from) + n - 1) || a - b);
+    const clear = new Map<string, boolean>();
+    const mine = (cx: number, cy: number): boolean => {
+      const key = `${cx},${cy}`;
+      let ok = clear.get(key);
+      if (ok === undefined) clear.set(key, (ok = !(cx === 0 && cy === 0) && this.bandOf(cx) === 0 && !explored.has(key) && !others.some((r) => Math.max(Math.abs(cx - r.center[0]), Math.abs(cy - r.center[1])) <= r.radius)));
+      return ok;
+    };
+    for (let y = region.center[1] - region.radius; y <= region.center[1] + region.radius; y++) for (let x = region.center[0] - region.radius; x <= region.center[0] + region.radius; x++) if (explored.has(`${x},${y}`)) return undefined;
+    for (const y of near(p[1], h))
+      for (const x of near(p[0], w)) {
+        // The square around the footprint: the one nearest to its middle whose places are all nobody's.
+        const x0s = near(x, side + 2 - w), y0s = near(y, side + 2 - h);
+        for (const y0 of y0s)
+          for (const x0 of x0s) {
+            let ok = true;
+            for (let cy = y0; ok && cy <= y0 + side; cy++) for (let cx = x0; ok && cx <= x0 + side; cx++) ok = mine(cx, cy);
+            if (ok && free(x, y)) return { at: [x, y], center: [x0 + radius, y0 + radius], radius };
+          }
+      }
+    return undefined;
   }
 
   /**
@@ -9436,27 +9537,31 @@ export class Kernel {
     const bound = this.precinctsBound();
     const fresh = this.precinctVoices().filter((v) => !bound.some((b) => b.id === v.id));
     if (!fresh.length) return;
-    const stored = await this.storedPlaces();
-    if (!stored) return;
-    const explored = new Set(stored);
-    for (const ch of this.chunks.values()) if (ch.stage === 'planned' || ch.developing) explored.add(ch.key);
+    const explored = await this.exploredPlaces();
+    if (!explored) return;
     const atlas = readAtlas(this.files);
     const list = [...bound];
     const said: string[] = [];
     let mapped = false;
     for (const v of fresh) {
       const [w, h] = v.footprint;
-      const free = (x: number, y: number): boolean => {
-        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (explored.has(`${x + i},${y + j}`) || list.some((b) => inBound(b, x + i, y + j)) || this.masterRegionOf({ cx: x + i, cy: y + j })) return false;
-        return this.precinctLand(x, y, w, h) && this.precinctDry(v, x, y);
-      };
+      const free = (x: number, y: number, fill = 0): boolean => this.precinctFree(x, y, w, h, explored, list) && this.precinctDry(v, x, y, fill);
       let at: [number, number] | undefined;
       let region: Region | undefined;
-      for (const r of atlas.regions) {
+      // What a promise named comes first (T795); a land that does not hold it as it lies is moved or widened to, if nobody has seen it nor what is round it.
+      for (const r of [...atlas.regions.filter((x) => x.promise), ...atlas.regions.filter((x) => !x.promise)]) {
         if (r.master || r.island || !regionSays(r, v)) continue;
-        const o = footprintsIn(r, v).find(([fx, fy]) => free(fx, fy));
-        if (o) {
-          at = o;
+        // On dry land first; else, since the land that names it is this one, where a few ponds are to be filled.
+        const lies = (fill: number) => footprintsIn(r, v).find(([fx, fy]) => free(fx, fy, fill));
+        const wider = (fill: number) => this.widened(atlas, r, v.footprint, explored, (x, y) => free(x, y, fill));
+        const o = lies(0) ?? (wider(0) ? undefined : lies(Kernel.SEAT_FILL));
+        const wide = o ? undefined : (wider(0) ?? wider(Kernel.SEAT_FILL));
+        if (wide) {
+          Object.assign(r, { center: wide.center, radius: wide.radius });
+          mapped = true;
+        }
+        if (o ?? wide) {
+          at = o ?? wide!.at;
           region = r;
           break;
         }
@@ -9557,6 +9662,19 @@ export class Kernel {
     return composeDelve(v, this.delveSite(at));
   }
 
+  /** Whether a delve may be dug under a footprint (T736): none of its places seen, of another delve, of a precinct, of a block, of the master, of the great work of its land (T837: the crypts of a castle are beside its walls, not in the place of its keep), nor a town's. */
+  private delveFree(x: number, y: number, w: number, h: number, explored: ReadonlySet<string>, list: readonly DelveBound[]): boolean {
+    const towns = this.netsWorld();
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const cx = x + i, cy = y + j;
+        if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0) || explored.has(`${cx},${cy}`) || list.some((b) => inDelve(b, cx, cy)) || this.precinctsBound().some((b) => inBound(b, cx, cy)) || this.masterRegionOf({ cx, cy }) || this.blockOfPlace(cx, cy) || this.greatStands(cx, cy)) return false;
+        // Deep out of the towns (T679 § 5.5): where the world has nets, never under a place with a grid of streets.
+        if (towns && this.districtAt(cx, cy) !== 'none') return false;
+      }
+    return true;
+  }
+
   /**
    * The delves laid under the map (T736, ADR-0406; as the precincts, ADR-0402), once a session, before the first place is composed: every
    * voice of the world's setting not bound yet goes under a region of the atlas that says it (`regionSays`: nobody's, not an island, its
@@ -9571,27 +9689,15 @@ export class Kernel {
     const fresh = this.delveVoices().filter((v) => !bound.some((b) => b.id === v.id));
     const filled = this.furnishDelves(bound);
     if (!fresh.length) return void (filled && this.repo.commit(`ipogei: ${filled}`, 'kernel'));
-    const stored = await this.storedPlaces();
-    if (!stored) return;
-    const explored = new Set(stored);
-    for (const ch of this.chunks.values()) if (ch.stage === 'planned' || ch.developing) explored.add(ch.key);
+    const explored = await this.exploredPlaces();
+    if (!explored) return;
     const atlas = readAtlas(this.files);
     const list = [...this.delvesBound()];
     const said: string[] = filled ? [filled] : [];
     let mapped = false;
-    const towns = this.netsWorld();
     for (const v of fresh) {
       const [w, h] = v.blocks;
-      const free = (x: number, y: number): boolean => {
-        for (let j = 0; j < h; j++)
-          for (let i = 0; i < w; i++) {
-            const cx = x + i, cy = y + j;
-            if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0) || explored.has(`${cx},${cy}`) || list.some((b) => inDelve(b, cx, cy)) || this.precinctsBound().some((b) => inBound(b, cx, cy)) || this.masterRegionOf({ cx, cy }) || this.blockOfPlace(cx, cy)) return false;
-            // Deep out of the towns (T679 § 5.5): where the world has nets, never under a place with a grid of streets.
-            if (towns && this.districtAt(cx, cy) !== 'none') return false;
-          }
-        return true;
-      };
+      const free = (x: number, y: number): boolean => this.delveFree(x, y, w, h, explored, list);
       let laid: { at: [number, number]; layout: DelveLayout; region?: Region } | undefined;
       const tries: string[] = [];
       const attempt = (x: number, y: number): DelveLayout | undefined => {
@@ -9605,6 +9711,7 @@ export class Kernel {
       };
       for (const r of atlas.regions) {
         if (r.master || r.island || !regionSays(r, v)) continue;
+        await this.prepareGreats([r.center]);
         for (const [fx, fy] of footprintsIn(r, { footprint: v.blocks }).slice(0, 12)) {
           const layout = attempt(fx, fy);
           if (layout) {
@@ -9736,6 +9843,225 @@ export class Kernel {
     }
   }
 
+  // --- The precincts and the delves a world asks for (T795, ADR-0454; groundasks.ts, agents/grounds.ts) -------------------------------
+
+  /** The author's premises for the precincts and the delves of this world's setting (`groundPremisesOf`), read once for every set of files; none in the void. */
+  groundPremises(family: GroundFamily): GroundPremises {
+    const setting = this.config.nature.geography === 'void' ? undefined : this.config.setting;
+    if (this.groundsRead?.files !== this.files || this.groundsRead.setting !== setting) this.groundsRead = { files: this.files, setting, precincts: groundPremisesOf(this.files, 'precincts', setting), delves: groundPremisesOf(this.files, 'delves', setting) };
+    return this.groundsRead[family];
+  }
+  private groundsRead?: { files: FileMap; setting: string | undefined; precincts: GroundPremises; delves: GroundPremises };
+
+  /** Whether a place has a plan (T795): of what is written and not of what is loaded, so what a world lacks is the same whoever is looking. */
+  private placeSeen(cx: number, cy: number): boolean {
+    // At the Genesis nobody has been anywhere: what is loaded is of the world before.
+    if (this.generationHeld) return false;
+    const key = this.chunkKey(cx, cy);
+    return this.chunks.get(key)?.stage === 'planned' || !!this.written.get(this.worldKey(), key, () => this.graphPlaces());
+  }
+
+  /**
+   * Who may ask for a precinct or a delve by its name (T795): the promises with a land of their own, first (what the bible and the people said), then
+   * the regions of the atlas, never the master's, an island, or one a precinct or a delve reserved for itself; only where somebody has not been
+   * everywhere yet: a land seen from side to side stays as it is.
+   */
+  private groundSayers(): GroundSayer[] {
+    const atlas = this.atlasNow();
+    const taken = new Set([...this.precinctsBound(), ...this.delvesBound()].map((b) => b.region));
+    const unseen = (r: Region): boolean => {
+      for (let y = r.center[1] - r.radius; y <= r.center[1] + r.radius; y++) for (let x = r.center[0] - r.radius; x <= r.center[0] + r.radius; x++) if (!this.placeSeen(x, y)) return true;
+      return false;
+    };
+    const said = (r: Region): GroundSayer => ({ name: r.name, at: r.center, side: 2 * r.radius + 1, region: r.id, ...(r.promise ? { promise: r.promise } : {}) });
+    const lands = atlas.regions.filter((r) => !r.master && r.island === undefined && !taken.has(r.id) && !/^(?:precinct|delve)-/.test(r.id) && unseen(r));
+    return [...lands.filter((r) => r.promise), ...lands.filter((r) => !r.promise)].map(said);
+  }
+
+  /** What the world lacks of a family (T795, `groundAsks`): asked by the Genesis and by the director of the library. */
+  groundsAsked(family: GroundFamily): GroundAsk[] {
+    const premises = this.groundPremises(family);
+    if (this.mirror || !this.terrain || this.bench || !premises.kinds.length) return [];
+    const voices = family === 'precincts' ? this.precinctVoices() : this.delveVoices();
+    return groundAsks(premises, this.groundSayers(), voices, voices.filter((v) => v.module.startsWith(GROUND_FAMILIES[family].prefix)).length);
+  }
+
+  /** What the director of the library is told of them (T795): what each is for, and how far the land that asks for it is from the nearest wanderer. */
+  private groundsLacking(family: GroundFamily, cells: ReadonlyArray<[number, number]>): Array<{ target: string; distance: number }> {
+    return this.groundsAsked(family).map(({ target, by }) => ({ target, distance: by && cells.length ? Math.min(...cells.map((c) => Math.max(0, Math.max(Math.abs(c[0] - by.at[0]), Math.abs(c[1] - by.at[1])) - (by.side - 1) / 2))) : Infinity }));
+  }
+
+  /** Whether a precinct or a delve may be asked now (T795): the Council there for it, and room among the new structures of the hour (ADR-0247). */
+  groundAskable(family: GroundFamily): boolean {
+    return !this.councilAbsent(family === 'precincts' ? LIBRARY_PRECINCT_TASK : LIBRARY_DELVE_TASK, COMUNE) && this.newStructureAllowed();
+  }
+
+  /** The codes of the palette one walks outdoors, with their names (T795): what the ground of a precinct is paved with. */
+  private walkedTiles(): Map<string, string> {
+    return new Map(Object.entries(this.palette).filter(([c, t]) => this.yardCode(c) === c && crossingOf(t) === 'walk').map(([c, t]) => [c, t.name]));
+  }
+
+  /**
+   * The footprints the land of an asker holds, the largest first (T795): each [width, height] in places some position of which is nobody's and is land
+   * it stands on, in its land or in that land moved by a place or so (`widened`); of a promise, up to what its land may be widened to (`PROMISED_SIDE`).
+   */
+  private footprintsHeld(by: GroundSayer, most: number, explored: ReadonlySet<string>, free: (x: number, y: number, w: number, h: number) => boolean): Array<[number, number]> {
+    const atlas = readAtlas(this.files);
+    const region = atlas.regions.find((r) => r.id === by.region);
+    if (!region) return [];
+    const out: Array<[number, number]> = [];
+    const side = Math.min(most, by.promise ? Math.max(Kernel.PROMISED_SIDE, by.side) : by.side);
+    for (let h = 1; h <= side; h++)
+      for (let w = 1; w <= side; w++) {
+        const fits = (x: number, y: number) => free(x, y, w, h);
+        if (footprintsIn(region, { footprint: [w, h] }).some(([x, y]) => fits(x, y)) || this.widened(atlas, region, [w, h], explored, fits)) out.push([w, h]);
+      }
+    return out.sort((a, b) => b[0] * b[1] - a[0] * a[1] || b[0] - a[0]);
+  }
+
+  /** What the Council is told of the world for one of its great grounds (T795): the bible's head, else the theme. */
+  private groundWorld(): { world: string; setting: string; have: string[]; taken: Set<string>; S: number } {
+    const voices = [...this.precinctVoices(), ...this.delveVoices()];
+    return { world: this.netsWorldText(), setting: this.config.setting!, have: voices.map((v) => `${v.name} (${v.place})`), taken: new Set([...readPrecincts(this.files), ...readDelves(this.files)].map((v) => v.id).concat(STATION_ID)), S: this.config.chunkSize };
+  }
+
+  /** Writes the module of a precinct or of a delve (rule 5), validated file by file (rule 2). Why not, or nothing where it is written. */
+  private writeGroundModule(files: FileMap, task: string): string | undefined {
+    const errors = Object.entries(files).flatMap(([path, text]) => (path.endsWith('manifest.json') ? this.validator.validateFile(path, text) : []));
+    if (errors.length) return errors.slice(0, 3).join('; ');
+    for (const [path, text] of Object.entries(files)) this.repo.write(path, text, task);
+    this.applyFiles({ ...this.repo.working });
+    return undefined;
+  }
+
+  /**
+   * A precinct of this world (T795, ADR-0454): what `ask` says, written by the Cartographer (`writePrecinct`: assembled, proved, sent back once; the
+   * seed's voice of its kind where no answer holds) for the footprints the land that asks for it holds, proved there too (its seat on dry land).
+   * Written as a module of its own, not committed: its name, or nothing. What does not come is a shortfall.
+   */
+  private async growPrecinct(ask: GroundAsk, task: PrecinctTask, chi: string, born = false): Promise<string | undefined> {
+    const what = ask.by ? `un impianto per «${ask.by.name}»` : 'un impianto di questo mondo';
+    const lacking = (outcome: 'refusal' | 'invalid' | 'error', reason: string) => void this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task, outcome, reason });
+    const explored = await this.exploredPlaces(born);
+    if (!explored) return undefined;
+    const bound = this.precinctsBound();
+    const free = (x: number, y: number, w: number, h: number) => this.precinctFree(x, y, w, h, explored, bound);
+    const sizes = ask.by ? this.footprintsHeld(ask.by, PRECINCT_LIMITS.side, explored, free).filter(([w, h]) => w * h > 1) : undefined;
+    if (sizes && !sizes.length) return void lacking('refusal', 'la sua terra non lo regge: è già vista, è acqua o è scoscesa');
+    const massings = new Map((this.config.complexes === true ? this.complexModule()?.massings ?? [] : []).filter((m) => !m.body).flatMap((m) => { const side = this.massingSide(m.name); return side ? [[m.name, { side, concept: m.concept }] as const] : []; }));
+    const ground: PrecinctGround = {
+      tiles: this.walkedTiles(),
+      massings,
+      models: new Map(Object.entries(this.forms.models()).filter(([id]) => id.startsWith('impianto-') && id !== STATION_MODEL).map(([id, i]) => [id, i.name ?? id])),
+      environments: new Set(Object.keys(this.layoutsOfBand(0))),
+      structures: this.structuresHeld({ cx: 0, cy: 0, key: '' }, this.config.chunkSize - 2).map((s) => s.concept).slice(0, 40),
+      ...(sizes ? { sizes } : {}),
+    };
+    // Where its asker's land would lay it: on dry land, or it would go elsewhere and that land would still have none.
+    const stands = (v: PrecinctVoice): string | undefined => {
+      if (!ask.by || !v.seat) return undefined;
+      const atlas = readAtlas(this.files);
+      const region = atlas.regions.find((r) => r.id === ask.by!.region);
+      const fits = (x: number, y: number) => free(x, y, v.footprint[0], v.footprint[1]) && this.precinctDry(v, x, y, Kernel.SEAT_FILL);
+      return region && (footprintsIn(region, v).some(([x, y]) => fits(x, y)) || this.widened(atlas, region, v.footprint, explored, fits)) ? undefined : 'nella sua terra la sede passa sull’acqua o sulla roccia: un’altra impronta, o un’altra strada';
+    };
+    try {
+      const seeds = new Map(readPrecincts(this.files).filter((v) => v.module === GROUND_FAMILIES.precincts.module).map((v) => [v.id, v]));
+      const r = await writePrecinct(this.council, { ...this.groundWorld(), task, ask, free: freeKinds(this.groundPremises('precincts'), this.precinctVoices()), ground, seeds, stands, chi });
+      if (!('spec' in r)) return void lacking('invalid', r.why);
+      const bad = this.writeGroundModule(precinctModuleFiles(r.spec, r.xml, r.fallback ? 'seme' : born ? 'genesi' : 'cartografo'), task);
+      if (bad) return void lacking('invalid', bad);
+      if (r.fallback) this.council.say('kernel', 'info', `${what}: due risposte che non reggono (${(r.why ?? '').slice(0, 160)}), sta al suo posto quello del seme`, undefined, task);
+      return r.spec.name;
+    } catch (e) {
+      if (e instanceof CouncilAbsent) return undefined;
+      this.council.say('kernel', 'errore', `${what}: ${(e as Error).message}`, undefined, task);
+      return void lacking('error', (e as Error).message);
+    }
+  }
+
+  /** A delve of this world (T795), as `growPrecinct`: for the spots its library has something for, composed where the land that asks for it is. */
+  private async growDelve(ask: GroundAsk, task: DelveTask, chi: string, born = false): Promise<string | undefined> {
+    const what = ask.by ? `un ipogeo per «${ask.by.name}»` : 'un ipogeo di questo mondo';
+    const lacking = (outcome: 'refusal' | 'invalid' | 'error', reason: string) => void this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task, outcome, reason });
+    const explored = await this.exploredPlaces(born);
+    if (!explored) return undefined;
+    const bound = this.delvesBound();
+    const free = (x: number, y: number, w: number, h: number) => this.delveFree(x, y, w, h, explored, bound);
+    const sizes = ask.by ? this.footprintsHeld(ask.by, DELVE_LIMITS.side, explored, free) : undefined;
+    if (sizes && !sizes.length) return void lacking('refusal', 'sotto la sua terra non si scava: è già vista, o è di una città');
+    // What the halls may hold: the spots of the delves something of the library is made for, with the name of the first.
+    const spots = new Map<string, string>();
+    for (const name of [...new Set([...this.modules.values()].flatMap((m) => spotsOf(m.manifest)))].filter((s) => s.startsWith(GROUND_FAMILIES.delves.prefix)).sort()) {
+      const made = this.madeFor(name, (m) => this.spotFits(m))[0];
+      if (made) spots.set(name, this.modules.get(made.id)?.manifest.name ?? name);
+    }
+    const ground: DelveGrounds = { spots, ...(sizes ? { sizes } : {}) };
+    const stands = (v: DelveVoice): string | undefined => {
+      const region = ask.by && this.atlasNow().regions.find((r) => r.id === ask.by!.region);
+      if (!region) return undefined;
+      let why = '';
+      for (const [x, y] of footprintsIn(region, { footprint: v.blocks }).slice(0, 12)) {
+        if (!free(x, y, v.blocks[0], v.blocks[1])) continue;
+        const got = this.delveLayout(v, [x, y]);
+        if (!('why' in got)) return undefined;
+        why ||= got.why;
+      }
+      return `sotto la sua terra non si scava: ${why || 'non ci sta'}`;
+    };
+    try {
+      const seeds = new Map(readDelves(this.files).filter((v) => v.module === GROUND_FAMILIES.delves.module).map((v) => [v.id, v]));
+      const r = await writeDelve(this.council, { ...this.groundWorld(), task, ask, free: freeKinds(this.groundPremises('delves'), this.delveVoices()), ground, seeds, stands, chi });
+      if (!('delve' in r)) return void lacking('invalid', r.why);
+      const bad = this.writeGroundModule(delveModuleFiles(r.delve, r.fallback ? 'seme' : born ? 'genesi' : 'cartografo'), task);
+      if (bad) return void lacking('invalid', bad);
+      if (r.why) this.council.say('kernel', 'info', `${what}: due risposte che non reggono (${r.why.slice(0, 160)}), ${r.fallback ? 'sta al suo posto quello del seme' : 'i suoi piani li stende la regola del kernel'}`, undefined, task);
+      return r.delve.spec.name;
+    } catch (e) {
+      if (e instanceof CouncilAbsent) return undefined;
+      this.council.say('kernel', 'errore', `${what}: ${(e as Error).message}`, undefined, task);
+      return void lacking('error', (e as Error).message);
+    }
+  }
+
+  /**
+   * The great grounds of a world being born (T795): what its lands and its promises ask for by their names, then one of its own, at most
+   * `GENESIS_GROUNDS` a family; the first place composed lays them (`bindPrecincts`, `bindDelves`). What is left the library asks for.
+   */
+  private async genesisGrounds(): Promise<string[]> {
+    const made: string[] = [];
+    for (const ask of this.groundsAsked('precincts').slice(0, GENESIS_GROUNDS)) made.push((await this.growPrecinct(ask, PRECINCTS_GENESIS_TASK, COMUNE, true)) ?? '');
+    for (const ask of this.groundsAsked('delves').slice(0, GENESIS_GROUNDS)) made.push((await this.growDelve(ask, DELVES_GENESIS_TASK, COMUNE, true)) ?? '');
+    return made.filter(Boolean);
+  }
+
+  /**
+   * A precinct or a delve the library lacks (T795, the genres `precincts` and `delves` of its director): one of the new structures of the hour, a
+   * commit of the Council; laid at once on the map, so the places composed from now on have it.
+   */
+  private async enrichGround(family: GroundFamily, target: string): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined || !this.groundAskable(family)) return false;
+    const ask = this.groundsAsked(family).find((a) => a.target === target);
+    if (!ask) return false;
+    this.structureHour.note(this.time);
+    if (family === 'precincts') {
+      const name = await this.growPrecinct(ask, LIBRARY_PRECINCT_TASK, COMUNE);
+      if (!name) return false;
+      const c = this.commitContent(`cartografo: ${name}`, LIBRARY_PRECINCT_TASK, 'cartographer', COMUNE);
+      this.council.say('kernel', 'approva', `impianto «${name}» nella libreria del mondo (commit ${c.id})`, undefined, LIBRARY_PRECINCT_TASK);
+      this.precinctsBinding = undefined;
+      await this.preparePrecincts();
+      return true;
+    }
+    const name = await this.growDelve(ask, LIBRARY_DELVE_TASK, COMUNE);
+    if (!name) return false;
+    const c = this.commitContent(`cartografo: ${name}`, LIBRARY_DELVE_TASK, 'cartographer', COMUNE);
+    this.council.say('kernel', 'approva', `ipogeo «${name}» nella libreria del mondo (commit ${c.id})`, undefined, LIBRARY_DELVE_TASK);
+    this.delvesBinding = undefined;
+    await this.prepareDelves();
+    return true;
+  }
+
   /** The side in places of a massing of the world's module of complexes (1 the lot of a place, 2 a block), or none. */
   private massingSide(name: string): number | undefined {
     const m = this.complexModule()?.massings.find((x) => x.name === name);
@@ -9815,7 +10141,15 @@ export class Kernel {
       const anchor = plans.get(block.anchor);
       if (anchor) this.blockAnchors.set(blockKey(block), anchor);
     }
+    // What a promise named (T795): the precinct is it, on the place the promise is bound to; its people, if they are written, about it.
+    const said = this.promises().find((p) => p.kind === 'structure' && this.precinctPromised(p)?.id === bound.id);
+    const own = said && this.chunkKey(said.at![0], said.at![1]);
+    if (said && own && plans.has(own)) {
+      const plan: ChunkPlan = { ...plans.get(own)!, promise: { id: said.id } };
+      plans.set(own, said.state === 'open' ? plan : this.promisedPeople({ key: own }, plan, said, true, 'outside'));
+    }
     await Promise.all(places.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: plans.get(this.chunkKey(cx, cy))! }).catch(() => undefined)));
+    if (said && own) this.keepPromise(plans.get(own)!);
     this.council.say('kernel', 'info', `«${voice.name}»: ${bound.w} × ${bound.h} luoghi da ${bound.x},${bound.y}, composti insieme dal suo programma`, 'cartographer', 'chunk.plan');
     for (const [cx, cy] of places) {
       const there = this.chunks.get(this.chunkKey(cx, cy));
@@ -9873,7 +10207,9 @@ export class Kernel {
         const lot = lotOf(S, held, [Math.sign(i - (bound.w - 1) / 2), Math.sign(j - (bound.h - 1) / 2)]);
         if (lot) {
           Object.assign(mark, { lot: [lot.x0, lot.y0, lot.x1, lot.y1], turn: FACING_TURN[lot.facing], level });
-          plan.structures = [{ concept: part.concept ?? voice.name, ...(part.role ? { role: part.role } : {}), ...(part.model ? { model: part.model } : {}) }];
+          // A building of the library by its concept (T795), at the size this lot holds; one it has not waits for the Sculptor, as every new one.
+          const had = part.model && this.forms.info(part.model) ? undefined : this.structuresHeld({ cx, cy, key: this.chunkKey(cx, cy) }, Math.min(lot.x1 - lot.x0, lot.y1 - lot.y0) + 1).find((s) => sameName(s.concept, part.concept ?? ''));
+          plan.structures = [{ concept: had?.concept ?? part.concept ?? voice.name, ...(had ? { size: had.size } : {}), ...(part.role ? { role: part.role } : {}), ...(part.model ? { model: part.model } : {}) }];
         }
       }
       plan.precinct = mark;
@@ -9979,6 +10315,18 @@ export class Kernel {
    */
   private regionOnLand(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>): [number, number] | undefined {
     return placeRegionOn(atlas, from, dir, dist, radius, explored, (x, y) => this.onLand(x, y));
+  }
+
+  /**
+   * Where a new region whose name says a precinct goes (T795, ADR-0454): on land that holds it, that way or a little aside, as large as its footprint;
+   * undefined for a name that says none, or where no such land is within reach: it goes where any region would.
+   */
+  private regionForGround(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>, name: string): { center: [number, number]; radius: number } | undefined {
+    const large = this.promisedGround({ name, kind: 'place' });
+    if (!large) return undefined;
+    const wide = Math.max(radius, large.radius);
+    const center = placeRegionOn(atlas, from, dir, dist, wide, explored, large.land);
+    return center && { center, radius: wide };
   }
 
   /**
@@ -10182,9 +10530,12 @@ export class Kernel {
     }
     const atlas = { regions: [] as Region[] };
     for (const d of drafts) {
-      const raggio = Math.max(1, Math.min(3, Math.round(d.radius) || 1));
+      const wanted = Math.max(1, Math.min(3, Math.round(d.radius) || 1)), far = Math.max(2, Math.min(14, Math.round(d.distance) || 4));
+      // Called after a precinct (T795), it lies where that stands: no river through a racecourse.
+      const held = this.regionForGround(atlas, [0, 0], d.direction, far, wanted, new Set(), String(d.name).slice(0, 40));
+      const raggio = held?.radius ?? wanted;
       // On land one walks (T674): a region of the sea or the void would hold none of what its weights draw.
-      const centro = this.regionOnLand(atlas, [0, 0], d.direction, Math.max(2, Math.min(14, Math.round(d.distance) || 4)), raggio, new Set());
+      const centro = held?.center ?? this.regionOnLand(atlas, [0, 0], d.direction, far, raggio, new Set());
       if (!centro) {
         this.council.say('kernel', 'scarta', `regione «${String(d.name).slice(0, 40)}»: verso ${directionWord(d.direction)} nessuna terra che si cammini`, 'cartographer', 'genesis.atlas');
         continue;
@@ -10573,6 +10924,9 @@ export class Kernel {
       ...((props) => (props.length ? { propsLacking: props } : {}))(this.propsLacking()),
       ...(this.lackingOpenings().length ? { openingsLacking: this.lackingOpenings() } : {}),
       ...((nl) => (nl.length ? { netsLacking: nl } : {}))(this.netsLacking(lands, cells)),
+      // The precincts and the delves a land asks for by its name, or one of the world's own (T795).
+      ...((l) => (l.length ? { precinctsLacking: l } : {}))(this.groundsLacking('precincts', cells)),
+      ...((l) => (l.length ? { delvesLacking: l } : {}))(this.groundsLacking('delves', cells)),
       ...(bands.length ? { bands } : {}),
       ...(hasWaters ? { riverNames, riverNamesWanted: COMMONS_RIVERS, lakeNames, lakeNamesWanted: COMMONS_LAKES } : {}),
       regions: regions.length,
@@ -10644,6 +10998,9 @@ export class Kernel {
         return this.growOpening(d.target);
       case 'nets':
         return this.enrichNets(d.target);
+      case 'precincts':
+      case 'delves':
+        return this.enrichGround(d.genre, d.target);
       case 'things':
         return this.growThings();
       case 'items':
@@ -10935,14 +11292,16 @@ export class Kernel {
       }
       const atlas = readAtlas(this.repo.working);
       // On land one walks (T674): none within reach that way, no region (it would hold nothing).
-      const center = this.regionNearOnLand(atlas, here, dir, 2, draft.radius, await this.seenPlaces());
+      const seen = await this.seenPlaces();
+      const held = this.regionForGround(atlas, here, dir, 2, draft.radius, seen, name.text);
+      const center = held?.center ?? this.regionNearOnLand(atlas, here, dir, 2, draft.radius, seen);
       if (!center) {
         this.noteShortfall({ request: 'una regione nuova nelle terre comuni', who: chi, agent: 'kernel', task: LIBRARY_REGION_TASK, outcome: 'invalid', reason: `verso ${directionWord(dir)} nessuna terra che si cammini` });
         return false;
       }
       let id = `${draft.environment}-${atlas.regions.length}`;
       while (atlas.regions.some((r) => r.id === id)) id += '-n';
-      const region: Region = { id, name: name.text, description: line.text, environment: draft.environment, center, radius: draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
+      const region: Region = { id, name: name.text, description: line.text, environment: draft.environment, center, radius: held?.radius ?? draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
       atlas.regions.push(region);
       this.repo.write(ATLAS_FILE, writeAtlas(atlas), LIBRARY_REGION_TASK);
       this.applyFiles({ ...this.repo.working });
@@ -11775,9 +12134,16 @@ export class Kernel {
     // A station (T739) is bound to no free land, nor to a building of the town: it waits for a stop of a line (`stationOf`), and where the world
     // has none it stays unbound. Never again a station without its rails.
     if (entry.kind !== 'person' && this.ofRails(entry.name)) return { ...out, kind: 'structure', role: entry.role ?? 'civic' };
-    const reserve = (radius: number, kind: 'place' | 'structure') => {
+    // Not at the Genesis: what is loaded then is of the world before, and would be written as land of this one.
+    if (entry.kind === 'structure' && !this.generationHeld) await this.prepareNets();
+    const reserve = (least: number, kind: 'place' | 'structure') => {
       // Only on land one walks (T674, rule 10): none within reach, the promise waits unbound (open, nowhere).
-      const center = freeLand({ atlas, from: inRegion ? inRegion.center : here, direction: d.direction, seed: this.config.seed, name: entry.name, radius, explored, land, ...(inRegion ? { distance: inRegion.radius + radius + 2 } : {}) });
+      const seek = (radius: number, on: (x: number, y: number) => boolean) => freeLand({ atlas, from: inRegion ? inRegion.center : here, direction: d.direction, seed: this.config.seed, name: entry.name, radius, explored, land: on, ...(inRegion ? { distance: inRegion.radius + radius + 2 } : {}) });
+      // What it names is larger than a place (T795): as much land as that takes, where it stands; else the place it always had.
+      const large = this.promisedGround({ ...entry, kind });
+      const wide = large && seek(Math.max(least, large.radius), large.land);
+      const radius = wide ? Math.max(least, large.radius) : least;
+      const center = wide ?? seek(least, land);
       if (!center) return;
       const environment = promiseEnvironment({ ...entry, kind }, environments, this.config.seed);
       if (!environment) return;
@@ -11827,6 +12193,43 @@ export class Kernel {
     }
     reserve(0, 'structure');
     return out;
+  }
+
+  /**
+   * The land a promise asks for, where what it names is larger than a place (T795, ADR-0454): the footprint of the precinct its name says (a voice of the
+   * library not laid yet, or a kind the setting bears, as large as the seed's voice it is like), or the block of the great work of its role, in a world
+   * whose complexes have one; its radius, and whether a middle is good for it. Undefined for a promise that is one building.
+   */
+  private promisedGround(entry: Pick<PromiseEntry, 'name' | 'kind' | 'role'>): { radius: number; land: (cx: number, cy: number) => boolean } | undefined {
+    const bound = this.precinctsBound();
+    const saying = this.precinctVoices().filter((v) => regionSays(entry, v));
+    const voice = saying.find((v) => !bound.some((b) => b.id === v.id));
+    const kind = saying.length ? undefined : kindSaid(this.groundPremises('precincts'), entry.name);
+    if (voice || kind) {
+      const [w, h] = voice?.footprint ?? (kind!.like ? readPrecincts(this.files).find((v) => v.id === kind!.like && v.module === GROUND_FAMILIES.precincts.module)?.footprint : undefined) ?? [2, 2];
+      const corner = (c: number, n: number) => c - Math.floor((n - 1) / 2);
+      return { radius: Math.ceil((Math.max(w, h) - 1) / 2), land: (cx, cy) => this.precinctFree(corner(cx, w), corner(cy, h), w, h, new Set(), bound) && (!voice || this.precinctDry(voice, corner(cx, w), corner(cy, h), Kernel.SEAT_FILL)) };
+    }
+    const work = entry.kind === 'structure' && entry.role ? this.greatWorks().find((q) => q.role === entry.role) : undefined;
+    const mod = work && this.complexModule();
+    const m = mod && massingFor(mod, 'block', 0, work);
+    const shape = m && complexShapeFor(groundTiles(m.ground), m.ground, this.config.chunkSize);
+    if (!shape) return undefined;
+    return { radius: 1, land: (cx, cy) => this.complexFar({ cx, cy }) && blocksAround(cx, cy, shape).some((b) => blockPlaces(b).every(([x, y]) => !(x === 0 && y === 0) && this.complexFar({ cx: x, cy: y })) && !this.blockCrossesNets(b) && this.greatGround(markOf(b))) };
+  }
+
+  /**
+   * Whether what a promise named stands as one of the great grounds of the world (T795): the precinct bound on its land, or the great work of its role
+   * (`promisedWork`). Then no structure of the library is asked for it, and its place is composed as that ground is.
+   */
+  private promiseStands(p: PromiseEntry): boolean {
+    if (p.kind !== 'structure' || p.unseen || !p.at) return false;
+    return !!this.precinctPromised(p) || !!this.greatWorkOf(p.at[0], p.at[1])?.promise;
+  }
+
+  /** The precinct bound where a promise is (T795): on the region reserved for it. */
+  private precinctPromised(p: PromiseEntry): PrecinctBound | undefined {
+    return p.at && p.region ? this.precinctsBound().find((b) => b.region === p.region && inBound(b, p.at![0], p.at![1])) : undefined;
   }
 
   /** The atlas written by the kernel (a region reserved for a promise, T667): in the universe with the world's other files. */
@@ -11917,9 +12320,16 @@ export class Kernel {
    */
   private async openShell(ch: Chunk, plan: ChunkPlan): Promise<ChunkPlan> {
     const mark = readPlanPromise(plan.promise);
-    if (this.mirror || !mark?.shut) return plan;
-    const p = this.promises().find((x) => x.id === mark.id);
+    // A great ground (T795) was never shut: only its people come after.
+    const ground = !!mark && !mark.shut && (!!plan.precinct || !!this.workOf(plan));
+    if (this.mirror || !(mark?.shut || ground)) return plan;
+    const p = this.promises().find((x) => x.id === mark!.id);
     if (!p || p.state === 'open') return plan;
+    if (ground) {
+      const come = p.state === 'written' ? this.promisedPeople(ch, plan, p, true, 'outside') : plan;
+      if (come !== plan) await this.chunkStore.save(this.recordKey(ch), { plan: come });
+      return come;
+    }
     // A building someone walked into (one whose door was open in its model) keeps its inside as it was seen: its people come from outside.
     const entered = (readSeen(plan.seenParts).entered ?? []).includes(0);
     const next = this.promisedPeople(ch, { ...plan, promise: { id: p.id } }, p, true, entered ? 'outside' : 'inside');
@@ -11945,7 +12355,7 @@ export class Kernel {
     // A place or a structure with no land to stand on (T674): it waits, unbound, and nothing is asked for it.
     if (p.kind !== 'person' && !p.at) return false;
     if (this.councilAbsent(LIBRARY_PEOPLE_TASK, COMUNE) || this.councilAbsent(LIBRARY_REGION_TASK, COMUNE)) return false;
-    if (p.kind === 'structure' && !p.unseen && !this.ofRails(p.name) && !this.reusable().some((r) => r.role === (p.role ?? 'dwelling') && this.wholeStructure(r) && !this.ofRails(r.concept))) return this.structureAskable();
+    if (p.kind === 'structure' && !p.unseen && !this.ofRails(p.name) && !this.promiseStands(p) && !this.reusable().some((r) => r.role === (p.role ?? 'dwelling') && this.wholeStructure(r) && !this.ofRails(r.concept))) return this.structureAskable();
     return true;
   }
 
@@ -11975,10 +12385,12 @@ export class Kernel {
       if (inside.length && !(await this.enrichPeople(region.id, 1, chi, { must: inside }))) return false;
     } else if (p.kind === 'structure') {
       const role = p.role ?? 'dwelling';
-      if (INTERIOR_ROLES.includes(role) && this.forms.furniture().length && !readRoleInteriors(this.files).has(role)) await this.enrichInteriors(role, chi);
+      // One of the great grounds of the world (T795) is whole with what the library has: only its people are written.
+      const stands = this.promiseStands(p);
+      if (!stands && INTERIOR_ROLES.includes(role) && this.forms.furniture().length && !readRoleInteriors(this.files).has(role)) await this.enrichInteriors(role, chi);
       // A building of the unseen is there already: only its inside is written.
       // A station has the building of its stop (T739).
-      if (!p.unseen && !this.ofRails(p.name) && !this.reusable().some((r) => r.role === role && this.wholeStructure(r) && !this.ofRails(r.concept)) && !(await this.enrichStructure(role, chi))) return false;
+      if (!p.unseen && !stands && !this.ofRails(p.name) && !this.reusable().some((r) => r.role === role && this.wholeStructure(r) && !this.ofRails(r.concept)) && !(await this.enrichStructure(role, chi))) return false;
       if (inside.length && !(await this.enrichPeople(p.land ?? COMMONS_TARGET, 1, chi, { must: inside, promise: p.id, fits: role }))) return false;
     } else if (!(await this.enrichPeople(p.land ?? COMMONS_TARGET, 1, chi, { must: [p] }))) return false;
     for (const x of [p, ...inside]) this.updatePromise(x.id, { state: 'written' });
@@ -30623,6 +31035,12 @@ export class Kernel {
       // The promises of the bible (T667, ADR-0351): what it names and the world has in no form, bound to free land; the enrichment writes them first.
       onProgress?.('Il Cartografo lega le promesse della bibbia');
       await this.biblePromises();
+      // The great grounds of the world (T795, ADR-0454): what its lands and its promises name and no voice of the library is, then one of its own.
+      if (this.groundPremises('precincts').kinds.length || this.groundPremises('delves').kinds.length) {
+        onProgress?.('Il Cartografo scrive i grandi impianti e gli ipogei del mondo');
+        const grounds = await this.genesisGrounds();
+        if (grounds.length) this.council.say('cartographer', 'propone', `impianti e ipogei del mondo: ${grounds.join(', ')}`, undefined, PRECINCTS_GENESIS_TASK);
+      }
       const path = 'modules/core.player/manifest.json';
       const man = JSON.parse(this.repo.working[path]);
       man.appearance = { glyph: '@', color: '#ffffff', look: plan.wandererPrompt };
