@@ -9,6 +9,7 @@ import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
 import { Bedding, DOOR_CLEAR, pickSpot, type Spot } from './bedding';
 import type { NpcHost, NpcPlace } from './host';
+import { SEATED } from './rests';
 import { HouseWays, type HouseBox, type Point } from './houses';
 import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Doorway, type RouteOutcome, type RouteStats, type StepTest, type ThroughTest } from './route';
 import type { Activity } from './society';
@@ -68,6 +69,9 @@ const namesBed = (text: string, beds: readonly string[]): boolean => text.toLowe
 const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const;
 /** How far the side of a bed may be from a point of the floor of the home (tiles). */
 const BEDSIDE_FLOOR = 0.5;
+/** How far a seat is from the point of the floor one goes to it from (T832, tiles), and how far apart two mattresses are, one over the other. */
+const BY_SEAT = 1.1;
+const BUNK = 0.3;
 
 export class Places {
   constructor(
@@ -103,6 +107,41 @@ export class Places {
     const ground = { free: (x: number, y: number) => host.free(x, y, r, p.z), door: (x: number, y: number) => host.doorDistance?.(x, y) ?? Infinity };
     const spot = pickSpot(points, ground, this.bedding.others(id, (e) => host.ecs.alive.has(e)), 0, { x: p.x, y: p.y });
     return spot && this.bedding.take(id, { ...spot, astray: true });
+  }
+
+  /** The bed one has at home, if any (T832). */
+  bedOf(id: Id): Id | undefined {
+    return this.bedding.of(id)?.bed;
+  }
+
+  /** Whose seat at home each goes to (T832): two do not go to one chair. */
+  private readonly claims = new Map<Id, string>();
+
+  /**
+   * Where one goes at home to eat, to read, to chat (T832): a point of its floor beside a free seat nobody else of them goes to, the seats of a table together; never a
+   * bed, never before a door. Undefined in a home without one.
+   */
+  private bySeat(id: Id, points: readonly Spot[]): Spot | undefined {
+    const { host } = this;
+    if (!host.seatsNear || !points.length) return undefined;
+    const [x0, x1, y0, y1] = points.reduce(([a, b, c, d], p) => [Math.min(a, p.x), Math.max(b, p.x), Math.min(c, p.y), Math.max(d, p.y)], [Infinity, -Infinity, Infinity, -Infinity]);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const seats = [...host.seatsNear(cx, cy, host.floorAt(points[0].x, points[0].y), Math.hypot(x1 - x0, y1 - y0) / 2 + BY_SEAT, 'sit')].filter((s) => !s.bed).sort((a, b) => a.id - b.id || a.seat.n - b.seat.n);
+    const first = seats[0];
+    if (!first) return undefined;
+    // From the first of them on, whoever asks: a household sits at one table.
+    seats.sort((a, b) => Math.hypot(a.seat.x - first.seat.x, a.seat.y - first.seat.y) - Math.hypot(b.seat.x - first.seat.x, b.seat.y - first.seat.y));
+    for (const e of this.claims.keys()) if (!host.ecs.alive.has(e)) this.claims.delete(e);
+    const theirs = new Set([...this.claims].filter(([e]) => e !== id).map(([, k]) => k));
+    for (const s of seats) {
+      const key = `${s.id}#${s.seat.n}`;
+      if (theirs.has(key)) continue;
+      const near = points.map((p) => ({ p, d: Math.hypot(p.x - s.seat.x, p.y - s.seat.y) })).filter((q) => q.d <= BY_SEAT && !this.atDoor(q.p.x, q.p.y)).sort((a, b) => a.d - b.d)[0];
+      if (!near) continue;
+      this.claims.set(id, key);
+      return { x: near.p.x, y: near.p.y };
+    }
+    return undefined;
   }
 
   /** Whether one sleeps where their way ended, not at home (T830). */
@@ -158,6 +197,10 @@ export class Places {
     const had = this.bedding.of(id)?.bed;
     const order = [...beds.slice(seed % beds.length), ...beds.slice(0, seed % beds.length)];
     const holder = (bed: Id) => others.filter((o) => o.bed === bed);
+    // How many lie in it (T832), as its mattresses say: one over the other they are as many beds, whoever they are of; side by side, one for a couple. A bed whose form
+    // is not there yet is one, and room for two.
+    const lying = (bed: Id) => this.host.seatsAt?.(bed).filter((s) => s.posture === 'lie') ?? [];
+    const bunks = (bed: Id) => lying(bed).reduce((zs: number[], s) => (zs.some((z) => Math.abs(z - s.z) < BUNK) ? zs : [...zs, s.z]), []).length;
     // The side one stands at: free, on the floor of the home where that is known, not in a doorway. A bed with none is nobody's: it stands behind a wall.
     const side = (bed: Id): Spot | undefined => {
       const p = ecs.get(bed, 'pos'), z = this.host.floorAt(p.x, p.y, ecs.get(id, 'pos').z);
@@ -165,8 +208,8 @@ export class Places {
         (s) => !holder(bed).some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 0.3) && !this.atDoor(s.x, s.y) && (!floor || floor.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < BEDSIDE_FLOOR)) && this.host.freeAsWay(s.x, s.y, ROUTE_BODY, z),
       );
     };
-    const shared = order.filter((b) => holder(b).length === 1 && this.household?.couple(ecs.get(holder(b)[0].id, 'identity'), identity));
-    const free = order.filter((b) => !holder(b).length).sort((a, b) => Number(b === had) - Number(a === had));
+    const shared = order.filter((b) => holder(b).length === 1 && lying(b).length !== 1 && this.household?.couple(ecs.get(holder(b)[0].id, 'identity'), identity));
+    const free = order.filter((b) => holder(b).length < Math.max(1, bunks(b))).sort((a, b) => Number(b === had) - Number(a === had));
     for (const bed of [...shared, ...free]) {
       const at = side(bed);
       if (at) return this.bedding.take(id, { ...at, bed });
@@ -210,6 +253,7 @@ export class Places {
    */
   placeFor(id: Id, identity: Identity, where: string, activity?: Activity): { x: number; y: number } | undefined {
     if (where === 'about' && !activity) return undefined;
+    this.claims.delete(id);
     const homing = where === 'home' || activity === 'sleep';
     if (homing) this.unhoused.delete(id);
     if (this.unhoused.size > 200) for (const e of this.unhoused) if (!this.host.ecs.alive.has(e)) this.unhoused.delete(e);
@@ -238,6 +282,8 @@ export class Places {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const placeWords = soc.words.places;
     const asleep = activity === 'sleep';
+    /** To sit at supper, with a book, to talk (T832): beside a seat of their home, where it has one. */
+    const seated = (points: readonly Spot[]) => (activity && SEATED.has(activity) && where === 'home' ? this.bySeat(id, points) : undefined);
     /** Their house, or any of the place, is not there to be walked yet. */
     const coming = () => {
       const soft = this.host.houseComing?.(ch) === true;
@@ -255,16 +301,20 @@ export class Places {
         return flat ? flat.some((q) => Math.hypot(q.x - at.x, q.y - at.y) <= HOME_REACH) : !!ch.lots[own]?.floor.includes(idx);
       };
       // A bed of their place, always the same one (T810: never inside a house unreachable on foot).
-      const beds = this.host.ecs.query('module', 'pos').filter((e) => {
-        const m = this.host.modules.get(this.host.ecs.get(e, 'module').id)?.manifest;
+      // The furniture of an interior no module wears (T514) is there too, by its name in the library (T832): the bed of the seed in a world of the Council's.
+      const bed = (e: Id): string => {
+        const m = this.host.modules.get(this.host.ecs.get(e, 'module')?.id)?.manifest;
+        return m ? `${m.name} ${(m.tags ?? []).join(' ')}` : (this.host.ecs.get(e, 'fitted')?.name ?? '');
+      };
+      const beds = [...this.host.ecs.query('module', 'pos'), ...this.host.ecs.query('fitted', 'pos').filter((e) => !this.host.ecs.has(e, 'module'))].filter((e) => {
         const ep = this.host.ecs.get(e, 'pos');
-        if (!m || !namesBed(`${m.name} ${(m.tags ?? []).join(' ')}`, placeWords.beds) || this.host.chunkAt(ep.x, ep.y) !== ch) return false;
+        if (!namesBed(bed(e), placeWords.beds) || this.host.chunkAt(ep.x, ep.y) !== ch) return false;
         const col = Math.floor(ep.x) - ch.cx * S, row = Math.floor(ep.y) - ch.cy * S;
         const idx = row * S + col;
         return col >= 0 && row >= 0 && col < S && row < S && onFootTile(idx) && theirs(e, ep, idx);
       });
-      const bed = beds.length ? this.bedFor(id, identity, beds, hh, flat) : undefined;
-      if (bed) return bed;
+      const side = beds.length ? this.bedFor(id, identity, beds, hh, flat) : undefined;
+      if (side) return side;
     }
     if (activity === 'hoe') {
       const field = pickTile((i) => hasStem(this.host.palette[ch.tiles[i]]?.name ?? '', placeWords.fields));
@@ -283,7 +333,7 @@ export class Places {
       // In a complex (T727): each household of the place lives in its dwelling of the plan, entered from its own door.
       if (where !== 'work') {
         const home = this.host.homePoints(ch, own);
-        if (home?.length) return asleep ? this.lieDown(id, identity, home, h) : this.offDoors(home, identity.livesWith ? hh + 1 : h);
+        if (home?.length) return asleep ? this.lieDown(id, identity, home, h) : (seated(home) ?? this.offDoors(home, identity.livesWith ? hh + 1 : h));
       }
       // T810: never assign a resident to live, sleep or work inside a house unreachable on foot.
       const bs = ch.lots.filter((b, idx) => onFootLot(idx) && b.floor.some(free));
@@ -296,7 +346,7 @@ export class Places {
         // Home is the floor of the house's model, inside its walls (its lot, until the model is ready).
         const sid = this.host.ecs.query('structure', 'origin').find((e) => this.host.ecs.get(e, 'origin').key === `${ch.key}#s${ch.lots.indexOf(b)}`);
         const inside = sid !== undefined ? this.host.interiorPoints(sid) : [];
-        if (inside.length) return asleep ? this.lieDown(id, identity, inside, h) : this.offDoors(inside, k);
+        if (inside.length) return asleep ? this.lieDown(id, identity, inside, h) : (seated(inside) ?? this.offDoors(inside, k));
         const floor = b.floor.filter(free);
         const soft = where !== 'work' && sid !== undefined && coming();
         if (asleep) return this.lieDown(id, identity, floor.map(tile), h, b.doors.map(tile), soft);

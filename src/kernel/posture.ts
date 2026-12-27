@@ -8,7 +8,7 @@
 // (`WorldSeat`), who is in the way of whom, where one gets up, which way there is room to lie. The places of a model are read by seats.ts; the
 // figure is posed by the skeleton (src/mj/posture.ts); the kernel decides (`Kernel.takePlace`, `Kernel.standUp`).
 
-import { isPosture } from '../mj/posture';
+import { isPosture, type Posture } from '../mj/posture';
 import type { BodySeat, SeatPosture } from './seats';
 
 /** The measures (tiles). */
@@ -39,8 +39,20 @@ export interface PostureComp {
   up: number;
   /** How long the bed it lies on is; without, as long as it needs. */
   long?: number;
-  /** On the ground, where it faces (a heading of the world; lying, where its feet point); on a place, what carries it says it. */
+  /** On the ground, where it faces (a heading of the world; lying, where its feet point); on a seat, what carries it says it. */
   yaw?: number;
+  /** Lying on the ground, how far toward its feet the middle of the body is from where it stood (tiles): one shuffles off a wall. */
+  slide?: number;
+}
+
+/** How a body is now, whoever asks (`Kernel.postureOf`): `stand` for who only stands or walks; `seated`, whether something holds it; `yaw`, where the posture has it face. */
+export interface BodyPosture {
+  kind: Posture;
+  up: number;
+  seated: boolean;
+  yaw?: number;
+  long?: number;
+  slide?: number;
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -56,6 +68,7 @@ export function sanePosture(raw: unknown): PostureComp | undefined {
     up: finite(r.up) ? Math.min(POSTURE_LIMITS.high, Math.max(-1, r.up)) : 0,
     ...(finite(r.long) && r.long > 0 ? { long: Math.min(POSTURE_LIMITS.long, r.long) } : {}),
     ...(finite(r.yaw) ? { yaw: turn(r.yaw) } : {}),
+    ...(finite(r.slide) && r.slide ? { slide: Math.min(1, Math.max(-1, r.slide)) } : {}),
   };
 }
 
@@ -113,23 +126,32 @@ export function waysUp(r: Pick<Room, 'posture' | 'yaw' | 'long'>): Array<[number
   return out;
 }
 
-/** How far from the middle of who lies on the ground the points are that must be free (tiles), both ways. */
-const LIES = [0.35, 0.7] as const;
+/** The points along who lies on the ground that must be free, from the middle of the body, toward the feet and toward the head (tiles); how far one shuffles from where one stood. */
+const LIES = [-0.7, -0.35, 0, 0.35, 0.7] as const;
+const SLIDES = [0, 0.35, -0.35, 0.7, -0.7] as const;
 
 /**
- * Which way one turns to lie on the ground (T807, T832): the first of the eight turns, from their own, with nothing under all of the body, whose middle is
- * where they stood; with none, the one with the most room. Who slept at home by a wall had their head out in the street. Every client sees them the
- * same way, for the kernel says it.
+ * How one goes down on the ground (T807, T832): which way one turns, and how far toward the feet the middle of the body is from where one stood. The first of the
+ * eight turns, from their own, with nothing under all of the body, one's middle where one stood; else shuffled along (in a corner the head goes in it); with none, the
+ * one with the most room. Who slept at home by a wall had their head out in the street. The kernel says it, so every client sees them the same way.
  */
-export function roomToLie(free: (x: number, y: number) => boolean, x: number, y: number, yaw: number): number {
-  let best = yaw, most = -1;
-  for (let i = 0; i < 8 && most < LIES.length * 2; i++) {
-    const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4), dx = Math.sin(a), dy = Math.cos(a);
-    let room = 0;
-    for (const way of [1, -1]) for (const d of LIES) if (free(x + dx * d * way, y + dy * d * way)) room++;
-      else break;
-    if (room > most) (best = a), (most = room);
-  }
+export function roomToLie(free: (x: number, y: number) => boolean, x: number, y: number, yaw: number): { yaw: number; slide: number } {
+  let best = { yaw, slide: 0 }, most = -1;
+  for (const slide of SLIDES)
+    for (let i = 0; i < 8; i++) {
+      const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4), dx = Math.sin(a), dy = Math.cos(a);
+      // From where one stands outward, both ways: what is beyond a wall is no room.
+      const at = (d: number) => free(x + dx * d, y + dy * d);
+      let room = 0;
+      for (const way of [1, -1]) {
+        const out = LIES.map((d) => (d + slide) * way).filter((d) => d > 1e-6).sort((p, q) => p - q);
+        for (const d of out) if (at(d * way)) room++;
+          else break;
+      }
+      if (LIES.some((d) => Math.abs(d + slide) <= 1e-6)) room++;
+      if (room > most) (best = { yaw: a, slide }), (most = room);
+      if (room >= LIES.length) return best;
+    }
   return best;
 }
 

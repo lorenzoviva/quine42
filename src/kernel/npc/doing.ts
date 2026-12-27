@@ -44,7 +44,9 @@ export class Doings {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const words = soc.doing;
     const mode = (ecs.get(id, 'mind') as Partial<Mind> | undefined)?.mode;
-    if (ecs.has(id, 'carrier')) return { still: true, text: words.aboard, planned: false };
+    // On what carries them they are aboard; on the seat of a thing (T832: a chair, their bed) they are at what they do there.
+    const held = ecs.get(id, 'carrier');
+    if (held && (!held.seat || ecs.has(held.by, 'vehicle'))) return { still: true, text: words.aboard, planned: false };
     if (mode === 'follow') return { activity: 'stroll', still: false, text: words.follow, planned: false };
     if (mode === 'stay') return { still: true, text: words.stay, planned: false };
     const at = ecs.get(id, 'activity') as { kind?: Activity; still?: boolean } | undefined;

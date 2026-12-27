@@ -59,8 +59,8 @@ import { councilMayWrite } from './paths';
 import { aimPoint, readAim, type Aim } from './aim';
 import { CUE_SEEDS, flashOf, isPoint, readCues, soundNamed, StrongLights, worldSounds, type SeenCue, type WorldCue } from './cues';
 import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
-import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, waysUp, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
-import { bodySeatOf, marksSeats, saysSeats, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture } from './seats';
+import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
+import { bodySeatOf, marksSeats, saysSeats, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
 import { isPosture, type Posture } from '../mj/posture';
 import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
@@ -154,7 +154,7 @@ import { SILL } from './railcar';
 import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type RidesBySetting, type ServedNet, type SettingRide } from './rides';
 import { ridesOf } from './settingsdata';
 import { ROOM_USES } from './brickfabric';
-import { FURNITURE_PIECE, furnitureKind, furnitureLacking, seatUses, usedFunctions, wantedFurniture } from './furniture';
+import { FURNITURE_PIECE, furnitureKind, furnitureLacking, seatUses, usedFunctions, wantedFurniture, type Furnishing } from './furniture';
 import { garageSpots, homeFor, homeUnitOf, homeUnits, HOUSEHOLDS, householdsWanted, inUnit, PEOPLED_ROLES, wayHome, UNIT_ROLES, type PlaceHome } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
@@ -22096,9 +22096,15 @@ export class Kernel {
     const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
     const model: string | undefined = fu?.model ?? this.ecs.get(id, 'form')?.model;
     if (typeof model !== 'string') return undefined;
-    const uses = seatUses({ id: model, name: fu?.name ?? this.nameOf(id) }, this.forms.furnishing.kinds);
+    const name = fu?.name ?? this.nameOf(id), kinds = this.forms.furnishing.kinds;
+    if (this.namedSeats.kinds !== kinds || this.namedSeats.by.size > 2000) this.namedSeats = { kinds, by: new Map() };
+    const key = `${model}|${name}`;
+    let uses = this.namedSeats.by.get(key);
+    if (uses === undefined) this.namedSeats.by.set(key, (uses = seatUses({ id: model, name }, kinds) ?? null));
     return uses ? { uses } : this.ecs.has(id, 'container') ? { uses: [] } : {};
   }
+  /** What the names of the things say one does on them (T832), once a name: the people ask at every beat, and a name is read word by word. */
+  private namedSeats: { kinds: Furnishing['kinds'] | undefined; by: Map<string, SeatUse[] | null> } = { kinds: undefined, by: new Map() };
 
   /** The seats of a thing in its frame (T832), read of its model once for every form; none while the form is on its way. */
   private bodySeats(id: Id): readonly BodySeat[] {
@@ -22196,6 +22202,26 @@ export class Kernel {
       const who = bodies.find((b) => clash(s, b));
       return who ? { ...s, taken: who.id } : s;
     });
+  }
+
+  /**
+   * The free seats of a posture around a point (T832), on its storey, the nearest first; a bed is a seat for who finds no chair. Not those of the vehicles: who is on
+   * one asks for it.
+   */
+  seatsNear(x: number, y: number, z: number, r: number, posture: 'sit' | 'lie'): Array<{ id: Id; seat: WorldSeat; bed: boolean }> {
+    const out: Array<{ id: Id; seat: WorldSeat; bed: boolean; d: number }> = [];
+    for (const id of this.ecs.query('form', 'pos')) {
+      const p = this.ecs.get(id, 'pos');
+      // The longest piece of furniture has its seat within two tiles of its middle.
+      if (!(Math.abs(p.x - x) <= r + 2 && Math.abs(p.y - y) <= r + 2) || this.ecs.has(id, 'vehicle')) continue;
+      const all = this.seatsAt(id);
+      const bed = all[0]?.posture === 'lie';
+      for (const seat of all) {
+        const d = Math.hypot(seat.x - x, seat.y - y);
+        if (seat.posture === posture && seat.taken === undefined && d <= r && seat.z - z <= POSTURE_LIMITS.up && z - seat.z <= POSTURE_LIMITS.down) out.push({ id, seat, bed, d: d + (bed && posture === 'sit' ? r : 0) });
+      }
+    }
+    return out.sort((a, b) => a.d - b.d).map(({ id, seat, bed }) => ({ id, seat, bed }));
   }
 
   /** Where a body is with its feet (T832): a wanderer on their carpet, anybody else at their point, on the floor under them. */
@@ -22412,21 +22438,23 @@ export class Kernel {
     if (deck !== undefined) {
       const at = this.seatFrame(deck);
       if (!at) return 'gone';
-      const [lx, ly] = toLocal(me.x - at.x, me.y - at.y, at.heading);
-      this.holdOn(id, deck, { posture, lx, ly, up: me.z - at.z, yaw: this.wayDown(id, posture, me) - at.heading }, me);
+      const down = this.wayDown(id, posture, me);
+      const [lx, ly] = toLocal(me.x + Math.sin(down.yaw) * down.slide - at.x, me.y + Math.cos(down.yaw) * down.slide - at.y, at.heading);
+      this.holdOn(id, deck, { posture, lx, ly, up: me.z - at.z, yaw: down.yaw - at.heading }, me);
       return undefined;
     }
-    this.ecs.set(id, 'posture', { kind: posture, up: 0, yaw: this.wayDown(id, posture, me) } satisfies PostureComp);
+    const down = this.wayDown(id, posture, me);
+    this.ecs.set(id, 'posture', { kind: posture, up: 0, yaw: down.yaw, ...(down.slide ? { slide: down.slide } : {}) } satisfies PostureComp);
     this.downAt.set(id, { x: me.x, y: me.y });
     return undefined;
   }
 
   /** Which way a body goes down on the floor (T832): as it faced; to lie, the first way from there with room for all of it. */
-  private wayDown(id: Id, posture: SeatPosture, me: { x: number; y: number; z: number }): number {
+  private wayDown(id: Id, posture: SeatPosture, me: { x: number; y: number; z: number }): { yaw: number; slide: number } {
     const who = this.wandererOf(id);
     const own = who !== undefined ? headingOfFacing(this.wandererAt(who)?.facing) : Number(this.ecs.get(id, 'form')?.yaw);
     const yaw = Number.isFinite(own) ? own : 0;
-    return posture === 'lie' ? roomToLie((x, y) => this.free(x, y, 0.12, me.z), me.x, me.y, yaw) : yaw;
+    return posture === 'lie' ? roomToLie((x, y) => this.free(x, y, 0.12, me.z), me.x, me.y, yaw) : { yaw, slide: 0 };
   }
 
   /**
@@ -22459,7 +22487,7 @@ export class Kernel {
    * How a body is now (T832), for who draws it and who asks: `stand` for who only stands or walks; `up`, how high over the floor of its feet what it rests on
    * is; `seated`, whether something holds it; `yaw`, where it faces, where the posture says it. Who holds a helm on their feet is at the controls.
    */
-  postureOf(id: Id): { kind: Posture; up: number; seated: boolean; yaw?: number; long?: number } {
+  postureOf(id: Id): BodyPosture {
     const p = this.ecs.has(id, 'posture') ? sanePosture(this.ecs.get(id, 'posture')) : undefined;
     const c = p && this.carrierOf(id);
     const who = this.decks.length ? (this.wandererOf(id) ?? this.ecs.get(id, 'remote')?.id) : undefined;
@@ -22468,7 +22496,7 @@ export class Kernel {
       const yaw = at ? at.heading + c.yaw : p.yaw;
       // Who steers from the bench they sit on (a rowing boat) has the oars in hand.
       const kind = p.kind === 'sit' && c?.seat && who !== undefined && this.ecs.get(c.by, 'vehicle')?.helm === who ? 'drive' : p.kind;
-      return { kind, up: p.up, seated: !!c, ...(yaw !== undefined ? { yaw } : {}), ...(p.long ? { long: p.long } : {}) };
+      return { kind, up: p.up, seated: !!c, ...(yaw !== undefined ? { yaw } : {}), ...(p.long ? { long: p.long } : {}), ...(p.slide && !c ? { slide: p.slide } : {}) };
     }
     const helm = who === undefined ? undefined : this.decks.find((d) => this.ecs.get(d.id, 'vehicle')?.helm === who);
     if (helm) return { kind: 'drive', up: 0, seated: false, yaw: Number(this.ecs.get(helm.id, 'vehicle').heading) || 0 };
@@ -22632,7 +22660,7 @@ export class Kernel {
   postureSeen(id: Id): PostureComp | undefined {
     const p = this.ecs.has(id, 'posture') ? sanePosture(this.ecs.get(id, 'posture')) : undefined;
     const r = (n: number) => Math.round(n * 1e3) / 1e3;
-    return p && { kind: p.kind, up: r(p.up), ...(p.long ? { long: r(p.long) } : {}), ...(p.yaw !== undefined && !this.ecs.has(id, 'carrier') ? { yaw: r(p.yaw) } : {}) };
+    return p && { kind: p.kind, up: r(p.up), ...(p.long ? { long: r(p.long) } : {}), ...(p.yaw !== undefined && !this.ecs.has(id, 'carrier') ? { yaw: r(p.yaw), ...(p.slide ? { slide: r(p.slide) } : {}) } : {}) };
   }
 
   // --- The nets for Lua (T732, C10 of the chain § 6.3, level 3; ADR-0398) ------------------------------------------------------------
@@ -28989,6 +29017,7 @@ export class Kernel {
       },
       putOut: (id) => k.putOut(id),
       seatsAt: (id) => k.seatsAt(id),
+      seatsNear: (x, y, z, r, posture) => k.seatsNear(x, y, z, r, posture),
       takeSeat: (id, by, posture, n) => k.takeSeat(id, by, { postures: [posture], ...(n !== undefined ? { n } : {}) }),
       restHere: (id, posture) => k.restHere(id, posture),
       standUp: (id) => k.standUp(id),
