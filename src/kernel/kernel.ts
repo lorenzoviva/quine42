@@ -104,7 +104,7 @@ import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord,
 import { MAX_MISSING, SHORTFALLS_FILE, ShortfallLog, type ReportedGap, type ShortfallNeed, type ShortfallNote } from './shortfalls';
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
-import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, withAction, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+import { anyVisible, BODY_R, bodyFoot, bodyGround, footSides, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, withAction, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { isHabitable } from '../mj/check';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
@@ -22261,9 +22261,38 @@ export class Kernel {
       const x = at.x + dx, y = at.y + dy, z = this.floorAt(x, y, feet);
       if (Math.abs(z - feet) > POSTURE_LIMITS.storey || (deck !== undefined && this.deckAt(x, y, z) !== deck)) continue;
       if (!this.standsFree(id, x, y, z) || !this.inReachOfSight(at, Math.max(at.z, feet) + POSTURE_LIMITS.sight, { x, y }, z + POSTURE_LIMITS.sight, by)) continue;
+      if (deck === undefined && by !== undefined && !this.atHand(id, by, at, { x, y, z })) continue;
       if (!reached || reached({ x, y, z })) return { x, y, z };
     }
     return undefined;
+  }
+
+  /**
+   * Whether who stands at a point has a thing at hand there (T832, rule 10): from the point toward a seat of it, up to its side, nothing else is in the way of a body. The
+   * other side of a hedge, of a counter, of a low wall is a step from a chair and is not beside it.
+   */
+  private atHand(id: Id, by: Id, seat: { x: number; y: number }, p: Standing & { z: number }): boolean {
+    const r = Number(this.ecs.get(id, 'body')?.r) || BODY_R, d = Math.hypot(seat.x - p.x, seat.y - p.y), n = Math.max(1, Math.ceil(d / 0.1));
+    for (let i = 0; i <= n; i++) {
+      const x = p.x + ((seat.x - p.x) * i) / n, y = p.y + ((seat.y - p.y) * i) / n;
+      if (this.overThing(by, x, y, r + 0.02)) return true;
+      if (!this.standsFree(id, x, y, p.z)) return false;
+    }
+    return true;
+  }
+
+  /** Whether a point is over a thing, or this near its sides (T832): of a piece of an interior its box, of a model the box of what of it stops a body. */
+  private overThing(id: Id, x: number, y: number, slack: number): boolean {
+    const at = this.seatFrame(id);
+    if (!at) return true;
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    if (fu) return overPiece(fu, at, x, y, slack);
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    const box = f && footSides(f);
+    if (!box) return Math.hypot(x - at.x, y - at.y) <= (Number(this.ecs.get(id, 'body')?.r) || 0.4) + slack;
+    const [lx, ly] = toLocal(x - at.x, y - at.y, at.heading);
+    return lx >= box[0] - slack && ly >= box[1] - slack && lx <= box[2] + slack && ly <= box[3] + slack;
   }
 
   /**
@@ -22272,38 +22301,42 @@ export class Kernel {
    * is not free, and only so many times a second for a body (`LOOKS_AROUND`): it is a few milliseconds.
    */
   private walksFrom(id: Id, me: { x: number; y: number; z: number }): (p: Standing) => boolean {
-    const free = (x: number, y: number): boolean => {
-      const z = this.floorAt(x, y, me.z);
-      return Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z);
+    // The floor one steps on from a height, a step up or down at most (not onto the bench that is in the way); undefined where no body goes.
+    const stepTo = (x: number, y: number, from: number): number | undefined => {
+      const z = this.floorAt(x, y, from);
+      return Math.abs(z - from) <= POSTURE_LIMITS.stair && Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z) ? z : undefined;
     };
     const step = POSTURE_LIMITS.step, n = Math.ceil(POSTURE_LIMITS.around / step), W = 2 * n + 1;
-    let cells: Uint8Array | undefined;
-    const around = (): Uint8Array | undefined => {
+    let cells: Float32Array | undefined;
+    // The height of the floor of each point around walked to; NaN where none was.
+    const around = (): Float32Array | undefined => {
       if (cells || !this.mayLookAround(id)) return cells;
-      cells = new Uint8Array(W * W);
+      cells = new Float32Array(W * W).fill(NaN);
       const queue = [n + n * W];
-      cells[queue[0]] = 1;
+      cells[queue[0]] = me.z;
       for (let q = 0; q < queue.length; q++) {
         const i = queue[q] % W, j = Math.floor(queue[q] / W);
         for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const a = i + di, b = j + dj;
-          if (a < 0 || b < 0 || a >= W || b >= W || cells[a + b * W]) continue;
-          cells[a + b * W] = free(me.x + (a - n) * step, me.y + (b - n) * step) ? 1 : 2;
-          if (cells[a + b * W] === 1) queue.push(a + b * W);
+          if (a < 0 || b < 0 || a >= W || b >= W || !Number.isNaN(cells[a + b * W])) continue;
+          const z = stepTo(me.x + (a - n) * step, me.y + (b - n) * step, cells[queue[q]]);
+          if (z === undefined) continue;
+          cells[a + b * W] = z;
+          queue.push(a + b * W);
         }
       }
       return cells;
     };
     return (p) => {
       const d = Math.hypot(p.x - me.x, p.y - me.y), k = Math.max(1, Math.ceil(d / 0.15));
-      let straight = true;
-      for (let i = 1; i < k && straight; i++) straight = free(me.x + ((p.x - me.x) * i) / k, me.y + ((p.y - me.y) * i) / k);
-      if (straight) return true;
+      let z: number | undefined = me.z;
+      for (let i = 1; i <= k && z !== undefined; i++) z = stepTo(me.x + ((p.x - me.x) * i) / k, me.y + ((p.y - me.y) * i) / k, z);
+      if (z !== undefined) return true;
       const seen = around();
       if (!seen) return false;
-      // One of the corners of the cell the point is in was walked to.
+      // One of the corners of the cell the point is in was walked to, on its floor.
       const u = (p.x - me.x) / step + n, v = (p.y - me.y) / step + n;
-      return [Math.floor(u), Math.ceil(u)].some((i) => [Math.floor(v), Math.ceil(v)].some((j) => i >= 0 && j >= 0 && i < W && j < W && seen[i + j * W] === 1));
+      return [Math.floor(u), Math.ceil(u)].some((i) => [Math.floor(v), Math.ceil(v)].some((j) => i >= 0 && j >= 0 && i < W && j < W && Math.abs(seen[i + j * W] - (p.z ?? me.z)) <= POSTURE_LIMITS.stair));
     };
   }
   /** Who had what is around them walked in this second of the world (`walksFrom`). */
@@ -22364,7 +22397,7 @@ export class Kernel {
       // Of what one rides the feet are at the ground under it; else on the floor before the seat: of the deck, or the one they stood on.
       const rides = !!got && !this.deckHolds(by);
       const room: Room = { posture: s.posture, x: s.x, y: s.y, z: s.z, yaw: s.yaw, ...(s.long ? { long: s.long } : {}) };
-      const beside = rides ? me : (this.besideSeat(id, by, room, got ? s.z - 0.35 : me.z, reached) ?? (!got && Math.hypot(s.x - me.x, s.y - me.y) <= POSTURE_LIMITS.beside ? me : undefined));
+      const beside = rides ? me : (this.besideSeat(id, by, room, got ? s.z - 0.35 : me.z, reached) ?? (!got && Math.hypot(s.x - me.x, s.y - me.y) <= POSTURE_LIMITS.beside && this.atHand(id, by, s, me) ? me : undefined));
       if (!beside) continue;
       this.holdOn(id, by, s.seat, me, rides ? this.seatFrame(by)!.z : beside.z, want.leave);
       return undefined;

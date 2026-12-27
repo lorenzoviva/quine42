@@ -2288,6 +2288,22 @@ export function footBlocks(f: Form, foot: Uint8Array, lx: number, lz: number): b
   return vx >= 0 && vy >= 0 && vx < g.X && vy < g.Y && !!foot[vx + vy * g.X];
 }
 
+/** The sides of what of each form stops a body, read once (`footSides`). */
+const sidesOf = new WeakMap<Form, readonly [number, number, number, number] | null>();
+/** The box of what of a form stops a body (T832), in tiles from its middle, in its own frame (x0, y0, x1, y1): undefined where nothing does, or while it is on its way. */
+export function footSides(f: Form): readonly [number, number, number, number] | undefined {
+  let box = sidesOf.get(f);
+  if (box === undefined) {
+    const g = f.result?.grid;
+    if (!g || !f.foot) return undefined;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let y = 0; y < g.Y; y++) for (let x = 0; x < g.X; x++) if (f.foot[x + y * g.X]) (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x + 1)), (y1 = Math.max(y1, y + 1));
+    box = x1 > x0 ? [(x0 - g.X / 2) / f.vpt, (y0 - g.Y / 2) / f.vpt, (x1 - g.X / 2) / f.vpt, (y1 - g.Y / 2) / f.vpt] : null;
+    sidesOf.set(f, box);
+  }
+  return box ?? undefined;
+}
+
 /**
  * Sub-cells per side of a tile where the terrain opens over a cellar (T415): the hole follows the cellar's footprint,
  * not whole tiles, since at 16 voxels a tile a cellar's edges are not on the tiles' edges.

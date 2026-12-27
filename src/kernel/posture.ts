@@ -27,9 +27,10 @@ export const POSTURE_LIMITS = {
   sight: 1.1,
   /** A floor this near another is the same storey. */
   storey: 0.6,
-  /** How far around who sits down it is looked whether one walks to the seat, how finely, and how near it one is beside it already. */
+  /** How far around who sits down it is looked whether one walks to the seat, how finely, how high a step is, and how near it one is beside it already. */
   around: 2.75,
   step: 0.25,
+  stair: 0.3,
   beside: 1.1,
   /** The ceilings of the component. */
   high: 4,
