@@ -194,7 +194,7 @@
   - **Dove parcheggia**: la scatola del genere, qualunque modello vesta (`vehicleBox`); i posti sono sotto, in «I mezzi della sua ambientazione e i parcheggiati». **Salire**: entro `BOARD_REACH` dal centro o un passo e mezzo dal fianco (`hullAway`), e così la portata del server (`outOfReach`).
   - **Le parole** (`vehicleWords`): quelle di terra dicono «il mezzo»; chi spinge un carretto non ci sale, «Prendi le stanghe», «Lascialo qui».
   - **Gli eventi degli altri** (`askVehicle`): mentre ascolta un evento `vehicle:…` il codice di una cosa non comanda i mezzi di un altro modulo.
-  - I banchi: `lab/banco/mezzi/` (`foto.ts`, `guida.ts`, `dove.ts`, `strade.ts`). I test: `tests/mezzi-di-terra.test.ts`, `tests/mezzi-di-terra-mondo.test.ts`, la città di prova `tests/strade.ts`.
+  - I banchi: `lab/banco/mezzi/` (`foto.ts`, `guida.ts`, `dove.ts`, `strade.ts`, `isolato.ts`; nel gioco `browser.mjs` e `molti.mjs`). I test: `tests/mezzi-di-terra.test.ts`, `tests/mezzi-di-terra-mondo.test.ts`, la città di prova `tests/strade.ts`.
 - **A schermo**: il verso di ogni cosa a ogni fotogramma (`Entities.update`); chi è a bordo muove le gambe solo se cammina sul ponte; al
   timone la camera arretra una volta a `HELM_VIEW` (22) e la rotella e il pizzico arrivano a `ZOOM.helm` (30, `zoomMax` in
   `src/render/camera.ts`); lasciato il timone torna entro 15.

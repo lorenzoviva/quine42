@@ -16,8 +16,8 @@ Kernel 0.14.73 (ADR-0453), sulle copie dei tre mondi di T743 (gli originali non 
 
 ## Che cosa si è misurato
 
-- **Un isolato intero nel gioco** (`browser.mjs`, i tasti della via, ogni svolta un poco prima o dopo): l'auto 18 s e un urto, la bicicletta con la camera girata 16 s e nessuno, la carrozza 27 s e nessuno;
-  36-53 fotogrammi al secondo, nessun errore in console. Lo stesso giro in Node (`isolato.ts`): 14, 14 e 26 s, zero urti.
+- **Un isolato intero nel gioco** (`browser.mjs`, i tasti della via, ogni svolta un poco prima o dopo): l'auto 18 s, la bicicletta con la camera girata 16 s, la carrozza 27 s;
+  36-53 fotogrammi al secondo, nessun errore in console. Fatto due volte, la seconda sulla build finale con il base di T837: un urto in tutto, dell'auto, la prima volta. Lo stesso giro in Node (`isolato.ts`): 14, 14 e 26 s, zero urti.
 - **La città di prova** (`guida.ts`, strade di 2 · 4 · 2 caselle coi lampioni): bici, moto, carretto, carro, carrozza e auto finiscono il giro nei due versi, anche con un'auto in sosta per lato; il furgone senza auto in sosta
   (fra un'auto e un lampione restano 2,55 caselle, lui è largo 2,3); l'autobus gira nei viali di 3 · 6 · 3, non in una strada. Col moto di prima (`--prima`) un'auto a misura vera si ferma alla seconda svolta.
 - **In molti** (server di sviluppo, due browser, `molti.mjs`): in 700 fotogrammi nessun salto oltre 0,3 caselle, l'auto di chi guida e quella di chi guarda a 0,04 caselle al più.
@@ -32,7 +32,7 @@ Sull'abbonamento (`npm run genera -- <universo> --rigenera modelli --tipi … --
 |---|---|---|---|---|---|
 | Utilitaria parcheggiata lungo il marciapiede | `neapolis` | auto | 5 (5) | 4 | 0,32 $ |
 | Bicicletta da città sul cavalletto | `neapolis` | bici | 6 (5) | 4 | 0,32 $ |
-| Vespa 125 sul cavalletto | `neapolis` | moto | 5 (—) | 5 | 0,31 $ |
+| Vespa 125 sul cavalletto | `neapolis` | moto | 5 (4) | 5 | 0,31 $ |
 | Carrozza di città con le lanterne d'ottone | `orichalcum` | carrozza | 6 (6) | 4 | 0,50 $ |
 | Carretto a mano | `aurora` | carretto | 6 (6) | 4 | 0,23 $ |
 | Carro del fieno | `aurora` | carro | 7 (6) | 2 | 0,20 $ |
