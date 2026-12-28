@@ -1,14 +1,14 @@
 # Il quadro
 
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
-> Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
+> Gli eventi: [`orchestrazione.md`](orchestrazione.md).
 
 Aggiornato il 28/12/2026 alle 1:30 CET, epoca 1313 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`**: Claude `week (all models)` **36 %** (reset 31/12 17:00 CET), 5h **43 %** alle 1:22 (reset **2:20 CET**); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12: **due task su Claude insieme, con parsimonia** («Regole attive»).
-- **Il conto della settimana, coi consumi veri e mai con le stime:** un punto vale 22-24 $; due task insieme, orchestratore compreso, ne prendono uno l'ora. Un task consuma in media 0,7 punti a `high`, 1,1 a `extra`, 3 a `max` (il 38 % delle stime, su 28 task dal 24/12) e dura 3, 4 e 7 ore. Dei 36 dell'1:22 (a `T839` ne manca circa uno, ne ha già presi tre) a `T840` ne arrivano 34 con ciò che è già deciso, 31 coi tre delle domande 15 e 16, 30 anche con `T854` (domanda 19); con `T841`, `T842` e l'orchestratore ne chiede da 20 a 34 (una Genesi da 2,3 a 4; le 36 case da rifare coi segni circa 1,6). **`T840` deve partire con almeno 28 punti:** rifai il conto prima di lanciare ognuno di quei quattro. Un turno dell'orchestratore costa 2-3 $: chiudilo presto. Niente task su `fable`.
+- **Il conto della settimana, coi consumi veri:** un punto vale 22-24 $; due task insieme, orchestratore compreso, ne prendono uno l'ora. Un task consuma in media 0,7 punti a `high`, 1,1 a `extra`, 3 a `max` (il 38 % delle stime, su 28 task dal 24/12) e dura 3, 4 e 7 ore. Dei 36 dell'1:22 (a `T839` ne manca circa uno, ne ha già presi tre) a `T840` ne arrivano 34 con ciò che è già deciso, 31 coi tre delle domande 15 e 16, 30 anche con `T854` (domanda 19); con `T841`, `T842` e l'orchestratore ne chiede da 20 a 34 (una Genesi da 2,3 a 4; le 36 case da rifare coi segni circa 1,6). **`T840` deve partire con almeno 28 punti:** rifai il conto prima di lanciare ognuno di quei quattro. Un turno dell'orchestratore costa 2-3 $: chiudilo presto. Niente task su `fable`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`. Il processo in moto non conosce `rigenera: testi` (`T838`): `riavvia --dopo` solo se serve dal generatore.
 - **Base `3d`:** kernel **0.14.80** (`T836`, ADR-0459). I primi liberi (0.14.81, ADR-0460, V-084) sono di `T839`, che lo sa; se `T823` chiude prima li prende lei e si riscrive a `T839` (`SendMessage`), con l'ordine di rifare `git merge 3d`. L'ultima suite intera sul codice di tutti è di `T838` (3 rossi corretti dopo, coi test mirati); la prossima è di `T839`. Sotto carico vanno fuori tempo `themes` steampunk, `mj-pieces` e i 300 luoghi di `sidera`, e `abbonamenti` a volte prende un errore della CLI vera. Rossi noti solo in questo worktree: `docs/.tmp` (`documenti`) e «avvio.md d'esempio» (`pipeline`).
 - **I mondi di `T743`** (fuori da git) sono in `.claude/worktrees/mondi-t743/universes/`: si leggono e si copiano, **mai si scrivono**. Quelle giocate dall'autore: `beta-run-5/universes/` (tag `prima-della-run-5`).
@@ -30,7 +30,7 @@ Aggiornato il 28/12/2026 alle 1:30 CET, epoca 1313 (claude). Crediti: vedi `stat
 - **Coppie da evitare** (stessi file): `T853` con `T845` (`npc/`); `T823`, `T846` e `T854` fra loro (`contract.ts`); `T851` e `T850` fra loro e con `T839` (`entities.ts`).
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti; adesso la fanno `T839` e poi `T823`.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T823` e i tre nati da `T789`, `T854`-`T856`, da approvare. Poi, della Fase I, restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
-- **Integrati di recente** (`dossier Txx`): `T836` (i segni sulle case, foto in `docs/catture/T836/`), `T838` (i testi che si leggono), `T789` (le librerie `lib.*`), `T835` (arredi di strada e cartelli), `T813` (il tempo che fa), `T828` (rotaie). Da far ascoltare all'autore: la pioggia (`docs/catture/T813/README.md`) e gli effetti di `T817` (`lab/banco/effetti/`).
+- **Integrati di recente** (`dossier Txx`): `T836` (i segni sulle case, foto in `docs/catture/T836/`), `T838` (i testi che si leggono), `T789` (le librerie `lib.*`), `T835` (arredi di strada e cartelli), `T813` (il tempo che fa), `T828` (rotaie). Da far ascoltare all'autore: la pioggia (`docs/catture/T813/`) e gli effetti di `T817` (`lab/banco/effetti/`).
 
 ## Attese dall'autore
 
@@ -50,4 +50,4 @@ Aggiornato il 28/12/2026 alle 1:30 CET, epoca 1313 (claude). Crediti: vedi `stat
 ## Ultime 2 epoche
 
 - **1312 (claude):** `T838` nel base (0.14.79), `T836` lanciata; ciò che resta da guardare dei testi è nei blocchi di `T840`, `T841` e `T842`.
-- **1313 (claude):** `T836` nel base (0.14.80), `T823` lanciata col campo `line` di `T839` nel suo blocco; quante case rifare coi segni è nel blocco di `T840`.
+- **1313 (claude):** `T836` nel base (0.14.80), `T823` lanciata col campo `line` di `T839` nel suo blocco; le case da rifare coi segni sono nel blocco di `T840`.
