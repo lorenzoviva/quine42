@@ -36,6 +36,8 @@ Con modelli veri dalla coda, sui tre mondi di T743 letti e mai scritti (`lab/ban
 - La prima forma della richiesta (le monete per nome fra gli oggetti, quelle nuove in un elenco a parte) è fallita su tutti e tre con Haiku: pagnotte e formaggi col loro prezzo, monete
   senza valore. Con valore e cosa nella stessa voce due mondi reggono alla prima, in 7-8 secondi; a `neapolis` Haiku ha dato due volte 200 e 500 senza il 100, e
   da allora il motivo dice quale pezzo manca; Sonnet regge alla prima.
+- Il comando intero (`--rigenera moneta`) su tre copie, col modello predefinito (Opus 5.5): una chiamata a mondo, tutte valide alla prima; a `neapolis` lire da 50 a 10 000, a
+  `orichalcum` soldi (1, 5, 20, 100), ad `aurora` denari (1, 12, 240). Con Haiku regge, ma ad `aurora` ha contato come moneta una tacca di legno dei debiti.
 - Un distributore di gomme forgiato a `neapolis` (Sonnet) chiama `items.pay` e risponde a `poor` e a `full`; nessuna moneta cercata per nome.
 - Sei battute di chi vende: tutti i prezzi nella moneta del mondo.
 
@@ -54,4 +56,4 @@ Con modelli veri dalla coda, sui tre mondi di T743 letti e mai scritti (`lab/ban
   di richiesta, quasi tutti di testa in cache, e 750 di risposta. Circa 350 token in più nella sola `content.items` della Genesi.
 - **Il codice già scritto** dei tre mondi cerca ancora per nome: lo sistema chi lo rigenera, o l'Ingegnere quando lo ripara.
 - **Sicurezza**: V-085, chiusa alla nascita (`tests/sicurezza/moneta.test.ts`).
-- **Non provato**: una Genesi vera coi campi nuovi; il giro col comando su una copia (il compito sì, su tre mondi).
+- **Non provato**: una Genesi vera coi campi nuovi.

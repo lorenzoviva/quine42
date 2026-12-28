@@ -15,6 +15,16 @@ I mondi di `T743` si leggono soltanto (`mondi-t743/universes`); richieste e risp
 | `neapolis` | Haiku 5.5 | prima no (200 e 500 senza il 100, due volte); un giro dopo sì, alla prima, 8 s, ma col gettone del telefono come moneta da 100 |
 | `neapolis` | Sonnet 5.5 | alla prima, 11 s: lire; monete da 100 e 500, banconote da 1 000, 5 000 e 10 000 |
 
+**Il comando intero** (`npm run genera -- <mondo> --rigenera moneta --via coda`) su tre copie, col modello predefinito, Opus 5.5: una chiamata a mondo, valida alla prima.
+
+| Mondo | Unità | Monete |
+|---|---|---|
+| `neapolis` | lire | monete da 50, 100 e 500, banconote da 1 000 e 10 000 |
+| `orichalcum` | soldi | soldo di rame 1, cinquino d'ottone 5, lira d'argento 20, biglietto della Banca del Ferraio 100 |
+| `aurora` | denari | denaro di rame 1, soldo di bronzo 12, fiorino d'argento 240 |
+
+Con Haiku ad `aurora` era moneta anche una tacca di legno dei debiti: il giro si fa col predefinito.
+
 - **La prima forma della richiesta** chiedeva le monete per nome fra gli oggetti e, a parte, le cose nuove: Haiku ha dato pagnotte e formaggi col loro prezzo (`aurora`), e monete nuove senza
   valore (`neapolis`, `orichalcum`). Ora valore e cosa stanno nella stessa voce.
 - **Haiku ha contato il gettone del telefono come moneta** (`neapolis`): una cosa con un'azione sua non lo è (`mayBeMoney`), regola aggiunta dopo.
