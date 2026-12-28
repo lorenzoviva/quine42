@@ -1,0 +1,1038 @@
+{
+ "rides": {
+  "moderno": [
+   {
+    "key": "scooter",
+    "medium": "land",
+    "request": "motorino parcheggiato a bordo strada, col casco appeso al manubrio, su cui si sale e si va per la città",
+    "words": {
+     "it": {
+      "words": [
+       "motorino",
+       "motorini",
+       "ciclomotore",
+       "ciclomotori",
+       "vespa"
+      ]
+     },
+     "en": {
+      "words": [
+       "scooter",
+       "scooters",
+       "moped",
+       "mopeds"
+      ]
+     }
+    }
+   },
+   {
+    "key": "car",
+    "medium": "land",
+    "request": "utilitaria parcheggiata lungo il marciapiede, con cui si guida per i viali e fino alla tangenziale",
+    "words": {
+     "it": {
+      "words": [
+       "utilitaria",
+       "utilitarie",
+       "automobile",
+       "automobili",
+       "auto",
+       "macchina",
+       "macchine",
+       "taxi",
+       "furgone",
+       "furgoni",
+       "furgoncino"
+      ]
+     },
+     "en": {
+      "words": [
+       "car",
+       "cars"
+      ]
+     }
+    }
+   },
+   {
+    "key": "bicycle",
+    "medium": "land",
+    "request": "bicicletta da città appoggiata al palo di un lampione, con cui si pedala per le strade",
+    "words": {
+     "it": {
+      "words": [
+       "bicicletta",
+       "biciclette",
+       "bici"
+      ]
+     },
+     "en": {
+      "words": [
+       "bicycle",
+       "bicycles",
+       "bike",
+       "bikes"
+      ]
+     }
+    }
+   },
+   {
+    "key": "motorbike",
+    "medium": "land",
+    "request": "moto parcheggiata sul cavalletto lungo il marciapiede, su cui si sale e si corre per i viali",
+    "words": {
+     "it": {
+      "words": [
+       "moto",
+       "motocicletta",
+       "motociclette"
+      ]
+     },
+     "en": {
+      "words": [
+       "motorbike",
+       "motorbikes",
+       "motorcycle",
+       "motorcycles"
+      ]
+     }
+    }
+   },
+   {
+    "key": "bus",
+    "medium": "land",
+    "request": "Autobus urbano arancione, corto e paffuto, con grandi vetri.",
+    "words": {
+     "it": {
+      "words": [
+       "autobus"
+      ]
+     },
+     "en": {
+      "words": [
+       "bus",
+       "buses"
+      ]
+     }
+    },
+    "line": true
+   },
+   {
+    "key": "taxi",
+    "medium": "land",
+    "request": "Taxi giallo, una Fiat tozza con il cartello sul tetto senza scritte.",
+    "words": {
+     "it": {
+      "words": [
+       "taxi"
+      ]
+     },
+     "en": {
+      "words": [
+       "taxi",
+       "taxis"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "furniture": {
+  "table": {
+   "uses": [
+    "kitchen",
+    "living",
+    "dining-hall",
+    "tavern",
+    "bar",
+    "saloon"
+   ],
+   "essential": [
+    "kitchen",
+    "living",
+    "dining-hall"
+   ],
+   "home": true,
+   "request": "tavolo da pranzo delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, attorno a cui la famiglia mangia: un mobile da mettere in una stanza",
+   "words": {
+    "it": {
+     "stems": [
+      "tavol",
+      "desco"
+     ]
+    },
+    "en": {
+     "stems": [
+      "table"
+     ]
+    }
+   }
+  },
+  "chair": {
+   "uses": [
+    "kitchen",
+    "living",
+    "dining-hall"
+   ],
+   "essential": [
+    "kitchen",
+    "living",
+    "dining-hall"
+   ],
+   "home": true,
+   "request": "sedia delle case di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui ci si siede a tavola: un mobile da mettere in una stanza",
+   "seat": [
+    "sit"
+   ],
+   "words": {
+    "it": {
+     "stems": [
+      "sedia",
+      "sedie",
+      "sgabell",
+      "seggiol"
+     ]
+    },
+    "en": {
+     "stems": [
+      "chair",
+      "stool"
+     ]
+    }
+   }
+  },
+  "bed": {
+   "uses": [
+    "bedroom",
+    "hotel-room"
+   ],
+   "home": true,
+   "request": "letto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si dorme: un mobile da mettere in una camera",
+   "seat": [
+    "lie",
+    "sit"
+   ],
+   "words": {
+    "it": {
+     "stems": [
+      "letto",
+      "letti",
+      "branda",
+      "giaciglio",
+      "culla",
+      "cuccett"
+     ]
+    },
+    "en": {
+     "stems": [
+      "bed"
+     ]
+    }
+   }
+  },
+  "wardrobe": {
+   "uses": [
+    "bedroom",
+    "hotel-room",
+    "living"
+   ],
+   "home": true,
+   "request": "armadio delle camere di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si ripongono i panni: un mobile da mettere in una stanza",
+   "words": {
+    "it": {
+     "stems": [
+      "armad",
+      "cassettone",
+      "comò",
+      "cassapanca",
+      "baule"
+     ]
+    },
+    "en": {
+     "stems": [
+      "wardrobe",
+      "chest"
+     ]
+    }
+   }
+  },
+  "stove": {
+   "uses": [
+    "kitchen"
+   ],
+   "home": true,
+   "request": "fornello delle cucine di questo mondo, come lo ha il suo tempo, su cui si cuoce il mangiare: un mobile da mettere in una cucina",
+   "words": {
+    "it": {
+     "stems": [
+      "forno",
+      "forni",
+      "fornell",
+      "focolare",
+      "camino",
+      "stufa"
+     ]
+    },
+    "en": {
+     "stems": [
+      "stove",
+      "oven"
+     ]
+    }
+   }
+  },
+  "cupboard": {
+   "uses": [
+    "kitchen",
+    "living",
+    "dining-hall"
+   ],
+   "home": true,
+   "request": "credenza delle cucine di questo mondo, come la fanno il suo tempo e i suoi artigiani, in cui si tengono i piatti e le provviste: un mobile da mettere in una stanza",
+   "words": {
+    "it": {
+     "stems": [
+      "credenz",
+      "madia",
+      "dispensa"
+     ]
+    },
+    "en": {
+     "stems": [
+      "cupboard",
+      "dresser"
+     ]
+    }
+   }
+  },
+  "counter": {
+   "uses": [
+    "shop",
+    "tavern",
+    "bar",
+    "saloon",
+    "dining-hall"
+   ],
+   "request": "bancone delle botteghe e delle osterie di questo mondo, come lo ha il suo tempo, dietro cui sta chi serve: un mobile da mettere in una sala",
+   "words": {
+    "it": {
+     "words": [
+      "bancone",
+      "banco"
+     ]
+    },
+    "en": {
+     "words": [
+      "counter"
+     ]
+    }
+   }
+  },
+  "shelf": {
+   "uses": [
+    "shop",
+    "storeroom"
+   ],
+   "request": "scaffale delle botteghe e dei magazzini di questo mondo, come lo ha il suo tempo, su cui si mette in fila la merce: un mobile da mettere contro un muro",
+   "words": {
+    "it": {
+     "stems": [
+      "scaffal",
+      "rastrellier"
+     ]
+    },
+    "en": {
+     "stems": [
+      "shelf",
+      "rack"
+     ]
+    }
+   }
+  },
+  "bath": {
+   "uses": [
+    "bathroom"
+   ],
+   "essential": [
+    "bathroom"
+   ],
+   "used": true,
+   "request": "vasca o tinozza del bagno delle case di questo mondo, come la ha il suo tempo, in cui ci si lava: un mobile da mettere in un bagno",
+   "words": {
+    "it": {
+     "stems": [
+      "vasca",
+      "vasch",
+      "tinozz",
+      "lavab",
+      "catin",
+      "gabinett",
+      "latrin",
+      "doccia",
+      "bagnarol"
+     ]
+    },
+    "en": {
+     "stems": [
+      "bathtub",
+      "bidet",
+      "toilet",
+      "washstand",
+      "basin",
+      "shower"
+     ],
+     "words": [
+      "tub"
+     ]
+    }
+   }
+  },
+  "sofa": {
+   "uses": [
+    "living"
+   ],
+   "essential": [
+    "living"
+   ],
+   "used": true,
+   "request": "divano del salotto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, su cui la famiglia siede la sera: un mobile da mettere in una stanza",
+   "seat": [
+    "sit",
+    "lie"
+   ],
+   "words": {
+    "it": {
+     "stems": [
+      "divan",
+      "poltron"
+     ]
+    },
+    "en": {
+     "stems": [
+      "sofa",
+      "armchair"
+     ]
+    }
+   }
+  },
+  "fitting": {
+   "uses": [
+    "fitting"
+   ],
+   "essential": [
+    "fitting"
+   ],
+   "used": true,
+   "request": "camerino con la tenda delle botteghe di vestiti di questo mondo, come lo ha il suo tempo, in cui si provano i panni: un mobile da mettere contro un muro",
+   "words": {
+    "it": {
+     "stems": [
+      "camerin",
+      "paravent",
+      "spogliatoi",
+      "cabina prova",
+      "cabina di prova",
+      "cabine prova",
+      "cabine di prova"
+     ]
+    },
+    "en": {
+     "stems": [
+      "fitting",
+      "changing"
+     ]
+    }
+   }
+  },
+  "vending": {
+   "uses": [
+    "vending"
+   ],
+   "essential": [
+    "vending"
+   ],
+   "used": true,
+   "request": "distributore automatico di questo mondo, come lo ha il suo tempo, da cui si prende da mangiare e da bere: un mobile da mettere contro un muro",
+   "words": {
+    "it": {
+     "stems": [
+      "distributore",
+      "distributori",
+      "macchinett"
+     ]
+    },
+    "en": {
+     "stems": [
+      "vending"
+     ]
+    }
+   }
+  },
+  "altar": {
+   "uses": [
+    "worship"
+   ],
+   "essential": [
+    "worship"
+   ],
+   "used": true,
+   "once": true,
+   "request": "altare di pietra delle cappelle di questo mondo, come lo fanno il suo tempo e la sua gente, davanti a cui ci si raccoglie: un mobile da mettere contro un muro",
+   "words": {
+    "it": {
+     "stems": [
+      "altar"
+     ]
+    },
+    "en": {
+     "stems": [
+      "altar"
+     ]
+    }
+   }
+  },
+  "pew": {
+   "uses": [
+    "worship"
+   ],
+   "used": true,
+   "request": "panca di legno di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui si siede in fila: un mobile da mettere in una sala",
+   "seat": [
+    "sit",
+    "lie"
+   ],
+   "words": {
+    "it": {
+     "stems": [
+      "panca",
+      "panche",
+      "inginocchiat"
+     ]
+    },
+    "en": {
+     "stems": [
+      "pew",
+      "bench"
+     ]
+    }
+   }
+  },
+  "tv": {
+   "uses": [
+    "living",
+    "bar"
+   ],
+   "home": true,
+   "once": true,
+   "request": "Televisore a tubo su un mobiletto di legno.",
+   "words": {
+    "it": {
+     "words": [
+      "televisore",
+      "televisori"
+     ]
+    },
+    "en": {
+     "words": [
+      "television",
+      "televisions"
+     ]
+    }
+   }
+  },
+  "jukebox": {
+   "uses": [
+    "bar"
+   ],
+   "once": true,
+   "request": "Juke-box tondo e colorato, spento, accanto al bancone.",
+   "words": {
+    "it": {
+     "words": [
+      "juke box"
+     ]
+    },
+    "en": {
+     "words": [
+      "jukebox",
+      "jukeboxes"
+     ]
+    }
+   }
+  },
+  "throne": {
+   "uses": [
+    "great-hall"
+   ],
+   "essential": [
+    "great-hall"
+   ],
+   "used": true,
+   "once": true,
+   "request": "trono di chi comanda in questo mondo, come lo ha il suo tempo, su cui siede nella sala grande: un mobile da mettere contro un muro",
+   "seat": [
+    "sit"
+   ],
+   "words": {
+    "it": {
+     "words": [
+      "trono",
+      "scranno"
+     ]
+    },
+    "en": {
+     "words": [
+      "throne"
+     ]
+    }
+   }
+  },
+  "weapon-rack": {
+   "uses": [
+    "armoury"
+   ],
+   "essential": [
+    "armoury"
+   ],
+   "used": true,
+   "request": "portalance delle guardie di questo mondo, come lo ha il suo tempo, su cui stanno le lance, le spade e gli scudi: un mobile da mettere contro un muro",
+   "words": {
+    "it": {
+     "words": [
+      "armi"
+     ],
+     "stems": [
+      "portalanc",
+      "alabard",
+      "armatur"
+     ]
+    },
+    "en": {
+     "stems": [
+      "weapon",
+      "armour",
+      "armor"
+     ]
+    }
+   }
+  },
+  "till": {
+   "words": {
+    "it": {
+     "stems": [
+      "registrator",
+      "cassa registratrice"
+     ]
+    },
+    "en": {
+     "stems": [
+      "register",
+      "till",
+      "cash"
+     ]
+    }
+   }
+  },
+  "barrel": {
+   "words": {
+    "it": {
+     "words": [
+      "botte",
+      "botti",
+      "barile",
+      "barili"
+     ]
+    },
+    "en": {
+     "words": [
+      "barrel",
+      "cask"
+     ]
+    }
+   }
+  },
+  "bench": {
+   "seat": [
+    "sit",
+    "lie"
+   ],
+   "words": {
+    "it": {
+     "stems": [
+      "panca",
+      "panche",
+      "panchin",
+      "panchett"
+     ]
+    },
+    "en": {
+     "stems": [
+      "bench"
+     ]
+    }
+   }
+  }
+ },
+ "rooms": {
+  "bedroom": {
+   "use": "bedroom",
+   "count": 2,
+   "things": [
+    "bed",
+    "wardrobe"
+   ]
+  },
+  "hotel-room": {
+   "use": "hotel-room",
+   "count": 2,
+   "things": [
+    {
+     "it": {
+      "stems": [
+       "letto",
+       "letti",
+       "branda"
+      ]
+     },
+     "en": {
+      "stems": [
+       "bed"
+      ]
+     }
+    },
+    {
+     "it": {
+      "stems": [
+       "armad",
+       "cassettone",
+       "comò"
+      ]
+     },
+     "en": {
+      "stems": [
+       "wardrobe"
+      ]
+     }
+    }
+   ]
+  },
+  "kitchen": {
+   "use": "kitchen",
+   "count": 3,
+   "things": [
+    "stove",
+    "cupboard",
+    "table",
+    "chair"
+   ]
+  },
+  "living": {
+   "use": "living",
+   "count": 3,
+   "things": [
+    "sofa",
+    {
+     "it": {
+      "stems": [
+       "credenz",
+       "madia"
+      ]
+     },
+     "en": {
+      "stems": [
+       "cupboard",
+       "dresser"
+      ]
+     }
+    },
+    "table",
+    "chair",
+    {
+     "it": {
+      "stems": [
+       "armad"
+      ]
+     },
+     "en": {
+      "stems": [
+       "wardrobe"
+      ]
+     }
+    },
+    "tv"
+   ]
+  },
+  "dining-hall": {
+   "use": "dining-hall",
+   "count": 3,
+   "things": [
+    {
+     "it": {
+      "stems": [
+       "tavol",
+       "desco",
+       "panca",
+       "panche"
+      ]
+     },
+     "en": {
+      "stems": [
+       "table",
+       "bench"
+      ]
+     }
+    },
+    "chair",
+    {
+     "it": {
+      "stems": [
+       "credenz",
+       "madia"
+      ]
+     },
+     "en": {
+      "stems": [
+       "cupboard"
+      ]
+     }
+    },
+    "counter"
+   ]
+  },
+  "tavern": {
+   "use": "tavern",
+   "count": 3,
+   "things": [
+    "counter",
+    "barrel",
+    {
+     "it": {
+      "stems": [
+       "tavol"
+      ]
+     },
+     "en": {
+      "stems": [
+       "table"
+      ]
+     }
+    }
+   ]
+  },
+  "bar": {
+   "use": "bar",
+   "count": 2,
+   "things": [
+    "counter",
+    "barrel",
+    {
+     "it": {
+      "stems": [
+       "tavol"
+      ]
+     },
+     "en": {
+      "stems": [
+       "table"
+      ]
+     }
+    },
+    "tv",
+    "jukebox"
+   ]
+  },
+  "saloon": {
+   "use": "saloon",
+   "count": 3,
+   "things": [
+    "counter",
+    "barrel",
+    {
+     "it": {
+      "stems": [
+       "tavol"
+      ]
+     },
+     "en": {
+      "stems": [
+       "table"
+      ]
+     }
+    }
+   ]
+  },
+  "shop": {
+   "use": "shop",
+   "count": 2,
+   "things": [
+    "counter",
+    {
+     "it": {
+      "stems": [
+       "bancarell",
+       "vetrin",
+       "scaffal"
+      ]
+     },
+     "en": {
+      "stems": [
+       "stall",
+       "shelf"
+      ]
+     }
+    },
+    {
+     "it": {
+      "words": [
+       "cassa"
+      ]
+     },
+     "en": {
+      "words": [
+       "crate"
+      ]
+     }
+    }
+   ]
+  },
+  "storeroom": {
+   "use": "storeroom",
+   "count": 3,
+   "things": [
+    "barrel",
+    {
+     "it": {
+      "words": [
+       "cassa",
+       "casse"
+      ]
+     },
+     "en": {
+      "words": [
+       "crate",
+       "furniture"
+      ]
+     }
+    },
+    "shelf"
+   ]
+  },
+  "bathroom": {
+   "use": "bathroom",
+   "count": 1,
+   "things": [
+    "bath"
+   ]
+  },
+  "fitting": {
+   "use": "fitting",
+   "count": 2,
+   "things": [
+    "fitting"
+   ]
+  },
+  "vending": {
+   "use": "vending",
+   "count": 2,
+   "things": [
+    "vending",
+    "shelf"
+   ]
+  },
+  "worship": {
+   "use": "worship",
+   "count": 3,
+   "things": [
+    "altar",
+    "pew"
+   ]
+  },
+  "armoury": {
+   "use": "armoury",
+   "count": 3,
+   "things": [
+    "weapon-rack",
+    "shelf",
+    {
+     "it": {
+      "words": [
+       "cassa",
+       "casse"
+      ]
+     },
+     "en": {
+      "words": [
+       "crate",
+       "furniture"
+      ]
+     }
+    }
+   ]
+  },
+  "dormitory": {
+   "use": "dormitory",
+   "count": 3,
+   "things": [
+    "bed",
+    "wardrobe",
+    "bed",
+    "bed"
+   ]
+  },
+  "great-hall": {
+   "use": "great-hall",
+   "count": 4,
+   "things": [
+    "throne",
+    "table",
+    "pew",
+    "chair",
+    "cupboard",
+    "table",
+    "pew"
+   ]
+  },
+  "fitting-zone": {
+   "zone": "fitting",
+   "count": 2,
+   "things": [
+    "fitting"
+   ]
+  },
+  "till-zone": {
+   "zone": "till",
+   "count": 1,
+   "things": [
+    "till",
+    "counter"
+   ]
+  },
+  "vending-zone": {
+   "zone": "vending",
+   "count": 1,
+   "things": [
+    "vending"
+   ]
+  },
+  "kitchenette-zone": {
+   "zone": "kitchenette",
+   "count": 2,
+   "things": [
+    "stove",
+    "cupboard"
+   ]
+  },
+  "closet-zone": {
+   "zone": "closet",
+   "count": 1,
+   "things": [
+    "wardrobe",
+    "shelf"
+   ]
+  }
+ },
+ "whole": [
+  "rides",
+  "furniture",
+  "rooms"
+ ]
+}
