@@ -225,7 +225,7 @@ export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, 
   if (typeof v.helm !== 'string' || !v.helm) delete v.helm;
   if (v.bumped !== true) delete v.bumped;
   if (v.run !== undefined && (!isRun(v.run) || !(spec.medium === 'rail' || (rides && spec.medium === 'land')))) delete v.run;
-  if (v.layer !== undefined && !(isUnderLayer(v.layer) && spec.medium === 'rail')) delete v.layer;
+  if (v.layer !== undefined && !(isUnderLayer(v.layer) && spec.medium === 'rail' && v.run !== undefined)) delete v.layer;
   const tr = spec.medium === 'void' ? saneTransit(v.transit, bands) : undefined;
   if (tr) v.transit = Object.assign(v.transit as Transit, tr);
   else delete v.transit;

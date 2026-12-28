@@ -22604,8 +22604,8 @@ export class Kernel {
 
   /** The level of the nets the track of a vehicle lies at (T851): the ground's, but for a run of a line in the galleries. */
   private railLayer(id: Id): NetLevel {
-    const layer = this.ecs.get(id, 'vehicle')?.layer;
-    return isUnderLayer(layer) ? layer : 'ground';
+    const v = this.ecs.get(id, 'vehicle');
+    return v?.run !== undefined && isUnderLayer(v.layer) ? v.layer : 'ground';
   }
 
   /** Whether an entity is a vehicle put on its track (T737): it stands where its track is. */

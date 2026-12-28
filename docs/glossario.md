@@ -1413,10 +1413,10 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Corsa di linea
 - **Inglese**: `run`, `LineRun`, `runsTick`, `runAt`, `runsSeen`, `RunDoors` (`open`, `shut`), `TRAIN_WORDS`
-- **Definizione**: il treno che il kernel fa andare su una percorrenza: dove sta è una funzione dell'ora del mondo; è nel mondo solo dove c'è il luogo sotto di lui, si ferma alle fermate coi cancelletti aperti, e nessuno lo guida, lo frena o lo rompe. Ciò che ingombra il binario lo fa tardare (T738, ADR-0411).
+- **Definizione**: il treno che il kernel fa andare su una percorrenza: dove sta è una funzione dell'ora del mondo; è nel mondo solo dove c'è il luogo sotto di lui, si ferma alle fermate coi cancelletti aperti, e nessuno lo guida, lo frena o lo rompe. Ciò che ingombra il binario lo fa tardare (T738, ADR-0411). Corre a terra o in una **galleria sotto il suolo**: allora il veicolo dice lo strato del suo binario (`vehicle.layer`) e chi sta in strada non lo incontra né lo vede (T851, ADR-0464).
 - **Dove vive**: `src/kernel/trains.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «tram», «treno» per la corsa (il treno sono le sue carrozze), «viaggio» (è fra i pianeti)
-- **Fermo**: `run` in `vehicle`, sul filo e in `world.vehicle(id)`.
+- **Fermo**: `run` in `vehicle`, sul filo e in `world.vehicle(id)`; `layer` in `vehicle` e sul filo (`under`, `deep`).
 
 ### Fermata e stazione
 - **Inglese**: `StopSide`, `stopSides`, `railStop`, `stationLot`, `stationSpots`, `STATION_ID`; «stop», «station»
@@ -1424,6 +1424,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/stations.ts`, `src/kernel/netseat.ts`, `src/kernel/kernel.ts`, i moduli `object.shelter` e `object.timetable`, il modello `impianto-stazione`
 - **Da non usare**: «stazione» per una terra del vuoto senza dirlo (`island.body: 'station'`), per una tappa della catena della Sala sistemi (`StationKind`); «marciapiede» per la banchina
 - **Fermo**: i nomi dei posti `station.shelter` e `station.board`, `station` in `net` e in `precinct.id`, il componente `timetable`.
+
+### Orario della banchina
+- **Inglese**: `object.platform-board`, `metro.board` (`UNDER_BOARD_SPOT`), `platformBoard`, `underBoards`
+- **Definizione**: il leggio che su ogni banchina di una stazione sotto il suolo dice la prossima corsa della sua linea nei due versi. È ricavato come l'arredo di strada, mai scritto in un piano; un mondo può mettere al suo posto un modulo suo fatto per `metro.board` (T851, ADR-0464).
+- **Dove vive**: `src/kernel/netunder.ts`, `src/kernel/kernel.ts`, il modulo `object.platform-board`, il modello `stazione-orario`
+- **Da non usare**: «tabellone» (è quello di una fermata a terra, `station.board`)
+- **Fermo**: il nome del posto `metro.board`, il campo `net` del componente `timetable`.
 
 ### Percorrenza
 - **Inglese**: `Stretch`, `stretchOf`, `spanServed`, `spansServed`, `lineWay`, `LineWay`, `TrackPath`
