@@ -1,0 +1,234 @@
+{
+ "work": {
+  "key": "sanctuary",
+  "concept": "il santuario della Madre dei Campi col campanile e il chiostro",
+  "program": "<sequence values=\"ASUOYcbwhtyg\" symmetry=\"(xy)\">\n  <one steps=\"1\">\n    <rule in=\"UUUUU/UUUUU/UUUUU/UUUUU/UUUUU\" out=\"ccccb/ccccw/hhYYw/hhYYw/hygyt\"/>\n    <rule in=\"UUUUU/UUUUU/UUUUU/UUUUU/UUUUU\" out=\"ccccb/ccccw/hhYYw/hhYYw/hhygy\"/>\n  </one>\n</sequence>",
+  "columns": [
+   {
+    "letter": "c",
+    "up": "HF",
+    "building": "chiesa"
+   },
+   {
+    "letter": "b",
+    "up": "iIIIW",
+    "building": "campanile"
+   },
+   {
+    "letter": "w",
+    "up": "HR",
+    "building": "cortina"
+   },
+   {
+    "letter": "t",
+    "up": "iIW",
+    "building": "torre"
+   },
+   {
+    "letter": "y",
+    "up": "iIIW",
+    "building": "torre"
+   },
+   {
+    "letter": "g",
+    "up": "poR",
+    "building": "torre"
+   },
+   {
+    "letter": "h",
+    "up": "HF",
+    "building": "casa"
+   },
+   {
+    "letter": "Y",
+    "up": "Y"
+   }
+  ],
+  "outside": "garden",
+  "buildings": [
+   {
+    "key": "chiesa",
+    "name": "chiesa lunga di pietra chiara color sabbia, finestre ad arco basso, tetto di coppi terracotta spenta",
+    "court": true,
+    "window": "arched",
+    "sill": 12,
+    "height": 14,
+    "width": 6,
+    "roof": "pitched",
+    "slope": "0.5",
+    "chimneys": 0,
+    "cornice": "eaves",
+    "plinth": "stone",
+    "texture": "stone",
+    "palette": {
+     "wall": "d8cbb0",
+     "wall2": "a89a80",
+     "trim": "8a7a60",
+     "frame": "4a3424",
+     "shutter": "5a3e28",
+     "roof": "9a5a42",
+     "roof2": "7a4432",
+     "terrace": "b8ab92",
+     "core": "c2b49a",
+     "slab": "6a5a48",
+     "accent": "4a3424",
+     "sign": "7a2e22"
+    },
+    "ground": [
+     "worship"
+    ]
+   },
+   {
+    "key": "campanile",
+    "name": "campanile di pietra chiara con la cella delle campane ad arco e la scala a chiocciola",
+    "part_of": "cortina",
+    "court": true,
+    "window": "arched",
+    "sill": 10,
+    "height": 16,
+    "width": 6,
+    "roof": "hipped",
+    "slope": "1",
+    "chimneys": 0,
+    "cornice": "plain",
+    "plinth": "stone",
+    "texture": "stone",
+    "palette": {
+     "wall": "d2c4a8",
+     "wall2": "a89a80",
+     "trim": "8a7a60",
+     "frame": "4a3424",
+     "shutter": "5a3e28",
+     "roof": "9a5a42",
+     "roof2": "7a4432",
+     "terrace": "b8ab92",
+     "core": "c2b49a",
+     "slab": "6a5a48",
+     "accent": "4a3424",
+     "sign": "7a2e22"
+    }
+   },
+   {
+    "key": "cortina",
+    "name": "muro basso di pietra grigia calda col camminamento, piccole finestre",
+    "encloses": true,
+    "court": true,
+    "window": "small",
+    "sill": 12,
+    "height": 8,
+    "width": 6,
+    "roof": "hipped",
+    "slope": "0.5",
+    "chimneys": 0,
+    "cornice": "plain",
+    "plinth": "stone",
+    "texture": "stone",
+    "palette": {
+     "wall": "9a9286",
+     "wall2": "76706a",
+     "trim": "d0c6b2",
+     "frame": "3a2e24",
+     "shutter": "5a3e28",
+     "roof": "6a5a48",
+     "roof2": "5a4a3a",
+     "terrace": "b0a896",
+     "core": "8a8478",
+     "slab": "6a5a48",
+     "accent": "4a3424",
+     "sign": "7a2e22"
+    },
+    "ground": [
+     "storeroom"
+    ]
+   },
+   {
+    "key": "torre",
+    "name": "torrette tozze di pietra grigia e la porta ad arco con le ante di quercia",
+    "part_of": "cortina",
+    "encloses": true,
+    "court": true,
+    "window": "small",
+    "sill": 12,
+    "height": 8,
+    "width": 6,
+    "roof": "hipped",
+    "slope": "0.5",
+    "chimneys": 0,
+    "cornice": "plain",
+    "plinth": "stone",
+    "texture": "stone",
+    "palette": {
+     "wall": "8e877c",
+     "wall2": "6e6860",
+     "trim": "d0c6b2",
+     "frame": "3a2e24",
+     "shutter": "5a3e28",
+     "roof": "6a5a48",
+     "roof2": "5a4a3a",
+     "terrace": "b0a896",
+     "core": "8a8478",
+     "slab": "6a5a48",
+     "accent": "4a3424",
+     "sign": "7a2e22"
+    }
+   },
+   {
+    "key": "casa",
+    "name": "casa dei custodi di pietra chiara con graticcio scuro, scuri di legno, tetto di paglia ocra",
+    "court": true,
+    "window": "shutters",
+    "sill": 10,
+    "height": 10,
+    "width": 6,
+    "roof": "pitched",
+    "slope": "1",
+    "chimneys": 2,
+    "cornice": "eaves",
+    "plinth": "stone",
+    "texture": "stone",
+    "palette": {
+     "wall": "e0d6c0",
+     "wall2": "a89a80",
+     "trim": "6a4a30",
+     "frame": "4a3424",
+     "shutter": "5a3e28",
+     "roof": "c8a050",
+     "roof2": "a08038",
+     "terrace": "b8ab92",
+     "core": "c2b49a",
+     "slab": "6a5a48",
+     "accent": "4a3424",
+     "sign": "7a2e22"
+    },
+    "ground": [
+     "refectory",
+     "dormitory"
+    ]
+   }
+  ],
+  "rooms": [
+   {
+    "key": "worship",
+    "name": "la navata della Madre dei Campi",
+    "use": "worship"
+   },
+   {
+    "key": "refectory",
+    "name": "il refettorio con la cucina",
+    "use": "dining-hall"
+   },
+   {
+    "key": "dormitory",
+    "name": "il dormitorio dei custodi",
+    "use": "dormitory"
+   },
+   {
+    "key": "storeroom",
+    "name": "il granaio delle offerte",
+    "use": "storeroom"
+   }
+  ],
+  "bare": 0.5,
+  "most": 3
+ }
+}

@@ -13,10 +13,10 @@ import type { Role } from './distributions';
  * What the library may lack, in the order the director breaks ties in: a promise (T667), a new region on the commons a wanderer is reaching, the
  * weights of a region (or of the commons) that has none, the quarter of a region of a world of complexes (T668: no place asks it any more), the
  * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, the outdoor things of its towns (T834), a kind of inhabitant, a vehicle of the
- * world's setting (T678) or a car for a line of its rails (T770), a piece of furniture a room of a function needs (T711), a precinct or a delve (T795: one a land says by its name, one of the world's own), a thing of the catalogue (T668: no place asks the Forge for
+ * world's setting (T678) or a car for a line of its rails (T770), a piece of furniture a room of a function needs (T711), a precinct or a delve (T795: one a land says by its name, one of the world's own), the great work of a land (T846: the role that leads it, of which the set of its complexes has none), a thing of the catalogue (T668: no place asks the Forge for
  * one any more), the items, a session of the Council.
  */
-export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'props', 'cast', 'rides', 'furniture', 'openings', 'nets', 'precincts', 'delves', 'things', 'items', 'session'] as const;
+export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'props', 'cast', 'rides', 'furniture', 'openings', 'nets', 'precincts', 'delves', 'works', 'things', 'items', 'session'] as const;
 export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
 
 /**
@@ -39,13 +39,14 @@ export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, st
   nets: 'library.net',
   precincts: 'library.precinct',
   delves: 'library.delve',
+  works: 'library.work',
   things: 'forge.concept',
   items: 'content.items',
   session: 'council.session',
 };
 
 /** The tasks of the census the enrichment adds (T666): the knob `chunks`, the ceiling `newContentsPerHour`. */
-export const ENRICHMENT_TASKS = ['library.region', 'library.names', 'library.people', 'library.interiors', 'library.props', 'library.structure', 'library.net', 'library.precinct', 'library.delve'] as const;
+export const ENRICHMENT_TASKS = ['library.region', 'library.names', 'library.people', 'library.interiors', 'library.props', 'library.structure', 'library.net', 'library.precinct', 'library.delve', 'library.work'] as const;
 
 /**
  * The new contents an hour of the world, for the whole world, when `ai.newContentsPerHour` says nothing (T666, the author's answer 5 A): twelve,
@@ -182,6 +183,8 @@ export interface LibraryState {
    */
   precinctsLacking?: ReadonlyArray<{ target: string; distance: number }>;
   delvesLacking?: ReadonlyArray<{ target: string; distance: number }>;
+  /** The great works its lands ask for by the role that leads them (T846, ADR-0462), and how far the land is. Absent, nothing lacking. */
+  worksLacking?: ReadonlyArray<{ target: string; distance: number }>;
   /** The planets a wanderer stands on whose towns have no quarter yet (T668): their bands. */
   bands?: readonly number[];
   /** Free river and lake names in the reserve, and how many the world wants (T706; absent or 0: none asked). */
@@ -309,7 +312,7 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   // A kind of net a land near a wanderer asks for and the world lacks (T732, ADR-0398): the Cartographer writes it, for the places to come.
   for (const n of s.netsLacking ?? []) if (n.distance <= near) add('nets', n.route, n.distance, 1, 1);
   // A precinct, a delve a land asks for by its name (T795), wherever it is not past `near`; one of the world's own has no place.
-  for (const [genre, list] of [['precincts', s.precinctsLacking], ['delves', s.delvesLacking]] as const) for (const x of list ?? []) if (x.distance <= near || !Number.isFinite(x.distance)) add(genre, x.target, x.distance, 1, 1);
+  for (const [genre, list] of [['precincts', s.precinctsLacking], ['delves', s.delvesLacking], ['works', s.worksLacking]] as const) for (const x of list ?? []) if (x.distance <= near || !Number.isFinite(x.distance)) add(genre, x.target, x.distance, 1, 1);
   const things = s.things ?? 0, thingsWanted = s.thingsWanted ?? 0;
   if (thingsWanted > 0 && things < thingsWanted) add('things', 'world', Infinity, 1, 1 - things / thingsWanted);
   if (s.itemsWanted > 0 && s.items < s.itemsWanted) add('items', 'world', Infinity, 1, 1 - s.items / s.itemsWanted);

@@ -43,7 +43,7 @@ export interface CardStamp {
  * of a task not here (a chat, a guard, a review, a session of the Council) makes no card: its dollars are the world's, not a card's.
  */
 export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
-  'genesis.cast': ['genesis.atlas', 'genesis.distributions', 'genesis.names', 'genesis.interiors', 'genesis.people', 'genesis.bible', 'genesis.cast', 'genesis.physics', 'genesis.review', 'genesis.style', 'genesis.terrain', 'genesis.cover', 'genesis.massing', 'genesis.under', 'genesis.nets', 'genesis.precincts', 'genesis.delves'],
+  'genesis.cast': ['genesis.atlas', 'genesis.distributions', 'genesis.names', 'genesis.interiors', 'genesis.people', 'genesis.bible', 'genesis.cast', 'genesis.physics', 'genesis.review', 'genesis.style', 'genesis.terrain', 'genesis.cover', 'genesis.massing', 'genesis.under', 'genesis.nets', 'genesis.precincts', 'genesis.delves', 'genesis.works'],
   'genesis.layouts': ['genesis.layouts', 'genesis.strata'],
   'cartographer.environment': ['cartographer.environment'],
   // T595: the quarter of a region and what it asked to grow (a typology, a massing) come into the module of the complexes in one commit.
@@ -59,6 +59,8 @@ export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
   // T795 (ADR-0454): a precinct, a delve of the world's own.
   'library.precinct': ['library.precinct'],
   'library.delve': ['library.delve'],
+  // T846 (ADR-0462): the great work of a land.
+  'library.work': ['library.work'],
   'net.design': ['net.design'],
   'model.reuse': ['model.reuse'],
   'model.part': ['model.part'],

@@ -19,7 +19,7 @@ import { CASTLE_TYPOLOGIES, CASTLE_WINGS, castleBlockXml, castleLotXml } from '.
 // The choice of the typologies is the kernel's (T594): the same node it adds to a massing the Architect writes.
 export { choiceXml, type Draw } from '../../src/kernel/massing';
 import { choiceXml, type Draw } from '../../src/kernel/massing';
-import type { MassingPremises, QuarterSpec, UnderPremises } from '../../src/kernel/complex';
+import type { MassingPremises, QuarterSpec, UnderPremises, WorkPremise } from '../../src/kernel/complex';
 
 // ---------------------------------------------------------------- neapolis: T543's insulae
 
@@ -764,6 +764,31 @@ export const UNDER_PREMISES: Record<Setting, UnderPremises> = {
   neapolis: { nets: ['cellar', 'sewer', 'metro'], cellars: { min: 0.4 } },
   aurora: { nets: ['cellar'], cellars: { min: 0.5 } },
   steampunk: { nets: ['sewer', 'metro'] },
+};
+
+/**
+ * The author's premises for the great works of every setting (T846, ADR-0462): the roles one of its lands may ask a whole work of, and what such a
+ * work is there, for the Architect who writes it. Where a set has a quarter of that role already (aurora's castle) none is asked. Never `civic`,
+ * `craft` or `farm`: many unlike lands of a world are led by them (a hospital, a garden, a town hall), and one same work would stand in all. A
+ * harbour stands beside what its shore draws (`beside`), a castle or a sanctuary in place of it. A church or a warehouse promised by its name is a building
+ * of the library, never another sanctuary nor another harbour (`land`); a stronghold promised is one (ADR-0454).
+ */
+export const WORK_PREMISES: Record<Setting, WorkPremise[]> = {
+  aurora: [
+    { role: 'defense', about: 'a castle or a walled stronghold: the curtain wall with the way on top, its towers, the gate, the keep, the hall and the guards’ house round the court' },
+    { role: 'worship', about: 'a great sanctuary or an abbey, larger and older than any church of a village: the church with its bell tower, the house of who keeps it with its refectory and its dormitory, the store, round a court or a cloister entered by a gate', land: true },
+    { role: 'harbour', about: 'the harbour house of a lake or of a coast: long stone warehouses round a paved yard, the customs hall, the lodging of the boatmen, a tower one climbs to watch the water', beside: true, land: true },
+  ],
+  neapolis: [
+    { role: 'defense', about: 'an old fortress over the city, of tufa or of brick, now a barracks or a museum: thick low walls with the way on top, corner towers, a gate, a parade court, the governor’s house' },
+    { role: 'worship', about: 'a great sanctuary of the city: the church with its bell tower, the cloister, the house of the friars with the refectory and the dormitory, the hall for the pilgrims', land: true },
+    { role: 'harbour', about: 'the harbour station of a river or of the sea: the warehouses of brick or concrete round a paved yard, the hall of the travellers, the offices, a control tower', beside: true, land: true },
+  ],
+  steampunk: [
+    { role: 'defense', about: 'a fortress of brick and iron of the age of steam: low walls with the way on top, round-stair towers, an armoury, the barracks round the parade court' },
+    { role: 'worship', about: 'a great abbey or cathedral close of soot-dark stone and brick: the church with its tower, the chapter house, the dormitory and the refectory round a cloister', land: true },
+    { role: 'harbour', about: 'the docks: tall brick warehouses round a paved yard, the customs hall, the dockers’ dormitory, the tower of the time signal', beside: true, land: true },
+  ],
 };
 
 /** The massings of a setting, with their programs. */

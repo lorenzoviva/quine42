@@ -72,5 +72,5 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
 - Costa 0,4-0,75 ms a tick con sette-nove mezzi a macchina carica, Lua 0,08 (`costi.md`). In molti li muove il server; i client li vedono come ogni mezzo, con chi li guida seduto dentro.
 - Confine: K5 (`world.net_roads`, `world.net_drive`, `world.rides`, `net:near`, `net:held`, `nature().theme`), K2 (addosso a nessuno, due che possono sempre passare, la strada maestra libera), K3 (le traiettorie a
   fette, i tetti `LUA_LIMITS.roads`), K4 (le strade di un luogo dalla sua firma, `roads.ts`; le paline). Il traffico, la linea, l'orario, la palina, i generici sono seme. Sicurezza: V-084.
-- Kernel 0.14.82, il contratto non cambia. Un modulo del seme in più (`sys.traffic`) sposta gli id delle cose di un mondo nuovo.
+- Kernel 0.14.84, il contratto non cambia. Un modulo del seme in più (`sys.traffic`) sposta gli id delle cose di un mondo nuovo.
 - Il Concilio non scrive il traffico: i numeri sono del master. I modelli dei mezzi di linea li scolpiscono T840 e T841.

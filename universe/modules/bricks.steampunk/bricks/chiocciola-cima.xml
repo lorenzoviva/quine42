@@ -1,0 +1,25 @@
+<!-- Brick "chiocciola-cima" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BTCRkY" size="32 32 32" name="chiocciola-cima">
+  <color symbol="T" value="7a5a4a" name="muro della scala"/>
+  <color symbol="C" value="3a3a3a" name="cornice"/>
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="k" value="7a5a4a" name="gradino"/>
+  <color symbol="Y" value="26221e" name="ringhiera"/>
+  <box at="15.5 0.5 0" size="32 2 7" color="T"/>
+  <box at="0.5 16.5 0" size="2 30 7" color="T"/>
+  <box at="15.5 8.5 0" size="28 14 2" color="R"/>
+  <box at="30.5 16.5 0" size="2 30 7" color="T"/>
+  <box at="6.5 16 0" size="10 1 1" color="k"/>
+  <box at="15.5 16.5 0" size="8 2 8" color="T"/>
+  <box at="3.5 17 0" size="4 1 1" color="k"/>
+  <box at="15.5 18 0" size="6 1 8" color="T"/>
+  <box at="15.5 19 0" size="4 1 8" color="T"/>
+  <box at="15.5 30.5 0" size="28 2 7" color="T"/>
+  <box at="3.5 16 1" size="4 1 1" color="k"/>
+  <box at="20.5 15 2" size="18 1 6" color="Y"/>
+  <box at="15.5 0.5 7" size="32 2 1" color="C"/>
+  <box at="0.5 16.5 7" size="2 30 1" color="C"/>
+  <box at="30.5 16.5 7" size="2 30 1" color="C"/>
+  <box at="15.5 30.5 7" size="28 2 1" color="C"/>
+</sequence>

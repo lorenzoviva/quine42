@@ -1,6 +1,6 @@
 # T839 — Per le strade passano le auto, e passa l'autobus
 
-Kernel 0.14.82 (ADR-0461), nel gioco offline sulle copie dei mondi di `T743` (gli originali non sono stati toccati). La neve è di quei giorni, la luce è tenuta a mezzogiorno. Il banco:
+Kernel 0.14.84 (ADR-0461), nel gioco offline sulle copie dei mondi di `T743` (gli originali non sono stati toccati). La neve è di quei giorni, la luce è tenuta a mezzogiorno. Il banco:
 [`lab/banco/traffico/`](../../../lab/banco/traffico/README.md).
 
 ## Un incrocio di `neapolis`, dieci minuti

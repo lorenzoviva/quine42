@@ -577,6 +577,11 @@ describe('la prova di una voce (provePlan, rule 2)', () => {
             levels.add(l);
             if (l === 'upper' && t.plan?.top === undefined) levels.add('top');
           }
+        // No typology of the seed names those the great works of the Council lay their rooms with (T846): proved with the works (grandi-opere.test.ts).
+        if (!levels.size) {
+          expect(['stanze', 'recinto'], `${m.setting}/${plan.name}`).toContain(plan.name);
+          continue;
+        }
         const proof = provePlan(m, files, { plan }, files[m.dir + plan.program], { seeds: [1, 2], levels: [...levels] });
         expect(proof.errors, `${m.setting}/${plan.name}: ${planMeasureText(proof.measure)}`).toEqual([]);
         expect(proof.measure.asked, `${m.setting}/${plan.name}`).toBeGreaterThan(0);

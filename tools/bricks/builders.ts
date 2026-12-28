@@ -529,18 +529,18 @@ export interface GroundKit {
   edge?: 'wall' | 'iron';
   /** The bridge between two terraces (T616): T543's slab, or the arch of wrought iron of the steampunk. */
   bridge?: 'slab' | 'iron';
-  /** The bricks of walls and towers (T837): the winding stair in a bay (its foot, its storeys, its lookout) and the gate through a building. */
+  /** The bricks of walls and towers (T837): the winding stair in a bay (its foot, its storeys, its lookout) and the gate through a building; in every setting since T846 (the great works the Council writes). */
   walls?: boolean;
 }
 
 export type Setting = 'neapolis' | 'aurora' | 'steampunk';
 
 export const KITS: Record<Setting, GroundKit> = {
-  neapolis: { street: 'r', streetThings: [['lamp', 0.5], ['bench', 0.3]], yardThings: [['tree', 0.6], ['well', 0.5], ['laundry', 0.4]], gardenThings: [['tree', 0.8], ['fountain', 0.3], ['bush', 0.6]], roofThings: [['antenna', 0.5], ['laundry', 0.6], ['tank', 0.6], ['skylight', 0.3], ['plants', 0.4], ['pergola', 0.3], ['solar', 0.2]], deck: 'F', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.3, outdoorStair: 0.03 }, stairs: 'anywhere' },
+  neapolis: { street: 'r', streetThings: [['lamp', 0.5], ['bench', 0.3]], yardThings: [['tree', 0.6], ['well', 0.5], ['laundry', 0.4]], gardenThings: [['tree', 0.8], ['fountain', 0.3], ['bush', 0.6]], roofThings: [['antenna', 0.5], ['laundry', 0.6], ['tank', 0.6], ['skylight', 0.3], ['plants', 0.4], ['pergola', 0.3], ['solar', 0.2]], deck: 'F', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.3, outdoorStair: 0.03 }, stairs: 'anywhere', walls: true },
   aurora: { street: 'l', streetThings: [['cart', 0.15], ['well', 0.1]], yardThings: [['tree', 0.6], ['well', 0.4], ['laundry', 0.3]], gardenThings: [['tree', 1], ['bush', 0.8], ['grass', 0.6], ['well', 0.2]], roofThings: [], deck: 'w', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing', walls: true },
   // The Victorian London of the steampunk (T616, the author's 29/11 and 30/11): the narrow houses of the rows, the terraces with their iron
   // railings, the bridges of wrought iron, the copper boilers, the iron stacks and the weather vanes on the roofs, the gas lamps on the streets.
-  steampunk: { street: 'r', streetThings: [['lamp', 0.8], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['boiler', 0.6], ['stack', 0.5], ['vane', 0.3]], deck: 'J', outdoorStair: 'iron', weights: { mezzanine: 0.6, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing', narrow: true, edge: 'iron', bridge: 'iron' },
+  steampunk: { street: 'r', streetThings: [['lamp', 0.8], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['boiler', 0.6], ['stack', 0.5], ['vane', 0.3]], deck: 'J', outdoorStair: 'iron', weights: { mezzanine: 0.6, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing', narrow: true, edge: 'iron', bridge: 'iron', walls: true },
 };
 
 /** The structural set of a setting (T568's, with the tags, the props, the mezzanine and the fire escape). */

@@ -75,10 +75,10 @@ describe('la massa e la tipologia del centro commerciale (T742)', () => {
 });
 
 describe('le botteghe che aprono sulla galleria (aggiunta B)', () => {
-  it('il validatore: opens solo "common", mai su una parte comune né su una rimessa', () => {
+  it('il validatore: opens "common" o "stair", mai su una parte comune né su una rimessa', () => {
     const shop = mod.units!.find((u) => u.id === 'negozio-galleria')!;
     expect(unitsErrors([shop])).toEqual([]);
-    expect(unitsErrors([{ ...shop, opens: 'street' as never }]).join()).toMatch(/opens, solo "common"/);
+    expect(unitsErrors([{ ...shop, opens: 'street' as never }]).join()).toMatch(/opens, "common" .* o "stair"/);
     expect(unitsErrors([{ ...mod.units!.find((u) => u.id === 'galleria')!, opens: 'common' }]).join()).toMatch(/mai una parte comune né una rimessa/);
     expect(unitsErrors([{ ...mod.units!.find((u) => u.id === 'rimessa')!, opens: 'common' }]).join()).toMatch(/mai una parte comune né una rimessa/);
     // Only the gallery's kinds say it.

@@ -36,8 +36,8 @@ describe('ciò che il set dà per vestire una planimetria (planKit)', () => {
       expect(kit, setting).toBeDefined();
       // Found by their faces, never by their names: the room with four open sides, with one wall, with one door.
       expect([kit.floor.name, kit.depth, kit.cols], setting).toEqual(['sala', 2, [8, 23]]);
-      // aurora has the stair of a tower too (T837): it winds in one bay.
-      expect(kit.cores.map((c) => `${c.letter}:${c.brick.name}`).sort(), setting).toEqual([...(setting === 'aurora' ? ['I:chiocciola-piano', 'i:chiocciola-terra'] : []), 'j:nucleo-cima', 'k:nucleo-piano', 'q:nucleo-terra']);
+      // The stair of a tower too (T837, in every set since T846): it winds in one bay.
+      expect(kit.cores.map((c) => `${c.letter}:${c.brick.name}`).sort(), setting).toEqual(['I:chiocciola-piano', 'i:chiocciola-terra', 'j:nucleo-cima', 'k:nucleo-piano', 'q:nucleo-terra']);
       expect(kit.cores.find((c) => c.letter === 'k')!.down, setting).toBe(true);
       // What the wave still decides: no room, no corridor, no stair inside, no core of its own.
       const kept = kit.kept.map((k) => set.patterns[k]);
@@ -95,7 +95,7 @@ describe('la tromba delle scale con le porte che la planimetria dice', () => {
   it('la porta davanti murata, la porta su un fianco del pianerottolo: le facce, e il cammino del kernel da ogni porta', { timeout: 300_000 }, () => {
     for (const setting of SETTINGS) {
       const { kit, bricks, set } = variantsOf(setting);
-      expect(bricks.length, setting).toBe(setting === 'aurora' ? 40 : 24);
+      expect(bricks.length, setting).toBe(40);
       for (const core of kit.cores)
         for (const doors of CORE_DOORS) {
           // The stair that winds in one bay (T837): its landing in the front half, its flights behind it in the same bay, a wall at its back.

@@ -1389,6 +1389,102 @@
         ],
         "note": "aria",
         "program": "bricks/aria.xml"
+      },
+      {
+        "name": "chiocciola-terra",
+        "family": "core",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "*": "i"
+        },
+        "tags": [
+          "stairwell"
+        ],
+        "note": "scala a chiocciola di una torre, pian terreno",
+        "program": "bricks/chiocciola-terra.xml"
+      },
+      {
+        "name": "chiocciola-piano",
+        "family": "core",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true,
+          "bottom": true
+        },
+        "roles": {
+          "*": "I"
+        },
+        "tags": [
+          "stairwell"
+        ],
+        "note": "scala a chiocciola di una torre, un piano",
+        "program": "bricks/chiocciola-piano.xml"
+      },
+      {
+        "name": "chiocciola-cima",
+        "family": "turret",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": false,
+        "shaft": {
+          "bottom": true
+        },
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "stairwell",
+          "turret",
+          "terrace"
+        ],
+        "note": "cima di una torre, col parapetto attorno al pozzo della scala",
+        "program": "bricks/chiocciola-cima.xml"
+      },
+      {
+        "name": "portone",
+        "family": "portico",
+        "size": [
+          1,
+          1,
+          2
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "0,0,0": "p",
+          "0,0,1": "o"
+        },
+        "void": [
+          "0,0,1"
+        ],
+        "tags": [
+          "portico"
+        ],
+        "note": "passaggio sotto la porta, con gli archi e la grata alzata",
+        "program": "bricks/portone.xml"
       }
     ]
   },
@@ -2960,6 +3056,23 @@
       }
     }
   ],
+  "workPremises": [
+    {
+      "role": "defense",
+      "about": "an old fortress over the city, of tufa or of brick, now a barracks or a museum: thick low walls with the way on top, corner towers, a gate, a parade court, the governor’s house"
+    },
+    {
+      "role": "worship",
+      "about": "a great sanctuary of the city: the church with its bell tower, the cloister, the house of the friars with the refectory and the dormitory, the hall for the pilgrims",
+      "land": true
+    },
+    {
+      "role": "harbour",
+      "about": "the harbour station of a river or of the sea: the warehouses of brick or concrete round a paved yard, the hall of the travellers, the offices, a control tower",
+      "beside": true,
+      "land": true
+    }
+  ],
   "underPremises": {
     "nets": [
       "cellar",
@@ -3433,6 +3546,28 @@
       "small": {
         "rimessa": 0.6,
         "ripostiglio": 0.4
+      }
+    },
+    {
+      "name": "stanze",
+      "concept": "un piano di stanze in fila",
+      "program": "plans/piano-stanze.xml",
+      "letters": {
+        "a": "ripostiglio",
+        "b": "ripostiglio",
+        "c": "ripostiglio",
+        "x": "ripostiglio"
+      }
+    },
+    {
+      "name": "recinto",
+      "concept": "le stanze dentro un muro che cinge",
+      "program": "plans/piano-mura.xml",
+      "letters": {
+        "a": "ripostiglio",
+        "g": "ripostiglio",
+        "m": "ripostiglio",
+        "x": "ripostiglio"
       }
     },
     {
