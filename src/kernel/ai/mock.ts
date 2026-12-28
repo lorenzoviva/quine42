@@ -332,15 +332,15 @@ export const LOCAL_WORLD = SEED_WORLD;
 
 /** What one pays with in the world of the local models (T855): the seed's copper coin. */
 const LOCAL_COIN = { name: 'Moneta di rame', description: 'Una moneta consumata con un volto illeggibile.', look: 'una piccola moneta tonda di rame, consumata ai bordi' };
-const LOCAL_MONEY = { unit: 'monete di rame', one: 'moneta di rame', coins: [{ name: LOCAL_COIN.name, value: 1 }] };
+const LOCAL_MONEY = { unit: 'monete di rame', one: 'moneta di rame', coins: [{ ...LOCAL_COIN, value: 1 }] };
 
 /** Where the answer of a task has what one sees of something (T838): the objects to give it to. */
 const GLANCED: Readonly<Record<string, (r: any) => unknown[]>> = {
   'forge.concept': (r) => [r],
-  'content.items': (r) => r.items,
+  'content.items': (r) => [...r.items, ...(r.currency?.coins ?? [])],
   'content.define': (r) => r.items,
   'library.renameItems': (r) => r.items,
-  'library.currency': (r) => r.items,
+  'library.currency': (r) => r.currency.coins,
   'npc.individuate': (r) => [r],
   'genesis.people': (r) => (r.nuclei ?? []).flatMap((n: any) => n.members ?? []),
   'library.people': (r) => (r.nuclei ?? []).flatMap((n: any) => n.members ?? []),
@@ -826,7 +826,6 @@ export class MockAiModels implements AiModels, DecisionModels {
         const items = this.items(d.count ?? 6, d.existing ?? [], d.hints ?? [], d.breath === true, nonEarth);
         // The money of the world, with its first things (T855): the seed's.
         const money = d.currency === true ? { currency: LOCAL_MONEY } : {};
-        if (d.currency === true) items.push({ ...LOCAL_COIN, category: 'misc', weight: 0.01, stack: 50, tags: ['denaro'], shape: 'coin', use: 'decoration' });
         if (!nonEarth) return { items, ...money };
         const known = new Set((Array.isArray(d.lexiconWords) ? d.lexiconWords : []).map((w: unknown) => String(w).toLowerCase()));
         return { items, ...money, lexicon: NON_EARTH_LEXICON.filter((w) => !known.has(w.word.toLowerCase())) };
@@ -834,7 +833,7 @@ export class MockAiModels implements AiModels, DecisionModels {
       case 'library.renameItems':
         return this.renameItems(Array.isArray(d.items) ? d.items : [], Array.isArray(d.lexiconWords) ? d.lexiconWords : []);
       case 'library.currency':
-        return { currency: LOCAL_MONEY, items: (Array.isArray(d.things) ? d.things : []).includes(LOCAL_COIN.name) ? [] : [{ ...LOCAL_COIN }] };
+        return { currency: LOCAL_MONEY };
       case 'library.glance':
         return { glances: (Array.isArray(d.targets) ? d.targets : []).map((t: { id: string; text: string }) => ({ id: t.id, glance: trimGlance(t.text) })) };
       case 'content.define':

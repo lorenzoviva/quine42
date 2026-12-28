@@ -3,7 +3,7 @@
 // money in its context. On the queue of the subscription, never on the APIs.
 //
 //   npm run abbonamento -- --coda lab/out/coda-moneta                          # who serves the queue, in another shell
-//   npx vite-node lab/banco/moneta/prova.ts -- <world> [--modello <id>] [--vende «una cosa che vende»] [--dice «che cosa vende»]
+//   npx vite-node lab/banco/moneta/prova.ts -- <world> [--modello <id>] [--vende «una cosa che vende»] [--dice «chi vende che cosa»] [--di-prima]
 //
 // → lab/banco/moneta/<world>.json (the field and the coins added), and the code of the seller in <world>-venditore.lua
 
@@ -13,6 +13,7 @@ import { QueueAiModels } from '../../../src/kernel/ai/subscription';
 import type { CallRecord } from '../../../src/kernel/ai/usage';
 import { bundledFiles } from '../../../src/kernel/bundle';
 import { MemoryChunks } from '../../../src/kernel/chunks';
+import { npcReply } from '../../../src/kernel/agents/minds';
 import { CURRENCY_FILE, MONEY_PACK } from '../../../src/kernel/currency';
 import { Kernel } from '../../../src/kernel/kernel';
 import { memoryStore } from '../../../src/kernel/repo';
@@ -73,6 +74,14 @@ console.log(JSON.stringify(k.currency(), null, 1));
 console.log(k.council.feed.filter((l) => l.kind === 'scarta').map((l) => l.text).join('\n'));
 const pack = k.files[`modules/${MONEY_PACK}/manifest.json`];
 if (k.files[CURRENCY_FILE]) fs.writeFileSync(file, JSON.stringify({ currency: JSON.parse(k.files[CURRENCY_FILE]).currency, items: pack ? JSON.parse(pack).items : [] }, null, 1) + '\n');
+
+const who = said('--dice');
+if (who) {
+  // Two lines of somebody who sells, one that asks the price and one that has too little.
+  const npc = { name: 'Rosa', persona: `Rosa, ${who}: svelta, cordiale, fa il suo prezzo.`, mood: 'serena', mode: 'wander', carrying: [], place: 'mercato', history: [], facts: {} };
+  for (const line of ['Buongiorno, che cosa vende di buono? Quanto costa?', 'È caro. Ne avrei la metà, basta?']) console.log(`«${line}» → «${(await npcReply(k.council, npc, line, [])).say}»`);
+  console.log(spent());
+}
 
 const sells = said('--vende');
 if (sells) {

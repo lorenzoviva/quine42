@@ -52,7 +52,7 @@ export async function* currencySteps(k: Kernel, o: { log?: (line: string) => voi
     run: async () => {
       const r = await k.writeCurrency();
       const c = r.currency;
-      o.log?.(!c ? `moneta: nessuna (${r.reason ?? 'niente di valido'})` : c.barter ? 'moneta: si baratta' : `moneta: ${c.unit} — ${c.coins.map((x) => `${x.name} (${x.value}${x.purse ? ', una borsa' : ''})`).join(', ')}`);
+      o.log?.(!c ? `moneta: nessuna (${r.reason ?? 'niente di valido'})` : c.barter ? 'moneta: si baratta' : `moneta: ${c.unit} — ${c.coins.map((x) => `${x.name} (${x.value})`).join(', ')}`);
       return true;
     },
   };

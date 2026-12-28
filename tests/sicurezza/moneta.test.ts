@@ -12,7 +12,7 @@ import { memoryStore } from '../../src/kernel/repo';
 import { Rng } from '../../src/kernel/rng';
 import type { FileMap, ItemSpec } from '../../src/kernel/types';
 
-const COINS: WorldCurrency = { unit: 'soldi', one: 'soldo', coins: [{ item: 'item.uno', value: 1 }, { item: 'item.cinque', value: 5 }, { item: 'item.dodici', value: 12 }, { item: 'item.sacchetto', value: 30, purse: true }] };
+const COINS: WorldCurrency = { unit: 'soldi', one: 'soldo', coins: [{ item: 'item.uno', value: 1 }, { item: 'item.cinque', value: 5 }, { item: 'item.dodici', value: 12 }, { item: 'item.trenta', value: 30 }] };
 const money = readCurrency(COINS, (id) => id) as Money;
 const spec = (id: string): ItemSpec | undefined => (id.startsWith('item.') ? { stackable: true, maxStack: 7, weight: 0, equippable: false } : undefined);
 const worth = (inv: Inventory) => money.coins.reduce((s, c) => s + c.value * countItem(inv, c.item), 0);

@@ -157,7 +157,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
 | `items.def(id)` | `{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
-| `items.currency()` | `{barter=, unit=, one=, coins={{item=, name=, value=, purse=}}}` or `nil` | Ingegnere | 0.14 | — |
+| `items.currency()` | `{barter=, unit=, one=, coins={{item=, name=, value=}}}` or `nil` | Ingegnere | 0.14 | — |
 | `items.pay(user, price, item, n)` | `true`, or `false, why` | Ingegnere | 0.14 | a price up to 1 000 000 units, at most 99 of a thing |
 
 **Le cose che restano, e le loro forme**
@@ -287,6 +287,20 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 
 103 funzioni in 9 tabelle, 102 per l'Ingegnere.
 <!-- /contratto:api -->
+
+### La moneta del mondo
+
+`currency` (T855, [ADR-0463](../adr/0463-ogni-mondo-dice-qual-e-la-sua-moneta.md); `src/kernel/currency.ts`) dice con che cosa ci si paga in un universo: l'unità (`unit` dopo un
+numero, `one` di una sola), gli oggetti che sono moneta e quante unità vale ognuno (`coins`), oppure `barter: true`. Sta nel modulo `world.currency`, che è dell'universo; dove non c'è
+vale quella detta accanto agli oggetti di un pacchetto, com'è nel seme (`items.base`).
+
+- **I valori sono interi e multipli del più piccolo**: il resto si può dare sempre. Contano solo le monete che sono oggetti di quel mondo e che non contengono niente
+  (`readCurrency`); dove non ne resta una che regge, il mondo non dice la sua moneta.
+- **`items.currency()`** dà una copia, le monete dalla più piccola; `nil` dove il mondo non la dice.
+- **`items.pay(user, price, item, n)`** è una vendita intera: il prezzo, il resto e la cosa. Il kernel la fa su una copia della borsa (`pay`) e la tiene solo se ci sta tutto; `false` e il
+  perché (`PAY_REASONS`) non hanno mosso niente. Prende anche dalle borse nella borsa; il resto e la cosa vanno in tasca. Senza `item` paga ciò che non è un oggetto: una corsa, un pasto.
+- **Nessuna moneta nasce da un pagamento** (V-085): una moneta non si compra, e il prezzo non si arrotonda. Dove va il prezzo non lo dice nessuno: chi vende non ha una cassa.
+- **Chi la scrive** → [`concilio.md`](concilio.md): il Narratore, con gli oggetti della Genesi o con `library.currency`; il master a mano, e allora il validatore vuole oggetti che esistono.
 
 ### Le librerie
 
@@ -945,7 +959,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `coverByName` | generator | `parseManifest` | kernel, autore | The master's switch: no cover from the name of a terrain. |
 | `fragments` | data | `parseManifest` | autore | The lines of runes found in the ground. |
 | `items` | data | `validateItems` | `content.items`, `content.physics`, `content.define`, `library.renameItems`, kernel | A pack of items. |
-| `currency` | data (`world.currency`, or a pack of items) | `currencyErrors` | `content.items`, `library.currency`, autore | The money of the universe, one for all of it: `unit` (its name after a number) and `one` (of a single one), `coins` (at most 8: `item`, how many units it is worth as `value`, `purse` when it is a bag of money, never given as change; every value a multiple of the smallest); or `barter: true` and nothing else. The Narrator writes it at the Genesis with the things of the world; the seed's stands beside its items. |
+| `currency` | data (`world.currency`, or a pack of items) | `currencyErrors` | `content.items`, `library.currency`, autore | The money of the universe, one for all of it: `unit` (its name after a number) and `one` (of a single one), `coins` (at most 8: `item` and how many units it is worth, `value`; every value a multiple of the smallest); or `barter: true` and nothing else. The Narrator writes it at the Genesis with the things of the world; the seed's stands beside its items. |
 | `recipes` | data | — | `content.recipes`, `content.define`, `craft.free`, `craft.judge` | The recipes. |
 | `loot` | data | — | `content.recipes`, `rune.invent` | The loot tables. |
 | `layouts` | data | `validateEnvironment` | `genesis.layouts`, `genesis.strata`, `cartographer.environment`, `environment.recut` | The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`, `role` (it is one great work, whole: `defense` a castle; the complexes build it once in its land, where a quarter has that role); in the seed `setting`, the settings it is for: a Genesis of another world does not take it. |

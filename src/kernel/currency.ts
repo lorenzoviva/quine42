@@ -13,7 +13,7 @@ import type { PayReason } from './contract';
 import { metaBreak } from './fourthwall';
 import { addItem, countItem, removeItem, type Inventory, type ItemLookup } from './inventory';
 import type { WorldLanguage } from './language';
-import type { FileMap, Manifest } from './types';
+import type { FileMap, ItemDef, Manifest } from './types';
 
 /** The module of the universe's own; the seed's money stands in its pack of items, and goes with it at a Genesis. */
 export const CURRENCY_MODULE = 'world.currency';
@@ -28,8 +28,6 @@ export interface WorldCoin {
   item: string;
   /** How many units it is worth. */
   value: number;
-  /** A purse or a bag of money, worth what is in it: taken in a payment, never given back as change. */
-  purse?: true;
 }
 
 /** The field `currency` of a manifest. */
@@ -50,12 +48,14 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const whole = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 
 /** Why the coins of a list do not go together: the change must always be sayable. */
-function coinsWhy(coins: ReadonlyArray<Pick<WorldCoin, 'value' | 'purse'>>): string | undefined {
-  const change = coins.filter((c) => !c.purse).map((c) => c.value);
-  if (!change.length) return 'serve almeno una moneta che non sia una borsa: con quella si dà il resto';
-  const smallest = Math.min(...change);
+function coinsWhy(coins: ReadonlyArray<Pick<WorldCoin, 'value'>>): string | undefined {
+  if (!coins.length) return 'almeno una moneta';
+  const smallest = Math.min(...coins.map((c) => c.value));
   const odd = coins.find((c) => c.value % smallest !== 0);
-  return odd ? `ogni valore è un multiplo del più piccolo (${smallest}): ${odd.value} non lo è` : undefined;
+  if (!odd) return undefined;
+  // The piece that is missing, said: a model that is only told the rule sends the same coins back.
+  const gcd = coins.reduce((a, c) => { let b = c.value; while (b) [a, b] = [b, a % b]; return a; }, 0);
+  return `ogni valore è un multiplo del più piccolo (${smallest}), e ${odd.value} non lo è: manca un pezzo più piccolo, da ${gcd}`;
 }
 
 /** Why a `currency` does not hold; `known` says whether an item is of the world, where that can be asked. */
@@ -82,7 +82,6 @@ export function currencyErrors(raw: unknown, known?: (item: string) => boolean):
     seen.add(c.item);
     if (known && !known(c.item)) errs.push(`${at}: «${c.item}» non è un oggetto di questo mondo`);
     if (!whole(c.value, 1, CURRENCY_LIMITS.value)) errs.push(`${at}.value: un numero intero di unità, da 1 a ${CURRENCY_LIMITS.value}`);
-    if (c.purse !== undefined && typeof c.purse !== 'boolean') errs.push(`${at}.purse: true o false`);
   }
   if (!errs.length) {
     const why = coinsWhy(coins as unknown as WorldCoin[]);
@@ -96,14 +95,20 @@ export function readCurrency(raw: unknown, nameOf: (item: string) => string | un
   if (currencyErrors(raw).length) return undefined;
   const c = raw as WorldCurrency;
   if (c.barter) return { barter: true };
-  const coins = c.coins!.flatMap(({ item, value, purse }) => {
+  const coins = c.coins!.flatMap(({ item, value }) => {
     const name = nameOf(item);
-    return name === undefined ? [] : [{ item, value, ...(purse ? { purse: true as const } : {}), name }];
+    return name === undefined ? [] : [{ item, value, name }];
   });
   if (coinsWhy(coins)) return undefined;
   coins.sort((a, b) => a.value - b.value || (a.item < b.item ? -1 : 1));
   return { barter: false, unit: c.unit!.trim(), one: c.one!.trim(), coins };
 }
+
+/**
+ * Whether a thing may be one the Council says is money: a small thing that is not for something else, never what one eats, wears, or does something with by
+ * itself (a model asked for coins answered with the loaves and their prices, and with the token of the telephone). By hand any thing that holds nothing may be: a world where one pays in salt or in axes.
+ */
+export const mayBeMoney = (d: Pick<ItemDef, 'category' | 'container' | 'effects' | 'slot' | 'actions'>): boolean => (d.category === 'misc' || d.category === 'material') && !d.container && !d.effects && !d.slot && !d.actions?.length;
 
 const isPack = (id: unknown): boolean => typeof id === 'string' && id.startsWith('items.');
 
@@ -162,8 +167,9 @@ export function currencyFrom(raw: unknown, idOf: (name: string) => string | unde
     const o = isObj(c) ? c : {};
     const name = typeof o.name === 'string' ? o.name : '';
     const item = idOf(name);
-    if (item === undefined) why.push(`«${name.slice(0, 40)}» non è fra gli oggetti: il nome esatto di uno di questi`);
-    return item === undefined ? [] : [{ item, value: o.value as number, ...(o.purse === true ? { purse: true as const } : {}) }];
+    if (item === undefined) why.push(`«${name.slice(0, 40)}» non è una moneta di questo mondo: di una nuova servono description, glance e look, e una cosa che serve ad altro non lo è`);
+    else if (!whole(o.value, 1, CURRENCY_LIMITS.value)) why.push(`«${name.slice(0, 40)}»: value è quante unità vale quel pezzo, un numero intero da 1 in su`);
+    return item === undefined ? [] : [{ item, value: o.value as number }];
   });
   const text = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v) as string;
   const currency: WorldCurrency = { unit: text(raw.unit), one: text(raw.one), coins };
@@ -196,11 +202,11 @@ export function currencySummary(c: Currency | undefined): string {
 export function currencyLine(c: Currency | undefined): string {
   if (!c) return '';
   if (c.barter) return 'Money of this world: none, people barter; who sells wants a thing for a thing (inventory.count, inventory.remove), never a price.';
-  return `Money of this world (items.currency, items.pay): prices in ${c.unit} (one: ${c.one}), whole multiples of ${smallestOf(c)}; ${coinsSaid(c, (x) => `${x.name} = ${x.item} (${x.value}${x.purse ? ', a purse' : ''})`)}`;
+  return `Money of this world (items.currency, items.pay): prices in ${c.unit} (one: ${c.one}), whole multiples of ${smallestOf(c)}; ${coinsSaid(c, (x) => `${x.name} = ${x.item} (${x.value})`)}`;
 }
 
-/** The smallest coin of the change: every price is a multiple of it. */
-export const smallestOf = (c: Money): number => c.coins.find((x) => !x.purse)!.value;
+/** The smallest coin: every price is a multiple of it. */
+export const smallestOf = (c: Money): number => c.coins[0].value;
 
 // --- The payment --------------------------------------------------------------------------------------------------------------------
 
@@ -221,7 +227,6 @@ export function settle(c: Money, has: (item: string) => number, price: number): 
     give.set(more.item, (give.get(more.item) ?? 0) + 1);
     let back = more.value - left;
     for (const x of down) {
-      if (x.purse) continue;
       const n = Math.floor(back / x.value);
       if (n > 0) change.set(x.item, n);
       back -= n * x.value;

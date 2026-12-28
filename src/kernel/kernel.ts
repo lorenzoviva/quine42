@@ -163,7 +163,7 @@ import { designMechanic, mechanicDraft, type CaseScene, type MechanicContext, ty
 import { knownLibrary, libraryLines } from './libraries';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { amountSaid, CURRENCY_FILE, currencyErrors, currencyFrom, currencyLine, currencyModule, MONEY_PACK, pay, readCurrency, saidCurrency, type Currency, type WorldCurrency } from './currency';
+import { amountSaid, CURRENCY_FILE, currencyErrors, currencyFrom, currencyLine, currencyModule, mayBeMoney, MONEY_PACK, pay, readCurrency, saidCurrency, type Currency, type WorldCurrency } from './currency';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_CURRENCY_TASK, toItemDef, writeMoney, LIBRARY_GLANCE_TASK, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeGlances, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, WAYS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
@@ -31566,7 +31566,7 @@ export class Kernel {
 
   /** The money of an answer (T855) by the names of the things of the world and of these, new; or why it does not hold. */
   private currencyIn(raw: unknown, fresh: readonly ItemDef[]): ReturnType<typeof currencyFrom> {
-    const byName = new Map([...this.content.items.values(), ...fresh].filter((d) => !d.container).map((d) => [normName(d.name), d.id]));
+    const byName = new Map([...this.content.items.values(), ...fresh].filter(mayBeMoney).map((d) => [normName(d.name), d.id]));
     return currencyFrom(raw, (n) => byName.get(normName(n)), wordsOf(this.repo.working), languageOf(this.repo.working));
   }
 
@@ -31591,7 +31591,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       let answer: Awaited<ReturnType<typeof writeMoney>>;
       try {
-        answer = await writeMoney(this.council, { things: [...this.content.items.values()].filter((d) => !d.container).map((d) => d.name), ...(feedback ? { feedback } : {}) }, { chi });
+        answer = await writeMoney(this.council, { things: [...this.content.items.values()].filter((d) => d.category === 'misc' && mayBeMoney(d)).map((d) => d.name), ...(feedback ? { feedback } : {}) }, { chi });
       } catch (e) {
         this.council.say('narrator', 'errore', `moneta: ${(e as Error).message}`, undefined, LIBRARY_CURRENCY_TASK);
         this.noteShortfall({ request, who: chi, agent: 'narrator', task: LIBRARY_CURRENCY_TASK, outcome: 'error', reason: (e as Error).message });
@@ -31601,7 +31601,6 @@ export class Kernel {
       const fresh = answer.items.filter((r) => !this.namedExactly(r.name)).flatMap((r) => toItemDef(r, taken) ?? []);
       const { currency, why: faults } = this.currencyIn(answer.currency, fresh);
       const paid = new Set(currency?.coins?.map((c) => c.item));
-      // Only the coins one pays with come into the world: a thing nobody asked for does not.
       const coins = fresh.filter((d) => paid.has(d.id));
       const text = currency ? currencyModule(currency) : '';
       const errors = [...faults, ...(currency ? [...this.validator.validateItems(coins), ...this.validator.validateFile(CURRENCY_FILE, text)] : [])];

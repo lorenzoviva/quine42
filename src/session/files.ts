@@ -76,7 +76,7 @@ const ITEM_FIELDS = ['id', 'name', 'category', 'weight', 'stack', 'tags', 'glyph
 const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'windborne', 'grain', 'cover', 'inset', 'align', 'cut'];
 /** What a client reads of the money of the world (T855, ADR-0463): what everybody there knows. */
 const CURRENCY_FIELDS = ['unit', 'one', 'barter'];
-const COIN_FIELDS = ['item', 'value', 'purse'];
+const COIN_FIELDS = ['item', 'value'];
 const RECIPE_FIELDS = ['id', 'name', 'inputs', 'tools', 'output', 'card'];
 const RUNE_FIELDS = ['name', 'glyph', 'color', 'element', 'description', 'card'];
 const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];

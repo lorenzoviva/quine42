@@ -17,8 +17,8 @@ import type { FileMap, ItemDef, ItemSpec } from '../src/kernel/types';
 import { playerFiles } from '../src/session/files';
 import { parseArgs } from '../tools/generazione/genera';
 
-const LIRE: WorldCurrency = { unit: 'lire', one: 'lira', coins: [{ item: 'item.cinquecento', value: 500 }, { item: 'item.cento', value: 100 }, { item: 'item.borsellino', value: 1000, purse: true }] };
-const NAMES: Record<string, string> = { 'item.cento': 'Moneta da cento lire', 'item.cinquecento': 'Moneta da cinquecento lire', 'item.borsellino': 'Borsellino con le lire' };
+const LIRE: WorldCurrency = { unit: 'lire', one: 'lira', coins: [{ item: 'item.cinquecento', value: 500 }, { item: 'item.cento', value: 100 }, { item: 'item.mille', value: 1000 }] };
+const NAMES: Record<string, string> = { 'item.cento': 'Moneta da cento lire', 'item.cinquecento': 'Moneta da cinquecento lire', 'item.mille': 'Banconota da mille lire' };
 const lire = readCurrency(LIRE, (id) => NAMES[id]) as Money;
 const SPEC: ItemSpec = { stackable: true, maxStack: 10, weight: 0.01, equippable: false };
 const spec = (id: string): ItemSpec | undefined => (id in NAMES || id === 'item.gelato' ? SPEC : undefined);
@@ -64,7 +64,6 @@ describe('il campo', () => {
     expect(currencyErrors({ ...LIRE, coins: [{ item: 'item.cento', value: 0.5 }] }).join()).toMatch(/numero intero/);
     expect(currencyErrors({ ...LIRE, coins: [{ item: 'item.cento', value: 100 }, { item: 'item.cento', value: 200 }] }).join()).toMatch(/due volte/);
     expect(currencyErrors({ ...LIRE, coins: [{ item: 'item.due', value: 2 }, { item: 'item.cinque', value: 5 }] }).join()).toMatch(/multiplo del più piccolo \(2\)/);
-    expect(currencyErrors({ ...LIRE, coins: [{ item: 'item.borsellino', value: 1000, purse: true }] }).join()).toMatch(/si dà il resto/);
     expect(currencyErrors({ ...LIRE, coins: Array.from({ length: 9 }, (_, i) => ({ item: `item.m${i}`, value: 1 })) }).join()).toMatch(/al più 8/);
     expect(currencyErrors(LIRE, (id) => id !== 'item.cento').join()).toMatch(/«item\.cento» non è un oggetto di questo mondo/);
     for (const v of [undefined, null, 3, 'lire', [], { coins: 'x' }, { ...LIRE, coins: [null] }]) expect(currencyErrors(v).length, JSON.stringify(v)).toBeGreaterThan(0);
@@ -72,9 +71,10 @@ describe('il campo', () => {
 
   it('di ciò che il mondo dice vale ciò che c’è: una moneta che non è più un oggetto non lo è', () => {
     expect(lire.coins.map((c) => c.value)).toEqual([100, 500, 1000]);
-    expect((readCurrency(LIRE, (id) => (id === 'item.cinquecento' ? undefined : NAMES[id])) as Money).coins.map((c) => c.item)).toEqual(['item.cento', 'item.borsellino']);
-    // With the purse alone nothing gives the change.
-    expect(readCurrency(LIRE, (id) => (id === 'item.borsellino' ? NAMES[id] : undefined))).toBeUndefined();
+    expect((readCurrency(LIRE, (id) => (id === 'item.cinquecento' ? undefined : NAMES[id])) as Money).coins.map((c) => c.item)).toEqual(['item.cento', 'item.mille']);
+    // Without the smallest a thousand and five hundred still go together; what does not go with the smallest left is no money.
+    expect((readCurrency(LIRE, (id) => (id === 'item.cento' ? undefined : NAMES[id])) as Money).coins.map((c) => c.value)).toEqual([500, 1000]);
+    expect(readCurrency({ ...LIRE, coins: [{ item: 'item.cento', value: 1 }, { item: 'item.cinquecento', value: 2 }, { item: 'item.mille', value: 5 }] }, (id) => (id === 'item.cento' ? undefined : NAMES[id]))).toBeUndefined();
     expect(readCurrency(LIRE, () => undefined)).toBeUndefined();
     expect(readCurrency({ barter: true }, () => undefined)).toEqual({ barter: true });
   });
@@ -82,9 +82,10 @@ describe('il campo', () => {
   it('dalla risposta del Narratore, coi nomi delle cose', () => {
     const idOf = (n: string) => Object.entries(NAMES).find(([, name]) => name.toLowerCase() === n.toLowerCase())?.[0];
     const from = (raw: unknown) => currencyFrom(raw, idOf, [], 'it');
-    expect(from({ unit: ' lire', one: 'lira', coins: [{ name: 'moneta da cento lire', value: 100 }, { name: 'Borsellino con le lire', value: 1000, purse: true }] })).toEqual({ currency: { unit: 'lire', one: 'lira', coins: [{ item: 'item.cento', value: 100 }, { item: 'item.borsellino', value: 1000, purse: true }] }, why: [] });
+    expect(from({ unit: ' lire', one: 'lira', coins: [{ name: 'moneta da cento lire', value: 100 }, { name: 'Banconota da mille lire', value: 1000 }] })).toEqual({ currency: { unit: 'lire', one: 'lira', coins: [{ item: 'item.cento', value: 100 }, { item: 'item.mille', value: 1000 }] }, why: [] });
     expect(from({ barter: true, unit: 'sale', coins: [] })).toEqual({ currency: { barter: true }, why: [] });
-    expect(from({ unit: 'lire', one: 'lira', coins: [{ name: 'Gettone', value: 1 }] }).why.join()).toMatch(/«Gettone» non è fra gli oggetti/);
+    expect(from({ unit: 'lire', one: 'lira', coins: [{ name: 'Gettone', value: 1 }] }).why.join()).toMatch(/«Gettone» non è una moneta di questo mondo/);
+    expect(from({ unit: 'lire', one: 'lira', coins: [{ name: 'Moneta da cento lire', value: 0 }] }).why.join()).toMatch(/«Moneta da cento lire»: value/);
     expect(from({ unit: 'lire', one: 'lira', coins: [] }).why.join()).toMatch(/almeno una moneta/);
     expect(from('lire').why.length).toBe(1);
   });
@@ -113,8 +114,7 @@ describe('il pagamento', () => {
     expect(held(buy(purse({ 'item.cinquecento': 1 }), 300) as Inventory)).toEqual({ 'item.cento': 2, 'item.gelato': 1 });
     // The five hundred and the hundred go; the hundred still missing is made with the least coin that is left.
     expect(held(buy(purse({ 'item.cinquecento': 2, 'item.cento': 1 }), 700) as Inventory)).toEqual({ 'item.cento': 4, 'item.gelato': 1 });
-    // A purse is taken, and never comes back as change.
-    expect(held(buy(purse({ 'item.borsellino': 2 }), 1100) as Inventory)).toEqual({ 'item.cinquecento': 1, 'item.cento': 4, 'item.gelato': 1 });
+    expect(held(buy(purse({ 'item.mille': 2 }), 1100) as Inventory)).toEqual({ 'item.cinquecento': 1, 'item.cento': 4, 'item.gelato': 1 });
     // Without a thing: a ride. And more of a thing at once.
     expect(held(pay(purse({ 'item.cento': 3 }), lire, 200, undefined, 1, spec) as Inventory)).toEqual({ 'item.cento': 1 });
     expect(held(buy(purse({ 'item.cento': 3 }), 300, 'item.gelato', 3) as Inventory)).toEqual({ 'item.gelato': 3 });
@@ -135,11 +135,11 @@ describe('il pagamento', () => {
     expect(buy(inv, 800)).toBe('poor');
     expect(buy(purse({}), 100)).toBe('poor');
     // Full: the five hundred leaves its place to the change, and nothing is left for the ice cream.
-    const full = purse({ 'item.cinquecento': 1, 'item.borsellino': 10 }, 2);
+    const full = purse({ 'item.cinquecento': 1, 'item.mille': 10 }, 2);
     expect(buy(full, 300)).toBe('full');
-    expect(held(full)).toEqual({ 'item.cinquecento': 1, 'item.borsellino': 10 });
+    expect(held(full)).toEqual({ 'item.cinquecento': 1, 'item.mille': 10 });
     // Full, but what is paid leaves its place.
-    expect(held(buy(purse({ 'item.cinquecento': 1, 'item.borsellino': 10 }, 2), 500) as Inventory)).toEqual({ 'item.borsellino': 10, 'item.gelato': 1 });
+    expect(held(buy(purse({ 'item.cinquecento': 1, 'item.mille': 10 }, 2), 500) as Inventory)).toEqual({ 'item.mille': 10, 'item.gelato': 1 });
     for (const price of [150, 0.5, -100, NaN, Infinity, 2_000_000, '300', undefined]) expect(buy(inv, price), String(price)).toBe('price');
     for (const [item, n] of [['item.nessuno', 1], ['item.gelato', 0], ['item.gelato', 1.5], ['item.gelato', NaN], ['item.gelato', 1000], ['item.cento', 1]] as const) expect(buy(inv, 100, item, n), `${item} ${n}`).toBe('thing');
     expect(pay(undefined, lire, 100, undefined, 1, spec)).toBe('who');
@@ -160,7 +160,7 @@ describe('il pagamento', () => {
     for (let a = 0; a < 5; a++)
       for (let b = 0; b < 3; b++)
         for (let c = 0; c < 2; c++) {
-          const has: Record<string, number> = { 'item.cento': a, 'item.cinquecento': b, 'item.borsellino': c };
+          const has: Record<string, number> = { 'item.cento': a, 'item.cinquecento': b, 'item.mille': c };
           const worth = a * 100 + b * 500 + c * 1000;
           for (let price = 0; price <= worth + 200; price += 100) {
             const deal = settle(lire, (id) => has[id], price);
@@ -207,7 +207,7 @@ describe('chi la sa', () => {
     expect(currencySummary(lire)).toMatch(/Prices are said in lire.*Moneta da cento lire \(100 lire\)/s);
     expect(currencySummary({ barter: true })).toMatch(/Nobody uses money/);
     expect(currencySummary(undefined)).toBe('');
-    expect(currencyLine(lire)).toBe('Money of this world (items.currency, items.pay): prices in lire (one: lira), whole multiples of 100; Moneta da cento lire = item.cento (100), Moneta da cinquecento lire = item.cinquecento (500), Borsellino con le lire = item.borsellino (1000, a purse)');
+    expect(currencyLine(lire)).toBe('Money of this world (items.currency, items.pay): prices in lire (one: lira), whole multiples of 100; Moneta da cento lire = item.cento (100), Moneta da cinquecento lire = item.cinquecento (500), Banconota da mille lire = item.mille (1000)');
     expect(lexiconSummary(bundledFiles)).toContain('Prices are said in monete di rame');
     expect(lexiconSummary(before())).not.toContain('The money of this world');
     const k = await boot();
@@ -252,7 +252,7 @@ describe('la Genesi', () => {
     expect(await k.runGenesis(THEME)).toBe(true);
     const asked = ai.calls.filter((c) => c.task === 'library.currency');
     expect(asked).toHaveLength(1);
-    expect(asked[0].prompt).toMatch(/Tallero d’argento» non è fra gli oggetti/);
+    expect(asked[0].prompt).toMatch(/Tallero d’argento» non è una moneta/);
     expect(k.currency()).toMatchObject({ barter: false, unit: 'monete di rame' });
   });
 
@@ -273,24 +273,27 @@ describe('un mondo di prima (`--rigenera moneta`)', () => {
     return { lines, ids };
   };
 
-  it('una chiamata: la borsa che c’è conta per ciò che contiene, le monete che mancano si aggiungono; poi basta', async () => {
+  it('una chiamata: la moneta che c’è resta quella, quelle che mancano si aggiungono; poi basta', async () => {
     const ai = new Said({
       'library.currency': () => ({
-        currency: { unit: 'lire', one: 'lira', coins: [{ name: 'Moneta da cento lire', value: 100 }, { name: 'Borsellino di cuoio con le lire', value: 2000, purse: true }] },
-        items: [
-          { name: 'Moneta da cento lire', description: 'La moneta di tutti i giorni.', glance: 'Una moneta chiara, con una figura in piedi.', look: 'una moneta d’acciaio' },
-          { name: 'Gomma da masticare', description: 'Nessuno l’ha chiesta.', glance: 'Una gomma.', look: 'una gomma' },
-        ],
+        currency: {
+          unit: 'lire',
+          one: 'lira',
+          coins: [
+            { name: 'Moneta da cento lire', value: 100, description: 'La moneta di tutti i giorni.', glance: 'Una moneta chiara, con una figura in piedi.', look: 'una moneta d’acciaio' },
+            { name: 'Banconota da mille lire', value: 1000, description: 'Un’altra.', glance: 'Una banconota.', look: 'una banconota' },
+          ],
+        },
       }),
     });
-    const k = await boot(before([{ id: 'item.borsellino', name: 'Borsellino di cuoio con le lire' }]), ai);
+    const k = await boot(before([{ id: 'item.mille', name: 'Banconota da mille lire' }]), ai);
     expect(k.currency()).toBeUndefined();
     const { ids, lines } = await round(k);
     expect(ids).toEqual(['moneta:scrivi']);
-    expect(lines.join()).toMatch(/lire — Moneta da cento lire \(100\), Borsellino di cuoio con le lire \(2000, una borsa\)/);
-    expect(k.currency()).toMatchObject({ unit: 'lire', coins: [{ item: 'item.moneta-da-cento-lire', value: 100 }, { item: 'item.borsellino', value: 2000, purse: true }] });
+    expect(lines.join()).toMatch(/lire — Moneta da cento lire \(100\), Banconota da mille lire \(1000\)/);
+    expect(k.currency()).toMatchObject({ unit: 'lire', coins: [{ item: 'item.moneta-da-cento-lire', value: 100 }, { item: 'item.mille', value: 1000 }] });
     expect(k.content.byName('Moneta da cento lire')).toMatchObject({ stack: 50, category: 'misc', model: 'shape-coin' });
-    expect(k.content.byName('Gomma da masticare')).toBeUndefined();
+    expect(k.content.items.get('item.mille')).toMatchObject({ stack: 10, description: 'Banconota da mille lire' });
     expect(k.repo.head().message).toMatch(/^moneta: lire/);
     expect(k.faults.list()).toEqual([]);
     // Said once: neither the round nor the kernel asks again.
@@ -298,8 +301,8 @@ describe('un mondo di prima (`--rigenera moneta`)', () => {
     expect(ai.calls.filter((c) => c.task === 'library.currency')).toHaveLength(1);
   });
 
-  it('due risposte sbagliate: resta senza, e la mancanza lo dice', async () => {
-    const ai = new Said({ 'library.currency': () => ({ currency: { unit: 'lire', one: 'lira', coins: [{ name: 'Mai vista', value: 1 }] }, items: [] }) });
+  it('due risposte sbagliate (il pane col suo prezzo): resta senza, e la mancanza lo dice', async () => {
+    const ai = new Said({ 'library.currency': () => ({ currency: { unit: 'lire', one: 'lira', coins: [{ name: 'Pagnotta', value: 1 }] } }) });
     const k = await boot(before(), ai);
     expect((await round(k)).lines.join()).toMatch(/moneta: nessuna/);
     expect(ai.calls.filter((c) => c.task === 'library.currency').map((c) => /SENT IT BACK/.test(c.prompt))).toEqual([false, true]);
