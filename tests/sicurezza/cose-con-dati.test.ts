@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../../src/kernel/ai/mock';
 import type { TextCall } from '../../src/kernel/ai/models';
-import { bundledFiles } from '../../src/kernel/bundle';
 import { LUA_LIMITS } from '../../src/kernel/contract';
 import { restoredInventory, savedInventory, shownOf, type Inventory } from '../../src/kernel/inventory';
 import { KEPT, keptFrom, readShow } from '../../src/kernel/itemdata';

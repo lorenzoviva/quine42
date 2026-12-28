@@ -1276,7 +1276,6 @@ export class SessionServer {
 
   private answer(c: Client, seq: number, r: Answer): void {
     if (this.clients.get(c.id) !== c) return;
-    const k = this.kernel;
     const boxId = r.opened ?? r.box;
     const box = boxId !== undefined ? this.boxSeen(boxId) : undefined;
     c.link.send({
