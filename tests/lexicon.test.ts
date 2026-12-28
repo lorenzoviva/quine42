@@ -52,7 +52,16 @@ describe('the lexicon (T65)', () => {
   it('an old universe receives it from the seed; without it, nothing', () => {
     const old: FileMap = { ...bundledFiles };
     delete old['world/lexicon.md'];
-    expect(lexiconSummary(old)).toBe('');
+    // What people pay with is said all the same (T855); in a world that does not say that either, nothing.
+    expect(lexiconSummary(old)).toMatch(/^## Lexicon[^
+]*
+
+### The money of this world
+[^
+]*$/);
+    const base = JSON.parse(old['modules/items.base/manifest.json']);
+    delete base.currency;
+    expect(lexiconSummary({ ...old, 'modules/items.base/manifest.json': JSON.stringify(base) })).toBe('');
     expect(wordsOf(old)).toEqual([]);
     expect(upgradeFromSeed(old, bundledFiles).files['world/lexicon.md']).toBe(lexicon);
   });
