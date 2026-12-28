@@ -57,9 +57,10 @@ export const CLASSES: AssetClass[] = [
 /**
  * What a track leaves to a car, in tiles (T770, ADR-0420): `radius` the tightest curve of the nets (`NET_LIMITS.rail`), `half` from the middle of the
  * track to where a platform begins (`STRIPS`: a track of 2). The corners of a car on that curve are `hypot(radius + width / 2, length / 2)` from its
- * centre: the box of the class `railcar` at Large is the longest at its width that stays within `radius + half` (`railcarFits`).
+ * centre: the box of the class `railcar` at Large is the longest at its width that stays within `radius + half` (`railcarFits`). `low`: how tall one may be
+ * under the ground (T851, ADR-0464): the vault of a gallery over its rails (`BORE_CLEAR` levels), the floor of another gallery a level over it.
  */
-export const RAILCAR_ROOM = { radius: 6, half: 1 } as const;
+export const RAILCAR_ROOM = { radius: 6, half: 1, low: 1.25 } as const;
 
 /** Whether a car of this width and length (tiles) stays within its track on the tightest curve, clear of the platforms on a straight (T770). */
 export const railcarFits = (width: number, length: number): boolean =>

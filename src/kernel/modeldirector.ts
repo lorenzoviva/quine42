@@ -8,7 +8,7 @@ import type { Kernel } from './kernel';
 import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, STRUCTURE_SEEDS, type SculptorSpecialty, type SculptRequest, type SculptResult } from './agents/sculptor';
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
 import { WORLD_PARTS } from './worldparts';
-import { classOf, densityFor, fromMetre, growsByRules, guessClass, isLandcraft, isVessel, LANDCRAFT, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
+import { classOf, densityFor, fromMetre, growsByRules, guessClass, isLandcraft, isVessel, LANDCRAFT, RAILCAR_ROOM, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
 import { cellarOf, COMMON_HOUSE, GENERIC_SETTINGS, isGhostModel, isSettingGeneric, settingGenericId, type ModelInfo } from './forms';
 
 export { COMMON_HOUSE };
@@ -170,6 +170,9 @@ const likeMeasure = (want: readonly [number, number, number], box: readonly [num
   return near(long, want[0]) && near(short, want[1]) && !tooSmall({ tiles: [...want] }, box);
 };
 
+/** Whether a model of the library is as low as a car under the ground must be (T851), where the request says how tall one may be. */
+const lowEnough = (req: Pick<SculptRequest, 'low'>, box: readonly [number, number, number] | undefined): boolean => req.low === undefined || (!!box && box[2] <= req.low + 0.05);
+
 export class ModelDirector {
   private busy = false;
   /** The request being sculpted now, while `busy` (T676b: `free` leaves it to the Sculptor). */
@@ -241,7 +244,7 @@ export class ModelDirector {
       const classe = ride ? vehicleClassFor(ride, said) : said;
       // What goes by land has no size but its kind's (T833).
       const taglia = ride === 'land' ? undefined : sizeOf(app.size)?.id;
-      out.push({ id: app.model!, nome: man.name, aspetto: app.look ?? man.description ?? man.name, classe, ...(taglia ? { taglia } : {}), contesto: man.context, ...(ride === 'land' ? { land: { kind: k.landKindOf(man), like: k.landStandIn(man) } } : {}) });
+      out.push({ id: app.model!, nome: man.name, aspetto: app.look ?? man.description ?? man.name, classe, ...(taglia ? { taglia } : {}), contesto: man.context, ...(ride === 'land' ? { land: { kind: k.landKindOf(man), like: k.landStandIn(man) } } : {}), ...(ride === 'rail' && k.runsUnder(man.id) ? { low: RAILCAR_ROOM.low } : {}) });
     }
     for (const d of k.content.items.values()) {
       if (!lacks(d.model)) continue;
@@ -343,7 +346,7 @@ export class ModelDirector {
     if (!cls) return undefined;
     const own = (t?: string) => sizeOf(t)?.id ?? cls.taglia;
     const info = k.forms.info(id), xml = k.files[`models/${id}.xml`];
-    if (!info || !xml || info.class !== req.classe) return undefined;
+    if (!info || !xml || info.class !== req.classe || !lowEnough(req, k.forms.modelTiles(id))) return undefined;
     // A structure below `HABITABLE` (T719, TM3) is never copied or offered for reuse for a new request.
     if (req.classe === 'structure' && !k.habitableStructure(id)) return undefined;
     const { floor: _f, ...clean } = info;
@@ -423,7 +426,7 @@ export class ModelDirector {
       const xml = k.files[`models/${id}.xml`];
       if (id === req.id || info.class !== req.classe || !xml || !sameName(info.name, req.nome) || own(info.size) !== own(req.taglia)) continue;
       // With a measure of its own (T834) only one about as large, or it would be asked for again at once; a land vehicle (T833) only in its kind's box.
-      if (req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) continue;
+      if ((req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) || !lowEnough(req, k.forms.modelTiles(id))) continue;
       if (req.acts && !Object.keys(req.acts).every((n) => k.forms.compiled(id)?.actions.some((a) => a.name === n))) continue;
       if (req.land && String(k.forms.modelTiles(id)) !== String(LANDCRAFT[req.land.kind].tiles)) continue;
       if (req.classe === 'structure' && !k.habitableStructure(id)) continue;

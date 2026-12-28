@@ -348,10 +348,10 @@ export class Entities {
     return { root, body, limbs, frames, kind: figure ? 'figure' : item ? 'item' : 'thing', last: { x: p.x, y: p.y }, yaw, phase: 0, sig, owned: !model, ...(star ? { star } : {}) };
   }
 
-  /** `inside`: the structure the wanderer is in (cut above the head). */
-  update(dt: number, t: number, inside?: Id): void {
+  /** `inside`: the structure the wanderer is in (cut above the head); `feet`: how high whoever looks stands, for what is under a vault (T851). */
+  update(dt: number, t: number, inside?: Id, feet?: number): void {
     this.riseVehicles(dt);
-    this.updateViews(dt, t, inside);
+    this.updateViews(dt, t, inside, feet);
     this.fly();
   }
 
@@ -372,7 +372,7 @@ export class Entities {
     return by === undefined ? undefined : this.rises.get(by)?.dy;
   }
 
-  private updateViews(dt: number, t: number, inside?: Id): void {
+  private updateViews(dt: number, t: number, inside?: Id, feet?: number): void {
     const k = this.k;
     const seen = new Set<Id>();
     const hulls = new Set<Id>();
@@ -427,6 +427,8 @@ export class Entities {
         if (drift > 0) rollOn(v, dx, dy, Number(k.ecs.get(id, 'body')?.r) || 0.35, Number.isFinite(yaw) ? yaw : 0, dt);
         // A vehicle on the water rolls with the swell and leaves its wake (T451): rendering only.
         if (k.ecs.has(id, 'vehicle')) {
+          // A train in its gallery (T851) is not seen from over its vault: from the street, nor from the sewer under it.
+          v.root.visible = feet === undefined || !k.outOfSight(id, feet);
           hulls.add(id);
           this.sea.hull(id, p.x, p.y, Number.isFinite(yaw) ? yaw : 0, v.root, v.body, dt, t, waterTop);
         }
@@ -778,8 +780,10 @@ export class Lights {
       if (!pos) continue;
       // How high it hangs over the floor its thing stands on (T834): a piece of a building says its floor, the rest stands on the ground.
       const high = Number(l.high);
-      const z = Number.isFinite(high) ? (Number(k.ecs.get(id, 'fitted')?.z ?? NaN) || k.groundAt(pos.x, pos.y)) + Math.max(0, Math.min(8, high)) : undefined;
-      found.push({ x: pos.x, y: pos.y, ...(z !== undefined ? { z, high } : {}), r: Number(l.radius) || 4, color: l.color, d: Math.hypot(pos.x - offset.ox - p.x, pos.y - offset.oy - p.y), id });
+      // What is under the ground (T851: a car in its gallery) gives light down there, never to the street over it.
+      const floor = Number.isFinite(pos.z) && pos.z < k.groundAt(pos.x, pos.y) - 1 ? Number(pos.z) : undefined;
+      const z = Number.isFinite(high) ? (Number(k.ecs.get(id, 'fitted')?.z ?? NaN) || (floor ?? k.groundAt(pos.x, pos.y))) + Math.max(0, Math.min(8, high)) : floor;
+      found.push({ x: pos.x, y: pos.y, ...(z !== undefined ? { z, ...(Number.isFinite(high) ? { high } : {}) } : {}), r: Number(l.radius) || 4, color: l.color, d: Math.hypot(pos.x - offset.ox - p.x, pos.y - offset.oy - p.y), id });
     }
     found.sort((a, b) => a.d - b.d);
     const lamps = found.slice(0, this.pool.length).map(({ id, x, y, z, high, r, color }): Lamp => {

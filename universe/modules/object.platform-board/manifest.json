@@ -1,0 +1,21 @@
+{
+  "id": "object.platform-board",
+  "name": "Orario della banchina",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un leggio basso di ferro, con la fascia della linea e le righe delle prossime corse sotto un vetro inclinato.",
+  "tags": ["stazione", "cartello"],
+  "context": "banchine delle stazioni sotto il suolo",
+  "lore": "Il vetro è consumato in un punto solo, dove tutti appoggiano il dito per seguire la riga.",
+  "appearance": {
+    "model": "stazione-orario",
+    "class": "furniture",
+    "glyph": "¶",
+    "color": "#d6b33c",
+    "look": "un leggio basso di ferro con un foglio d'orario sotto il vetro"
+  },
+  "physics": { "solid": true, "radius": 0.35 },
+  "interaction": { "type": "read" },
+  "spot": ["metro.board"]
+}

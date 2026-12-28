@@ -193,7 +193,7 @@ describe('le rotaie disegnate, di luogo in luogo (T828)', () => {
     const over = [...pieces.values()].flatMap((p) => [[p.from, 0] as const, [p.to, p.len] as const].filter(([v]) => count.get(v) === 1).map(([, s]) => railPoint(p, s)));
     const switches = tracks.flatMap((t) => t.switches);
     const [lo, hi] = [-4 * S + 1, 5 * S - 1];
-    const left = ends.filter(([x, , z]) => x > lo && z > lo && x < hi && z < hi && !over.some((o) => Math.hypot(o.x - x, o.z - z) < 1.5) && !switches.some((s) => Math.hypot(s.x - x, s.y - z) < 2.5) && k.worksAt(Math.floor(x), Math.floor(z))?.bore === undefined);
+    const left = ends.filter(([x, , z]) => x > lo && z > lo && x < hi && z < hi && !over.some((o) => Math.hypot(o.x - x, o.z - z) < 1.5) && !switches.some((s) => Math.hypot(s.x - x, s.y - z) < 2.5));
     expect(left).toEqual([]);
   }, 600_000);
 });

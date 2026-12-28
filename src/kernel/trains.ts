@@ -4,7 +4,7 @@
 // - A **train**: cars one behind the other along the track, each at its distance from the one it follows (`Carrier.trail`, the tail of
 //   ADR-0298's «carried by»: not a point of a stiff frame, a distance along the rails). In a curve every car is on the arc where its middle
 //   is: the train bends, none leaves the track nor parts from the others. Who drives the first drives them all (`Kernel.driveRail`).
-// - A **run** of a line: a kind of net on the ground says a **service** (`net.service`: which vehicle, how many cars, one every how long, how
+// - A **run** of a line: a kind of net on the ground, or in the galleries under it (T851, ADR-0464), says a **service** (`net.service`: which vehicle, how many cars, one every how long, how
 //   long it stops). A line is served by **stretches** of spans, each with a train of its own that goes from its first stop to its last and
 //   back: two stretches never share a tile of track, but where two lines cross, so on a single track no two trains ever meet. Where a run is is
 //   a function of the hour of the world and of the way of its stretch (`runAt`): nobody simulates a train nobody sees, and whoever
@@ -18,7 +18,7 @@
 import { hash32 } from './rng';
 import { WARD_SPACING } from './distributions';
 import { centredTrack, tracksOf, type TrackPath } from './track';
-import { NET_LIMITS, borderCorners, hasRails, onBorders, type Border, type Corner, type NetType, type NetsView } from './worldnet';
+import { NET_LIMITS, borderCorners, hasRails, inGallery, onBorders, type Border, type Corner, type NetLevel, type NetType, type NetsView } from './worldnet';
 
 // --- The limits ------------------------------------------------------------------------------------------------------------------------
 
@@ -67,11 +67,11 @@ export interface LineService {
   stop: number;
 }
 
-/** Whether a kind of net may have a service: rails on the ground, astride their border, between the nodes of the wards. */
-export const mayServe = (t: Pick<NetType, 'support' | 'offGrid' | 'level' | 'route' | 'section'>): boolean =>
-  onBorders(t) && t.level === 'ground' && (t.route === 'line' || t.route === 'wards') && hasRails(t) && centredTrack(t.section);
+/** Whether a kind of net may have a service: rails on the ground or in a gallery (T851), astride their border, between the nodes of the wards. */
+export const mayServe = (t: Pick<NetType, 'support' | 'offGrid' | 'level' | 'offset' | 'route' | 'section'>): boolean =>
+  onBorders(t) && (t.level === 'ground' || inGallery(t)) && (t.route === 'line' || t.route === 'wards') && hasRails(t) && centredTrack(t.section);
 
-/** The service of a kind of net, every field said and within the limits; undefined where it has none, or runs on no rails of the ground. */
+/** The service of a kind of net, every field said and within the limits; undefined where it has none, or runs on no rails between the wards. */
 export function lineService(t: NetType): LineService | undefined {
   const s = t.service;
   if (!s || !mayServe(t) || !finite(s.every)) return undefined;
@@ -337,9 +337,10 @@ export interface LineWay {
  * The way of a stretch (the header): the track along its spans from its first node to its last, by the arcs of its turns, and where the middle
  * of a train `long` tiles long stands at every stop: beside the node, on the platforms, off the crossing and off its arcs (after the
  * node the way the line runs; at the last one, before it). Two stretches one after the other stop on the two sides of the node they share: their
- * trains never stand on the same tile. A stop too near the one before is passed. Undefined where the track is not whole, or too short for two stops.
+ * trains never stand on the same tile. A stop too near the one before is passed. `layer`: the level its net lies at (T851: under the ground too).
+ * Undefined where the track is not whole, or too short for two stops.
  */
-export function lineWay(nets: LineNets, s: Stretch, long: number, radius: number): LineWay | undefined {
+export function lineWay(nets: LineNets, s: Stretch, long: number, radius: number, layer: NetLevel = 'ground'): LineWay | undefined {
   const S = nets.S;
   const corners: Corner[] = [];
   const heads: number[] = [];
@@ -369,7 +370,7 @@ export function lineWay(nets: LineNets, s: Stretch, long: number, radius: number
   }
   for (const [x, y] of corners) for (const [px, py] of [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]] as const) places.set(`${px},${py}`, [px, py]);
   const index = tracksOf(nets, places.values());
-  const path = index.through(mids);
+  const path = index.through(mids, layer);
   if (!path) return undefined;
   const at = (k: number): number | undefined => path.near(mids[k].x, mids[k].y, mids[k].heading);
   const half = long / 2, clear = Math.max(10, radius + 0.5 + half);
