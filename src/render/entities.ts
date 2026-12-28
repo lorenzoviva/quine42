@@ -49,6 +49,8 @@ export interface EntityView {
   cut?: boolean;
   /** Under the vault of a gallery whoever looks stands over (T851): not drawn. */
   unseen?: boolean;
+  /** Under the height of a cut, drawn whole (T851). */
+  whole?: boolean;
   /** Where it was last frame (carpet space), to know where it goes and how fast. */
   last: { x: number; y: number };
   yaw: number;
@@ -350,10 +352,10 @@ export class Entities {
     return { root, body, limbs, frames, kind: figure ? 'figure' : item ? 'item' : 'thing', last: { x: p.x, y: p.y }, yaw, phase: 0, sig, owned: !model, ...(star ? { star } : {}) };
   }
 
-  /** `inside`: the structure the wanderer is in (cut above the head); `feet`: how high whoever looks stands, for what is under a vault (T851). */
-  update(dt: number, t: number, inside?: Id, feet?: number): void {
+  /** `inside`: the structure the wanderer is in (cut above the head); `feet`: how high whoever looks stands, for what is under a vault, `cut` the height over which the disc of a cut shows nothing (T851). */
+  update(dt: number, t: number, inside?: Id, feet?: number, cut?: number): void {
     this.riseVehicles(dt);
-    this.updateViews(dt, t, inside, feet);
+    this.updateViews(dt, t, inside, feet, cut);
     this.fly();
   }
 
@@ -374,7 +376,7 @@ export class Entities {
     return by === undefined ? undefined : this.rises.get(by)?.dy;
   }
 
-  private updateViews(dt: number, t: number, inside?: Id, feet?: number): void {
+  private updateViews(dt: number, t: number, inside?: Id, feet?: number, cutAt?: number): void {
     const k = this.k;
     const seen = new Set<Id>();
     const hulls = new Set<Id>();
@@ -447,6 +449,16 @@ export class Entities {
         }
         continue;
       }
+      // In a cut (T851) who stands under its height is whole, as the wanderer is: it takes what is over the head, not the heads of who is there.
+      const whole = cutAt !== undefined && (Number.isFinite(p.z) ? p.z : k.groundAt(p.x, p.y)) < cutAt - 0.5;
+      if (!!v.whole !== whole) {
+        v.whole = whole;
+        v.root.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const own = Array.isArray(o.material) ? o.material[0] : o.material;
+          if (own === (whole ? MAT.world : MAT.corona)) o.material = modelMaterials(o.geometry, whole ? MAT.corona : MAT.world);
+        });
+      }
       // People stand on what is under them: the ground, a house's floor, a step, the floor above (T53b); another wanderer in the water swims (T438);
       // who is carried (T511) is where what carries them holds them, on a saddle, in the air, and does not walk.
       const held = Number.isFinite(p.z) && k.ecs.has(id, 'carrier');
@@ -461,7 +473,7 @@ export class Entities {
         const f = v.owned || !fc ? undefined : k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
         drawPosture(v, how, p.x, floor, p.y, statureFor(f, v.limbs), k.npc.speciesOf(k.ecs.get(id, 'module')?.id ?? '') === 'animal', dt);
         // Hands on the controls, or under a blanket, hold nothing.
-        hold(k, v, how.kind === 'lie' || how.kind === 'drive' ? undefined : heldBy(k, id), MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
+        hold(k, v, how.kind === 'lie' || how.kind === 'drive' ? undefined : heldBy(k, id), v.whole ? MAT.corona : MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
         continue;
       }
       v.root.rotation.set(0, v.yaw, 0);
@@ -490,7 +502,7 @@ export class Entities {
       // Who swims at the surface stirs the ripples (T485); under it, not.
       if (swims && !(under > 0)) this.sea.ripples?.swimmer(id, p.x, p.y, t, dt);
       // What they hold, in hand (T288): another wanderer's as the server says, an individual's if it has one.
-      hold(k, v, heldBy(k, id), MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
+      hold(k, v, heldBy(k, id), v.whole ? MAT.corona : MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
     }
     for (const id of [...this.views.keys()]) if (!seen.has(id)) this.remove(id);
     this.sea.update(t, hulls, waterTop);

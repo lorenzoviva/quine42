@@ -1342,7 +1342,9 @@ function drawUnder(
     });
     if (kind === 'stair') {
       // Two treads: the half toward the step above at its floor, the half toward the step below a level lower.
-      const down = sides.find((s) => s.f !== undefined && s.f < yF - 1e-6);
+      // It goes on down away from the step above (T851): the last one stands beside a platform too, and turned to it left a hole behind its lower tread.
+      const above = sides.find((s) => s.f !== undefined && s.f > yF + 1e-6), lower = sides.filter((s) => s.f !== undefined && s.f < yF - 1e-6);
+      const down = lower.find((s) => above && s.dx === -above.dx && s.dz === -above.dz) ?? lower[0];
       if (!down) b.box(x, yF - 0.5, z, x + 1, yF, z + 1, floor);
       else {
         const [hx, hz] = [down.dx, down.dz];
