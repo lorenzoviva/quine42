@@ -42,7 +42,7 @@
         { "id": "cart", "share": 3, "speed": 2 },
         { "id": "bus", "share": 0, "speed": 4.6 }
       ],
-      "line": { "every": 180, "between": 50, "first": 20, "back": 110, "stand": 9, "hold": 75, "most": 3 }
+      "line": { "every": 180, "between": 50, "first": 20, "back": 110, "stand": 12, "hold": 75, "most": 3 }
     }
   }
 }

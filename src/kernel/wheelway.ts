@@ -705,3 +705,11 @@ export function coursePose(c: Course, s: number): VehiclePose & { back: boolean 
 
 /** How fast a course is taken so far along it, at the most. */
 export const courseMost = (c: Course, s: number): number => c.most[Math.max(0, Math.min(c.most.length - 1, Math.floor(s / COURSE.step)))];
+
+/** For how many tiles on from so far along it a course goes astern; 0 where it goes ahead. */
+export function asternAt(c: Course, s: number): number {
+  const from = Math.floor(s / COURSE.step) + 1;
+  let i = from;
+  while (i < c.back.length && c.back[i]) i++;
+  return (i - from) * COURSE.step;
+}

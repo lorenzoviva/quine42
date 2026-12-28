@@ -19,15 +19,18 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
    sente quando è vicino in fondo (`net:near`), in fondo (`net:arrived`), fermo da tanto (`net:held`), senza una via (`net:left`): tre o quattro parole per isolato, mai a ogni tick. Con lei
    `world.net_roads` (i tratti di strada attorno: il mezzo, la carreggiata, i capi) e `world.rides` (i mezzi della libreria).
 2. **La traiettoria si fa una volta** (`wheelway.ts`, puro): dalla linea del mezzo della strada e dalla corsia, una via che le ruote prendono (`landStep`: l'asse dietro, il muso che esce), attorno a ciò che sta nella
-   corsia, sul marciapiede solo dove il muso non ha altro modo; o indietro, in una curva o in tre. Una ricerca al meglio prima sugli scarti di lato, col muso girato come sarà; lisciata; poi provata posa per
-   posa. Costa 2-9 ms (35 nei casi peggiori), fatti **a fette**: quarantotto pose alla volta, quattro fette a tick. Seguirla non costa quasi niente.
+   corsia, sul marciapiede solo dove il muso non ha altro modo; o indietro, in una curva o in tre. Una ricerca al meglio prima sugli scarti di lato, col muso girato come sarà (a metà dove comincia a scostarsi e
+   dove smette: se no un autobus, accosto al ciglio, non ci tornerebbe più dopo un palo e andrebbe in mezzo fino in fondo); lisciata; poi provata posa per posa. Costa 2-9 ms (35 nei casi peggiori), fatti **a
+   fette**: quarantotto pose alla volta, quattro fette a tick. Seguirla non costa quasi niente. Chi è stretto tiene il ciglio, e chi è largo gli passa accanto.
 3. **Chi va guarda ciò che si muove** (`wheelrides.ts`), dieci volte al secondo, tanto avanti quanto gli serve a fermarsi: chi è a piedi (dove sarà fra due secondi), chi guida a mano, gli altri, i treni prima
    dei binari, ciò che prima non c'era. Il passo che lo porterebbe addosso a qualcuno non si fa: **mai**, qualunque cosa dica il modulo (K2).
 4. **Due che si incrociano: una tabella, non una regola** (`Passing`). Di ogni coppia le due vie sono messe a confronto passo per passo: dove si toccherebbero, e, all'indietro dalla fine, dove **nessuno dei due
    potrebbe più andare avanti**. Finché nessuno entra in quelle, uno dei due può sempre passare. È la stessa cosa a un incrocio senza segnali, attorno a un'auto parcheggiata, in una strozzatura. Chi va per
-   primo: quello che può, poi chi non aspetta solo l'altro, poi chi ci arriva prima.
+   primo: quello che può, poi chi non aspetta solo l'altro, poi chi ci arriva prima. E **in un incrocio si entra solo se se ne esce** (`across`: quante caselle della via sono dell'incrocio, lo dice il modulo): chi non
+   ne uscirebbe aspetta alla riga, non in mezzo alla via di tutti.
 5. **Dove si resta fermi lo stesso** (una via nuova data a chi era già lì, tre che si aspettano in cerchio) si torna indietro: chi ha meno strada da fare, lungo ciò che ha fatto; chi gli è dietro fa posto
-   anche lui; se nemmeno così ci si passa, uno cerca una via che lasci all'altro la sua; se si aspettano in cerchio, uno esce dalla via di chi lo aspetta e lo lascia andare per primo.
+   anche lui; se nemmeno così ci si passa, uno cerca una via che lasci all'altro la sua; se si aspettano in cerchio, uno esce dalla via di chi lo aspetta e lo lascia andare per primo. Il modulo lo sente (`tied`), e dove
+   nessuno guarda ne toglie uno. Chi arriva non parte finché non sa tutta la sua via, e non arriva affatto dove un altro non gli passerebbe più.
 6. **Il traffico è del seme** (`sys.traffic`): quanti mezzi (per tema, per ora, per metri di strada), quali (per genere) e quanto vanno sono numeri del suo manifest. Entrano ed escono dove nessuno guarda, sulla
    strada, ognuno con qualcuno alla guida; agli incroci scelgono, dritto più spesso che no; al rosso aspettano. Dove la strada finisce tornano indietro; dove non si può restano lì, e gli altri girano attorno.
    Un modulo non ha un orologio suo (è T854): chi è per strada è la sveglia, e se non c'è nessuno si guarda subito, da più posti.
@@ -36,12 +39,14 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
 8. **La linea** è una voce `line` dei mezzi del tema (`world.settings → rides`, ADR-0460): diligenza, omnibus, autobus. La Genesi, l'arricchimento e il generatore la chiedono come gli altri
    (`ridesLacking`); finché manca va un generico del seme (`road.line`). Percorre le strade maestre, dritta o dove piegano. L'**orario è una somma** (`lib.line`): ogni contrada una corsa passa tanto dopo quella
    prima, in un verso e nell'altro; lo legge chi guida e chi guarda la palina, ed è lo stesso a una riapertura. Una palina sta dopo ogni nodo di contrada, a destra di chi se ne va; dove la linea finisce, di chi
-   arriva; davanti alle case, se sono lungo tutta la strada; mai dove la linea non passa. I cartelli la dicono come le fermate dei treni.
+   arriva; davanti alle case, se sono lungo tutta la strada; mai dove la linea non passa. I cartelli la dicono come le fermate dei treni. Una corsa che non è potuta entrare in tempo entra in ritardo di poco, non tre
+   minuti dopo.
 9. **Si sale quando le porte sono aperte**, e si va a sedere («Sali»): un mezzo di linea generico non ha un pavimento dove stare in piedi. In marcia non si scende; di un mezzo del mondo nessuno prende la guida, e
-   chi va per i fatti suoi non prende a bordo.
-10. **Sulla strada maestra non si parcheggia** (K2): ci passa la linea, che riempie la sua corsia; i mezzi di un luogo si lasciano nelle altre vie. Dove le banchine di una stazione attraversano la strada le ruote
-    non passano: la strada finisce lì, da una parte e dall'altra.
-11. **Chi sta fermo in mezzo alla strada si scansa** quando chi guida lo ha aspettato: sulle sue gambe (`sys.wander`), dal lato dove è. Chi gioca va dove vuole.
+   chi va per i fatti suoi non prende a bordo. Il menu di un mezzo lungo si apre dovunque ci si clicchi, da accanto al suo fianco: dal marciapiede se ne vede quello lontano.
+10. **Sulla strada maestra non si parcheggia** (K2): ci passa la linea, che riempie la sua corsia; i mezzi di un luogo si lasciano nelle altre vie, e a dodici caselle da un incrocio dove c'è posto (`CORNER`): alla sua
+    bocca chi aspetta il verde aspetterebbe nella corsia di chi ne esce. Dove le banchine di una stazione attraversano la strada le ruote non passano: la strada finisce lì, da una parte e dall'altra.
+11. **Chi sta fermo in mezzo alla strada si scansa** quando chi guida lo ha aspettato: sulle sue gambe (`sys.wander`), dal lato dove è. E **nessuno ha il suo posto in mezzo a una strada** (K2, `Places.placeFor`): a leggere, a
+    parlare, a mangiare si va altrove, finché c'è un altrove; prima un vecchio del quartiere leggeva il giornale sulla carreggiata, e ci restava. Chi gioca va dove vuole.
 12. **Chi cambia livello non scatta**, solo a schermo (`rise`, `entities.ts`): un mezzo, un treno, chi è sopra e la camera ci arrivano in tre decimi di secondo, senza spigoli all'inizio né in fondo. Le quote del
     kernel restano quelle.
 
@@ -52,7 +57,7 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
 - **Prenotare gli incroci** (una sezione per volta, o a fasce): funziona agli incroci e non dove una bici sul ciglio fa una strettoia a metà strada; la tabella è una sola.
 - **La ricerca delle vie sull'intera rete** (chi va da casa al lavoro): chi guarda vede venti secondi di un mezzo. Le mete della gente sono di chi ne ha bisogno, e la primitiva basta.
 - **Un tick lento del modulo** (`update` ogni tanti secondi): una chiamata a tick per non fare niente; quando i moduli avranno un orologio (T854) la sveglia sarà quella.
-- **Fantasmi che si attraversano quando sono incastrati**: contro la regola 10, e chi guarda se ne accorge.
+- **Fantasmi che si attraversano quando sono incastrati**: contro la regola 10, e chi guarda se ne accorge. Dove nessuno guarda, chi si aspetta a vicenda semplicemente non c'è più.
 - **Un autobus che inverte in un incrocio in tante manovre**: provato, negli incroci veri coi lampioni agli angoli non ci sta. Al capolinea resta con le porte aperte finché qualcuno guarda.
 
 ## Conseguenze

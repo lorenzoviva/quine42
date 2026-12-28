@@ -357,8 +357,9 @@ describe('dove si parcheggia', () => {
       const [across, along] = LANDCRAFT[kind].tiles, spot = vehicleSpot(from(-4), [across, along], [9, 2])!;
       expect(Math.min(...spotTiles(spot, [across, along], S).map((i) => Math.floor(i / S))) + 4, kind).toBeGreaterThanOrEqual(CORNER);
       expect(passage(g, spot, across, along), kind).toBeGreaterThanOrEqual(PASSAGE);
-      // Where the whole street is by a crossing, as before.
-      expect(vehicleSpot(from(9), [across, along], [9, 2]), kind).toEqual(vehicleSpot(g, [across, along], [9, 2]));
+      // Where the whole street is by its crossings, as far from both as there is room.
+      const short: SpotGround = { ...g, crossing: (_c, r) => Math.max(0, Math.min(r, S - 1 - r)) }, mid = vehicleSpot(short, [across, along], [9, 2])!;
+      expect(Math.abs(mid.y - S / 2), kind).toBeLessThanOrEqual(1);
     }
   });
 

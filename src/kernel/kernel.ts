@@ -62,7 +62,7 @@ import { dueNets, ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises,
 import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readPoints, readRideOptions, readRoadWay, readWheelOptions, rideTarget, ROADS, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { besideLine, clearing, COURSE, type Clear, type Course } from './wheelway';
 import { RIDE, ROAD_WORDS, WheelRides, type Driven, type HullBox, type OnFoot, type RideEvent, type Rolling } from './wheelrides';
-import { carriageway, nearSegment, placeRoads, roadLaid, STOP_SPOT, stopsOf, type RoadNode, type RoadPiece } from './roads';
+import { fieldArms, carriageway, nearSegment, placeRoads, roadLaid, STOP_SPOT, stopsOf, type RoadNode, type RoadPiece } from './roads';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
@@ -5736,7 +5736,10 @@ export class Kernel {
     };
     const open = this.openTiles(ch, result);
     const nodes = ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([dx, dy], k) => ({ x: ch.cx + dx, y: ch.cy + dy, q: 3 - k, node: nets?.node(ch.cx + dx, ch.cy + dy) })).map((n) => ({ ...n, arms: crossingArms(n.node?.arms) }));
-    for (const n of nodes) if (n.node?.master) (this.noteStops(n.x, n.y, n.node), this.noteLineStop(n.x, n.y, n.node));
+    for (const n of nodes) {
+      if (n.node?.master) (this.noteStops(n.x, n.y, n.node), this.noteLineStop(n.x, n.y, n.node));
+      else if (nets && !n.node && fieldArms(nets, ch.cx, ch.cy, n.x, n.y).length > 2) this.noteLineStop(n.x, n.y);
+    }
     const armsAt = (x: number, y: number) => nodes.find((n) => n.x === x && n.y === y)!.arms;
     const { doors, mouths } = seat ? this.spotDoors(ch, result, seat) : { doors: new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors)]), mouths: new Set<number>() };
     // The mouth of a lane keeps the kerb before it clear; a front paved all along is no mouth (T739): one gets to it anywhere.
@@ -6013,10 +6016,11 @@ export class Kernel {
       this.stopsKnown.set(`${net}|${x},${y}`, { kind: level === 'ground' ? 'stop' : 'mouth', name: level === 'ground' ? `${kind.section.some((s) => s.strip === 'roadway') ? SIGN_WORDS.halt : SIGN_WORDS.stop} (${name[0].toLowerCase()}${name.slice(1)})` : name, x: x * S, y: y * S, r: S / 2, net });
     }
   }
-  /** The stop of the line of the main roads at the node of a ward (T839), as the signs name it: by the first word of what runs on it. */
-  private noteLineStop(x: number, y: number, node: NetNode): void {
+  /** The stop of the line of the main roads at the node of a ward (T839), as the signs name it: by the first word of what runs on it. `node`: none where only ways of the field meet (`fieldArms`). */
+  private noteLineStop(x: number, y: number, node?: NetNode): void {
     const line = this.modules.get(this.lineRide() ?? '')?.manifest, S = this.config.chunkSize;
-    if (!line || !node.arms.some((a) => a.seat.level === 'ground' && carriageway(a.seat.section) && this.netKinds().find((k) => k.id === a.seat.net)?.route === 'wards')) return;
+    const main = (a: NetNode['arms'][number]) => a.seat.level === 'ground' && !!carriageway(a.seat.section) && this.netKinds().find((k) => k.id === a.seat.net)?.route === 'wards';
+    if (!line || (node && !node.arms.some(main))) return;
     const name = rideHead(bareName(line.name)).split(/\s/)[0].toLowerCase();
     this.stopsKnown.set(`${LINE_SPOT}|${x},${y}`, { kind: 'stop', name: `${SIGN_WORDS.halt} (${name})`, x: x * S, y: y * S, r: S / 2, net: LINE_SPOT });
   }
@@ -6044,7 +6048,8 @@ export class Kernel {
     this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
     try {
       const at = nets.masterNode(best.i, best.j), node = at && nets.node(at[0], at[1]);
-      if (node) (this.noteStops(at![0], at![1], node), this.noteLineStop(at![0], at![1], node));
+      if (node?.arms.length) (this.noteStops(at![0], at![1], node), this.noteLineStop(at![0], at![1], node));
+      else if (at && fieldArms(nets, at[0], at[1], at[0], at[1]).length > 2) this.noteLineStop(at[0], at[1]);
       this.stopWards.add(`${best.i},${best.j}`);
     } catch (e) {
       if (e !== Kernel.NET_WAIT) throw e;
@@ -15155,6 +15160,12 @@ export class Kernel {
   private tileOnFoot(ch: Chunk, tile: number): boolean {
     const ok = this.footReachOf(ch).tileOk;
     return tile >= 0 && tile < ok.length ? ok[tile] === 1 : true;
+  }
+
+  /** Whether a tile of a place is of a road, where wheels go (T839): its carriageway, its verge. */
+  private wheelsGoOn(ch: Chunk, tile: number): boolean {
+    const strip = STRIPS[(ch.seat?.strips[tile] ?? 0) - 1];
+    return strip !== undefined && WHEEL_STRIPS.has(strip);
   }
 
   /**
@@ -25928,6 +25939,9 @@ export class Kernel {
     const row = Math.floor(ry + oy);
     const pc = this.wandererCarpet();
     if (Math.hypot(col + 0.5 - pc.x, row + 0.5 - pc.y) > 2.6) {
+      // What is long is at hand where its side is (T839): a bus clicked on the face one sees, from the sidewalk on its other side.
+      const ride = this.ecs.query('vehicle').find((id) => this.hullAway(id, rx + ox, ry + oy) === 0 && this.hullAway(id, pc.x, pc.y) <= BOARD_REACH);
+      if (ride !== undefined) return this.openTileMenu(Math.floor(pc.x), Math.floor(pc.y), ride), true;
       this.message('Troppo lontano: avvicinati.');
       return false;
     }
@@ -31333,6 +31347,7 @@ export class Kernel {
       homesIn: (place) => k.homesIn(place as Chunk),
       lotOnFoot: (place, lotIndex) => k.lotOnFoot(place as Chunk, lotIndex),
       tileOnFoot: (place, tile) => k.tileOnFoot(place as Chunk, tile),
+      wheelsGo: (place, tile) => k.wheelsGoOn(place as Chunk, tile),
       crossings: () => k.loadedCrossings(),
       // A place of the people is always one of the kernel's chunks: the port hands out no other.
       saveChunkSoon: (ch) => k.saveChunkSoon(ch as Chunk),

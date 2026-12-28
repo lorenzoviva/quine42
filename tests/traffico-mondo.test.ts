@@ -27,6 +27,8 @@ interface Inner {
   walkerNow(id: Id): OnFoot | undefined;
   vehicleSpec(id: Id): { kind?: string } | undefined;
   netRoadsSeen(x: number, y: number, r: number): Road[];
+  wheelsGoOn(place: unknown, tile: number): boolean;
+  npc: { places: { placeFor(id: Id, who: { name: string }, where: string, activity: string): { x: number; y: number } | undefined } };
 }
 const inner = (k: Kernel) => k as unknown as Inner;
 
@@ -161,6 +163,26 @@ describe('una città per mille secondi (T839)', () => {
     expect(k.faults.list()).toEqual([]);
   });
 
+  it('nessuno ha il suo posto in mezzo a una strada: si legge, si parla, si mangia altrove', () => {
+    const S = k.config.chunkSize;
+    let asked = 0, roads = 0;
+    for (const ch of [...k.chunks.values()].filter((c) => c.stage === 'planned')) {
+      if (!Array.from({ length: S * S }, (_, i) => i).some((i) => K.wheelsGoOn(ch, i))) continue;
+      roads++;
+      const id = k.spawnModuleEntity(k.modules.get('npc.villager')!, ch.cx * S + 9, ch.cy * S + 9, ch.key)!;
+      for (const name of ['Ada', 'Bruno', 'Carla', 'Dino'])
+        for (const [where, activity] of [['square', 'chat'], ['square', 'read'], ['work', 'work'], ['fields', 'eat']]) {
+          const at = K.npc.places.placeFor(id, { name }, where, activity);
+          if (!at) continue;
+          asked++;
+          expect(K.wheelsGoOn(ch, (Math.floor(at.y) - ch.cy * S) * S + Math.floor(at.x) - ch.cx * S), `${ch.key} ${name} ${where} ${activity}`).toBe(false);
+        }
+      k.ecs.destroy(id);
+    }
+    expect(roads).toBeGreaterThan(8);
+    expect(asked).toBeGreaterThan(100);
+  });
+
   it('vanno a destra, si fermano al rosso, aspettano chi attraversa', () => {
     expect(right).toBeGreaterThan(20 * left);
     expect(red).toEqual([]);
@@ -205,7 +227,9 @@ describe('la linea delle strade maestre (T839)', () => {
         if (s.open && !opened.has(id)) opened.set(id, k.time);
         if (s.open || !opened.has(id)) continue;
         stood.push(k.time - opened.get(id)!), opened.delete(id);
-        const [x, y] = o.left!.split(',').map(Number), wards = Math.floor(x / 72) + Math.floor(y / 72), at = o.way === 'e' || o.way === 's' ? hours.first + wards * hours.between : hours.back - wards * hours.between;
+        // Where the line ends it stands as long as somebody looks.
+        if (!o.left) continue;
+        const [x, y] = o.left.split(',').map(Number), wards = Math.floor(x / 72) + Math.floor(y / 72), at = o.way === 'e' || o.way === 's' ? hours.first + wards * hours.between : hours.back - wards * hours.between;
         late.push((((k.time - at) % hours.every) + hours.every) % hours.every);
       }
     });
@@ -227,6 +251,12 @@ describe('la linea delle strade maestre (T839)', () => {
     await run(k, 0.2);
     expect(k.actionsFor(coach!)[0]).toMatchObject({ id: 'board', label: 'Sali', enabled: true });
     expect(k.actionsFor(coach!).some((a) => a.id === 'sit' || a.id === 'helm')).toBe(false);
+    // Its menu opens wherever on it one clicks, at its far corner too.
+    const menus: Array<{ id: Id; options: Array<{ label: string }> }> = [], { ox, oy } = k.carpet()!, side = v.box[1] - 0.3, back = v.box[2] + 0.4;
+    k.bus.on('ui:actions', (m: (typeof menus)[number]) => menus.push(m));
+    expect(k.contextAt(v.pose.x + Math.cos(h) * side + Math.sin(h) * back - ox, v.pose.y - Math.sin(h) * side + Math.cos(h) * back - oy)).toBe(true);
+    expect(menus).toMatchObject([{ id: coach }]);
+    expect(menus[0].options.map((o) => o.label).join(' ')).toContain('Sali');
     k.carpet()!.active = true;
     await k.perform(coach!, 'board');
     expect(k.aboard()).toBe(coach);

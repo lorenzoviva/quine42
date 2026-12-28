@@ -9,7 +9,7 @@
 import { LUA_LIMITS, type DriveReason } from './contract';
 import { toLocal, toWorld } from './frame';
 import { turnBetween, type VehiclePose, type VehicleSpec } from './vehicle';
-import { backAlong, COURSE, courseAbout, courseAlong, courseDone, courseEnd, courseMost, coursePose, courseRest, cutLine, joinCourses, lineLength, lineStart, middleOf, plainLine, type Clear, type Course, type Plan, type Point, type Roller } from './wheelway';
+import { asternAt, backAlong, COURSE, courseAbout, courseAlong, courseDone, courseEnd, courseMost, coursePose, courseRest, cutLine, joinCourses, lineLength, lineStart, middleOf, plainLine, type Clear, type Course, type Plan, type Point, type Roller } from './wheelway';
 import { WHEELS } from './wheels';
 
 type Id = number;
@@ -30,8 +30,8 @@ export type HullBox = readonly [number, number, number, number];
 
 /**
  * The numbers of who drives by itself: how often it looks (`look`, seconds) and how finely (`step`, tiles); how much it leaves before what it stops for (`room`) and beside what it goes by
- * (`beside`, `apart` for another hull, `wide` where it thinks of how two go by each other: more than it needs when it is there, as between two places it looks at a hull that turns comes nearer); how long it carries on in its mind the steps of who walks (`foresee`) and how much later it thinks they may be there (`late`), under what pace they
- * stand (`stands`, tiles a second); how long it stands behind something before it goes round it (`patience`), and how long one must mean to stay there to be gone round, not waited for (`stays`); how finely the places where two ways meet are looked for (`meet`), and up to what
+ * (`beside`, `apart` for another hull: less than a course made round it leaves, `wide` where it thinks of how two go by each other: more than it needs when it is there, as between two places it looks at a hull that turns comes nearer); how long it carries on in its mind the steps of who walks (`foresee`) and how much later it thinks they may be there (`late`), under what pace they
+ * stand (`stands`, tiles a second); how long it stands behind something before it goes round it (`patience`), how long one must mean to stay there to be gone round, not waited for (`stays`), and how much more room it leaves somebody on their feet it goes round (`berth`); how finely the places where two ways meet are looked for (`meet`), and up to what
  * angle two ways are one (`along`, radians), how near such a place one is in it (`near`) and how
  * long one is that nobody stops in the middle of (`across`, tiles: a crossing); how long who should go first may stay there without going (`yield`), how often after that one looks for a way out of
  * it (`tied`), after how long whether they wait for each other in a ring (`ring`), and for how long who went back lets the other go first (`lets`, all seconds); how far before the rails of a line it looks for its train (`rails`, seconds)
@@ -43,13 +43,14 @@ export const RIDE = {
   step: 0.5,
   room: 0.8,
   beside: 0.04,
-  apart: 0.08,
+  apart: 0.05,
   wide: 0.14,
   foresee: 2,
   late: 0.6,
   stands: 0.15,
   patience: 5,
   stays: 25,
+  berth: 0.5,
   meet: 0.75,
   near: 0.3,
   across: 14,
@@ -519,17 +520,20 @@ export class WheelRides {
   private begun(ride: Ride, way: Way, after?: Course): Making | undefined {
     const got = this.here.get(ride.id) ?? this.world.vehicle(ride.id);
     if (!got) return undefined;
-    const { ask } = way, standing = this.walkers.filter((w) => Math.hypot(w.vx, w.vy) < RIDE.stands);
-    const from = after ? courseEnd(after) : { ...got.pose };
-    // Who makes way goes where the other does not, whose hull will not be there any more; who goes round something, round it.
-    const o = { from, line: ask.line, lane: ask.lane, roller: got.roller, spec: got.spec, ...this.world.clear(ride.id, standing, way === ride.round && way.past === undefined ? ride.by : undefined) };
-    return { ride, way, ...(after ? { after } : {}), from, plan: way.past !== undefined ? this.lettingBy(ride, got, way.past, o, () => this.world.clear(ride.id, standing)) : way === ride.round || !standing.length ? (ask.turn ? courseAbout(o) : courseAlong(o)) : this.whoever(o, ask.turn, () => this.world.clear(ride.id, [])) };
+    // Who makes way goes where the other does not, whose hull will not be there any more; who goes round something, round it: round somebody with a step to spare, for they may take one.
+    const { ask } = way, again = way === ride.round, by = again && way.past === undefined ? ride.by : undefined;
+    const from = after ? courseEnd(after) : { ...got.pose }, standing = this.walkers.filter((w) => w.id === by || Math.hypot(w.vx, w.vy) < RIDE.stands);
+    const asked = (bodies: ReadonlyArray<Pick<OnFoot, 'x' | 'y' | 'r'>>) => ({ from, line: ask.line, lane: ask.lane, roller: got.roller, spec: got.spec, ...this.world.clear(ride.id, bodies, by) });
+    const o = asked(standing), plan = ask.turn ? courseAbout : courseAlong;
+    const made = way.past !== undefined ? this.lettingBy(ride, got, way.past, o, () => this.world.clear(ride.id, standing))
+      : standing.some((w) => w.id === by) ? this.eitherWay(plan, asked(standing.map((w) => (w.id === by ? { ...w, r: w.r + RIDE.berth } : w))), () => o)
+      : again || !standing.length ? plan(o) : this.eitherWay(plan, o, () => asked([]));
+    return { ride, way, ...(after ? { after } : {}), from, plan: made };
   }
 
-  /** The course of a way round who stands there; where there is none, as if nobody did: they may be gone by then, and before them it stops. */
-  private *whoever(o: Parameters<typeof courseAlong>[0], turn: boolean, alone: () => ReturnType<RoadWorld['clear']>): Plan<Course | undefined> {
-    const plan = turn ? courseAbout : courseAlong;
-    return (yield* plan(o)) ?? (yield* plan({ ...o, ...alone() }));
+  /** The course of a way as it is asked, round who stands there; where there is none, as it is asked else: as if nobody did, who may be gone by then (before them it stops), or nearer to them. */
+  private *eitherWay(plan: typeof courseAlong, ask: Parameters<typeof courseAlong>[0], otherwise: () => typeof ask): Plan<Course | undefined> {
+    return (yield* plan(ask)) ?? (yield* plan(otherwise()));
   }
 
   private planned(r: Ride, way: Way, k: number, course: Course | undefined): void {
@@ -663,6 +667,9 @@ export class WheelRides {
     const { patience } = r.ways[0].ask, o = r.by !== undefined ? this.rides.get(r.by) : undefined;
     if (o && r.still > RIDE.yield && this.world.now() >= (r.tied ?? 0)) {
       r.tied = this.world.now() + RIDE.tied;
+      // Going astern on its way, one that is behind it makes room.
+      const astern = r.why === 'there' ? asternAt(r.ways[0].course!, r.s) : 0;
+      if (astern && this.makesRoom(o, astern + RIDE.room)) return;
       if ((r.why === 'there' && (this.givesBack(r, o) || this.letsBy(r, o))) || (r.still > RIDE.ring && this.unties(r))) return;
     }
     if (r.round || r.held < patience) return;
@@ -670,7 +677,13 @@ export class WheelRides {
     const rest = this.rest(r, got);
     const queue = !!o && !this.stays(o) && Math.abs(turnBetween(got.pose.heading, this.here.get(o.id)?.pose.heading ?? 0)) < RIDE.along;
     if (r.why !== 'there' || queue || lineLength(rest) < 1) return this.hold(r);
-    r.round = { ask: { ...r.ways[0].ask, line: rest, start: false, across: 0 }, from: 0, rails: [], ...(r.ways[0].told ? { told: true as const } : {}) };
+    r.round = this.anew(r, rest);
+  }
+
+  /** The way it is on, to be gone another way from where it is: before the light it stands at, if it is still there, and before the crossing; else that is behind it. */
+  private anew(r: Ride, line: readonly Point[]): Way {
+    const { ask, gate, told } = r.ways[0], before = r.s < RIDE.room;
+    return { ask: { ...ask, line, start: false, across: before ? ask.across : 0 }, from: 0, rails: [], ...(before && gate !== undefined ? { gate } : {}), ...(told ? { told } : {}) };
   }
 
   /** What is left of the middle of the road on the way a rider is on, to be gone another way; nothing of a turn, which half done is not begun again. */
@@ -779,7 +792,7 @@ export class WheelRides {
     const size = (x: Rolling) => x.roller.width * x.roller.length;
     if ((r.firm ?? 0) > now) return false;
     if (o.by === r.id && (o.firm ?? 0) <= now && lineLength(this.rest(o, b)) >= 1 && (size(b) < size(a) - 1e-6 || (size(b) < size(a) + 1e-6 && o.id < r.id))) return false;
-    r.round = { ask: { ...r.ways[0].ask, line, start: false, across: 0 }, from: 0, rails: [], past: o.id, ...(r.ways[0].told ? { told: true as const } : {}) };
+    r.round = { ...this.anew(r, line), past: o.id };
     return true;
   }
 

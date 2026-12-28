@@ -344,8 +344,8 @@ export const SPOT_MARGIN = 0.25;
 export const PASSAGE = 2.5;
 
 /**
- * How far from the middle of a crossing one parks by the road, where there is room farther on (T839, tiles): nearer is where those who drive wait for it, and beside what is parked they
- * would wait in the lane of who comes out of it.
+ * How far from the middle of a crossing one parks by the road (T839, tiles), or as far as there is room: nearer is where those who drive wait for it, and beside what is parked they would
+ * wait in the lane of who comes out of it.
  */
 export const CORNER = 12;
 
@@ -463,12 +463,12 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (out![c + r * S] && c + wide - 1 <= c1 && r + wide - 1 <= r1) return true;
     return false;
   };
-  type Candidate = { spot: VehicleSpot; boards: boolean; clear: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
-  // By the road and out of the mouths of its crossings.
-  const clear = (park: number, c0: number, c1: number, r0: number, r1: number): boolean => {
-    if (!g.crossing || park < 2) return false;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (g.crossing(c, r) < CORNER) return false;
-    return true;
+  type Candidate = { spot: VehicleSpot; boards: boolean; corner: number; park: number; d: number; n: number; box: [number, number, number, number] };
+  /** How far by the road from the mouths of its crossings, as far as it matters; 0 off the road. */
+  const corner = (park: number, c0: number, c1: number, r0: number, r1: number): number => {
+    let near = g.crossing && park >= 2 ? CORNER : 0;
+    for (let r = r0; near && r <= r1; r++) for (let c = c0; c <= c1; c++) near = Math.min(near, Math.floor(g.crossing!(c, r)));
+    return near;
   };
   const found: Candidate[] = [];
   for (const heading of [0, Math.PI / 2]) {
@@ -491,11 +491,11 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
       const d = near ? Math.hypot(x - (near[0] + 0.5), y - (near[1] + 0.5)) : 0;
       const park = g.street ? parking(g, open, { x, y, heading }, across, along, [c0, c1, r0, r1]) : 0;
       if (park === undefined) continue;
-      found.push({ spot: { x, y, heading }, boards, clear: clear(park, c0, c1, r0, r1), park, d, n: found.length, box: [c0, c1, r0, r1] });
+      found.push({ spot: { x, y, heading }, boards, corner: corner(park, c0, c1, r0, r1), park, d, n: found.length, box: [c0, c1, r0, r1] });
     }
   }
   // Boarded from the ground, parked as it would be, the nearest, the first: the same order as before T678 where nothing parks.
-  found.sort((a, b) => Number(b.boards) - Number(a.boards) || Number(b.clear) - Number(a.clear) || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
+  found.sort((a, b) => Number(b.boards) - Number(a.boards) || b.corner - a.corner || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
   if (!g.way || !found.length) return found[0]?.spot;
   // The way (rule 10): the tiles one walks, each part of them still one part without the hull's tiles.
   const way = new Uint8Array(S * S);

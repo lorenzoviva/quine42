@@ -8,7 +8,7 @@ import { turnBetween, vehicleSpecOf, type VehiclePose } from '../src/kernel/vehi
 import { awayFrom, hullsMeet, itinerary, passing, RIDE, WheelRides, type HullBox, type OnFoot, type RideAsk, type RideEvent, type RoadWorld, type Rolling } from '../src/kernel/wheelrides';
 import { axleAt, besideLine, clearing, COURSE, courseAbout, courseAlong, courseEnd, coursePose, curvesTo, cutLine, lineLength, lineStart, made, roundLine, type Course, type CourseAsk, type Point, type Roller } from '../src/kernel/wheelway';
 import { wheelsOf } from '../src/kernel/wheels';
-import { TILE_LAND, WorldNets, type NetSide, type NetSource } from '../src/kernel/worldnet';
+import { TILE_LAND, WorldNets, type NetSide, type NetSource, type NetsView } from '../src/kernel/worldnet';
 import { referenceTypes } from './reti-mondo-criteri';
 
 type Id = number;
@@ -345,6 +345,15 @@ describe('chi va da sé', () => {
       w.run(20);
       expect(w.at.get(1)!.pose.x).toBeGreaterThan(20);
     }
+    // One that stays there past it (a bus at the end of its line) is gone round, from the line, and never at red.
+    const b = new Roads();
+    b.add(2, [[8, 0], [30, 0]], { stand: 600 });
+    b.add(1, [[-24, 0], [-7, 0]]);
+    b.add(1, [[-7, 0], [40, 0]], { after: true, start: false, across: 14, gate: { from: 0, open: 14, every: 38 } });
+    let red = false;
+    b.run(60, (r) => ((p, on) => (red ||= p.x > -6.5 && p.x < -4 && on > 14.2 && on < 37.8))(r.at.get(1)!.pose, r.t % 38));
+    expect(red).toBe(false);
+    expect(b.at.get(1)!.pose.x).toBeCloseTo(40, 0);
     // Who goes on before it is no reason to wait.
     const w = new Roads();
     w.add(2, [[-7, 0], [40, 0]]);
@@ -606,6 +615,16 @@ describe('le strade di un luogo', () => {
     // Where it bends it goes on; at the foot of a T it ends.
     expect(lineComes(node('1,0', 0, 3), 0, () => true)).toBe(true);
     expect([0, 1, 3].map((side) => lineComes(node('1,0', 0, 1, 3), side as NetSide, () => true))).toEqual([true, true, false]);
+  });
+
+  it('in aperta campagna tre vie del campo che si incontrano sono il nodo di una contrada, con le sue fermate; due no', () => {
+    // No seat on a border, so no node of its own: only the ways that end there.
+    const { section } = referenceTypes(['net.road'])[0], way = (x1: number, y1: number) => ({ id: `w${x1},${y1}`, net: 'net.road', x0: 18, y0: 0, x1, y1, section, half: 3, works: [] });
+    const view = (...ways: Array<ReturnType<typeof way>>) => ({ S: 18, seatsOn: () => [], node: () => undefined, waysNear: () => ways }) as unknown as NetsView;
+    const got = placeRoads(view(way(0, 0), way(36, 0), way(18, -18)), 1, 0);
+    expect(got.nodes).toEqual([{ key: '1,0', main: true, ways: 3, arms: [{ net: 'net.road', side: 0 }, { net: 'net.road', side: 1 }, { net: 'net.road', side: 2 }] }]);
+    expect(stopsOf(got.nodes[0], got.pieces, () => true)).toHaveLength(3);
+    expect(placeRoads(view(way(0, 0), way(36, 0)), 1, 0).nodes).toEqual([]);
   });
 
   it('dove le banchine di una stazione attraversano l’incrocio le ruote non passano: ogni strada finisce prima, da sé', () => {

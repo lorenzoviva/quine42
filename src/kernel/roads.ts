@@ -72,6 +72,15 @@ function platformsAt(node: NetNode | undefined, side: NetSide): number {
   return Math.max(0, ...across.map((a) => a.seat.half));
 }
 
+/**
+ * The ways of the field wheels go on that end at a corner, as a place beside it has them: where the main roads meet away from every town the corner has no node of its own, and three of them or
+ * more are those of the node of a ward (a way goes from ward to ward, and meets others nowhere else).
+ */
+export function fieldArms(nets: NetsView, cx: number, cy: number, x: number, y: number): RoadNode['arms'] {
+  const S = nets.S, ends = (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && ![...w.works].some((k) => workApart(k)) && endsAt(w, x * S, y * S));
+  return ends.map((w) => ({ net: w.net, side: sideOf(w, x * S, y * S) }));
+}
+
 /** The roads of a place (the header): along its four sides, at the bends of its four corners, and the pieces of the ways of the field near it. */
 export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: RoadPiece[]; nodes: RoadNode[] } {
   const S = nets.S, pieces: RoadPiece[] = [], nodes: RoadNode[] = [], onGround = (works: Iterable<number>) => ![...works].some((w) => workApart(w));
@@ -87,9 +96,10 @@ export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: Ro
   const bends = CORNERS.map(([dx, dy]) => {
     const node = nets.node(cx + dx, cy + dy);
     const arms = (node?.arms ?? []).filter((a) => a.seat.level === 'ground' && carriageway(a.seat.section) && onGround(a.seat.works));
-    const met = node ? (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && onGround(w.works) && endsAt(w, node.x * S, node.y * S)) : [];
+    const met = fieldArms(nets, cx, cy, cx + dx, cy + dy), key = `${cx + dx},${cy + dy}`;
+    if (!node && met.length > 2) nodes.push({ key, main: true, ways: met.length, arms: met });
     if (node) {
-      const key = `${cx + dx},${cy + dy}`, all = [...arms.map((a) => ({ net: a.seat.net, side: a.side })), ...met.map((w) => ({ net: w.net, side: sideOf(w, node.x * S, node.y * S) }))];
+      const all = [...arms.map((a) => ({ net: a.seat.net, side: a.side })), ...met];
       const ends = all.filter((a) => platformsAt(node, a.side)), on = all.filter((a) => !ends.includes(a));
       nodes.push({ key, main: !!node.master, ways: on.length, arms: on }, ...ends.map((a) => ({ key: `${key}:${a.side}`, main: !!node.master, ways: 1, arms: [a] })));
     }

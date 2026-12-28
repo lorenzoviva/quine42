@@ -294,11 +294,14 @@ export class Places {
     const tile = (i: number) => ({ x: ch.cx * S + (i % S) + 0.5, y: ch.cy * S + Math.floor(i / S) + 0.5 });
     const free = (i: number) => !this.host.palette[ch.tiles[i]]?.solid;
     const onFootTile = (i: number) => this.host.tileOnFoot?.(ch, i) !== false;
+    // Nobody settles where wheels go (T839), to read or to talk in the middle of a road, as long as there is anywhere else.
+    const offRoad = (i: number) => onFootTile(i) && this.host.wheelsGo?.(ch, i) !== true;
     const onFootLot = (lotIndex: number) => this.host.lotOnFoot?.(ch, lotIndex) !== false;
     const around = (i: number, pred: (t: TerrainDef | undefined) => boolean) => [i - 1, i + 1, i - S, i + S].some((n) => n >= 0 && n < S * S && pred(this.host.palette[ch.tiles[n]]));
     const pickTile = (pred: (i: number) => boolean) => {
       const list: number[] = [];
-      for (let i = 0; i < S * S; i++) if (free(i) && onFootTile(i) && pred(i)) list.push(i);
+      for (let i = 0; i < S * S; i++) if (free(i) && offRoad(i) && pred(i)) list.push(i);
+      if (!list.length) for (let i = 0; i < S * S; i++) if (free(i) && onFootTile(i) && pred(i)) list.push(i);
       if (!list.length) for (let i = 0; i < S * S; i++) if (free(i) && pred(i)) list.push(i);
       return list.length ? tile(list[h % list.length]) : undefined;
     };
@@ -381,7 +384,9 @@ export class Places {
       const hasPath = !!this.host.palette[path] && ch.tiles.includes(path);
       const centre = (S * S) / 2 + S / 2;
       let best = -1;
-      if (hasPath) for (let i = 0; i < S * S; i++) if (onFootTile(i) && ch.tiles[i] === path && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      if (hasPath) for (let i = 0; i < S * S; i++) if (offRoad(i) && ch.tiles[i] === path && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      if (best < 0) for (let i = 0; i < S * S; i++) if (offRoad(i) && free(i) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      if (best < 0 && hasPath) for (let i = 0; i < S * S; i++) if (onFootTile(i) && ch.tiles[i] === path && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
       if (best < 0) for (let i = 0; i < S * S; i++) if (onFootTile(i) && free(i) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
       if (best < 0) for (let i = 0; i < S * S; i++) if ((hasPath ? ch.tiles[i] === path : free(i)) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
       if (best >= 0) return tile(best);
@@ -391,10 +396,14 @@ export class Places {
     if (asleep) {
       const path = this.host.pathCode();
       const ground: Spot[] = [];
-      for (let i = 0; i < S * S; i++) if (free(i) && onFootTile(i) && ch.tiles[i] !== path) ground.push(tile(i));
+      for (let i = 0; i < S * S; i++) if (free(i) && offRoad(i) && ch.tiles[i] !== path) ground.push(tile(i));
       if (ground.length) return this.lieDown(id, identity, ground, h, [], soft);
     }
     // Work outdoors (fields, woods, flock): a free spot of their place on the foot network, always the same.
+    for (let k = 0; k < 40; k++) {
+      const i = (h + k * 7919) % (S * S);
+      if (free(i) && offRoad(i)) return tile(i);
+    }
     for (let k = 0; k < 40; k++) {
       const i = (h + k * 7919) % (S * S);
       if (free(i) && onFootTile(i)) return tile(i);
