@@ -78,7 +78,7 @@ import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightF
 import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, saysAsMenu, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
 import { bodySeatOf, marksSeats, saysSeats, SEAT_LIMITS, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
 import { isPosture, type Posture } from '../mj/posture';
-import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type DriveReason, type KernelEvent, type PanelReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
+import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type DriveReason, type KernelEvent, type PanelReason, type PayReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -166,7 +166,8 @@ import { designMechanic, mechanicDraft, type CaseScene, type MechanicContext, ty
 import { knownLibrary, libraryLines } from './libraries';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_GLANCE_TASK, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeGlances, writeRepertoires, type Identity, type Pack } from './agents/content';
+import { amountSaid, CURRENCY_FILE, currencyErrors, currencyFrom, currencyLine, currencyModule, mayBeMoney, MONEY_PACK, pay, readCurrency, saidCurrency, type Currency, type WorldCurrency } from './currency';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_CURRENCY_TASK, toItemDef, writeMoney, LIBRARY_GLANCE_TASK, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeGlances, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, WAYS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
@@ -1835,6 +1836,12 @@ export class Kernel {
         const v = bonus?.[name] ?? bonus?.[internalName('bonus', name)] ?? bonus?.[italianName('bonus', name)];
         return typeof v === 'number' && Number.isFinite(v) ? v : 0;
       },
+      // The money of the world (T855, ADR-0463): read, and a price paid whole or not at all; the kernel counts, so that no coin is born of it.
+      currency: () => {
+        const c = this.currency();
+        return c && flat(c.barter ? { barter: true } : { barter: false, unit: c.unit, one: c.one, coins: c.coins.map((x) => ({ ...x })) });
+      },
+      pay: (id, price, item, n) => (typeof id === 'number' ? this.payFrom(id, price, typeof item === 'string' ? item : undefined, n) : 'who'),
       slot_get: (panel, slot) => this.slots()[panel]?.[slot]?.item ?? undefined,
       // A panel opened to the wanderer who acts, or closed (T782, ADR-0430): the kernel says to whom, from what, how often.
       panel_open: (user, panel, entity) => this.panelAsked(user, panel, entity),
@@ -18013,6 +18020,32 @@ export class Kernel {
     return addItem(inv, item, n, this.itemSpec(item));
   }
 
+  /** The money of the world (T855, ADR-0463), with the coins that are things of it; undefined where it does not say. */
+  currency(): Currency | undefined {
+    const said = saidCurrency([...this.modules.values()].map((m) => m.manifest));
+    return said === undefined ? undefined : readCurrency(said, (id) => this.coinName(id));
+  }
+
+  /** The name of an item that may be money: one of the world, that holds nothing (what is in it would go with it). */
+  private coinName(id: string): string | undefined {
+    const d = this.content.items.get(id);
+    return d && !d.container ? d.name : undefined;
+  }
+
+  /** A price taken from what somebody carries, with the change and the thing bought (T855): all of it, or nothing moves and why. */
+  private payFrom(id: Id, price: unknown, item: string | undefined, n: unknown): true | PayReason {
+    if (this.mirror) return 'who';
+    const inv: Inventory | undefined = this.ecs.get(id, 'inventory');
+    const after = pay(inv, this.currency(), price, item, n, (i) => this.itemSpec(i));
+    if (typeof after === 'string') return after;
+    // The same object, whoever holds it: only what is in it changes.
+    inv!.slots = after.slots;
+    inv!.equipped = after.equipped;
+    if (after.worn) inv!.worn = after.worn;
+    else delete inv!.worn;
+    return true;
+  }
+
   /** An individual already walks the loaded world. */
   private uniqueTaken(m: ModuleEntry): boolean {
     return !!m.manifest.unique && this.ecs.query('module').some((id) => this.ecs.get(id, 'module').id === m.manifest.id);
@@ -28316,7 +28349,7 @@ export class Kernel {
     if (t === DISTRIBUTIONS_TASK) return `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
     if (t === ROLE_INTERIOR_TASK) return 'world/style.md';
     if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
-    if (t.startsWith('content.')) return 'modules/items.base/manifest.json';
+    if (t.startsWith('content.') || t === LIBRARY_CURRENCY_TASK) return 'modules/items.base/manifest.json';
     if (t === 'action.judge') return 'modules/core.effects/logic.lua';
     if (t === 'spell.name') return this.files['modules/magic.spells/manifest.json'] ? 'modules/magic.spells/manifest.json' : 'modules/magic.runes/manifest.json';
     // The Scenografo works where the models are, in the Artist's house (T410).
@@ -30242,7 +30275,7 @@ export class Kernel {
     const sounds = [...this.worldSounds()].filter(([, p]) => !this.isBrought(p.id) && !this.broken.has(p.id) && !this.unsaved.has(`models/${p.id}.xml`)).map(([name]) => name);
     // The libraries of the world (T789); one that came in a bundle is for the modules of that bundle alone. To who mends a module, those it uses.
     const libraries = [...this.modules.values()].filter((m) => m.manifest.kind === 'library' && (uses ? uses.includes(m.manifest.id) : !m.manifest.bundle) && !fromWanderer(m)).flatMap((m) => libraryLines(m.manifest));
-    return buildEngineerContext(items, placeables, { hint, sounds, libraries });
+    return buildEngineerContext(items, placeables, { hint, sounds, libraries, money: currencyLine(this.currency()) });
   }
 
   /**
@@ -31933,7 +31966,7 @@ export class Kernel {
    * actions of the things, the terrains and the items that want something carried, the slots of the mechanics' panels, what can be cut,
    * the materials of the building sites, what the missions wait for, whether the world counts the breath.
    */
-  useWorld(extra: readonly Recipe[] = []): UseWorld {
+  useWorld(extra: readonly Recipe[] = [], coins?: WorldCurrency): UseWorld {
     const wants: Array<{ label: string; on: string; requires: string }> = [];
     let cuttable = false;
     for (const m of this.modules.values()) {
@@ -31950,7 +31983,12 @@ export class Kernel {
       const q = pl.quest;
       if (q && q.state !== 'completed' && q.goal.type === 'bring' && q.goal.item) awaited.set(normName(q.goal.item), q.goal.to ?? q.from);
     }
+    // What one pays with (T855): the coins of the world, and those of a pack that brings its money with it.
+    const now = this.currency();
+    const money = new Map(now && !now.barter ? now.coins.map((c) => [c.item, c.value === 1 && normName(c.name) === normName(now.one) ? '' : amountSaid(c.value, now)]) : []);
+    if (coins?.coins) for (const c of coins.coins) money.set(c.item, amountSaid(c.value, { unit: coins.unit!, one: coins.one! }));
     return {
+      money,
       recipes: [...this.content.recipes, ...extra],
       jobs: this.jobPrograms(),
       wants,
@@ -32003,7 +32041,7 @@ export class Kernel {
   /** What of a pack of new things has no use (the validator's rule, T489): by id, the reason. */
   private refusedUses(pack: Pack & { declared?: Map<string, DeclaredUse> }): Map<string, string> {
     this.settleActions(pack.items);
-    return this.validator.validateItemUses(pack.items, this.useWorld(pack.recipes), pack.declared);
+    return this.validator.validateItemUses(pack.items, this.useWorld(pack.recipes, pack.currency), pack.declared);
   }
 
   /**
@@ -32017,7 +32055,7 @@ export class Kernel {
       return new Map();
     }
     const gone = new Map<string, string>();
-    for (let more = refused; more.size; more = this.validator.validateItemUses(pack.items, this.useWorld(pack.recipes), pack.declared)) {
+    for (let more = refused; more.size; more = this.validator.validateItemUses(pack.items, this.useWorld(pack.recipes, pack.currency), pack.declared)) {
       for (const [id, why] of more) gone.set(id, why);
       pack.items = pack.items.filter((d) => !gone.has(d.id));
       pack.recipes = pack.recipes.filter((r) => ![r.output.item, ...r.inputs.map((i) => i.item), ...(r.tools ?? [])].some((id) => gone.has(id)));
@@ -32136,15 +32174,18 @@ export class Kernel {
   }
 
   /** The world grows as it is explored: a new pack of items, recipes and loot (text only, cheap). */
-  async growContent(reason: string, count = 16, force = false, chi?: string): Promise<boolean> {
+  async growContent(reason: string, count = 16, force = false, chi?: string, opts: { currency?: boolean } = {}): Promise<boolean> {
     if (this.growing || (!force && (this.packsUsed >= this.budgetCap('maxPacks') || this.paceHeld() || this.ai.name === 'offline'))) return false;
     this.growing = true;
     this.packsUsed++;
     try {
       const tags = [...new Set([...this.content.items.values()].flatMap((d) => d.tags))].slice(0, 30);
-      const raw = await itemPack(this.council, { count, existing: [...this.content.items.values()].map((d) => d.name), hints: [...this.wanted].map((id) => this.itemInfo(id).name), tags, places: this.wearPlaces(), breath: this.config.nature.oxygen, ...(chi ? { chi } : {}) });
+      const raw = await itemPack(this.council, { count, existing: [...this.content.items.values()].map((d) => d.name), hints: [...this.wanted].map((id) => this.itemInfo(id).name), tags, places: this.wearPlaces(), breath: this.config.nature.oxygen, ...(opts.currency ? { currency: true } : {}), ...(chi ? { chi } : {}) });
       const known = new Map([...this.content.items.values()].map((d) => [normName(d.name), d.id]));
       const pack = assemblePack(raw, known, new Set(this.content.items.keys()));
+      // The money of the world (T855), said with its things: with the coins of the pack; what does not hold is asked again by itself (`writeCurrency`).
+      const money = opts.currency ? this.currencyIn(raw.currency, pack.items) : undefined;
+      if (money?.currency) pack.currency = money.currency;
       // Every thing with a use the world knows (T489, ADR-0251): what has none goes, with the recipes it was in, and the Narrator hears why.
       const refused = this.refusedUses(pack);
       if (refused.size) {
@@ -32172,7 +32213,11 @@ export class Kernel {
       while (this.repo.working[`modules/items.pacco-${n}/manifest.json`]) n++;
       this.writePack(`modules/items.pacco-${n}/manifest.json`, { id: `items.pacco-${n}`, name: `Pacchetto ${n}`, description: `Oggetti scritti dal Concilio (${reason}).` }, pack, PACK_WRITERS);
       this.writeWorldLexiconWords(raw.lexicon, 'content.items');
+      // A coin that went for some other fault (a name of Earth) takes the money with it: it is asked again.
+      const held = pack.currency && this.currencyFaults(pack.currency, pack.items);
+      if (pack.currency && !held?.length) this.repo.write(CURRENCY_FILE, currencyModule(pack.currency), 'content.items');
       this.applyFiles({ ...this.repo.working });
+      if (opts.currency && this.currency() === undefined) this.currencyWhy = [...(money?.why ?? []), ...(held ?? [])].join('; ');
       const c = this.commitContent(`contenuti: pacchetto ${n} (${pack.items.length} oggetti, ${pack.recipes.length} ricette)`, 'content.items', 'narrator');
       this.council.say('kernel', 'approva', `pacchetto ${n}: ${pack.items.length} oggetti, ${pack.recipes.length} ricette, ${Object.keys(pack.loot).length} tabelle → commit ${c.id}`);
       return true;
@@ -32183,6 +32228,73 @@ export class Kernel {
     } finally {
       this.growing = false;
     }
+  }
+
+  /** Why the money said with the things of a Genesis did not hold: `writeCurrency` asks it again with these reasons. */
+  private currencyWhy = '';
+
+  /** The money of an answer (T855) by the names of the things of the world and of these, new; or why it does not hold. */
+  private currencyIn(raw: unknown, fresh: readonly ItemDef[]): ReturnType<typeof currencyFrom> {
+    const byName = new Map([...this.content.items.values(), ...fresh].filter(mayBeMoney).map((d) => [normName(d.name), d.id]));
+    return currencyFrom(raw, (n) => byName.get(normName(n)), wordsOf(this.repo.working), languageOf(this.repo.working));
+  }
+
+  /** What of a `currency` does not hold in this world, with these things in it: its coins are things of the world that hold nothing. */
+  private currencyFaults(c: unknown, fresh: readonly ItemDef[] = []): string[] {
+    const mine = new Set(fresh.filter((d) => !d.container).map((d) => d.id));
+    return currencyErrors(c, (id) => mine.has(id) || this.coinName(id) !== undefined);
+  }
+
+  /**
+   * The money of a world that does not say it (T855, ADR-0463; `library.currency`): one light call, with the things the world has; the coins it lacks are
+   * defined in the same answer and written in a pack of their own. Of a world born before (`--rigenera moneta`), and at a Genesis whose answer did not
+   * hold. What comes back wrong goes once more with the reasons; then the world stays without, and the ledger says so. Nothing where it says it already.
+   */
+  async writeCurrency(why = '', chi: string = COMUNE): Promise<{ currency?: Currency; reason?: string }> {
+    if (this.mirror || this.readOnly() !== undefined) return { reason: 'questo mondo si legge soltanto' };
+    const has = this.currency();
+    if (has) return { currency: has, reason: 'il mondo la dice già' };
+    if (this.councilAbsent(LIBRARY_CURRENCY_TASK, chi)) return { reason: 'il Concilio non c’è' };
+    const request = 'la moneta di questo mondo';
+    let feedback = why;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let answer: Awaited<ReturnType<typeof writeMoney>>;
+      try {
+        answer = await writeMoney(this.council, { things: [...this.content.items.values()].filter((d) => d.category === 'misc' && mayBeMoney(d)).map((d) => d.name), ...(feedback ? { feedback } : {}) }, { chi });
+      } catch (e) {
+        this.council.say('narrator', 'errore', `moneta: ${(e as Error).message}`, undefined, LIBRARY_CURRENCY_TASK);
+        this.noteShortfall({ request, who: chi, agent: 'narrator', task: LIBRARY_CURRENCY_TASK, outcome: 'error', reason: (e as Error).message });
+        return { reason: (e as Error).message };
+      }
+      const taken = new Set(this.content.items.keys());
+      const fresh = answer.items.filter((r) => !this.namedExactly(r.name)).flatMap((r) => toItemDef(r, taken) ?? []);
+      const { currency, why: faults } = this.currencyIn(answer.currency, fresh);
+      const paid = new Set(currency?.coins?.map((c) => c.item));
+      const coins = fresh.filter((d) => paid.has(d.id));
+      const text = currency ? currencyModule(currency) : '';
+      const errors = [...faults, ...(currency ? [...this.validator.validateItems(coins), ...this.validator.validateFile(CURRENCY_FILE, text)] : [])];
+      if (worldOrigin(this.repo.working).nonEarth) errors.push(...[...this.validator.validateWorldItemNames(coins, { lexicon: readWorldLexicon(this.repo.working), properNames: worldProperNames(this.repo.working) }).values()].map((e) => e.reason));
+      if (currency && !errors.length) {
+        if (coins.length) this.writePack(`modules/${MONEY_PACK}/manifest.json`, { id: MONEY_PACK, name: 'Le monete', description: 'Ciò con cui si paga in questo mondo.' }, { items: coins, recipes: [], loot: {} }, LIBRARY_CURRENCY_TASK);
+        this.repo.write(CURRENCY_FILE, text, LIBRARY_CURRENCY_TASK);
+        this.applyFiles({ ...this.repo.working });
+        const now = this.currency();
+        const said = !now || now.barter ? 'si baratta' : `${now.unit}: ${now.coins.map((c) => `${c.name} (${c.value})`).join(', ')}`;
+        const c = this.commitContent(`moneta: ${said}`, LIBRARY_CURRENCY_TASK, 'narrator', chi);
+        this.council.say('narrator', 'approva', `la moneta del mondo — ${said} (commit ${c.id})`, undefined, LIBRARY_CURRENCY_TASK);
+        return { currency: now };
+      }
+      feedback = errors.join('; ').slice(0, 800);
+      this.council.say('kernel', 'scarta', `moneta: ${feedback}`, 'narrator', LIBRARY_CURRENCY_TASK);
+    }
+    this.noteShortfall({ request, who: chi, agent: 'narrator', task: LIBRARY_CURRENCY_TASK, outcome: 'invalid', reason: feedback.slice(0, 400) });
+    return { reason: feedback };
+  }
+
+  /** Whether a thing of the world has this very name (`Content.byName` also takes one that contains it). */
+  private namedExactly(name: string): boolean {
+    const n = normName(name);
+    return [...this.content.items.values()].some((d) => normName(d.name) === n);
   }
 
   /**
@@ -32683,14 +32795,17 @@ export class Kernel {
       // And its weather (T774).
       this.ambience.clear();
       if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
+      // The money of the world of before (T855): this one says its own with its things.
+      if (this.repo.working[CURRENCY_FILE] !== undefined) this.repo.write(CURRENCY_FILE, null);
       for (const p of Object.keys(this.repo.working)) if (p.startsWith(PLAYERS_DIR) || p.startsWith(HYDRO_DIR)) this.repo.write(p, null);
       this.wanted.clear();
       onProgress?.('Il Narratore scrive gli oggetti comuni del mondo');
-      if (!(await this.growContent('genesi', 30, true))) {
-        // Without a pack the world would be empty: keep the example one.
+      if (!(await this.growContent('genesi', 30, true, undefined, { currency: true }))) {
+        // Without a pack the world would be empty: keep the example one, with its money.
         for (const [p, src] of Object.entries(backup)) if (p.startsWith('modules/items.base/')) this.repo.write(p, src);
         this.applyFiles({ ...this.repo.working });
-      }
+      } else if (this.currency() === undefined) await this.writeCurrency(this.currencyWhy);
+      this.currencyWhy = '';
       this.packsUsed = 0;
       onProgress?.('Il Cartografo disegna la geografia del mondo');
       await this.drawGenesisAtlas();
@@ -33460,6 +33575,8 @@ export class Kernel {
     let measuredFloor: HabitableFloor | undefined;
     const modelMatch = /^models\/([^/]+)\.xml$/.exec(path);
     const errors = this.validator.validateFile(path, content, undefined, modelMatch ? { onFloor: (m) => { measuredFloor = m; } } : undefined);
+    // The money of the world by hand (T855): its coins are things of the world.
+    if (path === CURRENCY_FILE && !errors.length) errors.push(...this.currencyFaults((JSON.parse(content) as { currency?: unknown }).currency));
     if (errors.length && !force) return { errors, committed: false, written: false };
     this.writeCommanded(path, content);
     if (!errors.length && modelMatch && measuredFloor) {

@@ -25,6 +25,7 @@ import { alikeNames } from '../names';
 import { DEFAULT_NATURE, isVoid, repairNature, sameNature, STILL_DAY, terrainPhysics, type WorldNature } from '../nature';
 import { HYDRO_TEMPERATE, repairHydroPremises, sameHydro } from '../hydro';
 import { planetCalled } from '../planets';
+import { currencyOf, currencySummary } from '../currency';
 import { earthNameIssues, earthNamesDecision, formatWorldLexicon, readWorldLexicon, worldOrigin, worldProperNames, type EarthNameIssue, type WorldWord } from '../worldlexicon';
 
 export type AgentId = 'narrator' | 'cartographer' | 'artist' | 'sculptor' | 'physicist' | 'engineer' | 'arbiter' | 'liaison' | 'actor' | 'musician' | 'scenographer';
@@ -276,13 +277,16 @@ export function wordsOf(files: FileMap): string[] {
 export function lexiconSummary(files: FileMap): string {
   const lexicon = (files['world/lexicon.md'] ?? '').replace(/^# .*\n+/, '').trim();
   const worldWords = formatWorldLexicon(readWorldLexicon(files));
-  if (!lexicon && !worldWords) return '';
+  // What people pay with (T855): who sells says a price in it.
+  const money = currencySummary(currencyOf(files));
+  if (!lexicon && !worldWords && !money) return '';
   const own = readBible(files)?.customs ?? [];
   return [
     "## Lexicon of the world (always holds: people speak and behave like this, in every age; use it in dialogue, in things and in the bible, never explaining it)",
     lexicon,
     own.length ? `### Customs of this world\n${own.map((l) => `- ${l}`).join('\n')}` : '',
     worldWords,
+    money,
   ]
     .filter(Boolean)
     .join('\n\n');

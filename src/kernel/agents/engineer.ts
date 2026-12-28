@@ -275,7 +275,7 @@ function packLine(head: string, entries: readonly string[], budget: number): { k
 export function buildEngineerContext(
   items: readonly EngineerItemEntry[],
   placeables: readonly EngineerPlaceableEntry[],
-  opts: { hint?: string; limit?: number; sounds?: readonly string[]; libraries?: readonly string[] } = {},
+  opts: { hint?: string; limit?: number; sounds?: readonly string[]; libraries?: readonly string[]; money?: string } = {},
 ): EngineerContext {
   const limit = Math.max(200, Math.floor(opts.limit ?? ENGINEER_CONTEXT_LIMIT));
   const tokens = hintTokens(opts.hint);
@@ -342,10 +342,14 @@ export function buildEngineerContext(
   const calls = (opts.libraries ?? []).map((l) => flat(l, 400)).filter(Boolean);
   const l1 = calls.length ? packLine(LIBRARIES_HEAD, calls, Math.floor(limit / 5)) : undefined;
 
-  const avail = limit - 1 - (s1 ? s1.line.length + 1 : 0) - (l1 ? l1.line.length + 1 : 0); // '\n' between the lines
+  // Its money (T855): one line, whole or not at all, within a quarter.
+  const m1 = flat(opts.money, limit);
+  const money = m1 && m1.length <= Math.floor(limit / 4) ? `\n${m1}` : '';
+
+  const avail = limit - 1 - money.length - (s1 ? s1.line.length + 1 : 0) - (l1 ? l1.line.length + 1 : 0); // '\n' between the lines
   const placeShare = Math.max(PLACES_HEAD.length + 12, Math.floor(avail * 0.3));
   const p1 = packLine(PLACES_HEAD, orderedPlaceables, Math.min(placeShare, avail - ITEMS_HEAD.length - 12));
   const i1 = packLine(ITEMS_HEAD, orderedItems, avail - p1.line.length);
   const p2 = p1.kept.length < orderedPlaceables.length ? packLine(PLACES_HEAD, orderedPlaceables, avail - i1.line.length) : p1;
-  return { items: i1.kept, placeables: p2.kept, sounds: s1?.kept ?? [], libraries: l1?.kept ?? [], text: `${i1.line}\n${p2.line}${s1 ? `\n${s1.line}` : ''}${l1 ? `\n${l1.line}` : ''}` };
+  return { items: i1.kept, placeables: p2.kept, sounds: s1?.kept ?? [], libraries: l1?.kept ?? [], text: `${i1.line}\n${p2.line}${s1 ? `\n${s1.line}` : ''}${l1 ? `\n${l1.line}` : ''}${money}` };
 }

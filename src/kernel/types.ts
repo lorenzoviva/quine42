@@ -506,6 +506,8 @@ export interface Manifest {
   fragments?: RuneFragment[];
   /** Content packs (data modules). */
   items?: ItemDef[];
+  /** The money of the universe (T855, ADR-0463; `src/kernel/currency.ts`): of the module `world.currency`, or beside the items of a pack. */
+  currency?: import('./currency').WorldCurrency;
   recipes?: Recipe[];
   loot?: Record<string, LootTable>;
   layouts?: Record<string, EnvironmentDef>;

@@ -3,36 +3,36 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi: [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/12/2026 alle 10:05 CET, epoca 1315 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/12/2026 alle 12:16 CET, epoca 1317 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`**: Claude `week (all models)` **31 %** (reset 31/12 17:00 CET), 5h **89 %** alle 10:00 (reset **12:20 CET**); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12: **due task su Claude insieme, con parsimonia** («Regole attive»).
-- **Il conto della settimana, dai consumi veri degli ultimi 26 task:** un punto vale 22-24 $. In media un task a `high` costa 0,55 punti e 2 ore, a `extra` 1 punto e 4 ore, a `max` 3 punti e 7 ore; con due insieme che si contendono test e browser anche il triplo del tempo (`T846` 7 ore e 1 punto, `T839` oltre 13 ore). Due insieme, orchestratore compreso, da 0,6 a 1 punto l'ora. A `T840` ne arrivano **23 circa**, più i 60 $ di credito API che ne valgono 2,5; con `T841` e `T842` ne chiede da 20 a 34. **Il margine dei 28 punti non è più una condizione** (autore, 28/12). Un turno dell'orchestratore costa 2-3 $: chiudilo presto. Niente task su `fable`.
-- **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`. Il processo in moto non conosce `rigenera: testi` (`T838`): `riavvia --dopo` solo se serve dal generatore.
-- **Base `3d`:** kernel **0.14.83** (`T846`, ADR-0462). `T839` prende 0.14.84, ADR-0461 e V-084 (messaggio delle 10:01); `T855` sa che quei numeri non sono suoi. Chi chiude per secondo fa `git merge 3d` prima della suite. Sotto carico vanno fuori tempo `themes` steampunk, `mj-pieces` e i 300 luoghi di `sidera`, e `abbonamenti` a volte prende un errore della CLI vera. Rossi noti solo in questo worktree: `docs/.tmp` (`documenti`) e «avvio.md d'esempio» (`pipeline`).
+- **Orchestratore su `claude`**: Claude `week (all models)` **30 %** (reset 31/12 17:00 CET), 5h **71 %** alle 12:13 (reset **12:20 CET**, poi alle 17:20); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12: **due task su Claude insieme, con parsimonia** («Regole attive»).
+- **Il conto della settimana, dai consumi veri degli ultimi 27 task:** un punto vale 22-24 $. In media un task a `high` costa 0,55 punti e 2 ore, a `extra` 1 punto e 4 ore, a `max` 3 punti e 7 ore; con due insieme che si contendono test e browser anche il triplo (`T855` 2 ore e 0,5 punti, `T846` 7 ore e 1 punto, `T839` 14 ore e 6,5 punti). Due insieme, orchestratore compreso, da 0,6 a 1 punto l'ora. A `T840` ne arrivano **23 circa**, più i 60 $ di credito API che ne valgono 2,5; con `T841` e `T842` ne chiede da 20 a 34. **Il margine dei 28 punti non è più una condizione** (autore, 28/12). Un turno dell'orchestratore costa 2-3 $: chiudilo presto. Niente task su `fable`.
+- **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`. Il processo in moto non conosce `rigenera: testi` (`T838`) né `moneta` (`T855`): `riavvia --dopo` solo se serve dal generatore.
+- **Base `3d`:** kernel **0.14.85** (`T855`, ADR-0463, V-085). Numeri riservati, e i due lo sanno: `T851` 0.14.86, ADR-0464 e V-086; `T854` 0.14.87, ADR-0465 e V-087. Chi chiude per secondo fa `git merge 3d` prima della suite. Sotto carico vanno fuori tempo `themes` steampunk, `mj-pieces` e i 300 luoghi di `sidera`, e `abbonamenti` a volte prende un errore della CLI vera. Rossi noti solo in questo worktree: `docs/.tmp` (`documenti`) e «avvio.md d'esempio» (`pipeline`).
 - **I mondi di `T743`** (fuori da git) sono in `.claude/worktrees/mondi-t743/universes/`: si leggono e si copiano, **mai si scrivono**. Quelle giocate dall'autore: `beta-run-5/universes/` (tag `prima-della-run-5`).
 - **Gli universi dell'autore in `universes/` si riaprono tutti**; il `neapolis` della run 4 non si apre col server di quella run.
 - **Il forte dell'autore** (`lab/mjx/models/handmade/forte-handmade-mj.xml`) e le sue copie precedenti non si toccano.
 - **Piattaforma:** pagina su 4242, Chrome aperto. `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
-- **Il disco C: ha 9,3 GB liberi all'1:23** (non scende più). 14 GB sono cache vecchie del gioco nel suo Chrome: ha in chat il comando per toglierle. `df -h /c`; sotto i 6 GB ridiglielo.
+- **Il disco C: ha 8,8 GB liberi alle 12:13** (9,3 all'1:23). 14 GB sono cache vecchie del gioco nel suo Chrome: ha in chat il comando per toglierle. `df -h /c`; sotto i 6 GB ridiglielo.
 
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842` e i nati dopo, tutti approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`).
 - **Deciso dall'autore il 28/12: tutti i task che cambiano il seme passano prima di `T840`**, anche oltre il margine; la run 6, se serve, va a gennaio. `T840` li ha nelle dipendenze e il suo blocco dice già che cosa portare di ognuno nei mondi. Non riaprire la questione.
-- **Su Claude adesso:** `T839` (il traffico e l'autobus, `max`, dalle 21:06 del 27, alle 10 sulle ultime prove nel browser: fine verso le 12) e `T855` (la moneta di ogni mondo, `high`, dalle 10:03, fine fra le 13 e le 15).
+- **Su Claude adesso:** `T851` (la metropolitana corre, `extra`, dalle 11:08, fine fra le 15 e le 17) e `T854` (il richiamo a tempo, `high`, dalle 12:15, fine fra le 14:30 e le 16:30).
 - **Le due file, una per posto** (ogni lancio con `--rischio`):
-  - finita `T855`: `T854` (il richiamo a tempo) → `T856` (i dati di una cosa portata);
-  - finita `T839`: `T851` (la metropolitana corre) → `T850` (le ruote girano) → `T852` (una terra calda non nasce sulla neve) → `T853` (chi si ripara dalla pioggia).
-  - Se una fila resta indietro, l'altra le prende `T854` o `T852`. Ogni file tiene insieme chi tocca gli stessi sorgenti: `T854` e `T856` `Host` e il preludio, `T851` e `T850` `entities.ts`, `T852` e `T853` `sys.weather`. Tutti toccano `contract.ts`: chi chiude per secondo fonde.
+  - finita `T854`: `T856` (i dati di una cosa portata);
+  - finita `T851`: `T850` (le ruote girano, e i nomi dei mezzi) → `T852` (una terra calda non nasce sulla neve) → `T853` (chi si ripara dalla pioggia).
+  - Se una fila resta indietro, l'altra le prende `T852`. Ogni file tiene insieme chi tocca gli stessi sorgenti: `T854` e `T856` `Host` e il preludio, `T851` e `T850` `entities.ts`, `T852` e `T853` `sys.weather`. Tutti toccano `contract.ts`: chi chiude per secondo fonde.
 - **Poi `T840`** (i tre mondi nuovi al posto dei vecchi), nella notte fra il 28 e il 29, con accanto `T845` (la gente sale le scale: solo kernel, non cambia il seme). Poi `T841` (le altre tre Genesi, 6 ore l'una) e `T842` (la run 6), pronta per la sera del 30 se tutto fila; se no si finisce col credito nuovo del 31/12 e la run va a gennaio.
 - **Su Gemini niente fino al 29/12:** resta il 2 % della settimana, e `neon` consuma da 2 a 6 volte la stima.
-- **Lasciato aperto dai task finiti:** è tutto nei blocchi di `T840`-`T842`, `T845` e `T850`-`T856`. I testi di `T838` a schermo non li ha visti nessuno (`T840`, in molti `T842`); alla Genesi nessun modello vero ha ancora scritto né quelli né gli ornamenti di `T836` (`T841`); `T842` guarda la prima libreria di un modello vero (`T789`). Da proporre dopo la run 6: il Referente chiede un impianto, un ipogeo o una grande opera; un set di complessi per le altre ambientazioni; il Cartografo scrive una forma a programma.
+- **Lasciato aperto dai task finiti:** è tutto nei blocchi di `T840`-`T842`, `T845` e `T850`-`T854` e `T856`. I testi di `T838` a schermo non li ha visti nessuno (`T840`, in molti `T842`); alla Genesi nessun modello vero ha ancora scritto né quelli né gli ornamenti di `T836` né la moneta di `T855` (`T841`); `T842` guarda la prima libreria di un modello vero (`T789`). Da proporre dopo la run 6: un capolinea dove l'autobus gira (`T839`: finché qualcuno guarda resta lì con le porte aperte); il Referente chiede un impianto, un ipogeo o una grande opera; un set di complessi per le altre ambientazioni; il Cartografo scrive una forma a programma.
 - **Gli arredi, i mezzi, i mobili e le stanze sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`.
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti.
-- **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T854`-`T856`. Poi, della Fase I, restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
-- **Integrati di recente** (`dossier Txx`): `T846` (la grande opera di una terra scritta dall'Architetto, foto in `docs/catture/T846/`), `T823` (mezzi, mobili e stanze di ogni universo: in `T840` li chiede `--giro elenchi`), `T836` (i segni sulle case, foto in `docs/catture/T836/`), `T838` (i testi che si leggono), `T789` (le librerie `lib.*`), `T835` (arredi di strada e cartelli), `T813` (il tempo che fa). Da far ascoltare all'autore: la pioggia (`docs/catture/T813/`) e gli effetti di `T817` (`lab/banco/effetti/`).
+- **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T854` e `T856`. Poi, della Fase I, restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
+- **Integrati di recente** (`dossier Txx`): `T855` (la moneta di ogni mondo: `--rigenera moneta`, `items.pay`), `T839` (il traffico guidato dalla gente e l'autobus con fermate e orario, foto in `docs/catture/T839/`), `T846` (la grande opera di una terra scritta dall'Architetto, foto in `docs/catture/T846/`), `T823` (mezzi, mobili e stanze di ogni universo: in `T840` li chiede `--giro elenchi`), `T836` (i segni sulle case, foto in `docs/catture/T836/`), `T838` (i testi che si leggono), `T789` (le librerie `lib.*`), `T835` (arredi di strada e cartelli), `T813` (il tempo che fa). Da far ascoltare all'autore: la pioggia (`docs/catture/T813/`) e gli effetti di `T817` (`lab/banco/effetti/`).
 
 ## Attese dall'autore
 
@@ -50,5 +50,5 @@ Aggiornato il 28/12/2026 alle 10:05 CET, epoca 1315 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1314 (claude):** l'autore decide che tutto ciò che cambia il seme passa prima di `T840` e che il credito API può servire a generare: dipendenze, priorità e blocco di `T840` rifatti, domande 15, 16 e 19 chiuse.
-- **1315 (claude):** `T823` e `T846` nel base (0.14.81 e 0.14.83), `T855` lanciata accanto a `T839`; in `T840` come si chiedono gli elenchi e le grandi opere.
+- **1316 (claude):** `T839` nel base (0.14.84), `T851` lanciata accanto a `T855`; in `T850` e `T840` i nomi dei mezzi che dicono dove sono parcheggiati, in `T854` l'orologio del traffico.
+- **1317 (claude):** `T855` nel base (0.14.85), `T854` lanciata accanto a `T851`; in `T840` la moneta e il codice di chi vende.

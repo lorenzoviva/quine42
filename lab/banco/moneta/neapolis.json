@@ -1,0 +1,130 @@
+{
+ "currency": {
+  "unit": "lire",
+  "one": "lira",
+  "coins": [
+   {
+    "item": "item.moneta-da-cento-lire",
+    "value": 100
+   },
+   {
+    "item": "item.moneta-da-cinquecento-li",
+    "value": 500
+   },
+   {
+    "item": "item.banconota-da-mille-lire",
+    "value": 1000
+   },
+   {
+    "item": "item.banconota-da-cinquemila-",
+    "value": 5000
+   },
+   {
+    "item": "item.banconota-da-diecimila-l",
+    "value": 10000
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "item.moneta-da-cento-lire",
+   "name": "Moneta da cento lire",
+   "description": "Moneta di metallo argentato, la più piccola che si usi davvero: serve per il caffè al banco, il giornale, il biglietto del tram e le lattine dei distributori.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(329 60% 66%)",
+   "look": "small silver-colored round coin, slightly worn, with a stamped number 100 and a simple emblem, milled edge",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un disco di metallo chiaro, con un numero 100 su un lato e un piccolo disegno sull'altro.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.moneta-da-cinquecento-li",
+   "name": "Moneta da cinquecento lire",
+   "description": "Moneta grossa, di due metalli, col bordo dorato e il centro argentato. Si usa per il pane, il gelato, un panino al bar e la giostra dei bambini.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(271 60% 66%)",
+   "look": "larger bimetallic coin, golden ring around a silver center, number 500 stamped, slightly scratched",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un disco grosso con il bordo dorato e il centro argentato, col numero 500 ben in vista.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.banconota-da-mille-lire",
+   "name": "Banconota da mille lire",
+   "description": "Biglietto di carta sottile e colorato, piegato in quattro nelle tasche. Basta per una pizza al taglio, una videocassetta a noleggio o un gettone di scorta.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(238 60% 66%)",
+   "look": "thin paper banknote with brownish-violet tones, number 1000 in corners, printed portrait in the middle, folded creases",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un biglietto di carta sottile, con il numero 1000 negli angoli e un ritratto stampato al centro.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.banconota-da-cinquemila-",
+   "name": "Banconota da cinquemila lire",
+   "description": "Banconota di carta spessa, più grande di quella da mille. Serve per la spesa, la bolletta alla posta, un pieno di miscela per il motorino.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(229 60% 66%)",
+   "look": "larger paper banknote in blue-green tones, number 5000 in corners, printed portrait, soft worn folds",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un biglietto largo e colorato, col numero 5000 negli angoli e un ritratto stampato al centro.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.banconota-da-diecimila-l",
+   "name": "Banconota da diecimila lire",
+   "description": "Biglietto grande e solido, di carta robusta. È il pezzo dei pagamenti importanti: l'affitto in contanti, una scheda telefonica da diecimila, una cena in trattoria per la famiglia.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(2 60% 66%)",
+   "look": "large sturdy paper banknote in reddish-brown tones, number 10000 in corners, printed portrait, crisp but slightly folded",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un biglietto grande e robusto, con il numero 10000 negli angoli e un ritratto stampato al centro.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  }
+ ]
+}

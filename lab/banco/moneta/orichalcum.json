@@ -1,0 +1,106 @@
+{
+ "currency": {
+  "unit": "lire di rame",
+  "one": "lira di rame",
+  "coins": [
+   {
+    "item": "item.gettone-di-ghisa",
+    "value": 1
+   },
+   {
+    "item": "item.moneta-di-rame",
+    "value": 10
+   },
+   {
+    "item": "item.scudo-d-ottone",
+    "value": 100
+   },
+   {
+    "item": "item.biglietto-della-banca-de",
+    "value": 500
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "item.gettone-di-ghisa",
+   "name": "Gettone di ghisa",
+   "description": "Piccolo disco di ghisa fuso in stampo, con un foro al centro. Si usa per il pane, le castagne e il pedaggio delle banchine.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(79 60% 66%)",
+   "look": "Piccolo disco di ghisa nera, spesso, con un foro passante al centro e il bordo dentellato.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un disco nero di ghisa con un foro al centro. Il bordo è segnato da una corona di denti.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.moneta-di-rame",
+   "name": "Moneta di rame",
+   "description": "Moneta tonda di rame rosso, la più usata nelle filande e nelle osterie. Serve per il vino, la minestra e il biglietto del tram.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(178 60% 66%)",
+   "look": "Moneta tonda di rame rossastro, con una locomotiva incisa al centro e un bordo rigato.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un cerchio di rame con al centro un'effigie di locomotiva. Il verde del tempo ne sporca i bordi.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.scudo-d-ottone",
+   "name": "Scudo d'ottone",
+   "description": "Moneta d'ottone lucido, coniata dalla Compagnia Ferrovie del Ferraio. Vale un giorno di lavoro di un fuochista e si paga per il letto e per la farina.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(43 60% 66%)",
+   "look": "Moneta d'ottone giallo e lucido, con la sigla F.F. della Compagnia incisa sopra un binario.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un disco d'ottone con la sigla della Compagnia e un binario inciso. Porta la data dell'ultimo anno.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.biglietto-della-banca-de",
+   "name": "Biglietto della Banca del Ferraio",
+   "description": "Foglio di carta spessa stampato in nero e verde, con il timbro del direttore. Si cambia alla cassa della Stazione Centrale e serve per le spese grosse, come un cavallo da tiro.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(310 60% 66%)",
+   "look": "Foglio di carta spessa color verde pallido, con bordi stampati e un timbro nero sul lato.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un foglio verde con il timbro nero del direttore e la scritta Banca del Ferraio. Il numero di serie è in alto.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  }
+ ]
+}

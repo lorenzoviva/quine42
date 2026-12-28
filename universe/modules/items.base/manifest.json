@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "Il primo pacchetto di oggetti comuni del mondo, con ricette e tabelle di bottino. Altri pacchetti li scrive il Concilio durante il gioco.",
+  "currency": { "unit": "monete di rame", "one": "moneta di rame", "coins": [{ "item": "item.moneta", "value": 1 }] },
   "items": [
     { "id": "item.pane", "name": "Pagnotta", "description": "Pane di farro, un po' raffermo.", "category": "food", "weight": 0.4, "stack": 5, "tags": ["cucina", "forno"], "glyph": "ò", "color": "#d8a860", "effects": { "hunger": 30 } },
     { "id": "item.formaggio", "name": "Forma di formaggio", "description": "Formaggio stagionato avvolto in un panno.", "category": "food", "weight": 0.8, "stack": 3, "tags": ["cucina", "contadino"], "glyph": "ò", "color": "#f0d070", "effects": { "hunger": 35 } },

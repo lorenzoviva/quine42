@@ -65,6 +65,7 @@ import { biomeErrors, distributionsErrors, readRole, ROLES, voiceErrors } from '
 import { SETTINGS_FIELDS } from './settingsdata';
 import { PROPS_FILE, worldPropsFileErrors } from './worldprops';
 import { ORNAMENTS_FILE, worldOrnamentsFileErrors } from './ornaments';
+import { CURRENCY_MODULE, currencyErrors } from './currency';
 import { settingErrors, SETTINGS_MODULE } from './themes';
 import { societyErrors } from './societydata';
 import { panelErrors, panelsOf, usesOnUi } from './modulepanel';
@@ -638,6 +639,11 @@ export class Validator {
       if (said === undefined) continue;
       if (m.kind !== 'data' || m.id !== SETTINGS_MODULE) err(`${field} vale solo nel modulo data ${SETTINGS_MODULE}`);
       for (const e of errorsOf(said, m.furniture)) err(e);
+    }
+    // The money of the universe (T855, ADR-0463): in its own module or beside the items of a pack; whether its coins are things of the world is asked where one writes it (`currencyHeld`).
+    if (m.currency !== undefined) {
+      if (m.kind !== 'data' || (m.id !== CURRENCY_MODULE && !String(m.id).startsWith('items.'))) err(`currency vale solo nel modulo data ${CURRENCY_MODULE}, o in un pacchetto di oggetti`);
+      for (const e of currencyErrors(m.currency)) err(e);
     }
     // The stamp shapes of the environments (T779): only in a data module, validated grids or houses obeying rule 10 and metre lots.
     if (m.stamps !== undefined) {

@@ -157,6 +157,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
 | `items.def(id)` | `{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
+| `items.currency()` | `{barter=, unit=, one=, coins={{item=, name=, value=}}}` or `nil` | Ingegnere | 0.14 | — |
+| `items.pay(user, price, item, n)` | `true`, or `false, why` | Ingegnere | 0.14 | a price up to 1 000 000 units, at most 99 of a thing |
 
 **Le cose che restano, e le loro forme**
 
@@ -286,8 +288,22 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `lib.pick(list, r)` | one of the list, `nil` when it is empty | Ingegnere | 0.14 | — |
 | `lib.contents(bag)` | a list of `{item=, count=}` | Ingegnere | 0.14 | — |
 
-104 funzioni in 9 tabelle, 103 per l'Ingegnere.
+106 funzioni in 9 tabelle, 105 per l'Ingegnere.
 <!-- /contratto:api -->
+
+### La moneta del mondo
+
+`currency` (T855, [ADR-0463](../adr/0463-ogni-mondo-dice-qual-e-la-sua-moneta.md); `src/kernel/currency.ts`) dice con che cosa ci si paga in un universo: l'unità (`unit` dopo un
+numero, `one` di una sola), gli oggetti che sono moneta e quante unità vale ognuno (`coins`), oppure `barter: true`. Sta nel modulo `world.currency`, che è dell'universo; dove non c'è
+vale quella detta accanto agli oggetti di un pacchetto, com'è nel seme (`items.base`).
+
+- **I valori sono interi e multipli del più piccolo**: il resto si può dare sempre. Contano solo le monete che sono oggetti di quel mondo e che non contengono niente
+  (`readCurrency`); dove non ne resta una che regge, il mondo non dice la sua moneta.
+- **`items.currency()`** dà una copia, le monete dalla più piccola; `nil` dove il mondo non la dice.
+- **`items.pay(user, price, item, n)`** è una vendita intera: il prezzo, il resto e la cosa. Il kernel la fa su una copia della borsa (`pay`) e la tiene solo se ci sta tutto; `false` e il
+  perché (`PAY_REASONS`) non hanno mosso niente. Prende anche dalle borse nella borsa; il resto e la cosa vanno in tasca. Senza `item` paga ciò che non è un oggetto: una corsa, un pasto.
+- **Nessuna moneta nasce da un pagamento** (V-085): una moneta non si compra, e il prezzo non si arrotonda. Dove va il prezzo non lo dice nessuno: chi vende non ha una cassa.
+- **Chi la scrive** → [`concilio.md`](concilio.md): il Narratore, con gli oggetti della Genesi o con `library.currency`; il master a mano, e allora il validatore vuole oggetti che esistono.
 
 ### Le librerie
 
@@ -970,6 +986,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `coverByName` | generator | `parseManifest` | kernel, autore | The master's switch: no cover from the name of a terrain. |
 | `fragments` | data | `parseManifest` | autore | The lines of runes found in the ground. |
 | `items` | data | `validateItems` | `content.items`, `content.physics`, `content.define`, `library.renameItems`, kernel | A pack of items. |
+| `currency` | data (`world.currency`, or a pack of items) | `currencyErrors` | `content.items`, `library.currency`, autore | The money of the universe, one for all of it: `unit` (its name after a number) and `one` (of a single one), `coins` (at most 8: `item` and how many units it is worth, `value`; every value a multiple of the smallest); or `barter: true` and nothing else. The Narrator writes it at the Genesis with the things of the world; the seed's stands beside its items. |
 | `recipes` | data | — | `content.recipes`, `content.define`, `craft.free`, `craft.judge` | The recipes. |
 | `loot` | data | — | `content.recipes`, `rune.invent` | The loot tables. |
 | `layouts` | data | `validateEnvironment` | `genesis.layouts`, `genesis.strata`, `cartographer.environment`, `environment.recut` | The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`, `role` (it is one great work, whole: `defense` a castle; the complexes build it once in its land, where a quarter has that role); in the seed `setting`, the settings it is for: a Genesis of another world does not take it. |
@@ -1011,7 +1028,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-81 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+82 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -1170,6 +1187,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
 | `library.glance` | Narratore | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `world/people.json`, `world/atlas.json`, `modules/items.*/manifest.json`, `modules/world.*/manifest.json`, `modules/npc.*/manifest.json`, `modules/item.*/manifest.json`, `modules/obj.*/manifest.json` |
+| `library.currency` | Narratore | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/world.currency/manifest.json`, `modules/items.*/manifest.json` |
 | `cartographer.environment` | Cartografo | Richieste nello studio (`studio`) | — | 64000 | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
 | `environment.recut` | Cartografo | Modelli nuovi (`models`) | — | 64000 | JSON | `modules/world.*/manifest.json` |
 | `forge.concept` | Narratore | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `world/bible.json` |
@@ -1178,7 +1196,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `forge.review` | Arbitro | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | — |
 | `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | 32000 | JSON | `modules/*/*.lua` |
 | `craft.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 8192 | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
-| `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | 32000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | 32000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json`, `modules/world.currency/manifest.json` |
 | `content.physics` | Fisico | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/items.*/manifest.json` |
 | `content.review` | Arbitro | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | — |
 | `content.recipes` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json` |
@@ -1230,7 +1248,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-93 compiti: 83 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 72 scrivono nell'universo.
+94 compiti: 84 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 73 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto

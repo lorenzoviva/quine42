@@ -467,5 +467,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0460](0460-i-mezzi-i-mobili-e-le-stanze-sono-di-ogni-universo.md) | I mezzi, i mobili e le stanze sono di ogni universo: li scrive l'Artista coi suoi arredi, come differenza dall'elenco del tema; `whole` in `world.settings` dice che un elenco è intero | accettato |
 | [0461](0461-chi-va-da-se-per-le-strade.md) | Chi va da sé per le strade: il modulo dice dove (`world.net_drive`), il kernel guida; il traffico e la linea delle strade maestre sono del seme | accettato |
 | [0462](0462-l-architetto-scrive-la-grande-opera-di-una-terra.md) | L'Architetto scrive la grande opera di una terra (`genesis.works`, `library.work`): una risposta sola, la pianta con le sue colonne; le premesse nel seme per set, la prova su cento semi, mura e torri anche a `neapolis` e nello steampunk | accettato |
+| [0463](0463-ogni-mondo-dice-qual-e-la-sua-moneta.md) | Ogni mondo dice qual è la sua moneta: il campo `currency` scritto con gli oggetti della Genesi, o `--rigenera moneta`; `items.currency` e `items.pay`, prezzo, resto e cosa comprata, tutto o niente | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).
