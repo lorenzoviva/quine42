@@ -53,12 +53,9 @@ describe('the lexicon (T65)', () => {
     const old: FileMap = { ...bundledFiles };
     delete old['world/lexicon.md'];
     // What people pay with is said all the same (T855); in a world that does not say that either, nothing.
-    expect(lexiconSummary(old)).toMatch(/^## Lexicon[^
-]*
-
-### The money of this world
-[^
-]*$/);
+    const [head, ...rest] = lexiconSummary(old).split('\n\n');
+    expect(head).toMatch(/^## Lexicon/);
+    expect(rest).toEqual([expect.stringMatching(/^### The money of this world/)]);
     const base = JSON.parse(old['modules/items.base/manifest.json']);
     delete base.currency;
     expect(lexiconSummary({ ...old, 'modules/items.base/manifest.json': JSON.stringify(base) })).toBe('');
