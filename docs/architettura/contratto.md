@@ -181,12 +181,13 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
-| `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=}` | Ingegnere | 0.10 | — |
+| `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=, theme=}` | Ingegnere | 0.10 | — |
 | `world.day()` | `{day=, phase=, seconds=, length=}` | Ingegnere | 0.14 | — |
 | `world.daylight(x, y)` | a number, 0 (deep night) to 1 (full day) | Ingegnere | 0.14 | — |
 | `world.region_at(x, y)` | `{name=, description=, glance=, island=}` or `nil` | Ingegnere | 0.10 | — |
 | `world.places(x, y, r)` | a list of `{key=, cx=, cy=, name=, region=, environment=, loaded=}` | Ingegnere | 0.14 | r at most 5 places, so 121 places; 8 readings of the registries a tick for a module |
 | `world.precincts()` | a list of `{id=, name=, x=, y=, width=, height=, ring=, lane=, runs=, count=, speed=, laps=}` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
+| `world.rides()` | a list of `{id=, name=, medium=, kind=, length=, width=, speed=, line=}` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
 | `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
 | `world.air_at(x, y)` | `true` or `false` | Ingegnere | 0.10 | — |
 | `world.stratum_at(x, y, depth)` | `{code=, id=, name=, description=, color=}` or `nil` | Ingegnere | 0.10 | depth 0-5 |
@@ -209,6 +210,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.border(x, y, axis)` | `{x=, y=, axis=, size=, decided=, held=, free=, seats=}` or `nil` | Ingegnere | 0.14 | — |
 | `world.net_ask(net, from, to)` | the id of the request, or `nil, why` | Ingegnere | 0.14 | 4 an hour of the world for a module; the nodes at most 16 places apart |
 | `world.net_ride(who, via, {speed=, laps=, lane=})` | `true` or `false` | Ingegnere | 0.14 | speed up to 12 tiles a second, laps 1-12 (closed ways only beyond 1), lane within 3 tiles of the way, 32 riders at once |
+| `world.net_roads(x, y, r)` | a list of `{id=, net=, points=, half=, verge=, wide=, laid=, served=, from=, to=}` | Ingegnere | 0.14 | r at most 54, 96 stretches |
+| `world.net_drive(id, via, {speed=, lane=, after=, wait=, near=, patience=, turn=, start=, driver=, service=})` | `true`, or `false, why` | Ingegnere | 0.14 | speed never over that of the vehicle, lane within 3 tiles, a way of at most 64 points and 256 tiles, 4 ways ahead, 16 vehicles at once |
 
 **I veicoli**
 
@@ -283,7 +286,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `lib.pick(list, r)` | one of the list, `nil` when it is empty | Ingegnere | 0.14 | — |
 | `lib.contents(bag)` | a list of `{item=, count=}` | Ingegnere | 0.14 | — |
 
-101 funzioni in 9 tabelle, 100 per l'Ingegnere.
+104 funzioni in 9 tabelle, 103 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Le librerie
@@ -321,6 +324,9 @@ Le librerie del seme:
 <!-- contratto:libraries -->
 | Funzione | Torna | Che cosa fa |
 |---|---|---|
+| `lib.line.due(x, y, way, now, line)` | seconds | until it leaves the stop at x, y that way ("e", "s", "w", "n"), from the hour now; line, the numbers of the line: every, between, first, back |
+| `lib.line.said(seconds)` | a text | how somebody says when that is |
+| `lib.line.toward(way)` | a text | how somebody says that way |
 | `lib.text.fold(s)` | a text | in lower case and without accents, to compare what somebody wrote with a word («Però» and «pero» are the same) |
 | `lib.text.words(s, skip)` | a list | its words, folded, letters only; skip (optional) a set of words to leave out, {the = true} |
 | `lib.text.clean(s, max)` | a text | on one line, without angle brackets, at most max characters (90) |
@@ -465,15 +471,17 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `wanderer:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{chi=, time=}` | 0.14 | A wanderer left the world: their body is gone. |
 | `vehicle:boarded` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped on the deck of a vehicle (`target`): any of the world, not only yours. A thing that hears it commands only the vehicles of its own module from here: look at `ecs.get(data.target, "module").id` first. |
 | `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`): any of the world, as `vehicle:boarded`. |
-| `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. |
-| `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. |
+| `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, on=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. Or a vehicle sent along a road (`world.net_drive`), said to the module that sent it: `on` when it goes on along another way it has. |
+| `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, why=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. Or a vehicle sent along a road cannot take a way, said to its module: `why` is `"way"` (it does not pass there: it goes to the end of the ways it had before, and stands) or `"taken"` (something or somebody stands where it would begin). |
+| `net:near` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, x=, y=, left=, time=}` | 0.14 | A vehicle sent along a road (`world.net_drive`) is as near the end of its way as its module asked to hear of (`near`): `left` tiles. Said to that module. |
+| `net:held` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, x=, y=, by=, still=, time=}` | 0.14 | A vehicle sent along a road has stood behind something for as long as its `patience` and found no way round it: `by` the body or the vehicle before it, when it is one, `still` the seconds it has stood. It goes on waiting, and says it again. Said to its module. |
 | `life:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, default=, time=}` | 0.14 | The people's calendar computed the unwatched, valid candidates of `day`: `offer` is a single-use token for `world.choose(offer, id\|"none")`, `candidates` a list of `{id=, kind=, who=, to=, place=, chunk=, chance=, draw=, pass=}`, `default` the `id` the kernel would choose by itself (omitted when none passes). Leave it unanswered to keep the kernel's choice, or ask `council.ask("choose", …)` and answer when `"council:answer"` arrives. |
 | `ventures:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, defaults=, time=}` | 0.14 | The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.choose(offer, ids)`, `candidates` a list of `{id=, kind="house"\|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel's rules would start. Leave it unanswered to start `defaults`. |
 | `people:fork` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, who=, job=, kind=, item=, day=, phase=, step=, options=, traits=, draw=, time=}` | 0.14 | An individual hit a fork at work: `offer` is a single-use token for `world.choose(offer, option)`, `options` the feasible options here and now, `traits` their eight axes (`-1..1`), `draw` the kernel's deterministic number in `[0, 1)`. The chosen option runs when no model chooses, and is the floor of `npc.decide`/`npc.choose` when one does. Leave it unanswered to keep the kernel's seed choice. |
 | `people:dress` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, who=, job=, wears=, zones=, time=}` | 0.14 | An individual is being dressed: `offer` is a single-use token for `world.choose(offer, outfit)` where `outfit` is `{head=, torso=, back=}` (or `{}`/`"none"`/`false`), `wears` the garment ids named by the Narrator's card, `zones` the world's garment ids by zone (`head`, `torso`, `back`; inspect each with `items.def(id)`). Every chosen id must be in `zones[zone]`. Leave it unanswered to keep the kernel's choice. |
 | `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-25 eventi del kernel, 1 che il kernel ascolta dai moduli.
+27 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
 ### I registri letti da Lua
@@ -524,6 +532,14 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
 | gli impianti | `world.precincts` | `count` | how many of them |
 | gli impianti | `world.precincts` | `speed` | how fast, in tiles a second |
 | gli impianti | `world.precincts` | `laps` | how many rounds |
+| i mezzi | `world.rides` | `id` | its module, for `world.spawn` |
+| i mezzi | `world.rides` | `name` | what the world calls it |
+| i mezzi | `world.rides` | `medium` | `"land"`, `"water"`, `"void"` or `"rail"` |
+| i mezzi | `world.rides` | `kind` | on land, which kind it is: `"bicycle"`, `"motorbike"`, `"handcart"`, `"cart"`, `"carriage"`, `"car"`, `"van"` or `"bus"` |
+| i mezzi | `world.rides` | `length` | how long it is, in tiles |
+| i mezzi | `world.rides` | `width` | how wide it is |
+| i mezzi | `world.rides` | `speed` | how fast it goes at most, in tiles a second |
+| i mezzi | `world.rides` | `line` | true for what carries people along the main roads of this world by the hour |
 | le imprese | `world.ventures` | `id` | its id |
 | le imprese | `world.ventures` | `title` | its title |
 | le imprese | `world.ventures` | `type` | `"construction"`, `"harvest"`, `"feast"`, `"research"`, `"reclamation"`, `"journey"` or `"election"` |
@@ -748,12 +764,13 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `forms.shows` | 64 | the `world.form_show` of a module in a tick |
 | `forms.minute` | 240 | the changes of form the modules make in a minute of the world, in the whole universe |
 | `forms.voxels` | 128000 | the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done) |
-| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`, `precincts`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
+| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`, `precincts`, `rides`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
 | `registries.reach` | 5 | how far `world.places` looks from the place of its point, in places |
 | `registries.places` | 121 | the places `world.places` gives |
 | `registries.people` | 64 | the individuals `world.people` gives |
 | `registries.ventures` | 40 | the ventures `world.ventures` gives |
 | `registries.precincts` | 32 | the precincts `world.precincts` gives |
+| `registries.rides` | 48 | the vehicles `world.rides` gives |
 | `registries.lines` | 4 | the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds) |
 | `registries.text` | 160 | the characters of a line of `world.chronicle` |
 | `council.open` | 2 | the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"` |
@@ -801,6 +818,15 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `cues.strong` | 3 | the strong glows and the shakes a client is shown in a second, together: a glow under a tile counts for its size. The others are not shown: no module makes a screen flash |
 | `cues.glows` | 6 | the glows a client draws at once |
 | `cues.pieces` | 400 | the sparks, the puffs and the drops a client draws at once |
+| `roads.vehicles` | 16 | the vehicles `world.net_drive` has on the roads at once, in the whole universe |
+| `roads.ahead` | 4 | the ways a vehicle has ahead of it, the one it is on among them |
+| `roads.points` | 64 | the points of the middle of a way of `world.net_drive` |
+| `roads.way` | 256 | how long such a way is, in tiles |
+| `roads.near` | 24 | how many tiles before the end of its way a vehicle is said to be near it |
+| `roads.patience` | 60 | the seconds a vehicle may be asked to wait behind something |
+| `roads.wait` | 900 | the seconds of the world a vehicle may be asked to wait before it takes a way |
+| `roads.reach` | 54 | how far `world.net_roads` looks, in tiles |
+| `roads.stretches` | 96 | the stretches of road `world.net_roads` gives |
 | `libraries.uses` | 8 | the libraries a module uses (`uses` of its manifest) |
 | `libraries.exports` | 24 | the functions a library gives (`exports`) |
 | `libraries.doc` | 200 | the characters of what a library says of a function: `args`, `returns`, `doc`, each |
@@ -949,7 +975,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `stamps` | data | `stampsErrors` | autore, `genesis.layouts`, `cartographer.environment` | The stamp shapes of the environments, a letter a role: fixed grids (`rows`), parametric houses (`house`), with the earlier generations (`at20`, `at16`) read from the bundled seed, or a drawing that follows the land of its place (`program`, the lines of a MarkovJunior program; `dug`, what one walks of it is dug in the rock; `least`, the box it has where the land is open). Of these the Cartographer writes `rows` only; a program is written by the author. |
 | `themes` | data (`world.settings`) | `themesErrors` | autore | The themes of the Genesis by id: `name`, `text` (its lines), `nature`, `hydro`. The first is the seed's own. |
 | `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
-| `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
+| `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name), `line` (`true` for the one that carries people along the main roads by the hour, at most one). |
 | `props` | data (`world.settings`) | `propsByThemeErrors` | autore | The outdoor things a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor's), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`. |
 | `landcraft` | data (`world.settings`) | `landcraftSaidErrors` | autore | The kinds of what goes by land (`vehicle.kind`): `words` (whole words and stems by language, by which the name of a vehicle says its kind) and `model`, the one of the library it wears until the Sculptor has made its own. |
 | `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `seat` (what a body does on it, what it is for first: `sit`, `lie`), `words`. |

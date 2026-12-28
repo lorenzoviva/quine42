@@ -20893,10 +20893,16 @@ export class Kernel {
     return out;
   }
 
+  /** The form of a vehicle: the one that stands among the solid things, or, of one just made (T839), the one it will be there with, where it is made already. */
+  private vehicleForm(id: Id): Form | undefined {
+    const s = this.decks.find((x) => x.id === id)?.s, fc: FormComp | undefined = s ? undefined : this.ecs.get(id, 'form');
+    return s?.form ?? (fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum));
+  }
+
   /** The points of a vehicle's hull, in its own frame (T439): its form's columns, or the disc of its body. */
   private hullOf(id: Id): HullShape {
     const d = this.decks.find((x) => x.id === id);
-    const f = d?.s?.form;
+    const f = d?.s?.form ?? this.vehicleForm(id);
     const shape = (points: Float64Array): HullShape => ((box) => ({ points, rim: hullRim(points), box, length: box[3] - box[2] }))(hullBox(points));
     if (!f?.result) return shape(discPoints(d?.r ?? (Number(this.ecs.get(id, 'body')?.r) || 0.35)));
     let h = this.hulls.get(f);
@@ -24888,7 +24894,7 @@ export class Kernel {
   readonly wheels = new WheelRides({
     now: () => this.time,
     alive: (id) => this.ecs.alive.has(id) && this.ecs.has(id, 'vehicle'),
-    vehicle: (id) => this.rolling(id),
+    vehicle: (id, made) => this.rolling(id, made),
     clear: (id, bodies, round) => this.roadClear(id, bodies, round),
     walkers: (near) => this.walkersNear(near),
     walker: (id) => this.walkerNow(id),
@@ -24961,10 +24967,10 @@ export class Kernel {
     return true;
   }
 
-  /** A land vehicle as who drives it by itself finds it now (T839): undefined while its form is not here. */
-  private rolling(id: Id): Rolling | undefined {
+  /** A land vehicle as who drives it by itself finds it now (T839): undefined while its form is not here (`made`: nor known, for one just made). */
+  private rolling(id: Id, made = false): Rolling | undefined {
     const got = this.vehicleOf(id), p = got && this.ecs.get(id, 'pos');
-    if (!got || got.spec.medium !== 'land' || !Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !this.decks.find((d) => d.id === id)?.s?.form.result) return undefined;
+    if (!got || got.spec.medium !== 'land' || !Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !(made ? this.vehicleForm(id) : this.decks.find((d) => d.id === id)?.s?.form)?.result) return undefined;
     const hull = this.hullOf(id), w = wheelsOf(got.spec, hull.length), { box } = hull;
     return { spec: got.spec, roller: { length: hull.length, width: box[1] - box[0], axle: w.axle, tight: w.tight }, box, pose: { x: p.x, y: p.y, heading: got.v.heading } };
   }
@@ -25022,10 +25028,10 @@ export class Kernel {
     return { id, x: at!.x, y: at!.y, r: Number(this.ecs.get(id, 'body')?.r) || BODY_R };
   }
 
-  /** Everybody on their feet within a street of some points (T839): the wanderers, the people, the beasts, who runs along a net. */
+  /** Everybody on their feet within a street of some points (T839): the wanderers, the people, the beasts, what is alive with no mind of its own, who runs along a net. */
   private walkersNear(near: ReadonlyArray<{ x: number; y: number }>): OnFoot[] {
     const out: OnFoot[] = [], reach = this.config.chunkSize;
-    const ids = new Set<Id>([...[...this.wanderersById.values()].map((w) => w.entity), ...this.ecs.query('mind', 'pos'), ...this.rides.keys()]);
+    const ids = new Set<Id>([...[...this.wanderersById.values()].map((w) => w.entity), ...['mind', 'wander', 'identity'].flatMap((c) => this.ecs.query(c, 'pos')), ...this.rides.keys()]);
     for (const id of ids) {
       const p = this.wandererOf(id) === undefined ? this.ecs.get(id, 'pos') : undefined;
       if (p && !near.some((q) => Math.abs(q.x - p.x) < reach && Math.abs(q.y - p.y) < reach)) continue;
@@ -25096,7 +25102,7 @@ export class Kernel {
   /** What becomes of a vehicle that goes by itself (T839): its module hears it, and no other. */
   private rideSays(event: RideEvent, data: Record<string, unknown> & { who: Id }): void {
     const p = this.ecs.get(data.who, 'pos'), to = this.wheels.moduleOf(data.who);
-    if (to !== undefined) this.happened(event, { ...data, x: p?.x, y: p?.y }, undefined, { to, hop: 0 });
+    if (to !== undefined) this.happened(event === 'net:near' ? 'net:near' : event === 'net:held' ? 'net:held' : event === 'net:left' ? 'net:left' : 'net:arrived', { ...data, x: p?.x, y: p?.y }, undefined, { to, hop: 0 });
   }
 
   /** The doors of what carries people along the roads (T839): open where it stands at a stop, shut as it goes; who is on it hears it. */

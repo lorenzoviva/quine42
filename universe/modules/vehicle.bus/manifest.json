@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "L’autobus della linea: va per le strade maestre da una fermata all’altra, coi sedili in fila e chi guida davanti.",
+  "glance": "Un autobus lungo, coi finestrini tutt’attorno e i sedili in fila.",
   "context": "strade maestre",
   "tags": ["linea"],
   "appearance": {

@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "Un palo con la targa di ciò che si ferma qui e la tabella delle corse.",
+  "glance": "Un palo con una targa smaltata in alto e sotto la tabella delle corse.",
   "logic": "logic.lua",
   "uses": ["lib.line"],
   "tags": ["fermata"],

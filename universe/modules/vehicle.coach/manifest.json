@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "La diligenza della linea: va per le strade maestre da una fermata all’altra, col cocchiere a cassetta e due panche dentro.",
+  "glance": "Una diligenza chiusa a quattro ruote, col cavallo attaccato davanti.",
   "context": "strade maestre",
   "tags": ["linea"],
   "appearance": {

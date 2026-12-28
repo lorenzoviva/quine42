@@ -81,9 +81,8 @@ export interface Course {
 }
 
 /**
- * The numbers of a course: how finely it is made (`step`) and its line looked at (`look`, tiles), how far aside of its lane it goes round something (`aside`) and how much for each tile on, rather gently (`slant`), what a
- * place over the sidewalk costs it (`kerb`, against a tile aside of its lane), how much
- * wider than its hull it looks for room (`room`; `hair`, what the eighths of a tile may hide), the shortest stretch of a line that is one (`near`), how round it takes a
+ * The numbers of a course: how finely it is made (`step`) and its line looked at (`look`, tiles), how far aside of its lane it goes round something (`aside`) and how much for each tile on, rather gently (`slant`; `gentle`, where it makes way for another), what a
+ * place over the sidewalk costs it (`kerb`, against a tile aside of its lane) and one in the way of who comes toward it (`other`), how much wider than its hull it looks for room (`room`; `hair`, what the eighths of a tile may hide), the shortest stretch of a line that is one (`near`), how round it takes a
  * corner, one try after another (`wide`, against its tightest curve: a wider one swings its bow out less, and begins sooner), how many times its way aside is smoothed
  * (`hand`), how much of the hold of its wheels it takes in a curve (`ease`), how it brakes for one (`brake`, tiles a second squared); how many poses are tried for one (`poses`) and how many
  * between two rests (`slice`); how far back from the end of its way a vehicle comes about, how finely that is looked for (`about`, `every`), and the turns of its bow each part of a turn in
@@ -94,7 +93,9 @@ export const COURSE = {
   look: [0.4, 0.21, 1.2],
   aside: 2.8,
   slant: [0.2, 0.42],
+  gentle: 0.1,
   kerb: 0.5,
+  other: 4,
   room: [0.12, 0.25],
   hair: 0.06,
   near: 0.4,
@@ -242,14 +243,15 @@ class Open {
 
 /**
  * How far aside of its line a vehicle goes at each spot of it (tiles, to its right positive), so that it stands clear all along: on its line where it can, round what is there where it must, the
- * least it can; over the sidewalk only where its bow has no other way round a corner (`road`). `slant`: how much aside it goes for each tile on, its bow turned that way. It begins where it is
+ * least it can; over the sidewalk only where its bow has no other way round a corner (`road`), in the way of another only where there is no other (`apart`). `slant`: how much aside it goes for each tile on, its bow turned that way. It begins where it is
  * (`from`). `smooth`, as a hand steers it; `plain`, as it was found. Undefined where no way is open.
  */
-function* aside(spots: readonly Spot[], roller: Roller, { clear, road = clear }: Pick<CourseAsk, 'clear' | 'road'>, grow: number, slant: number, from: number): Plan<{ smooth: Float64Array; plain: Float64Array } | undefined> {
+function* aside(spots: readonly Spot[], roller: Roller, { clear, road, apart }: Pick<CourseAsk, 'clear' | 'road' | 'apart'>, grow: number, slant: number, from: number): Plan<{ smooth: Float64Array; plain: Float64Array } | undefined> {
   const look = lookOf(roller), U = slant * look, J = Math.ceil(COURSE.aside / U), W = 2 * J + 1, n = spots.length, skew = Math.atan(slant);
-  const best = new Float64Array(n * W * 3).fill(Infinity), prev = new Int32Array(n * W * 3).fill(-1), seen = new Int8Array(n * W * 3);
+  const best = new Float64Array(n * W * 3).fill(Infinity), prev = new Int32Array(n * W * 3).fill(-1), price = new Float32Array(n * W * 3).fill(-1);
+  const rather = [[road, COURSE.kerb], [apart, COURSE.other]] as const;
   let looked = 0;
-  /** Whether it stands at a spot so far aside, its bow turned so (`g`, radians); on the road alone, asked so. */
+  /** Whether it is so (`is`) at a spot so far aside, its bow turned so (`g`, radians). */
   const at = (is: Clear, i: number, e: number, g: number, larger: number): boolean => {
     const { x, y, h } = spots[i], u = h + g;
     return is(x - Math.cos(h) * e + Math.sin(u) * roller.axle, y + Math.sin(h) * e + Math.cos(u) * roller.axle, u, larger);
@@ -262,16 +264,17 @@ function* aside(spots: readonly Spot[], roller: Roller, { clear, road = clear }:
     // Where it stands already it stands, however near something is.
     return at(clear, i, e, g, i < 3 ? 0 : grow) || (i < 2 && Math.abs(e - from) < 0.3);
   };
-  const onRoad = (i: number, e: number, g: number): boolean => road === clear || at(road, i, e, g, 0);
-  // 1 on the road, 2 with a part of it over the sidewalk, 0 where it does not stand; `d`, which way it goes there (its bow turns against the heading, which grows to its left).
-  const free = (i: number, j: number, d: number): number => {
+  /** What a place where it stands costs over one on the road, out of everybody's way. */
+  const costs = (i: number, e: number, g: number): number => rather.reduce((s, [is, cost]) => (is && !at(is, i, e, g, 0) ? s + cost : s), 0);
+  // The same of a state, each looked at once; infinite where it does not stand. `d`: which way it goes there (its bow turns against the heading, which grows to its left).
+  const priceOf = (i: number, j: number, d: number): number => {
     const k = (i * W + j) * 3 + d + 1;
-    if (!seen[k]) seen[k] = stands(i, (j - J) * U, -d * skew) ? (onRoad(i, (j - J) * U, -d * skew) ? 1 : 2) : -1;
-    return Math.max(0, seen[k]);
+    if (price[k] < 0) price[k] = stands(i, (j - J) * U, -d * skew) ? costs(i, (j - J) * U, -d * skew) : Infinity;
+    return price[k];
   };
   // Best first over the spots of the line, a unit aside a spot at the most: a state is where it is aside and which way it is going.
   const open = new Open(), j0 = Math.max(0, Math.min(W - 1, Math.round(from / U) + J));
-  if (!free(0, j0, 0)) return undefined;
+  if (priceOf(0, j0, 0) === Infinity) return undefined;
   best[j0 * 3 + 1] = 0;
   open.push(0, j0 * 3 + 1);
   let end = -1;
@@ -287,9 +290,7 @@ function* aside(spots: readonly Spot[], roller: Roller, { clear, road = clear }:
       const c = j + d;
       // Never one side and then the other at once.
       if (c < 0 || c >= W || d * way < 0) continue;
-      const is = free(i + 1, c, d);
-      if (!is) continue;
-      const to = ((i + 1) * W + c) * 3 + d + 1, sum = cost + 0.05 + Math.abs(c - J) * U * 0.5 + Math.abs(d) * U * 1.75 + Math.abs(d - way) * 0.15 + (is > 1 ? COURSE.kerb : 0);
+      const to = ((i + 1) * W + c) * 3 + d + 1, sum = cost + 0.05 + Math.abs(c - J) * U * 0.5 + Math.abs(d) * U * 1.75 + Math.abs(d - way) * 0.15 + priceOf(i + 1, c, d);
       if (sum < best[to] - 1e-9) (best[to] = sum), (prev[to] = state), open.push(sum, to);
     }
     if (looked >= COURSE.slice) (looked = 0), yield;
@@ -303,7 +304,7 @@ function* aside(spots: readonly Spot[], roller: Roller, { clear, road = clear }:
   for (let k = 0; k < COURSE.hand; k++)
     for (let i = 1; i < n - 1; i++) {
       const e = (out[i - 1] + out[i + 1]) / 2, g = bow(i);
-      if (Math.abs(e - out[i]) > 0.01 && stands(i, e, g) && (onRoad(i, e, g) || !onRoad(i, out[i], g))) out[i] = e;
+      if (Math.abs(e - out[i]) > 0.01 && stands(i, e, g) && costs(i, e, g) <= costs(i, out[i], g)) out[i] = e;
       if (looked >= COURSE.slice) (looked = 0), yield;
     }
   return { smooth: out, plain };
@@ -401,6 +402,10 @@ export interface CourseAsk {
   clear: Clear;
   /** Whether it stands all on the road: elsewhere it goes only where it must; where it is not said, everywhere it stands. */
   road?: Clear;
+  /** Whether it is out of the way of who comes toward it: elsewhere too it goes only where it must. */
+  apart?: Clear;
+  /** Whether a course found is one it takes: else the next is looked for. */
+  takes?: (c: Course) => boolean;
   /** Whether it stands where it comes about, which takes the whole road and some time (never across the rails of a line); where it is not said, wherever it stands. */
   about?: Clear;
 }
@@ -441,13 +446,17 @@ export function* courseAlong(o: CourseAsk): Plan<Course | undefined> {
 function* onward(o: CourseAsk, me: VehiclePose, spots: readonly Spot[], off: number): Plan<Course | undefined> {
   const { roller, clear } = o;
   if (spots.length < 2) return courseOf({ x: [me.x], y: [me.y], h: [me.heading], back: [0] }, roller, o.spec);
-  for (const slant of COURSE.slant)
+  // Out of the way of another there is little room: more gently first, its bow turned less.
+  for (const slant of o.apart ? [COURSE.gentle, ...COURSE.slant] : COURSE.slant)
     for (const grow of COURSE.room) {
       const ways = yield* aside(spots, roller, o, grow, slant, off);
       if (!ways) break;
       for (const e of [ways.smooth, ways.plain]) {
         const t = steered(spots.map((s, i): Point => [s.x - Math.cos(s.h) * e[i], s.y + Math.sin(s.h) * e[i]]), me, roller);
-        if (yield* standsAlong(t, roller, clear, 2)) return courseOf(t, roller, o.spec);
+        if (!(yield* standsAlong(t, roller, clear, 2))) continue;
+        const c = courseOf(t, roller, o.spec);
+        if (!o.takes || o.takes(c)) return c;
+        yield;
       }
     }
   return undefined;
@@ -627,6 +636,40 @@ export function joinCourses(a: Course, b: Course): Course {
   at.set(a.at), at.set(b.at.subarray(3), n * 3), most.set(a.most), most.set(b.most.subarray(1), n), back.set(a.back), back.set(b.back.subarray(1), n);
   if (a.back[n - 1] !== b.back[0]) most[n - 1] = Math.min(most[n - 1], 0.4);
   return { at, most: braked(most), back, len: a.len + b.len };
+}
+
+/** What is done of a course by who is so far along it: up to where it is, but for the bit of a step at its beginning; the last `tiles` of it. */
+export function courseDone(c: Course, s: number, tiles = Infinity): Course {
+  const n = Math.max(0, Math.floor(Math.min(s, tiles) / COURSE.step + 1e-6)), at = new Float64Array(3 * (n + 1)), most = new Float64Array(n + 1), back = new Uint8Array(n + 1);
+  for (let i = 0; i <= n; i++) {
+    const on = s - (n - i) * COURSE.step, p = coursePose(c, on);
+    at.set([p.x, p.y, p.heading], 3 * i), (most[i] = courseMost(c, on)), (back[i] = p.back ? 1 : 0);
+  }
+  return { at, most, back, len: n * COURSE.step };
+}
+
+/** What is left of a course for who is so far along it. */
+export function courseRest(c: Course, s: number): Course {
+  const n = Math.max(0, Math.floor((c.len - s) / COURSE.step + 1e-6)), at = new Float64Array(3 * (n + 1)), most = new Float64Array(n + 1), back = new Uint8Array(n + 1);
+  for (let i = 0; i <= n; i++) ((p) => (at.set([p.x, p.y, p.heading], 3 * i), (most[i] = courseMost(c, s + i * COURSE.step)), (back[i] = p.back ? 1 : 0)))(coursePose(c, s + i * COURSE.step));
+  return { at, most, back, len: n * COURSE.step };
+}
+
+/** The middle of the road along a course that kept so far to its right (tiles), a point every tile and a half. */
+export function middleOf(c: Course, lane: number): Point[] {
+  const n = c.most.length - 1, every = Math.round(1.5 / COURSE.step), out: Point[] = [];
+  for (let i = 0; ; i = Math.min(n, i + every)) {
+    const h = c.at[3 * i + 2];
+    out.push([c.at[3 * i] + Math.cos(h) * lane, c.at[3 * i + 1] - Math.sin(h) * lane]);
+    if (i >= n) return out;
+  }
+}
+
+/** The way back along the last so many tiles of a course, for who stands at its end: astern where it was gone ahead, so fast. */
+export function backAlong(c: Course, tiles: number, speed: number): Course {
+  const n = Math.min(c.most.length - 1, Math.round(tiles / COURSE.step)), at = new Float64Array(3 * (n + 1)), back = new Uint8Array(n + 1);
+  for (let i = 0, k = c.most.length - 1; i <= n; i++, k--) at.set(c.at.subarray(3 * k, 3 * k + 3), 3 * i), (back[i] = c.back[Math.min(c.most.length - 1, k + 1)] ? 0 : 1);
+  return { at, most: new Float64Array(n + 1).fill(speed), back, len: n * COURSE.step };
 }
 
 /** Where a course is so far along it: the pose of its middle, whether it goes astern there. */

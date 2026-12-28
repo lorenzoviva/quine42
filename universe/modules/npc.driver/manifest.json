@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "origin": "esempio",
   "description": "Qualcuno di qui, alla guida di un mezzo che va per la sua strada.",
+  "glance": "Qualcuno di qui, seduto alla guida, con gli occhi sulla strada.",
   "context": "alla guida dei mezzi, per le strade",
   "tags": ["driver"],
   "appearance": {

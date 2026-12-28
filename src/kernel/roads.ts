@@ -34,7 +34,7 @@ export interface RoadPiece {
   wide: number;
 }
 
-/** A corner of the lattice where roads end or meet: how many of them, whether it is the node of a ward, where the main roads and the lines meet. */
+/** A corner of the lattice where roads end or meet: how many of them wheels go on (not one that leaves it over a viaduct or through a tunnel), whether it is the node of a ward, where the main roads and the lines meet. */
 export interface RoadNode {
   key: string;
   main: boolean;
@@ -65,20 +65,20 @@ const DIR: ReadonlyArray<readonly [number, number]> = [[-1, 0], [1, 0], [0, -1],
 
 /** The roads of a place (the header): along its four sides, at the bends of its four corners, and the pieces of the ways of the field near it. */
 export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: RoadPiece[]; nodes: RoadNode[] } {
-  const S = nets.S, pieces: RoadPiece[] = [], nodes: RoadNode[] = [];
+  const S = nets.S, pieces: RoadPiece[] = [], nodes: RoadNode[] = [], onGround = (works: Iterable<number>) => ![...works].some((w) => workApart(w));
   const seats = ([0, 1, 2, 3] as const).map((side) => {
     for (const s of nets.seatsOn(sideBorder(cx, cy, side))) {
       const way = s.level === 'ground' ? carriageway(s.section) : undefined;
       // Off the ground of the place (a viaduct, a tunnel) nothing of the land goes by itself.
-      if (way && !s.works.some((w) => workApart(w))) return { seat: s, way };
+      if (way && onGround(s.works)) return { seat: s, way };
     }
     return undefined;
   });
   /** The bends of its corners: a net with a radius that turns where no other road meets it. Of a corner, the side of each arm and the radius. */
   const bends = CORNERS.map(([dx, dy]) => {
     const node = nets.node(cx + dx, cy + dy);
-    const arms = (node?.arms ?? []).filter((a) => a.seat.level === 'ground' && carriageway(a.seat.section));
-    const met = node ? (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && endsAt(w, node.x * S, node.y * S)).length : 0;
+    const arms = (node?.arms ?? []).filter((a) => a.seat.level === 'ground' && carriageway(a.seat.section) && onGround(a.seat.works));
+    const met = node ? (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && onGround(w.works) && endsAt(w, node.x * S, node.y * S)).length : 0;
     if (node) nodes.push({ key: `${cx + dx},${cy + dy}`, main: !!node.master, ways: arms.length + met });
     if (!node || arms.length !== 2 || (nets.waysNear?.(cx, cy) ?? []).some((w) => endsAt(w, node.x * S, node.y * S))) return undefined;
     const c = node.curves.find((q) => q.radius > 0 && arms.some((a) => a.side === q.arms[0] && (a.seat.net === q.net || a.seat.also === q.net)) && arms.some((a) => a.side === q.arms[1] && (a.seat.net === q.net || a.seat.also === q.net)));
@@ -108,7 +108,7 @@ export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: Ro
   }
   for (const w of nets.waysNear?.(cx, cy) ?? []) {
     const way = carriageway(w.section);
-    if (!way || w.works.some((k) => workApart(k))) continue;
+    if (!way || !onGround(w.works)) continue;
     const g = geomOf(w), n = w.arc ? Math.max(1, Math.ceil(g.len / BEND)) : 1;
     const line = Array.from({ length: n + 1 }, (_, k): [number, number] => ((p) => [p.x, p.y])(curvePoint(w, g, (g.len * k) / n)) as [number, number]);
     pieces.push({ id: w.id, net: w.net, ...(way.rails ? { rails: w.net } : {}), a: wayEnd(w.x0, w.y0, S), b: wayEnd(w.x1, w.y1, S), line, half: way.half, verge: way.verge, wide: w.half });
