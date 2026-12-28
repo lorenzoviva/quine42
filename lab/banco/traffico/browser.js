@@ -90,6 +90,26 @@ window.T839 = (() => {
     for (const end = performance.now() + seconds * 1000; T.bus() === undefined && performance.now() < end; ) await new Promise((r) => setTimeout(r, 100));
     return T.bus();
   };
+  /**
+   * How the vehicles are drawn where the ground or the track changes level, for so long on the clock: the greatest step of the kernel, the greatest on screen in a frame. Frames of its own, a tick each:
+   * the page draws by itself too, and between two of these one of its long ones is not counted (it looked like a leap of 0.16).
+   */
+  T.levels = async (ms = 38000) => {
+    T.halt?.();
+    const E = view.entities, views = Object.values(E).find((v) => v instanceof Map && [...v.values()][0]?.root), was = new Map(), out = { frames: 0, changes: 0, kernel: 0, drawn: 0 };
+    for (const end = performance.now() + ms; performance.now() < end; ) {
+      k.tick(1 / 30), view.render(1 / 30);
+      for (const id of k.ecs.query('vehicle', 'pos')) {
+        const y = views.get(id)?.root.position.y, r = E.rises.get(id), o = was.get(id);
+        if (y === undefined || !r) continue;
+        const base = y - r.dy;
+        if (o && k.tickCount - o.tick === 1) (out.changes += Number(Math.abs(base - o.base) > 0.05)), (out.kernel = Math.max(out.kernel, Math.abs(base - o.base))), (out.drawn = Math.max(out.drawn, Math.abs(y - o.y)));
+        was.set(id, { y, base, tick: k.tickCount });
+      }
+      if (++out.frames % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    return out;
+  };
   /** Before one gets on: the carpet brings back who is carried away. */
   T.ride = () => void (k.carpet().active = true);
   return T;
