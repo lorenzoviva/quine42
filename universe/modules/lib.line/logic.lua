@@ -1,4 +1,4 @@
--- The hours of the line of the main roads (T839, ADR-0459): who drives it and who waits for it at a stop read the same table, which is no table but a
+-- The hours of the line of the main roads (T839, ADR-0460): who drives it and who waits for it at a stop read the same table, which is no table but a
 -- sum: every ward of the world a run leaves its stop so much later than the ward before, eastward and southward one way, westward and northward the
 -- other. So a stop nobody has seen yet has its hours already, and they are the same for everybody and when the world opens again.
 local M = {}

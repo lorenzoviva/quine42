@@ -1,14 +1,15 @@
-// The roads of a place as wheels find them (T839, ADR-0459): the stretches of carriageway the nets lay in it, each between two of its ends, with the line of its middle and how much of it there
+// The roads of a place as wheels find them (T839, ADR-0460): the stretches of carriageway the nets lay in it, each between two of its ends, with the line of its middle and how much of it there
 // is on either side. What whoever makes something roll reads before it says where (`world.net_roads`): the way itself is asked of `world.net_drive`.
 //
 // A stretch lies along a border from a corner of the lattice to the next, or is a piece of a way of the field (fieldway.ts), which ends where it is cut or at the corner it leaves a border by; where a
 // net with a radius turns at a corner and nothing else meets there (a street with its tram), the arc is a stretch of its own. Ends with the same key are one: where three stretches or more meet is a
-// crossing. As its seat, a place's roads are read from the texts its plan signed: two places that share one say the same.
+// crossing. Where the platforms of a station lie across a corner no wheel passes: each road that comes there ends before them, by itself. As its seat, a place's roads are read from the texts its plan signed: two places that share one say the same.
 //
 // Pure: the nets of a place in, the stretches out.
 
-import { sideBorder, stripsAcross, workApart, type NetSide, type NetsView, type Strip } from './worldnet';
+import { sideBorder, stripsAcross, workApart, type NetNode, type NetSide, type NetsView, type Strip } from './worldnet';
 import { curvePoint, geomOf, WAY_Q } from './fieldway';
+import { cutLine, lineLength } from './wheelway';
 
 /** One end of a stretch of road: the same key where two of them meet. */
 export interface RoadEnd {
@@ -63,6 +64,12 @@ const CORNERS: ReadonlyArray<readonly [number, number]> = [[0, 0], [1, 0], [0, 1
 const ENDS: ReadonlyArray<readonly [number, number, NetSide, NetSide]> = [[0, 2, 3, 2], [1, 3, 3, 2], [0, 1, 1, 0], [2, 3, 1, 0]];
 const DIR: ReadonlyArray<readonly [number, number]> = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
+/** How far from a corner the platforms of a station reach that lie across who comes there by one of its sides (tiles): there its road ends; 0 where none do. */
+function platformsAt(node: NetNode | undefined, side: NetSide): number {
+  const across = (node?.arms ?? []).filter((a) => a.side < 2 !== side < 2 && a.seat.level === 'ground' && !a.seat.works.some((w) => workApart(w)) && stripsAcross(a.seat.section).includes('platform'));
+  return Math.max(0, ...across.map((a) => a.seat.half));
+}
+
 /** The roads of a place (the header): along its four sides, at the bends of its four corners, and the pieces of the ways of the field near it. */
 export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: RoadPiece[]; nodes: RoadNode[] } {
   const S = nets.S, pieces: RoadPiece[] = [], nodes: RoadNode[] = [], onGround = (works: Iterable<number>) => ![...works].some((w) => workApart(w));
@@ -78,15 +85,19 @@ export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: Ro
   const bends = CORNERS.map(([dx, dy]) => {
     const node = nets.node(cx + dx, cy + dy);
     const arms = (node?.arms ?? []).filter((a) => a.seat.level === 'ground' && carriageway(a.seat.section) && onGround(a.seat.works));
-    const met = node ? (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && onGround(w.works) && endsAt(w, node.x * S, node.y * S)).length : 0;
-    if (node) nodes.push({ key: `${cx + dx},${cy + dy}`, main: !!node.master, ways: arms.length + met });
+    const met = node ? (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && onGround(w.works) && endsAt(w, node.x * S, node.y * S)) : [];
+    if (node) {
+      const key = `${cx + dx},${cy + dy}`, sides = [...arms.map((a) => a.side), ...met.map((w) => sideOf(w, node.x * S, node.y * S))], ends = sides.filter((side) => platformsAt(node, side));
+      nodes.push({ key, main: !!node.master, ways: sides.length - ends.length }, ...ends.map((side) => ({ key: `${key}:${side}`, main: !!node.master, ways: 1 })));
+    }
     if (!node || arms.length !== 2 || (nets.waysNear?.(cx, cy) ?? []).some((w) => endsAt(w, node.x * S, node.y * S))) return undefined;
     const c = node.curves.find((q) => q.radius > 0 && arms.some((a) => a.side === q.arms[0] && (a.seat.net === q.net || a.seat.also === q.net)) && arms.some((a) => a.side === q.arms[1] && (a.seat.net === q.net || a.seat.also === q.net)));
     return c && { x: node.x * S, y: node.y * S, r: c.radius, h: c.arms[0], v: c.arms[1], seat: arms[0].seat };
   });
   const corner = (q: number): [number, number] => [(cx + CORNERS[q][0]) * S, (cy + CORNERS[q][1]) * S];
   const end = (q: number, side: NetSide): RoadEnd => {
-    const [x, y] = corner(q), b = bends[q], key = `${x / S},${y / S}`;
+    const [x, y] = corner(q), b = bends[q], key = `${x / S},${y / S}`, h = platformsAt(nets.node(x / S, y / S), side);
+    if (h) return { key: `${key}:${side}`, x: x + DIR[side][0] * h, y: y + DIR[side][1] * h };
     return b && (b.h === side || b.v === side) ? { key: `${key}:${side}`, x: x + DIR[side][0] * b.r, y: y + DIR[side][1] * b.r } : { key, x, y };
   };
   seats.forEach((got, side) => {
@@ -111,7 +122,14 @@ export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: Ro
     if (!way || !onGround(w.works)) continue;
     const g = geomOf(w), n = w.arc ? Math.max(1, Math.ceil(g.len / BEND)) : 1;
     const line = Array.from({ length: n + 1 }, (_, k): [number, number] => ((p) => [p.x, p.y])(curvePoint(w, g, (g.len * k) / n)) as [number, number]);
-    pieces.push({ id: w.id, net: w.net, ...(way.rails ? { rails: w.net } : {}), a: wayEnd(w.x0, w.y0, S), b: wayEnd(w.x1, w.y1, S), line, half: way.half, verge: way.verge, wide: w.half });
+    const [a, b] = [wayEnd(w.x0, w.y0, S), wayEnd(w.x1, w.y1, S)].map((e, last): RoadEnd => {
+      const side = sideOf(w, e.x, e.y), h = e.key.startsWith('w') ? 0 : platformsAt(nets.node(Math.round(e.x / S), Math.round(e.y / S)), side);
+      if (!h || h >= lineLength(line) - 1) return e;
+      const kept = last ? cutLine(line, lineLength(line) - h)[0] : cutLine(line, h)[1], [x, y] = kept[last ? kept.length - 1 : 0];
+      line.splice(0, line.length, ...kept.map(([px, py]): [number, number] => [px, py]));
+      return { key: `${e.key}:${side}`, x, y };
+    });
+    pieces.push({ id: w.id, net: w.net, ...(way.rails ? { rails: w.net } : {}), a, b, line, half: way.half, verge: way.verge, wide: w.half });
   }
   return { pieces, nodes };
 }
@@ -120,6 +138,12 @@ export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: Ro
 function wayEnd(x: number, y: number, S: number): RoadEnd {
   const q = (v: number) => Math.round(v * WAY_Q);
   return q(x) % (S * WAY_Q) === 0 && q(y) % (S * WAY_Q) === 0 ? { key: `${Math.round(x / S)},${Math.round(y / S)}`, x, y } : { key: `w${q(x)},${q(y)}`, x, y };
+}
+
+/** The side of a corner a piece of a way of the field that ends there comes to it by. */
+function sideOf(w: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number): NetSide {
+  const first = Math.abs(w.x0 - x) < 1e-6 && Math.abs(w.y0 - y) < 1e-6, dx = (first ? w.x1 : w.x0) - x, dy = (first ? w.y1 : w.y0) - y;
+  return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 0) : dy > 0 ? 3 : 2;
 }
 
 const endsAt = (w: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number): boolean => (Math.abs(w.x0 - x) < 1e-6 && Math.abs(w.y0 - y) < 1e-6) || (Math.abs(w.x1 - x) < 1e-6 && Math.abs(w.y1 - y) < 1e-6);
@@ -158,10 +182,10 @@ export interface RoadStop {
  * net is a road from ward to ward.
  */
 export function stopsOf(key: string, pieces: readonly RoadPiece[], main: (net: string) => boolean): RoadStop[] {
-  const out: RoadStop[] = [];
+  const out: RoadStop[] = [], at = (e: RoadEnd) => e.key === key || e.key.startsWith(`${key}:`);
   for (const p of pieces) {
-    if ((p.a.key !== key && p.b.key !== key) || !main(p.net)) continue;
-    const line = p.a.key === key ? p.line : [...p.line].reverse(), at: Array<[number, number]> = [];
+    if ((!at(p.a) && !at(p.b)) || !main(p.net)) continue;
+    const line = at(p.a) ? p.line : [...p.line].reverse(), tiles: Array<[number, number]> = [];
     let dx = 0, dy = 0;
     for (const d of STOP_ALONG) {
       let left = d;
@@ -173,12 +197,12 @@ export function stopsOf(key: string, pieces: readonly RoadPiece[], main: (net: s
         }
         // Its right hand, as every lane's (`besideLine`).
         const rx = -uy / l, ry = ux / l, off = p.verge + 0.5;
-        at.push([Math.floor(ax + (ux * left) / l + rx * off), Math.floor(ay + (uy * left) / l + ry * off)]);
-        if (at.length === 1) (dx = Math.abs(rx) > Math.abs(ry) ? -Math.sign(rx) : 0), (dy = dx ? 0 : -Math.sign(ry));
+        tiles.push([Math.floor(ax + (ux * left) / l + rx * off), Math.floor(ay + (uy * left) / l + ry * off)]);
+        if (tiles.length === 1) (dx = Math.abs(rx) > Math.abs(ry) ? -Math.sign(rx) : 0), (dy = dx ? 0 : -Math.sign(ry));
         break;
       }
     }
-    if (at.length) out.push({ net: p.net, at, dx, dy });
+    if (tiles.length) out.push({ net: p.net, at: tiles, dx, dy });
   }
   return out;
 }

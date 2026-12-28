@@ -1,4 +1,4 @@
-// T839, ADR-0459: what goes up or down a level on screen. The kernel has a train or a car a level higher from one tick to the next; the eye sees it get there gently, whoever is on it with it, and at the
+// T839, ADR-0460: what goes up or down a level on screen. The kernel has a train or a car a level higher from one tick to the next; the eye sees it get there gently, whoever is on it with it, and at the
 // same pace on a slow screen and on a quick one. Only drawing: the heights of the kernel are what they were.
 import { describe, expect, it } from 'vitest';
 import { LEVEL } from '../src/kernel/relief';

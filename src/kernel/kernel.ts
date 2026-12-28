@@ -501,6 +501,8 @@ interface StreetRec {
   shown?: string;
   measured?: boolean;
   own?: boolean;
+  /** Tiles of the lots it may stand on (T839), the best first, until the buildings there are seen: before those of a street all built along. */
+  yards?: number[];
 }
 
 export interface Chunk {
@@ -1700,7 +1702,7 @@ export class Kernel {
       net_spots: (x, y, r, spot) => this.netSpotsSeen(x, y, r, spot),
       net_ask: (net, from, to) => this.netAsk(net, from, to),
       net_ride: (who, via, opts) => this.netRide(who, via, opts),
-      // The roads as wheels find them, and who drives along them (T839, ADR-0459).
+      // The roads as wheels find them, and who drives along them (T839, ADR-0460).
       net_roads: (x, y, r) => flat(this.netRoadsSeen(x, y, r)),
       net_drive: (id, via, opts) => this.netDrive(id, via, opts),
       // Cellular automata fields (T482, ADR-0254, V-048): read a sample copy or add a bounded source/sink.
@@ -5781,21 +5783,43 @@ export class Kernel {
   }
 
   /**
-   * The stops of the line of the main roads in a place (T839, ADR-0459): on every main road that leaves the node of a ward, past its crossing, on the right of who goes away from it: on the kerb
-   * of its sidewalk, else on the open ground beside its verge.
+   * The stops of the line of the main roads in a place (T839, ADR-0460): on every main road that leaves the node of a ward, past its crossing, on the right of who goes away from it: on the kerb
+   * of its sidewalk, else on the open ground beside its verge, else, where it is built all along, on the ground before the houses (`yardFor`).
    */
   private lineStops(ch: Chunk, at: ReadonlyMap<number, SpotTile>, open: (i: number) => boolean, clear: ReadonlySet<number>, taken: ReadonlySet<number>, add: (r: Omit<StreetRec, 'origin'>) => void): void {
     const S = this.config.chunkSize, X = ch.cx * S, Y = ch.cy * S, roads = this.placeRoadsOf(ch);
     for (const node of roads?.nodes ?? []) {
       if (!node.main) continue;
       for (const s of stopsOf(node.key, roads!.pieces, (net) => this.netKinds().find((k) => k.id === net)?.route === 'wards')) {
-        const found = s.at.map(([x, y]) => (x >= X && y >= Y && x < X + S && y < Y + S ? (y - Y) * S + (x - X) : -1)).find((i) => {
-          if (i < 0 || taken.has(i) || clear.has(i)) return false;
-          return ch.seat?.held.has(i) ? at.get(i)?.place === 'kerb' : open(i) && !this.solidTiles.has(`${X + (i % S)},${Y + Math.floor(i / S)}`);
-        });
-        if (found !== undefined) add({ tile: found, tiles: [found], name: STOP_SPOT, place: ch.seat?.held.has(found) ? 'kerb' : 'verge', net: s.net, dx: s.dx, dy: s.dy });
+        const tiles = s.at.map(([x, y]) => (x >= X && y >= Y && x < X + S && y < Y + S ? (y - Y) * S + (x - X) : -1)).filter((i) => i >= 0 && !taken.has(i) && !clear.has(i));
+        const found = tiles.find((i) => (ch.seat?.held.has(i) ? at.get(i)?.place === 'kerb' : open(i) && !this.solidTiles.has(`${X + (i % S)},${Y + Math.floor(i / S)}`)));
+        const yards = found !== undefined ? [] : tiles.filter((i) => ((t) => !ch.seat?.held.has(i) && !!t && !t.solid && !t.indoor && t.layer !== 'liquid' && t.layer !== 'door' && !isVoid(t))(this.palette[ch.tiles[i]]));
+        const tile = found ?? yards[0];
+        if (tile !== undefined) add({ tile, tiles: [tile], name: STOP_SPOT, place: ch.seat?.held.has(tile) ? 'kerb' : 'verge', net: s.net, dx: s.dx, dy: s.dy, ...(yards.length ? { yards } : {}) });
       }
     }
+  }
+
+  /** The first of some tiles of the lots of a place with no building on it nor over it (T839); −1, none; undefined while the form of one near is still to come. */
+  private yardFor(ch: Chunk, tiles: readonly number[]): number | undefined {
+    const S = this.config.chunkSize, X = ch.cx * S, Y = ch.cy * S;
+    for (const id of this.ecs.query('structure', 'pos', 'form')) {
+      const p = this.ecs.get(id, 'pos'), fc: FormComp = this.ecs.get(id, 'form');
+      if (Math.max(Math.abs(p.x - X - S / 2), Math.abs(p.y - Y - S / 2)) > 3 * S || this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum)) continue;
+      if (this.forms.get(fc.model, fc.seed, fc.tint, fc.stratum)?.status !== 'failed') return undefined;
+    }
+    const built = (x: number, y: number) =>
+      (this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []).some((s) => {
+        const g = s.form.result!.grid, [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw), vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
+        return vx >= 0 && vy >= 0 && vx < g.X && vy < g.Y && !!this.builtColumns(s.form)[vx + vy * g.X];
+      });
+    return tiles.find((i) => !this.solidTiles.has(`${X + (i % S)},${Y + Math.floor(i / S)}`) && [0.15, 0.5, 0.85].every((dx) => [0.15, 0.5, 0.85].every((dy) => !built(X + (i % S) + dx, Y + Math.floor(i / S) + dy)))) ?? -1;
+  }
+
+  /** Whether a stop of the line stands by the node of a ward (T839), or may, for all the places around it say. */
+  private stopsAt(x: number, y: number): boolean {
+    const S = this.config.chunkSize, around = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([dx, dy]) => this.chunks.get(this.chunkKey(Math.round(x / S) + dx, Math.round(y / S) + dy)));
+    return around.some((ch) => ch?.stage !== 'planned' || !!ch.street?.some((r) => r.name === STOP_SPOT));
   }
 
   /**
@@ -5857,6 +5881,13 @@ export class Kernel {
     if (this.consumed.has(r.origin)) return;
     const S = this.config.chunkSize;
     if (r.post && !this.postSays(ch, r)) return this.dropStreet(r);
+    if (r.yards) {
+      const tile = this.yardFor(ch, r.yards);
+      if (tile === undefined) return;
+      delete r.yards;
+      if (tile < 0) return void (ch.street = ch.street?.filter((q) => q !== r));
+      Object.assign(r, { tile, tiles: [tile] });
+    }
     const X = ch.cx * S, Y = ch.cy * S;
     const list = this.streetList();
     const own = r.thing ?? propForSpot(list, (r.name === 'line.sign' || r.post?.plain ? 'road.sign' : r.name) as PropSpot);
@@ -5989,7 +6020,7 @@ export class Kernel {
   private landmarks(): readonly Landmark[] {
     if (this.marksRead && Math.abs(this.time - this.marksRead.at) < 4 && this.marksRead.files === this.files) return this.marksRead.list;
     const S = this.config.chunkSize, atlas = this.atlasNow();
-    const list: Landmark[] = [...this.stopsKnown.values()];
+    const list: Landmark[] = [...this.stopsKnown.values()].filter((m) => m.net !== LINE_SPOT || this.stopsAt(m.x, m.y));
     const grounds: Array<['precinct' | 'delve', { id: string; x: number; y: number; w: number; h: number }, string | undefined]> = [
       ...this.precinctsBound().map((b) => ['precinct', b, this.precinctVoices().find((v) => v.id === b.id)?.name] as ['precinct', typeof b, string | undefined]),
       ...this.delvesBound().map((b) => ['delve', b, this.delveVoices().find((v) => v.id === b.id)?.name] as ['delve', typeof b, string | undefined]),
@@ -6043,6 +6074,8 @@ export class Kernel {
         if (r.post) {
           const near = this.walkersNow.some((w) => Math.hypot(w.x - (ch.cx * S + (r.tile % S)), w.y - (ch.cy * S + Math.floor(r.tile / S))) < Kernel.POST_NEAR);
           if (near && r.post.marks !== this.landmarks()) this.raiseStreet(ch, r);
+        } else if (r.yards) {
+          this.raiseStreet(ch, r);
         } else if (r.thing) {
           const fc: FormComp | undefined = r.id !== undefined && this.ecs.alive.has(r.id) ? this.ecs.get(r.id, 'form') : undefined;
           if (!fc ? !r.own && this.forms.usable(this.propModel(r.thing)) : fc.model !== r.shown || (!r.measured && this.forms.ready(fc.model, fc.seed)) || (!r.own && this.forms.usable(this.propModel(r.thing)))) this.raiseStreet(ch, r);
@@ -11711,7 +11744,7 @@ export class Kernel {
   private ridesRead?: { theme: string | undefined; geography: unknown; catalogue: RidesBySetting; rides: SettingRide[] };
 
   /**
-   * The vehicle that carries people along the main roads by the hour (T839, ADR-0459): of the ride of this world's setting that says so (`SettingRide.line`), the world's own if its library has
+   * The vehicle that carries people along the main roads by the hour (T839, ADR-0460): of the ride of this world's setting that says so (`SettingRide.line`), the world's own if its library has
    * it, else the example of the seed of its kind, on the spot of the line. Undefined in a world whose people have none.
    */
   private lineRide(): string | undefined {
@@ -21375,9 +21408,20 @@ export class Kernel {
     return undefined;
   }
 
-  /** Whether the wanderer acting, on no deck, climbs aboard a vehicle from where they are (T448): a place of its deck within `BOARD_REACH`, or its saddle (T512, T832). */
+  /**
+   * Whether the wanderer acting, on no deck, climbs aboard a vehicle from where they are (T448): a place of its deck within `BOARD_REACH`, its saddle (T512, T832), a seat of what somebody
+   * of the world drives along the roads (T839).
+   */
   canBoard(id: Id): boolean {
-    return !!this.vehicleOf(id) && this.aboard() === undefined && (this.boardingSpot(id) !== undefined || this.saddleNear(id) !== undefined);
+    return !!this.vehicleOf(id) && this.aboard() === undefined && (this.boardingSpot(id) !== undefined || this.saddleNear(id) !== undefined || this.seatBeside(id));
+  }
+
+  /** Whether the wanderer acting is beside something that goes along the roads by itself with a free seat for who travels (T839), of which nobody stands on the floor: they get on it on that. */
+  private seatBeside(id: Id): boolean {
+    const got = this.vehicleOf(id);
+    if (got?.v.run === undefined || got.spec.medium !== 'land' || this.deckHolds(id)) return false;
+    const at = this.wandererPos(), c = this.wandererCarpet();
+    return !!at && !this.corona.isInterior(at.x) && !this.ecs.has(this.wandererEntity, 'carrier') && this.hullAway(id, c.x, c.y) <= BOARD_REACH && this.seatsAt(id).some((s) => !DRIVES.has(s.posture) && s.taken === undefined);
   }
 
   /**
@@ -21421,6 +21465,12 @@ export class Kernel {
       if (!this.postureSaid(this.takeSeat(this.wandererEntity, id, { n: seat.n, postures: [seat.posture], leave: words.over, reach: this.seatReach(id) }))) return false;
       this.message(words.boarded);
       this.takeHelm(id);
+      return true;
+    }
+    // Along the roads one gets on on a seat (T839), the nearest free one.
+    if (!spot && this.seatBeside(id)) {
+      if (!this.postureSaid(this.takeSeat(this.wandererEntity, id, { leave: words.over, reach: this.seatReach(id) }))) return false;
+      this.message(words.boarded);
       return true;
     }
     if (!spot) return void this.message(words.noDeck, 'warn'), false;
@@ -24421,6 +24471,8 @@ export class Kernel {
    */
   private restActions(id: Id): ActionOption[] {
     const got = this.vehicleOf(id);
+    // On what goes along the roads by itself one gets on, and is seated (T839, `boardDeck`).
+    if (got?.v.run !== undefined && got.spec.medium === 'land' && this.aboard() !== id) return [];
     const floor = !!got && this.aboard() === id && this.atHelm() !== id && this.deckHolds(id);
     const spots = this.zone === 'sim' ? this.seatsAt(id) : [];
     if (!spots.length && !floor) return [];
@@ -24900,7 +24952,7 @@ export class Kernel {
     }
   }
 
-  // --- What goes along the roads by itself (T839, ADR-0459; wheelrides.ts) -----------------------------------------------------------
+  // --- What goes along the roads by itself (T839, ADR-0460; wheelrides.ts) -----------------------------------------------------------
 
   /** The land vehicles the modules send along the roads: the kernel drives them, by what it knows of the world. */
   readonly wheels = new WheelRides({
@@ -24923,7 +24975,7 @@ export class Kernel {
   });
 
   /**
-   * `world.net_drive(id, via, opts?)` (T839, ADR-0459): a land vehicle the module running made (`world.spawn`) and nobody drives nor carries goes along the middle of a road of the loaded
+   * `world.net_drive(id, via, opts?)` (T839, ADR-0460): a land vehicle the module running made (`world.spawn`) and nobody drives nor carries goes along the middle of a road of the loaded
    * places, so far to its right. The kernel makes its course, in the pauses, and drives it: the module hears how it goes. True, or why not (`DRIVE_REASONS`).
    */
   private netDrive(id: unknown, via: unknown, rawOpts?: unknown): true | DriveReason {
@@ -24979,10 +25031,16 @@ export class Kernel {
     return true;
   }
 
-  /** A land vehicle as who drives it by itself finds it now (T839): undefined while its form is not here (`made`: nor known, for one just made). */
+  /** A land vehicle as who drives it by itself finds it now (T839): undefined while its form is not here; of one just made (`made`) the box of its kind, until its form is known. */
   private rolling(id: Id, made = false): Rolling | undefined {
     const got = this.vehicleOf(id), p = got && this.ecs.get(id, 'pos');
-    if (!got || got.spec.medium !== 'land' || !Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !(made ? this.vehicleForm(id) : this.decks.find((d) => d.id === id)?.s?.form)?.result) return undefined;
+    if (!got || got.spec.medium !== 'land' || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    if (!(made ? this.vehicleForm(id) : this.decks.find((d) => d.id === id)?.s?.form)?.result) {
+      const m = made ? this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest : undefined;
+      if (!m) return undefined;
+      const [width, length] = this.vehicleBox(m), { axle, tight } = wheelsOf(got.spec, length);
+      return { spec: got.spec, roller: { length, width, axle, tight }, box: [-width / 2, width / 2, -length / 2, length / 2], pose: { x: p.x, y: p.y, heading: got.v.heading } };
+    }
     const hull = this.hullOf(id), w = wheelsOf(got.spec, hull.length), { box } = hull;
     return { spec: got.spec, roller: { length: hull.length, width: box[1] - box[0], axle: w.axle, tight: w.tight }, box, pose: { x: p.x, y: p.y, heading: got.v.heading } };
   }

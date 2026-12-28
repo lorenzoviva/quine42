@@ -1,4 +1,4 @@
-// The way of what rolls by itself (T839, ADR-0459): the course a vehicle of the land follows along a way of the nets (`world.net_drive`), as whoever drives it would. A line of the roads and how
+// The way of what rolls by itself (T839, ADR-0460): the course a vehicle of the land follows along a way of the nets (`world.net_drive`), as whoever drives it would. A line of the roads and how
 // far to its right one keeps come in; the course goes out, pose by pose, once: on curves no tighter than its wheels take, round what stands in its lane, back the other way where there is
 // room to come about. Following it costs a tick next to nothing; only what moves is looked for as one goes (wheelrides.ts).
 //
@@ -620,7 +620,8 @@ export function* courseAbout(o: CourseAsk): Plan<Course | undefined> {
     const from = courseEnd(going);
     // Back along what is left of the way ahead too: a turn takes some of it.
     const ahead = cutLine(rest, 12)[0], home = [...[...ahead].reverse(), ...[...on].reverse()];
-    const turned = yield* courseAlong({ ...o, from, line: cutLine(home, lineLength(plainLine(ahead)) + 16)[0] });
+    // As far as it takes to be in the other lane.
+    const turned = yield* courseAlong({ ...o, from, line: cutLine(home, lineLength(plainLine(ahead)) + 4 + 2 * roller.tight + roller.length)[0] });
     if (turned) return joinCourses(going, turned);
   }
   return undefined;

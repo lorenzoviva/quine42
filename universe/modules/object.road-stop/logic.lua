@@ -1,4 +1,4 @@
--- The post of a stop of the main roads (T839, ADR-0459): what is written on it is the hours of its line (lib.line), read when somebody reads them.
+-- The post of a stop of the main roads (T839, ADR-0460): what is written on it is the hours of its line (lib.line), read when somebody reads them.
 local M = {}
 
 -- What runs along the main roads of this world, and the numbers of its line; nil where nothing does.

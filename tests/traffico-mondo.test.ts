@@ -1,4 +1,4 @@
-// T839, ADR-0459: who goes along the roads of a whole world by itself. A city for a thousand seconds: vehicles come in out of sight, each with somebody at its controls, keep to the right, turn at the
+// T839, ADR-0460: who goes along the roads of a whole world by itself. A city for a thousand seconds: vehicles come in out of sight, each with somebody at its controls, keep to the right, turn at the
 // crossings and go away; no hull touches another nor anybody, no jam lasts, the light at red stops them, who crosses is waited for, the line stands at its stops for who gets on. Two who play see the
 // same ones; the numbers of the manifest never go over the kernel's; where there is no road for wheels nobody comes.
 import { beforeAll, describe, expect, it } from 'vitest';

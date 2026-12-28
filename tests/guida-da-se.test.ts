@@ -1,4 +1,4 @@
-// T839, ADR-0459: what goes along the roads by itself, without a world. The course of a stretch (wheelway.ts): on curves its wheels take, round what stands in its lane, back the other way in
+// T839, ADR-0460: what goes along the roads by itself, without a world. The course of a stretch (wheelway.ts): on curves its wheels take, round what stands in its lane, back the other way in
 // three; the riders (wheelrides.ts): behind who stands, before who crosses, round who stays, one of two first where their ways meet, never one onto the other, off the rails before a train; the
 // roads of a place (roads.ts) and the stops of the main ones.
 import { describe, expect, it } from 'vitest';

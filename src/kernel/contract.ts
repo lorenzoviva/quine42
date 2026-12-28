@@ -322,7 +322,7 @@ export const POSTURE_REASONS = {
   often: 'asked too many times just now',
 } as const;
 export type PostureReason = keyof typeof POSTURE_REASONS;
-/** Why a vehicle is not sent along a road (`world.net_drive`; T839, ADR-0459): a closed list in English, what it gives back beside `false`. */
+/** Why a vehicle is not sent along a road (`world.net_drive`; T839, ADR-0460): a closed list in English, what it gives back beside `false`. */
 export const DRIVE_REASONS = {
   made: 'it is no land vehicle your module made with `world.spawn`',
   driven: 'somebody holds its helm, or something carries it',
@@ -679,7 +679,7 @@ export const LUA_LIMITS = {
     glows: limit(6, 'the glows a client draws at once'),
     pieces: limit(400, 'the sparks, the puffs and the drops a client draws at once'),
   },
-  // What goes along the roads by itself (T839, ADR-0459).
+  // What goes along the roads by itself (T839, ADR-0460).
   roads: {
     vehicles: limit(16, 'the vehicles `world.net_drive` has on the roads at once, in the whole universe'),
     ahead: limit(4, 'the ways a vehicle has ahead of it, the one it is on among them'),

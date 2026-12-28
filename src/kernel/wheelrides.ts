@@ -1,4 +1,4 @@
-// What rolls along the roads by itself (T839, ADR-0459): the land vehicles a module sends along a way of the nets (`world.net_drive`). The module says where, the kernel drives as whoever sits
+// What rolls along the roads by itself (T839, ADR-0460): the land vehicles a module sends along a way of the nets (`world.net_drive`). The module says where, the kernel drives as whoever sits
 // there would: the course of each stretch is made once (wheelway.ts), a slice a tick; then the vehicle goes along it, slows down for its curves, stops behind who stands and before who
 // crosses, goes round what stays there, waits before a narrow place somebody is coming through and before the rails of a line whose train is near. Never onto anybody, whatever the module says.
 //
@@ -33,7 +33,8 @@ export type HullBox = readonly [number, number, number, number];
  * (`beside`, `apart` for another hull, `wide` where it thinks of how two go by each other: a little more than it needs when it is there); how long it carries on in its mind the steps of who walks (`foresee`) and how much later it thinks they may be there (`late`), under what pace they
  * stand (`stands`, tiles a second); how long it stands behind something before it goes round it (`patience`), and how long one must mean to stay there to be gone round, not waited for (`stays`); how finely the places where two ways meet are looked for (`meet`), and up to what
  * angle two ways are one (`along`, radians), how near such a place one is in it (`near`) and how
- * long one is that nobody stops in the middle of (`across`, tiles: a crossing); how long who should go first may stay there without going (`yield`); how far before the rails of a line it looks for its train (`rails`, seconds)
+ * long one is that nobody stops in the middle of (`across`, tiles: a crossing); how long who should go first may stay there without going (`yield`), how often after that one looks for a way out of
+ * it (`tied`), after how long whether they wait for each other in a ring (`ring`), and for how long who went back lets the other go first (`lets`, all seconds); how far before the rails of a line it looks for its train (`rails`, seconds)
  * and how slowly it thinks it crosses them (`crossing`); how fast it goes back to let another by (`astern`), how much of what it has done it knows for that (`trail`, tiles), from how far back it looks for a way that
  * leaves the other its own (`retreat`, tiles), and how long it does not look again where there was none (`firm`, seconds); how many rests of a plan a tick makes (`slices`), how many ways one may have ahead (`ways`).
  */
@@ -43,7 +44,7 @@ export const RIDE = {
   room: 0.8,
   beside: 0.04,
   apart: 0.08,
-  wide: 0.14,
+  wide: 0.1,
   foresee: 2,
   late: 0.6,
   stands: 0.15,
@@ -54,6 +55,9 @@ export const RIDE = {
   across: 14,
   along: 1,
   yield: 2,
+  tied: 0.5,
+  ring: 4,
+  lets: 12,
   rails: 1.5,
   crossing: 2.5,
   astern: 1,
@@ -278,8 +282,11 @@ interface Ride {
   /** How far along its way it goes back to, to let by whom it stands face to face with (tiles); until when it does not try again, somebody being behind it. */
   back?: number;
   shutBehind?: number;
-  /** Until when it does not look again for a way that lets another by: there was none. */
+  /** Until when it does not look again for a way that lets another by: there was none; when it looks again for any way out. */
   firm?: number;
+  tied?: number;
+  /** Who goes first, and until when: it went back for that one. */
+  lets?: { id: Id; until: number };
 }
 
 /** What the rides ask of the world. */
@@ -288,7 +295,7 @@ export interface RoadWorld {
   now(): number;
   /** Whether it is still in the world. */
   alive(id: Id): boolean;
-  /** The vehicle as it is now, once its form is there; undefined when it is not. `made`: one just made too, that is not among the solid things yet. */
+  /** The vehicle as it is now, once its form is there; undefined when it is not. `made`: one just made too, that is not among the solid things yet, as large as those of its kind are. */
   vehicle(id: Id, made?: boolean): Rolling | undefined;
   /**
    * Whether the hull of a vehicle stands at a pose, for who asks it many times in a row: on ground wheels go on, in nothing solid but the other riders (`round`: not that one), in none of the
@@ -499,7 +506,13 @@ export class WheelRides {
     const from = after ? courseEnd(after) : { ...got.pose };
     // Who makes way goes where the other does not, whose hull will not be there any more; who goes round something, round it.
     const o = { from, line: ask.line, lane: ask.lane, roller: got.roller, spec: got.spec, ...this.world.clear(ride.id, standing, way === ride.round && way.past === undefined ? ride.by : undefined) };
-    return { ride, way, ...(after ? { after } : {}), from, plan: way.past !== undefined ? this.lettingBy(ride, got, way.past, o, () => this.world.clear(ride.id, standing)) : ask.turn ? courseAbout(o) : courseAlong(o) };
+    return { ride, way, ...(after ? { after } : {}), from, plan: way.past !== undefined ? this.lettingBy(ride, got, way.past, o, () => this.world.clear(ride.id, standing)) : way === ride.round || !standing.length ? (ask.turn ? courseAbout(o) : courseAlong(o)) : this.whoever(o, ask.turn, () => this.world.clear(ride.id, [])) };
+  }
+
+  /** The course of a way round who stands there; where there is none, as if nobody did: they may be gone by then, and before them it stops. */
+  private *whoever(o: Parameters<typeof courseAlong>[0], turn: boolean, alone: () => ReturnType<RoadWorld['clear']>): Plan<Course | undefined> {
+    const plan = turn ? courseAbout : courseAlong;
+    return (yield* plan(o)) ?? (yield* plan({ ...o, ...alone() }));
   }
 
   private planned(r: Ride, way: Way, k: number, course: Course | undefined): void {
@@ -587,7 +600,8 @@ export class WheelRides {
       ![...this.here].some(([id, v]) => id !== r.id && hullsMeet(got.box, behind, v.box, v.pose, RIDE.apart) && !hullsMeet(got.box, got.pose, v.box, v.pose, RIDE.apart)) &&
       !this.wouldHit(r, got, to);
     if (!free) {
-      if (ds > 1e-6) r.shutBehind = this.world.now() + RIDE.patience;
+      // Somebody is behind it: it is still in the way, and lets nobody by.
+      if (ds > 1e-6) (r.shutBehind = this.world.now() + RIDE.patience), (r.lets = undefined);
       (r.back = undefined), (r.look = -Infinity);
       return this.stand(r, got);
     }
@@ -604,7 +618,7 @@ export class WheelRides {
     r.trail = this.done(r, c.len);
     const way = r.ways.shift()!, next = r.ways[0], stops = way.ask.service || !next || next.ask.stand > 0;
     r.s = stops ? 0 : Math.max(0, r.s - c.len);
-    if (stops) Object.assign(r, { v: 0, held: 0, still: 0 });
+    if (stops) Object.assign(r, { v: 0, held: 0, still: 0 }), ((v) => v && this.world.put(r.id, v.pose, 0, 0))(this.here.get(r.id));
     if (next && stops) next.from = Math.max(next.from, this.world.now() + next.ask.stand);
     if (way.ask.service) (r.open = true), this.world.doors(r.id, true);
     if (!way.again) this.say(r, 'net:arrived', r.ways.length ? { on: true } : {});
@@ -619,7 +633,10 @@ export class WheelRides {
   private waits(r: Ride, dt: number, got: Rolling): void {
     (r.held += dt), (r.still += dt);
     const { patience } = r.ways[0].ask, o = r.by !== undefined ? this.rides.get(r.by) : undefined;
-    if (o && r.why === 'there' && r.still > RIDE.yield && (this.givesBack(r, o) || this.letsBy(r, o))) return;
+    if (o && r.still > RIDE.yield && this.world.now() >= (r.tied ?? 0)) {
+      r.tied = this.world.now() + RIDE.tied;
+      if ((r.why === 'there' && (this.givesBack(r, o) || this.letsBy(r, o))) || (r.still > RIDE.ring && this.unties(r))) return;
+    }
     if (r.round || r.held < patience) return;
     // Behind who waits for its turn one waits too, and for who goes first.
     const rest = this.rest(r, got);
@@ -656,9 +673,9 @@ export class WheelRides {
 
   /**
    * How far back a rider would have to go so that another it stands face to face with goes by (`tiles`), along the way it is on, else along what it did before (`past`); undefined where that is
-   * not enough either, or over the rails of a line.
+   * not enough either, or over the rails of a line. `out`: so that it is in no way of the other's any more, wherever that goes.
    */
-  private roomBack(r: Ride, o: Ride): { tiles: number; past: boolean } | undefined {
+  private roomBack(r: Ride, o: Ride, out = false): { tiles: number; past: boolean } | undefined {
     const a = this.here.get(r.id), b = this.here.get(o.id), its = b && this.pathOf(o);
     if (!a || !b || !its?.of.length) return undefined;
     for (const past of [false, true]) {
@@ -667,7 +684,7 @@ export class WheelRides {
       const s = r.s + (before?.len ?? 0), how = passing(mine, a.box, its, b.box), j = how ? Math.min(stepAt(o.s), how.m - 1) : 0;
       if (!how) return undefined;
       for (let i = Math.min(stepAt(s), how.n - 1); i >= 0; i--) {
-        if (how.shut[i * how.m + j]) continue;
+        if (out ? how.lastB[i] >= j : how.shut[i * how.m + j]) continue;
         const tiles = Math.max(0, s - i * RIDE.meet), done = tiles > 0 ? this.done(r) : undefined;
         return done && this.world.rails(r.id, backAlong(done, tiles, RIDE.astern)).length ? undefined : { tiles, past };
       }
@@ -682,12 +699,39 @@ export class WheelRides {
     if (!mine || mine.tiles < 0.05) return false;
     const its = of(o, r), more = its && its.tiles >= 0.05 ? mine.tiles - its.tiles : -1;
     if (more > 1e-6 || (Math.abs(more) <= 1e-6 && r.id < o.id)) return false;
-    if (mine.past) {
+    this.goesBack(r, mine);
+    return true;
+  }
+
+  private goesBack(r: Ride, { tiles, past }: { tiles: number; past: boolean }): void {
+    if (past) {
       // Along it again as it was done, not to be begun anew.
       r.ways.unshift({ ask: { ...r.ways[0].ask, near: 0, service: false, turn: true }, again: true, from: 0, course: r.trail, rails: this.world.rails(r.id, r.trail!) });
       (r.s += r.trail!.len), (r.trail = undefined);
     }
-    (r.back = Math.max(0, r.s - mine.tiles)), (r.round = undefined);
+    (r.back = Math.max(0, r.s - tiles)), (r.round = undefined);
+  }
+
+  /**
+   * Riders that wait one for another in a ring, this one among them (each could go by the next, if that one could go): the one that has the least far to go back to be in no way of who waits for it
+   * does, and then that goes first. Whether that is this one.
+   */
+  private unties(r: Ride): boolean {
+    const ring = [r], now = this.world.now();
+    for (let x = r; ; ) {
+      const o = x.by !== undefined ? this.rides.get(x.by) : undefined;
+      if (!o || o.v > 0.05 || o.back !== undefined || o.round || ring.length > 8) return false;
+      if (o === r) break;
+      if (ring.includes(o)) return false;
+      ring.push((x = o));
+    }
+    let best: { x: Ride; before: Ride; room: { tiles: number; past: boolean } } | undefined;
+    ring.forEach((x, k) => {
+      const before = ring[(k + ring.length - 1) % ring.length], room = x.open || !x.ways.length || (x.shutBehind ?? 0) > now ? undefined : this.roomBack(x, before, true);
+      if (room && room.tiles >= 0.05 && (!best || room.tiles < best.room.tiles - 1e-6 || (room.tiles < best.room.tiles + 1e-6 && x.id < best.x.id))) best = { x, before, room };
+    });
+    if (best?.x !== r) return false;
+    this.goesBack(r, best.room), (r.lets = { id: best.before.id, until: now + RIDE.lets });
     return true;
   }
 
@@ -891,7 +935,9 @@ export class WheelRides {
     if (from >= n) return undefined;
     let to = from;
     while (to + 1 < n && mine[to + 1] >= j) to++;
-    const at = { o, from: from * M - r.s, to: (to + 1) * M - r.s };
+    const at = { o, from: from * M - r.s, to: (to + 1) * M - r.s }, now = this.world.now(), lets = (x: Ride, y: Ride): boolean => x.lets?.id === y.id && x.lets.until > now;
+    // It went back for the other: that goes by, wherever it goes, and then this one.
+    if (lets(r, o)) return { ...at, stop: Math.max(0, (from - 1) * M - r.s - 0.05) };
     // They are where they should not be together already: what each has before it says who goes.
     if (at.from > need + 1 || shut(Math.min(i, n - 1), Math.min(j, m - 1))) return at.from > need + 1 ? undefined : at;
     let there = j + 1;
@@ -899,7 +945,7 @@ export class WheelRides {
     // Where only one of the two may go on now, that one; then who does not only wait for the other; then who is there first.
     const [on, goes] = [!shut(Math.min(i + 1, n - 1), Math.min(j, m - 1)), !shut(Math.min(i, n - 1), Math.min(j + 1, m - 1))];
     const [a, b] = [this.stuck(r, o), this.stuck(o, r)], late = this.soon(at.from, r) - this.soon(there * M - o.s, o);
-    const first = on !== goes ? on : a !== b ? b : Math.abs(late) < 1e-6 ? r.id < o.id : late < 0;
+    const first = lets(o, r) || (on !== goes ? on : a !== b ? b : Math.abs(late) < 1e-6 ? r.id < o.id : late < 0);
     const far = Math.min(m - 1, first ? j + (o.v > 0.05 ? 1 : 0) : j + 1 + Math.ceil(((o.v * o.v) / (2 * COURSE.brake) + 0.5) / M));
     for (let p = i + 1; p < n && (p - 1) * M - r.s <= need + 1; p++) for (let q = Math.min(j, m - 1); q <= far; q++) if (shut(p, q)) return { ...at, stop: (p - 1) * M - r.s - 0.05 };
     return at;
