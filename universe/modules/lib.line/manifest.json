@@ -1,0 +1,28 @@
+{
+  "id": "lib.line",
+  "name": "L’orario della linea",
+  "kind": "library",
+  "version": "0.1.0",
+  "description": "L’orario di ciò che porta la gente lungo le strade maestre: a che ora parte da una fermata, e come lo si dice.",
+  "logic": "logic.lua",
+  "exports": [
+    {
+      "name": "due",
+      "args": "x, y, way, now, line",
+      "returns": "seconds",
+      "doc": "until it leaves the stop at x, y that way (\"e\", \"s\", \"w\", \"n\"), from the hour now; line, the numbers of the line: every, between, first, back"
+    },
+    {
+      "name": "said",
+      "args": "seconds",
+      "returns": "a text",
+      "doc": "how somebody says when that is"
+    },
+    {
+      "name": "toward",
+      "args": "way",
+      "returns": "a text",
+      "doc": "how somebody says that way"
+    }
+  ]
+}

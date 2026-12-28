@@ -213,7 +213,7 @@ posto di un pannello sul filo).
 | [Nomi dei terreni del seme (diventano id con l’etichetta italiana)](#terreni) | valori | 26 | disco, Lua, prompt | T307a (0.2) |
 | [Ambienti del seme (layout)](#ambienti) | valori | 21 | disco, prompt | T307a (0.2) |
 | [Timbri delle strutture](#timbri) | valori | 13 | prompt, solo codice | T307a (0.2) |
-| [Azioni del seme (`actions[].id`) e dei programmi (`<action name>`)](#azioni-seme) | valori | 21 | disco, Lua | T307a (0.2) |
+| [Azioni del seme (`actions[].id`) e dei programmi (`<action name>`)](#azioni-seme) | valori | 22 | disco, Lua | T307a (0.2) |
 | [Token delle rune magiche (in latino)](#rune) | valori | 7 | disco, Lua, prompt | T307a (0.2) |
 | [Elementi delle rune (`element`)](#elementi) | valori | 7 | disco, prompt | T307a (0.2) |
 | [Elementi dei pannelli (`ui.elementi[].tipo`)](#pannelli) | valori | 4 | disco, prompt | T307a (0.2) |
@@ -573,6 +573,7 @@ posto di un pannello sul filo).
 | `est` | `east` |
 | `sud` | `south` |
 | `ovest` | `west` |
+| `orario` | `hours` |
 
 <a id="rune"></a>
 ### Token delle rune magiche (in latino) (`rune`)

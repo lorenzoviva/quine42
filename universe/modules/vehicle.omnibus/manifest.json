@@ -1,0 +1,21 @@
+{
+  "id": "vehicle.omnibus",
+  "name": "Omnibus",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "L’omnibus della linea: va per le strade maestre da una fermata all’altra, tirato da un cavallo, col cocchiere a cassetta e due panche dentro.",
+  "glance": "Un omnibus chiuso a quattro ruote, col cavallo attaccato davanti.",
+  "context": "strade maestre",
+  "tags": ["linea"],
+  "appearance": {
+    "model": "landcraft-carriage",
+    "class": "landcraft",
+    "glyph": "O",
+    "color": "#3f5a4a",
+    "look": "un omnibus chiuso a quattro ruote, tirato da un cavallo"
+  },
+  "physics": { "solid": true, "radius": 0.5 },
+  "vehicle": { "medium": "land", "kind": "carriage", "speed": 4, "accel": 1.2, "turn": 0.55, "toughness": 1.5 },
+  "spot": ["road.line"]
+}

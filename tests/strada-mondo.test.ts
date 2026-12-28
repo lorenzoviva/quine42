@@ -132,7 +132,8 @@ describe('una città col suo elenco (T835)', () => {
       expect(k.ecs.get(r.id!, 'form').show).toEqual(['west', 'east', 'north', 'south'].filter((b) => lines.some((l) => l.board === b)));
       const from = walkedFrom(k, x, y, 62);
       for (const l of lines) {
-        const m = marks.find((q) => q.name === l.name)!;
+        // Of those of a name (the stops of the coach, a ward and the next) the nearest, as the post says.
+        const m = marks.filter((q) => q.name === l.name).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
         if (Math.max(Math.abs(m.x - x), Math.abs(m.y - y)) > 58) continue;
         const d = from.to(m.x, m.y, 4), way = from.way(m.x, m.y, 4);
         if (d === undefined || !way) continue;
@@ -159,7 +160,7 @@ describe('una città col suo elenco (T835)', () => {
     (k as unknown as { stopsKnown: Map<string, Landmark> }).stopsKnown.set('prova', { kind: 'mouth', name: 'Metropolitana', x: (at[0] + 3) * S, y: at[1] * S, r: 9, net: 'net.metro' });
     (k as unknown as { marksRead?: unknown }).marksRead = undefined;
     const line = k.waysFrom(at[0] * S, at[1] * S)!;
-    expect(line).toBe('Metropolitana: est, 60 (passi)');
+    expect(line).toBe('Fermata (diligenza): nord-est, 40; Metropolitana: est, 60 (passi)');
     expect(line.length).toBeLessThan(300);
     (k as unknown as { stopsKnown: Map<string, Landmark> }).stopsKnown.delete('prova');
   });

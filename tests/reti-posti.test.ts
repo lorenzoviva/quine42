@@ -93,6 +93,13 @@ describe('i posti delle sedi sui marciapiedi (T731)', () => {
       const mod = k.ecs.get(id, 'module')?.id as string | undefined;
       kinds.set(mod ?? 'model', (kinds.get(mod ?? 'model') ?? 0) + 1);
       const strip = stripAt(p.x, p.y);
+      // Where a road has a verge and no sidewalk, the stop of what goes along it and what stands at its corners are on the ground just past the verge (T839): what is wide goes along that.
+      if (strip === undefined && ['object.road-stop', 'object.sign', 'object.signpost', 'object.signal'].includes(String(mod))) {
+        const around = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => stripAt(Math.floor(p.x) + dx + 0.5, Math.floor(p.y) + dy + 0.5)));
+        expect(around, `${mod} in ${p.x.toFixed(2)},${p.y.toFixed(2)}`).toContain('verge');
+        expect(around, `${mod} in ${p.x.toFixed(2)},${p.y.toFixed(2)}`).not.toContain('roadway');
+        continue;
+      }
       // Never on the carriageway, the rail, the parking lane (but a vehicle), a bridge.
       expect(['sidewalk', 'verge', 'platform'], `${mod} in ${p.x.toFixed(2)},${p.y.toFixed(2)} su ${strip}`).toContain(strip);
       expect(mod).not.toBe('obj.edicola');

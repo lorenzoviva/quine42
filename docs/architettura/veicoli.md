@@ -115,7 +115,7 @@
   blocco e dal bordo dei varchi; prima, fra i posti da cui si sale, la carreggiata lungo di essa e contro il marciapiede, poi con due ruote sul
   marciapiede dove la strada è stretta, poi lungo la carreggiata comunque, poi il marciapiede (il codice che l'ambiente dice, o quello del mondo il cui nome lo dice, anche se è il codice dei
   sentieri), poi il più vicino (`parking`); e il primo che lascia **la via intera** (`keepsWay` sulla rete del luogo, `network.reach`: ogni parte resta una).
-  Da ADR-0453 mai dove chiude la strada a un altro mezzo: accanto, da un lato e per tutta la sua lunghezza e una casella oltre, restano `PASSAGE` (2,5) caselle; né dove non sarebbe potuto entrare
+  Da ADR-0453 mai dove chiude la strada a un altro mezzo: accanto, da un lato e per tutta la sua lunghezza e una casella oltre, restano `PASSAGE` (2,5) caselle; da ADR-0461 mai su una strada maestra (ci passa la linea), se non sulle strisce di sosta che ha; né dove non sarebbe potuto entrare
   (`outWays`: dal suo posto si arriva al bordo del luogo per caselle larghe quanto lui). Ogni cosa solida conta per quanto è larga (`standsWithin`). Dove non c'è posto, non nasce.
   **Il tetto**: `MAX_PARKED` (64) i veicoli all'ormeggio, a parte dai `MAX_VEHICLES` di nessun luogo (`parkedCount`, `vehicleCount` senza i
   parcheggiati, `spawnModuleEntity` con `parking`); oltre non nasce. Misure: `lab/scripts/veicoli-libreria.ts -- universes/<nome> [--raggio 6]
@@ -191,11 +191,16 @@
     ancora posto va dritto piano finché c'è, al più 4,8 caselle; contro qualcosa cerca una volta al secondo la linea aperta e quanto indietreggiare per prenderla (`wayBack`, al più 600 pose provate). Contro un muro nessuna linea è migliore: resta dove il tasto dice. Lua, senza timoniere, guida senza questo aiuto.
   - **L'urto** (`Kernel.squeeze`): l'impronta è quella vera, dalla prima all'ultima fila piena (`hullPoints`). Ciò che lo spigolo tocca appena lo scosta di lato, al più 0,6 caselle, e lo lascia passare piano (`grazed`, `GRAZE`); uno scafo che sta già in qualcosa (un salvataggio di quando era piccolo) si muove solo dove
     non ci entra di più, quindi ne esce.
-  - **Dove parcheggia**: la scatola del genere, qualunque modello vesta (`vehicleBox`); i posti sono sotto, in «I mezzi della sua ambientazione e i parcheggiati». **Salire**: entro `BOARD_REACH` dal centro o un passo e mezzo dal fianco (`hullAway`), e così la portata del server (`outOfReach`).
+  - **Dove parcheggia**: la scatola del genere, qualunque modello vesta (`vehicleBox`); i posti sono sotto, in «I mezzi della sua ambientazione e i parcheggiati». **Salire**: entro `BOARD_REACH` dal centro o un passo e mezzo dal fianco (`hullAway`), e così la portata del server (`outOfReach`). Il menu col destro si apre dovunque si clicchi sullo scafo, da accanto al suo fianco (`contextAt`, T839).
   - **Le parole** (`vehicleWords`): quelle di terra dicono «il mezzo»; chi spinge un carretto non ci sale, «Prendi le stanghe», «Lascialo qui».
   - **Gli eventi degli altri** (`askVehicle`): mentre ascolta un evento `vehicle:…` il codice di una cosa non comanda i mezzi di un altro modulo.
+  - **Chi va da sé** <a id="chi-va-da-se"></a> (ADR-0461, T839): un modulo manda lungo una strada un mezzo che ha fatto lui (`world.net_drive`), il kernel lo guida; come, e il traffico del seme, in
+    [`reti-del-mondo.md`](reti-del-mondo.md#chi-va-da-sé-per-le-strade). Lo stato è quello dei treni (`vehicle.run`: `shut`, `open`), e lo dice solo il kernel: a un carro che nessuno manda si toglie (`saneVehicle`). Nessuno ne prende la guida, lo frena o lo colpisce, non si salva, non conta fra i `MAX_VEHICLES`; chi lo guida
+    ci sta seduto (`seatDriver`, il posto `area="driver"`). **Si sale** solo dove ha le porte aperte (`boardsNot`, le parole in `ROAD_WORDS`): «Sali», e si è seduti nel posto libero più vicino (`seatBeside`), perché un mezzo di terra chiuso non ha un pavimento dove
+    stare in piedi; in marcia non si scende. Finché ha le porte aperte accanto a chi aspetta, `E` è suo e non della palina (`openRide` in `inFront`; così un treno al binario). Tolto dal mondo, il suo scafo non resta fra i solidi (`forgetDeck`).
   - I banchi: `lab/banco/mezzi/` (`foto.ts`, `guida.ts`, `dove.ts`, `strade.ts`, `isolato.ts`; nel gioco `browser.mjs` e `molti.mjs`). I test: `tests/mezzi-di-terra.test.ts`, `tests/mezzi-di-terra-mondo.test.ts`, la città di prova `tests/strade.ts`.
-- **A schermo**: il verso di ogni cosa a ogni fotogramma (`Entities.update`); chi è a bordo muove le gambe solo se cammina sul ponte; al
+- **A schermo**: ciò che va, col suo livello, ci sale e ci scende a poco a poco (ADR-0461, `rise` in `src/render/entities.ts`: tre decimi di secondo, senza spigoli; oltre una casella e mezza subito), con chi è sopra e la camera (`riseUnder`); le quote del kernel non cambiano, è solo disegno.
+  Il verso di ogni cosa a ogni fotogramma (`Entities.update`); chi è a bordo muove le gambe solo se cammina sul ponte; al
   timone la camera arretra una volta a `HELM_VIEW` (22) e la rotella e il pizzico arrivano a `ZOOM.helm` (30, `zoomMax` in
   `src/render/camera.ts`); lasciato il timone torna entro 15.
 - **In molti** (ADR-0232, T442, kernel 0.10.8). Il server muove il veicolo e **porta anche chi gioca da un suo client**. **Ai client la posa a

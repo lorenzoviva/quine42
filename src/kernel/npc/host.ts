@@ -174,6 +174,8 @@ export interface NpcHost {
   lotOnFoot?(place: NpcPlace, lotIndex: number): boolean;
   /** Whether a tile of a place belongs to its outdoor foot network or an on-foot lot (T810). */
   tileOnFoot?(place: NpcPlace, tile: number): boolean;
+  /** Whether a tile of a place is of a road, where wheels go (T839): nobody settles there. */
+  wheelsGo?(place: NpcPlace, tile: number): boolean;
   /** Crossings known by the loaded places (fords, footbridges, net bridges, T821): world points a long route may use as waypoints. */
   crossings?(): ReadonlyArray<{ x: number; y: number }>;
   /** A plan changed: saved soon. */

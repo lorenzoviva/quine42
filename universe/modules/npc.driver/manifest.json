@@ -1,0 +1,20 @@
+{
+  "id": "npc.driver",
+  "name": "Chi guida",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Qualcuno di qui, alla guida di un mezzo che va per la sua strada.",
+  "glance": "Qualcuno di qui, seduto alla guida, con gli occhi sulla strada.",
+  "context": "alla guida dei mezzi, per le strade",
+  "tags": ["driver"],
+  "appearance": {
+    "model": "contadina",
+    "class": "person",
+    "glyph": "&",
+    "color": "#c9a27a",
+    "look": "una persona di qui, seduta alla guida"
+  },
+  "physics": { "solid": false, "radius": 0.35, "speed": 1.2 },
+  "spot": ["road.driver"]
+}

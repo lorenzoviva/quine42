@@ -1,0 +1,21 @@
+{
+  "id": "vehicle.bus",
+  "name": "Autobus",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "L’autobus della linea: va per le strade maestre da una fermata all’altra, coi sedili in fila e chi guida davanti.",
+  "glance": "Un autobus lungo, coi finestrini tutt’attorno e i sedili in fila.",
+  "context": "strade maestre",
+  "tags": ["linea"],
+  "appearance": {
+    "model": "landcraft-bus",
+    "class": "landcraft",
+    "glyph": "B",
+    "color": "#c0562f",
+    "look": "un autobus lungo, coi finestrini tutt’attorno e i sedili in fila"
+  },
+  "physics": { "solid": true, "radius": 0.5 },
+  "vehicle": { "medium": "land", "kind": "bus", "speed": 5, "accel": 1, "turn": 0.7, "toughness": 2.5 },
+  "spot": ["road.line"]
+}

@@ -1,0 +1,40 @@
+<!-- The post of a stop of the main roads (T839): what stands there until the world has its own. -->
+<sequence values="BSIFPabc" size="24 20 60" name="Palina della fermata">
+  <color symbol="S" value="9a948a" name="pietra"/>
+  <color symbol="I" value="3d4247" name="ferro"/>
+  <color symbol="F" value="efe6cf" name="smalto chiaro"/>
+  <color symbol="P" value="5d6d62" name="vernice"/>
+  <color symbol="a" value="4f6a5a" name="verde"/>
+  <color symbol="b" value="566579" name="azzurro cupo"/>
+  <color symbol="c" value="7c5a4a" name="bruno"/>
+  <!-- The post on its foot, a plate high up, the table of the hours at the height of the eyes. -->
+  <box at="11.5 9.5 0" size="8 8 3" color="S"/>
+  <box at="11.5 9.5 3" size="4 4 53" color="I"/>
+  <box at="11.5 9.5 56" size="4 4 2" color="P"/>
+  <box at="11.5 9.5 40" size="22 4 15" color="P"/>
+  <box at="11.5 7 41" size="20 1 13" color="F"/>
+  <box at="11.5 12 41" size="20 1 13" color="F"/>
+  <!-- On each face of the plate a body on its two wheels, no writing. -->
+  <box at="11.5 7 45" size="14 1 6" color="P"/>
+  <box at="11.5 7 48" size="10 1 2" color="F"/>
+  <box at="7 7 43" size="3 1 2" color="I"/>
+  <box at="16 7 43" size="3 1 2" color="I"/>
+  <box at="11.5 12 45" size="14 1 6" color="P"/>
+  <box at="11.5 12 48" size="10 1 2" color="F"/>
+  <box at="7 12 43" size="3 1 2" color="I"/>
+  <box at="16 12 43" size="3 1 2" color="I"/>
+  <box at="11.5 9.5 20" size="14 6 15" color="I"/>
+  <box at="11.5 13 21" size="12 1 13" color="F"/>
+  <!-- Its rows, a column of hours beside each. -->
+  <box at="9 13 31" size="5 1 1" color="I"/>
+  <box at="14.5 13 31" size="4 1 1" color="P"/>
+  <box at="9 13 28" size="5 1 1" color="I"/>
+  <box at="14.5 13 28" size="4 1 1" color="P"/>
+  <box at="9 13 25" size="5 1 1" color="I"/>
+  <box at="14.5 13 25" size="4 1 1" color="P"/>
+  <box at="9 13 22" size="5 1 1" color="I"/>
+  <box at="14.5 13 22" size="4 1 1" color="P"/>
+  <!-- The paint: the seed chooses one. -->
+  <one steps="1"><rule in="P" out="a"/><rule in="P" out="b"/><rule in="P" out="c"/></one>
+  <all symmetry="(xyz)"><rule in="aP" out="*a"/><rule in="bP" out="*b"/><rule in="cP" out="*c"/></all>
+</sequence>

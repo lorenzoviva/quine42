@@ -523,15 +523,15 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
    * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
    * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role and reference grew since
-   * those runs (15 976 characters then, 70 163 with the reference of 28/12 and the money of T855 in it, `npm run contratto -- --riferimento`,
-   * some 15 500 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
+   * those runs (15 976 characters then, 75 261 with the reference of 28/12, the traffic of T839 and the money of T855 in it, `npm run contratto -- --riferimento`,
+   * some 16 900 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
    * context in the prompt (`engineerContext`: 3 250 characters on the seed with its library, ~930 tokens, up to 1 370 at the 4 800-character ceiling, never in the
    * prefix). Reckoned, not measured again.
    */
-  'forge.code': { prompt: 35900, prefix: 28800, output: 2259, measured: true },
+  'forge.code': { prompt: 37300, prefix: 30300, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
   /** Never called in those universes: the same system and world context as `forge.code`, the module to repair and its answer (T777), a guess. */
-  'forge.fix': { prompt: 36100, prefix: 28800, output: 1100 },
+  'forge.fix': { prompt: 37500, prefix: 30300, output: 1100 },
   'content.items': { prompt: 9525, prefix: 8157, output: 4230, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },

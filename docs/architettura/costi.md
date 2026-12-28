@@ -15,6 +15,9 @@
   tetto delle strutture nuove (`newStructuresCeiling`); il confronto con il cammino e con la run è in `lab/banco/run-1/consumi.md` § 7. `GeminiAiModels` non ripete mai una richiesta scaduta (può essere stata pagata); ripete solo 429/5xx.
 
 - Testo per mondo: Genesi ~60 chiamate; poi 1 per luogo, 1-2 per individuo, ~4 per pacchetto di oggetti.
+- **Il traffico** (ADR-0461, T839; `lab/banco/traffico/`, a macchina carica): sette-nove mezzi che vanno da sé costano al server 0,4-0,75 ms a tick (p95 1,2-2,4; le traiettorie metà, poi lo sguardo avanti e due che si incrociano), Lua 0,08 (una parola al secondo, 2 ms
+  l'una, 9 al p95, quando un mezzo sceglie dove andare). Una traiettoria 2-9 ms, un autobus fino a 35, a fette di quarantotto pose; ai client nessun costo in più di un veicolo che si muove. Al più dodici insieme (il manifest), sedici per tutto l'universo. Nessuna chiamata; il mezzo di linea
+  che la Genesi e l'arricchimento chiedono è un mezzo del tema come gli altri.
 - **L'arredo di strada e i cartelli** (ADR-0456, T835): la richiesta degli arredi cresce di circa 300 token (i quattro lavori della strada e il loro campo), la risposta di 140 per ognuno; un elenco vero di venti cose con tre lavori è tornato in 28-34 secondi alla prima, in tutti e tre i mondi. Un modello di strada 0,11-0,38 $ al listino di Opus 5.5 con le sue critiche (il semaforo il più caro), sull'abbonamento. Ogni nome di via o di linea circa 25 token: da 3 a 10 vie e una linea per regione, 16 e 4 per le terre comuni. A `npc.reply` una riga in più (`waysFromHere`), 30-80 token, solo dove il mondo ha una fermata, un impianto o un ipogeo nel raggio. Nel gioco: niente chiamate, `placeStreet` 3 ms a luogo quando si posa (il più lungo 6), `streetTick` 0,6 ms al secondo del mondo; le fermate delle nove contrade attorno circa 5 s di processore in tutto a `neapolis`, a pezzi di 25 ms ogni sei tick, una volta (`lab/banco/strada/costo.ts`).
 - **Gli arredi all'aperto di ogni universo** (ADR-0450, T834): venti cose sono 2 800 token di risposta, circa 140 l'una (misurato con Opus dalla coda su `neapolis` e `orichalcum`; la
   richiesta di `library.props` circa 3 000 nuovi oltre al contesto dell'Artista). Alla Genesi vengono con `genesis.style`, che passa da circa 1 900 a 4 700 token di risposta, tetto a 16 000,
@@ -48,15 +51,15 @@
 - Lezione ricorrente: i modelli non contano caratteri né caselle. Il kernel ripara le forme (griglie,
   regole dei programmi, nomi nelle ricette) e posiziona le cose; si scarta solo ciò che non si capisce.
 - **Una richiesta all'Ingegnere** (T777, ADR-0424; ricontata in T805, ADR-0437, in T784, ADR-0439, in T795, ADR-0454, in T789, ADR-0457, e in T855, ADR-0463): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (un prompt di
-  35 900 token per `forge.code`, 36 100 per `forge.fix`, con `prefix` stabile a 28 800: i 18 800 misurati nello studio del confine, § 7.3, più ciò di cui il ruolo e il riferimento dell'API sono cresciuti da allora, da
-  15 976 a 70 163 caratteri con `council.ask`, l'atmosfera, le cose che restano, la politica del giorno, i pannelli, gli abiti coi bivi, la mira con la vista, le tre trappole del riferimento di T805, i suoni e gli effetti di T784 (+1 547), le pose di T832, il registro degli impianti di T795 (+930), le funzioni di `lib` e la forma della borsa e del contenitore di T789 (+1 830), le forme mostrate e i componenti di T835 (+1 190), la moneta di T855 (+1 317), a 3,5 caratteri per token = +15 482 token stabili, più 560 dello schema dei pannelli e ~930 token del contesto del mondo sul seme — 3 250 caratteri coi nomi dei suoni e le funzioni di `lib.text`, tetto 4 800 — che entra nel prompt variabile e mai in `prefix`; contati, non misurati di nuovo). Chi allunga il
-  riferimento (`npm run contratto -- --riferimento`) rifà quel conto. Al 27/12/2026, da `engineerTiers`:
+  37 300 token per `forge.code`, 37 500 per `forge.fix`, con `prefix` stabile a 30 300: i 18 800 misurati nello studio del confine, § 7.3, più ciò di cui il ruolo e il riferimento dell'API sono cresciuti da allora, da
+  15 976 a 75 261 caratteri con `council.ask`, l'atmosfera, le cose che restano, la politica del giorno, i pannelli, gli abiti coi bivi, la mira con la vista, le tre trappole del riferimento di T805, i suoni e gli effetti di T784 (+1 547), le pose di T832, il registro degli impianti di T795 (+930), le funzioni di `lib` e la forma della borsa e del contenitore di T789 (+1 830), le forme mostrate e i componenti di T835 (+1 190), chi va da sé per le strade di T839 (+5 098), la moneta di T855 (+1 317), a 3,5 caratteri per token = +16 939 token stabili, più 560 dello schema dei pannelli e ~930 token del contesto del mondo sul seme — 3 250 caratteri coi nomi dei suoni e le funzioni di `lib.text`, tetto 4 800 — che entra nel prompt variabile e mai in `prefix`; contati, non misurati di nuovo). Chi allunga il
+  riferimento (`npm run contratto -- --riferimento`) rifà quel conto. Al 28/12/2026, da `engineerTiers`:
 
   | Livello | Google | a richiesta | un'ora | OpenRouter | a richiesta | un'ora |
   |---|---|---:|---:|---|---:|---:|
-  | `standard` | Flash-Lite | 0,013 $ | 1,44 $ | Flash-Lite | 0,013 $ | 1,66 $ |
-  | `strong` | Gemini 3.8 Flash | 0,057 $ | 1,53 $ | Sonnet 5.5 | 0,11 $ | 1,86 $ |
-  | `max` | Argon | 0,34 $ | 2,10 $ | Opus 5.6 | 0,22 $ | 2,08 $ |
+  | `standard` | Flash-Lite | 0,013 $ | 1,45 $ | Flash-Lite | 0,013 $ | 1,67 $ |
+  | `strong` | Gemini 3.8 Flash | 0,059 $ | 1,54 $ | Sonnet 5.5 | 0,11 $ | 1,87 $ |
+  | `max` | Argon | 0,35 $ | 2,13 $ | Opus 5.6 | 0,23 $ | 2,10 $ |
 
   Il tetto è 0,25 $ a `strong` e 1 $ a `max` (0,60 $ fino a T831), contato sulle chiamate vere (`EngineerRequest`). Gemini 3.8 Flash raddoppia dall'1/1/2027. Nella stima
   oraria le righe della Fucina (tipi d'abitante, cose nuove, sessioni) contano due chiamate su cinque col modello del livello.

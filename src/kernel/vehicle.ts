@@ -204,8 +204,8 @@ export function newVehicle(heading: number): VehicleState {
   return { heading: finite(heading) ? heading : 0, speed: 0, turn: 0, thrust: 0, steer: 0, power: 1, anchored: true, hull: HULL };
 }
 
-/** The state made sane in place (rule 7): what is not a number is nothing, what is out of range the nearest it may be. */
-export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, spec: VehicleSpec, bands = 0): VehicleState {
+/** The state made sane in place (rule 7): what is not a number is nothing, what is out of range the nearest it may be. `rides`: the kernel drives it along the roads (T839); one of land that says so by itself is a cart one drives. */
+export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, spec: VehicleSpec, bands = 0, rides = false): VehicleState {
   v.heading = finite(v.heading) ? v.heading % (2 * Math.PI) : 0;
   v.speed = finite(v.speed) ? within(v.speed, [-spec.speed * REVERSE, spec.speed]) : 0;
   // By land it turns as tight as its wheels let it (T833), within the kernel's limits.
@@ -218,7 +218,7 @@ export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, 
   v.hull = finite(v.hull) ? within(v.hull, [0, HULL]) : HULL;
   if (typeof v.helm !== 'string' || !v.helm) delete v.helm;
   if (v.bumped !== true) delete v.bumped;
-  if (v.run !== undefined && (spec.medium !== 'rail' || !isRun(v.run))) delete v.run;
+  if (v.run !== undefined && (!isRun(v.run) || !(spec.medium === 'rail' || (rides && spec.medium === 'land')))) delete v.run;
   const tr = spec.medium === 'void' ? saneTransit(v.transit, bands) : undefined;
   if (tr) v.transit = Object.assign(v.transit as Transit, tr);
   else delete v.transit;

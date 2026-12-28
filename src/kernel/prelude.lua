@@ -1062,6 +1062,7 @@ local function make_api()
     person = function(name) return host.person(name) end,
     ventures = function(place) return host.ventures(place) end,
     precincts = function() return host.precincts() end,
+    rides = function() return host.rides() end,
     chronicle = function(name, text)
       if type(name) ~= "string" or type(text) ~= "string" then return false, "name, text" end
       local r = host.chronicle(name, text)
@@ -1152,6 +1153,19 @@ local function make_api()
       if type(who) ~= "number" or not is_table(via) then return false end
       if opts ~= nil and not is_table(opts) then return false end
       return host.net_ride(who, via, opts)
+    end,
+    -- The roads as wheels find them (T839, ADR-0461): copies of the loaded places; and a vehicle sent along one, which the kernel drives.
+    net_roads = function(x, y, r)
+      if type(x) ~= "number" or type(y) ~= "number" then return {} end
+      if r ~= nil and type(r) ~= "number" then return {} end
+      return host.net_roads(x, y, r or 24)
+    end,
+    net_drive = function(id, via, opts)
+      if type(id) ~= "number" or not is_table(via) then return false, "way" end
+      if opts ~= nil and not is_table(opts) then return false, "way" end
+      local r = host.net_drive(id, via, opts)
+      if r == true then return true end
+      return false, r
     end,
     uncover = function(x, y, module, model, n)
       if type(x) ~= "number" or type(y) ~= "number" or type(module) ~= "string" then return nil end

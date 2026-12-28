@@ -76,6 +76,26 @@ export function climb(o: THREE.Object3D, y: number, dt: number): number {
   return now;
 }
 
+/**
+ * How high a vehicle is drawn (T839, ADR-0461): its ground and its track go up and down a level at a time, all of it at once; on screen it gets there gently, with no kink where it begins nor
+ * where it ends (`y`, its height now, `v`, how fast it changes), whoever is on it with it (`dy`, how far it is from where the kernel has it). A leap of more than `RISE.leap` tiles is no slope.
+ */
+export interface Rise {
+  y: number;
+  v: number;
+  dy: number;
+}
+export const RISE = { time: 0.3, leap: 1.5 } as const;
+
+export function rise(r: Rise | undefined, y: number, dt: number): Rise {
+  if (!r || !(Math.abs(y - r.y) <= RISE.leap)) return { y, v: 0, dy: 0 };
+  const w = 2 / RISE.time, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), off = r.y - y, step = (r.v + w * off) * dt;
+  r.v = (r.v - w * step) * e;
+  r.dy = (off + step) * e;
+  r.y = y + r.dy;
+  return r;
+}
+
 const box = (w: number, h: number, d: number, color: number[], y0 = 0): THREE.BufferGeometry => {
   const b = new Builder();
   b.box(-w / 2, y0, -d / 2, w / 2, y0 + h, d / 2, color);
@@ -234,6 +254,8 @@ export class Entities {
    * `alone` (the vehicle alone among the stars, over the levels of a planet). Undefined: everything where it is.
    */
   aloft?: { ids: ReadonlySet<Id>; dy: number; alone: boolean };
+  /** How high the vehicles are drawn (T839, `rise`). */
+  private rises = new Map<Id, Rise>();
   constructor(
     private k: Kernel,
     private world: THREE.Group,
@@ -328,8 +350,26 @@ export class Entities {
 
   /** `inside`: the structure the wanderer is in (cut above the head). */
   update(dt: number, t: number, inside?: Id): void {
+    this.riseVehicles(dt);
     this.updateViews(dt, t, inside);
     this.fly();
+  }
+
+  private riseVehicles(dt: number): void {
+    const k = this.k, ids = new Set(k.ecs.query('vehicle', 'pos'));
+    for (const id of this.rises.keys()) if (!ids.has(id)) this.rises.delete(id);
+    for (const id of ids) {
+      const p = k.ecs.get(id, 'pos');
+      this.rises.set(id, rise(this.rises.get(id), onTop(k, p.x, p.y, k.restsAt(id)), dt));
+    }
+  }
+
+  /** The vehicle that carries an entity, or whose deck it is on, where that is not drawn at its height just now (T839): how far it is from it; undefined for who is on none. */
+  riseUnder(id: Id, at?: { x: number; y: number; z?: number }): number | undefined {
+    const k = this.k, p = at ?? k.ecs.get(id, 'pos');
+    if (!this.rises.size || !p) return undefined;
+    const by = k.carrierOf(id)?.by ?? k.deckAt(p.x, p.y, p.z);
+    return by === undefined ? undefined : this.rises.get(by)?.dy;
   }
 
   private updateViews(dt: number, t: number, inside?: Id): void {
@@ -369,13 +409,13 @@ export class Entities {
       }
       if (v.kind === 'item') {
         // Things to pick up hover a little and turn, so they are seen among the grass.
-        v.root.position.set(p.x, onTop(k, p.x, p.y, k.restsAt(id)) + (v.owned ? 0.25 + Math.sin(t * 2.5 + id) * 0.05 : 0.04 + Math.abs(Math.sin(t * 2 + id)) * 0.04), p.y);
+        v.root.position.set(p.x, onTop(k, p.x, p.y, k.restsAt(id)) + (this.riseUnder(id) ?? 0) + (v.owned ? 0.25 + Math.sin(t * 2.5 + id) * 0.05 : 0.04 + Math.abs(Math.sin(t * 2 + id)) * 0.04), p.y);
         v.root.rotation.y = t * 0.8 + id;
         continue;
       }
       if (v.kind !== 'figure') {
         // An entity (a structure too) stands on the ground under its middle; its cellar under it (T52b); a thing in a cellar on its floor (T417).
-        v.root.position.set(p.x, onTop(k, p.x, p.y, k.restsAt(id)), p.y);
+        v.root.position.set(p.x, onTop(k, p.x, p.y, k.restsAt(id)) + (this.rises.get(id)?.dy ?? this.riseUnder(id) ?? 0), p.y);
         // Where it faces, at every frame (T439): a vehicle turns, and what lies on its deck with it.
         const yaw = k.ecs.get(id, 'form')?.yaw;
         if (Number.isFinite(yaw)) v.root.rotation.y = yaw;
@@ -408,9 +448,9 @@ export class Entities {
       const held = Number.isFinite(p.z) && k.ecs.has(id, 'carrier');
       const swims = !held && k.swimsAt(p.x, p.y, p.z);
       // Seated, lying, at the controls (T832): the skeleton says how, over the floor of their feet.
-      const how = k.postureOf(id);
+      const how = k.postureOf(id), ridden = this.riseUnder(id);
       if (how.kind !== 'stand') {
-        const floor = onTop(k, p.x, p.y, held ? p.z : k.floorAt(p.x, p.y, p.z));
+        const floor = onTop(k, p.x, p.y, held ? p.z : k.floorAt(p.x, p.y, p.z)) + (ridden ?? 0);
         v.root.userData.climbed = floor;
         v.deck = undefined;
         const fc: FormComp | undefined = k.ecs.get(id, 'form');
@@ -423,7 +463,8 @@ export class Entities {
       v.root.rotation.set(0, v.yaw, 0);
       // Under the water (T481) another wanderer is as deep as the server says, under the swell.
       const under = swims ? k.diveDepthOf(id) : 0;
-      v.root.position.set(p.x, climb(v.root, held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) - under + (under > 0 ? 0 : seaLift(waterTop, p.x, p.y, t)) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
+      const stands = held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) - under + (under > 0 ? 0 : seaLift(waterTop, p.x, p.y, t)) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z));
+      v.root.position.set(p.x, ridden === undefined ? climb(v.root, stands, dt) : (v.root.userData.climbed = stands + ridden), p.y);
       // Another wanderer on a vehicle's deck (T442): the legs walk with what they walk on it, not with where the deck takes them.
       const deck = k.deckAt(p.x, p.y, p.z);
       const pose = deck !== undefined ? k.vehiclePose(deck) : undefined;
@@ -533,6 +574,14 @@ export class Wanderer {
     return { root: m.root, body: m.body, limbs: m.limbs, yaw: this.view?.yaw ?? 0, phase: 0 };
   }
 
+  /** On a vehicle, how far that is drawn from where the kernel has it (T839, `Entities.riseUnder`): who is on it, and the camera, go up and down with it. */
+  rise?: number;
+
+  /** The height of what is under the feet, as it is reached: with the vehicle one is on, else a step at a time (`climb`). */
+  private rising(y: number, dt: number): number {
+    return this.rise === undefined ? climb(this.view.root, y, dt) : (this.view.root.userData.climbed = y + this.rise);
+  }
+
   hideShadow(): void {
     this.shadow.visible = false;
   }
@@ -558,7 +607,7 @@ export class Wanderer {
     // Seated, lying, at the controls (T832): the camera stays on the floor of their feet, whatever the body rests on.
     const how = k.zone === 'sim' ? k.postureOf(k.wandererEntity) : undefined;
     if (how && how.kind !== 'stand') {
-      const floor = climb(this.view.root, onTop(k, pcf.x, pcf.y, held ? p.z! : k.floorAt(pcf.x, pcf.y, p.z)), dt);
+      const floor = this.rising(onTop(k, pcf.x, pcf.y, held ? p.z! : k.floorAt(pcf.x, pcf.y, p.z)), dt);
       this.lift = drawPosture(this.view, how, p.x, floor + this.aloft, p.y, statureFor(f && geoOf(f) ? f : undefined, this.view.limbs), false, dt);
       this.sunk += -this.sunk * Math.min(1, dt * 14);
       this.shadow.visible = false;
@@ -572,7 +621,7 @@ export class Wanderer {
     const under = swims ? (k.diving()?.depth ?? 0) : 0;
     // A swimmer rides the swell (T451); the camera does not (`sunk` takes it back).
     const ride = swims && !(under > 0) ? seaLift(waterTopOf(k, WATER_Y), pcf.x, pcf.y, t) : 0;
-    const floor = climb(this.view.root, k.zone === 'sim' ? (held ? onTop(k, pcf.x, pcf.y, p.z!) : swims ? swimFloor(k, pcf.x, pcf.y) - under + ride : onTop(k, pcf.x, pcf.y, k.floorAt(pcf.x, pcf.y, p.z))) : 0, dt);
+    const floor = this.rising(k.zone === 'sim' ? (held ? onTop(k, pcf.x, pcf.y, p.z!) : swims ? swimFloor(k, pcf.x, pcf.y) - under + ride : onTop(k, pcf.x, pcf.y, k.floorAt(pcf.x, pcf.y, p.z))) : 0, dt);
     // A jump (T56b): an arc over what it clears, and its shadow on what is under it, smaller the higher it goes.
     const jump = k.zone === 'sim' ? k.jumping() : undefined;
     // A climb (T477): the feet go up or down the face, whatever the ground under them; the camera does not follow them (`lift`).

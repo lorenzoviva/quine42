@@ -8,7 +8,6 @@ function M.probe()
   local out = {}
   local p = world.player_pos()
 
-  out["world.net_spots"] = list(world.net_spots(p.x, p.y, 8)) and #world.net_spots(p.x, p.y, "far") == 0
   local b = world.border(0, 0, 0)
   out["world.border"] = (b == nil or type(b.size) == "number") and world.border(0, 0, 2) == nil
   local id, why = world.net_ask("net.that-is-not", { x = 0, y = 0 }, { x = 1, y = 0 })

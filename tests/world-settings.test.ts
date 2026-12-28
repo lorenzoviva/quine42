@@ -140,14 +140,15 @@ describe('il modulo delle ambientazioni nel seme (T778)', () => {
   });
 });
 
-/** What came after the lists (T837, the rooms of a castle): the kinds and the functions no expression of before named. */
-const LATER = { kinds: ['altar', 'pew', 'throne', 'weapon-rack'], uses: ['worship', 'armoury', 'dormitory', 'great-hall'] };
+/** What came after the lists (T837, the rooms of a castle; T839, what carries people along the main roads): the kinds, the functions and the rides no expression of before named. */
+const LATER = { kinds: ['altar', 'pew', 'throne', 'weapon-rack'], uses: ['worship', 'armoury', 'dormitory', 'great-hall'], rides: ['coach', 'omnibus', 'bus'] };
+const ridesOfThen = (theme: string) => SETTING_RIDES[theme as keyof typeof SETTING_RIDES].filter((r) => !LATER.rides.includes(r.key));
 const lateRule = (r: { use?: string }) => LATER.uses.includes(r.use ?? '');
 
 describe('le liste di parole al posto delle espressioni (T778)', () => {
   it('nominano le stesse parole, una per una: mezzi, mobili, stanze', () => {
     for (const [theme, list] of Object.entries(RIDES_BEFORE)) {
-      const now = SETTING_RIDES[theme as keyof typeof SETTING_RIDES];
+      const now = ridesOfThen(theme);
       expect(now.map((r) => [r.key, r.medium, r.request])).toEqual(list.map((r) => [r.key, r.medium, r.request]));
       list.forEach((r, i) => sameWords(r.words, now[i].words!, `${theme} ${r.key}`));
     }
@@ -168,7 +169,7 @@ describe('le liste di parole al posto delle espressioni (T778)', () => {
     expect(PIECES.length).toBeGreaterThan(1000);
     let rides = 0, kinds = 0;
     for (const [theme, list] of Object.entries(RIDES_BEFORE)) {
-      const now = SETTING_RIDES[theme as keyof typeof SETTING_RIDES];
+      const now = ridesOfThen(theme);
       for (const p of PIECES)
         list.forEach((r, i) => {
           const was = isRideBefore(r, { name: p.name, medium: r.medium });
@@ -215,8 +216,8 @@ describe('prima che un universo esista (T778)', () => {
     expect(k.faults.list().map((f) => f.key)).toContain(`seed:${SETTINGS_MODULE}`);
     expect(await k.runGenesis(theme.text)).toBe(true);
     expect(themeOfText(k.repo.working['prompts/theme.md'])?.id).toBe('moderno');
-    expect(k.settingRides().map((r) => r.key)).toEqual(['scooter', 'motorbike', 'bicycle', 'car', 'boat']);
-    expect(k.libraryState()).toMatchObject({ ridesWanted: 5 });
+    expect(k.settingRides().map((r) => r.key)).toEqual(['scooter', 'motorbike', 'bicycle', 'car', 'bus', 'boat']);
+    expect(k.libraryState()).toMatchObject({ ridesWanted: 6 });
   }, 120_000);
 
   it('il generatore sceglie un tema per nome, e il primo senza', () => {
@@ -274,7 +275,7 @@ describe('un universo tiene i suoi mezzi e i suoi mobili (T778)', () => {
 
   it('un tema scritto a mano ha i suoi mezzi in «own»; un tema della lista quelli del seme se non li dice', () => {
     expect(settingRides('# Tema: Un regno di palafitte', undefined, ridesOf(OWN)).map((r) => r.key)).toEqual(['litter']);
-    expect(settingRides(WORLD_THEMES[1].text, undefined, ridesOf(OWN)).map((r) => r.key)).toEqual(['carriage', 'velocipede', 'cart', 'steamboat']);
+    expect(settingRides(WORLD_THEMES[1].text, undefined, ridesOf(OWN)).map((r) => r.key)).toEqual(['carriage', 'velocipede', 'cart', 'omnibus', 'steamboat']);
     // Named `own`, and with words: only a vehicle named so is it; without words, any of its medium.
     expect(isRide(ridesOf(OWN)[OWN_RIDES][0], { name: 'Carro', medium: 'land' })).toBe(false);
     expect(isRide(SEED_RIDES[OWN_RIDES][0], { name: 'Carro', medium: 'land' })).toBe(true);
@@ -372,13 +373,13 @@ describe('un catalogo guasto o enorme è rifiutato (T778)', () => {
     const k = await boot(files);
     expect(k.modules.has(SETTINGS_MODULE)).toBe(false);
     expect(k.faults.list().find((f) => f.key === `seed:${SETTINGS_MODULE}`)?.message).toMatch(/è guasto.*mai un'espressione/);
-    expect(k.settingRides().map((r) => r.key)).toEqual(['cart', 'wagon', 'boat']);
-    expect(k.libraryState().ridesLacking).toEqual(['cart', 'wagon', 'boat']);
+    expect(k.settingRides().map((r) => r.key)).toEqual(['cart', 'wagon', 'boat', 'coach']);
+    expect(k.libraryState().ridesLacking).toEqual(['cart', 'wagon', 'boat', 'coach']);
   }, 60_000);
 
   it('ciò che manca alla libreria si misura come prima', () => {
     const medium: VehicleMedium = 'land';
-    expect(settingRides(undefined, undefined).map((r) => r.key)).toEqual(RIDES_BEFORE.medievale.map((r) => r.key));
+    expect(settingRides(undefined, undefined).filter((r) => !LATER.rides.includes(r.key)).map((r) => r.key)).toEqual(RIDES_BEFORE.medievale.map((r) => r.key));
     expect(settingRides(WORLD_THEMES[6].text, 'void').map((r) => r.key)).toEqual(['shuttle', 'rover']);
     expect(settingRides(WORLD_THEMES[6].text, 'continent').map((r) => r.key)).toEqual(['rover']);
     expect(isRide(SETTING_RIDES.western[1], { name: 'Biga da corsa', medium })).toBe(true);

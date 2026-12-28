@@ -1,0 +1,66 @@
+{
+  "id": "sys.traffic",
+  "name": "Il traffico",
+  "kind": "system",
+  "version": "0.1.0",
+  "description": "Fa passare per le strade i mezzi del mondo, ognuno con qualcuno alla guida, e lungo le strade maestre ciò che porta la gente a orario. Quanti, dove e quando lo dicono i numeri del componente traffic.",
+  "logic": "logic.lua",
+  "order": 95,
+  "events": [
+    "place:loaded",
+    "place:left",
+    "wanderer:joined",
+    "day:phase",
+    "net:near",
+    "net:arrived",
+    "net:held",
+    "net:left"
+  ],
+  "uses": ["lib.line"],
+  "cases": [
+    {
+      "title": "Chi è rimasto accanto alla strada",
+      "story": "Una diligenza che non sapeva più dove andare si è fermata da una parte. Dopo un po’ chi la guida cerca di nuovo una via; qui strade non ce ne sono, e resta dov’è per un altro poco.",
+      "terrain": ["ggggg", "ggggg", "ggggg", "ggggg", "ggggg"],
+      "entities": [{ "module": "vehicle.coach", "x": 1, "y": -1, "components": { "on_road": { "role": "own", "stays": -60 } } }],
+      "duration": 2,
+      "watch": ["0:on_road.stays", "0:on_road.stuck"]
+    },
+    {
+      "title": "Senza più niente da guidare",
+      "story": "Il mezzo di una persona se n’è andato lontano dagli occhi di tutti, e non c’è più: se ne va anche lei.",
+      "terrain": ["ggggg", "ggggg", "ggggg", "ggggg", "ggggg"],
+      "entities": [{ "module": "npc.driver", "x": 1, "y": 0, "components": { "drives": { "on": 0 } } }],
+      "duration": 2,
+      "watch": ["0:drives.on", "0:pos.x"]
+    }
+  ],
+  "singleton": {
+    "traffic": {
+      "near": 46,
+      "unseen": 29,
+      "most": 12,
+      "hours": { "dawn": 0.7, "day": 1, "dusk": 0.9, "night": 0.4 },
+      "themes": [
+        { "id": "medievale", "most": 2, "one": 110 },
+        { "id": "steampunk", "most": 5, "one": 60 },
+        { "id": "moderno", "most": 7, "one": 45 },
+        { "id": "futuristico", "most": 7, "one": 45 },
+        { "id": "western", "most": 3, "one": 90 },
+        { "id": "pirates", "most": 1, "one": 120 },
+        { "id": "space", "most": 2, "one": 90 },
+        { "id": "own", "most": 4, "one": 70 }
+      ],
+      "kinds": [
+        { "id": "car", "share": 6, "speed": 4.6 },
+        { "id": "van", "share": 1, "speed": 4 },
+        { "id": "motorbike", "share": 3, "speed": 5 },
+        { "id": "bicycle", "share": 2, "speed": 3.4 },
+        { "id": "carriage", "share": 5, "speed": 3.6 },
+        { "id": "cart", "share": 3, "speed": 2 },
+        { "id": "bus", "share": 0, "speed": 4.6 }
+      ],
+      "line": { "every": 180, "between": 50, "first": 20, "back": 110, "stand": 12, "hold": 75, "most": 3 }
+    }
+  }
+}

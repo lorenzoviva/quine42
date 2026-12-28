@@ -231,10 +231,11 @@ return M`,
       k.ecs.set(id, 'da_rompere', { yes: true });
       return id;
     });
-    // The things are all broken: the ceiling is on what is said, never on what a module may do.
+    // The things are all broken: the ceiling is on what is said, never on what a module may do. (What the seed's own systems have still to hear is not of it.)
+    const waiting = k.events.size;
     expect(k.runModule('prova.rompe', 'smash').value).toBe(100);
     expect(things.filter((id) => k.ecs.alive.has(id))).toEqual([]);
-    expect(k.events.size).toBe(L.emits.value);
+    expect(k.events.size - waiting).toBe(L.emits.value);
     expect(k.faults.get('module:prova.rompe:emit')?.message).toContain('causati');
     k.tick(DT);
     expect(singleton(k, 'cronista').count).toBe(L.emits.value);

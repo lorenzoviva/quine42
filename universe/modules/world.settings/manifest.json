@@ -170,6 +170,13 @@
           "it": { "words": ["barca", "barche", "barchetta", "barchette", "barcone", "barconi", "gozzo", "gozzi", "sandolo", "sandoli"] },
           "en": { "words": ["boat", "boats", "rowboat", "rowboats", "skiff", "skiffs", "dinghy"] }
         }
+      },
+      {
+        "key": "coach",
+        "medium": "land",
+        "line": true,
+        "request": "diligenza dei borghi, chiusa e alta sulle ruote, con due panche dentro e il posto di chi la guida davanti, che passa a orario per le strade maestre",
+        "words": { "it": { "words": ["diligenza", "diligenze"] }, "en": { "words": ["coach", "coaches", "stagecoach", "stagecoaches"] } }
       }
     ],
     "steampunk": [
@@ -193,6 +200,13 @@
         "medium": "land",
         "request": "carretto delle consegne delle officine, a due ruote, che si spinge per le strade",
         "words": { "it": { "words": ["carretto", "carretti", "carretta", "carrette"] }, "en": { "words": ["cart", "carts", "handcart", "handcarts"] } }
+      },
+      {
+        "key": "omnibus",
+        "medium": "land",
+        "line": true,
+        "request": "omnibus della Compagnia, lungo e alto sulle ruote, coi finestrini tutt’attorno e i sedili di legno in fila, che passa a orario per le strade maestre",
+        "words": { "it": { "words": ["omnibus"] }, "en": { "words": ["omnibus", "omnibuses"] } }
       },
       {
         "key": "steamboat",
@@ -238,6 +252,13 @@
         }
       },
       {
+        "key": "bus",
+        "medium": "land",
+        "line": true,
+        "request": "autobus di linea, lungo e squadrato, coi finestrini tutt’attorno e i sedili in fila, che si ferma alle paline delle strade maestre",
+        "words": { "it": { "words": ["autobus", "corriera", "corriere", "filobus", "pullman"] }, "en": { "words": ["bus", "buses", "trolleybus", "trolleybuses"] } }
+      },
+      {
         "key": "boat",
         "medium": "water",
         "request": "barca a remi tirata a riva o legata a un palo, con cui si va sull’acqua vicina",
@@ -270,6 +291,13 @@
         }
       },
       {
+        "key": "bus",
+        "medium": "land",
+        "line": true,
+        "request": "autobus elettrico di linea, lungo, coi vetri scuri e le strisce di luce lungo i fianchi, che passa a orario per i viali",
+        "words": { "it": { "words": ["autobus", "filobus"] }, "en": { "words": ["bus", "buses", "trolleybus", "trolleybuses"] } }
+      },
+      {
         "key": "motorboat",
         "medium": "water",
         "request": "motoscafo delle coste allagate, legato a un pontile",
@@ -295,6 +323,7 @@
       {
         "key": "stagecoach",
         "medium": "land",
+        "line": true,
         "request": "diligenza della posta, ferma alla stazione di posta, con cui si va da una città all’altra",
         "words": { "it": { "words": ["diligenza", "diligenze"] }, "en": { "words": ["stagecoach", "stagecoaches"] } }
       },
@@ -385,7 +414,7 @@
     },
     "bus": {
       "model": "landcraft-bus",
-      "words": { "it": { "words": ["autobus", "corriera", "pullman", "filobus", "torpedone", "torpedoni"] }, "en": { "words": ["bus", "buses", "omnibus", "omnibuses", "trolleybus", "trolleybuses"] } }
+      "words": { "it": { "words": ["autobus", "omnibus", "corriera", "pullman", "filobus", "torpedone", "torpedoni"] }, "en": { "words": ["bus", "buses", "omnibus", "omnibuses", "trolleybus", "trolleybuses"] } }
     }
   },
   "props": {

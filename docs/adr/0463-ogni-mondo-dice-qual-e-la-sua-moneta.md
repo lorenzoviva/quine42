@@ -52,7 +52,7 @@ Con modelli veri dalla coda, sui tre mondi di T743 letti e mai scritti (`lab/ban
 ## Conseguenze
 
 - **Versione**: `Z` (0.14.85). Un universo che non dice la moneta è come prima, e `items.pay` risponde `none`.
-- **Costi**: ruolo e riferimento dell'Ingegnere da 68 846 a 70 163 caratteri; `CALL_TOKENS`: `forge.code` 35 900 token, `forge.fix` 36 100, `prefix` 28 800. `library.currency`: 17 700 token
+- **Costi**: il riferimento dell'Ingegnere cresce di 1 317 caratteri; il conto è rifatto con dentro T839 (+5 098): 75 261 col ruolo, e in `CALL_TOKENS` `forge.code` 37 300 token, `forge.fix` 37 500, `prefix` 30 300. `library.currency`: 17 700 token
   di richiesta, quasi tutti di testa in cache, e 750 di risposta. Circa 350 token in più nella sola `content.items` della Genesi.
 - **Il codice già scritto** dei tre mondi cerca ancora per nome: lo sistema chi lo rigenera, o l'Ingegnere quando lo ripara.
 - **Sicurezza**: V-085, chiusa alla nascita (`tests/sicurezza/moneta.test.ts`).
