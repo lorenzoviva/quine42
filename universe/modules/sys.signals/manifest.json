@@ -8,7 +8,7 @@
   "order": 46,
   "events": [
     "place:loaded",
-    "day:phase",
+    "wanderer:joined",
     "timer"
   ],
   "singleton": {
