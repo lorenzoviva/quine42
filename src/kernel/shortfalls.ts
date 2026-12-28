@@ -44,6 +44,8 @@ export interface ShortfallNote {
   reason: string;
   /** Present on `gap` entries: what capability or ceiling was missing. */
   needs?: ShortfallNeed;
+  /** The module it was missing to, where one came of it (T854): so that its code can be asked again when the kernel has it. */
+  module?: string;
 }
 
 /** One entry of world/shortfalls.json. */
@@ -142,6 +144,7 @@ function readEntry(raw: unknown): Shortfall | undefined {
     outcome: esito as ShortfallOutcome,
     reason: flat(e.reason, MAX_REASON),
     ...(needs ? { needs } : {}),
+    ...(flat(e.module, MAX_WORD) ? { module: flat(e.module, MAX_WORD) } : {}),
     times: volte,
     first: primo,
     last: flat(e.last, 10) || primo,
@@ -194,6 +197,7 @@ export class ShortfallLog {
     e.outcome = n.outcome;
     e.reason = flat(n.reason, MAX_REASON);
     if (needs) e.needs = needs;
+    if (n.module) e.module = flat(n.module, MAX_WORD);
     e.times++;
     e.last = day;
     // Reinserted last: the map stays in the order of what happened most recently.

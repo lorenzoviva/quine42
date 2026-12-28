@@ -32,6 +32,8 @@ export interface Pending {
    * what a module says while it hears an event carries that event's. A question asked while hearing it is of this generation.
    */
   hop?: number;
+  /** What a module does by itself since a timer asked from a timer (T854): no wanderer pays for a question asked while hearing it, nor for what comes of it. */
+  alone?: true;
 }
 
 /** Why an event was not taken: its module said too many in the tick, or the queue has no room. */
@@ -136,7 +138,7 @@ export class EventQueue {
    * on that module's share of the tick. Kept, or the refusal: over the share, or no room in the queue (what the modules say leaves room
    * for what the kernel says). Nothing is kept, and nothing counted, of an event nobody listens to.
    */
-  push(name: string, data: EventData, tick: number, opts: { chi?: string; by?: string; to?: string; hop?: number } = {}): true | Refusal {
+  push(name: string, data: EventData, tick: number, opts: { chi?: string; by?: string; to?: string; hop?: number; alone?: boolean } = {}): true | Refusal {
     if (!this.heard.has(name)) return true;
     // An event for one module that does not listen to it is nobody's: nothing is kept. Nor one that is always for one module, said for none.
     if (opts.to !== undefined ? !this.listens(opts.to, name) : OWN_EVENTS.has(name)) return true;
@@ -152,7 +154,7 @@ export class EventQueue {
     const fromModule = name.startsWith(MODULE_EVENT);
     if (this.size >= LIMITS.pending.value || (fromModule && this.fromModules >= LIMITS.fromModules.value)) return 'full';
     if (fromModule) this.fromModules++;
-    (SPREAD_EVENTS.has(name) ? this.slow : this.queue).push({ name, data, tick, at: 0, ...(opts.chi !== undefined ? { chi: opts.chi } : {}), ...(opts.to !== undefined ? { to: opts.to } : {}), ...(opts.hop ? { hop: opts.hop } : {}) });
+    (SPREAD_EVENTS.has(name) ? this.slow : this.queue).push({ name, data, tick, at: 0, ...(opts.chi !== undefined ? { chi: opts.chi } : {}), ...(opts.to !== undefined ? { to: opts.to } : {}), ...(opts.hop ? { hop: opts.hop } : {}), ...(opts.alone ? { alone: true as const } : {}) });
     return true;
   }
 

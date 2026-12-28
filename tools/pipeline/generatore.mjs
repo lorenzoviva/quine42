@@ -144,7 +144,7 @@ export function apiLine(spend, nowMs = Date.now()) {
 }
 
 /** The modes a regeneration may have (T411, T553, T669, T686, T709): same list as `src/kernel/regenerate.ts`. */
-export const REGEN_MODES = ['modelli', 'terreno', 'libreria', 'oggetti', 'testi', 'moneta'];
+export const REGEN_MODES = ['modelli', 'terreno', 'libreria', 'oggetti', 'testi', 'moneta', 'codice'];
 /** The name of a run of its own (`--giro`), same rule as `RUN_NAME_RE` in `tools/generazione/genera.ts`. */
 export const RUN_NAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
@@ -172,6 +172,8 @@ export const EXTRA_FLAGS = {
   '--modelli': (v) => typeof v === 'string' && NON_NEG_INT_RE.test(v),
   '--modello': (v) => typeof v === 'string' && CLI_MODEL_RE.test(v),
   '--ambienti': csvOf(ENV_ID_RE, 32),
+  '--moduli': csvOf(ENV_ID_RE, 64),
+  '--mancanze': csvOf(ENV_ID_RE, 16),
   '--libreria': (v) => typeof v === 'string' && NON_NEG_INT_RE.test(v),
   '--sforzo': (v) => typeof v === 'string' && EFFORT_VALUES.has(v),
 };
@@ -385,7 +387,7 @@ export function buildCommand(conf, u, tetto) {
   return { args, script: false };
 }
 
-const regenPhrase = (mode) => (mode === 'libreria' || mode === 'moneta' ? `rigenera la ${mode} di` : mode === 'oggetti' ? 'rigenera gli oggetti di' : mode === 'terreno' ? 'rigenera il terreno di' : `rigenera i ${mode} di`);
+const regenPhrase = (mode) => (mode === 'libreria' || mode === 'moneta' ? `rigenera la ${mode} di` : mode === 'codice' ? 'rigenera il codice di' : mode === 'oggetti' ? 'rigenera gli oggetti di' : mode === 'terreno' ? 'rigenera il terreno di' : `rigenera i ${mode} di`);
 const entryTag = (u) => {
   if (u?.script !== undefined) return ` (script ${u.script})`;
   const g = giroOf(u);

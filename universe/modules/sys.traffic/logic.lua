@@ -1,6 +1,7 @@
 -- The traffic (T839, ADR-0461): along the roads near who plays go a few of the vehicles of this world, each with somebody at its controls, and along the main
 -- roads what carries people from stop to stop by the hour. Nothing here runs at every tick: the kernel drives (`world.net_drive`: in its lane, round what stands
--- there, behind who is before it, before who crosses), and a vehicle is heard of when it comes near the end of its way, where whoever drives has to decide.
+-- there, behind who is before it, before who crosses), and a vehicle is heard of when it comes near the end of its way, where whoever drives has to decide. While something is
+-- missing the module is called back when it is to be looked for again (`world.after`, one call at a time).
 --
 -- The numbers are in the manifest (component `traffic`), for the master to change: how far from every wanderer a vehicle goes away (`near`) and comes in out of sight
 -- (`unseen`, tiles), how many there are at once in the whole world (`most`); by theme, how many near a wanderer at most, and one for how many tiles of road
@@ -366,7 +367,7 @@ local function lights(node, came)
   ecs.each("signal, pos", function(_, s, p)
     if not gate and s.every and abs(p.x - node.x) < 7 and abs(p.y - node.y) < 7 then
       -- The last time they did, or this: one is let by at once where they do.
-      gate = { from = (axis == "x" and s.next_x or s.next_y) % s.every, open = s.open - 2, every = s.every }
+      gate = { from = ((axis == "x" and s.next_x or s.next_y) - time) % s.every, open = s.open - 2, every = s.every }
     end
   end)
   return gate
@@ -573,8 +574,8 @@ local function places_along(node, road, wide, long, all, n, unseen)
 end
 
 -- The line of the main roads comes in for a stop near a wanderer, from as far up the road as nobody sees, in time for its hour there: one each way at a time. Else, in
--- how long to look again (`others`: whether there is another on the roads). `ran`: by way, the last run that came in, for which stop and hour: not a second time for that.
-local function bring_line(all, roads, ride, n, others, ran)
+-- how long to look again. `ran`: by way, the last run that came in, for which stop and hour: not a second time for that.
+local function bring_line(all, roads, ride, n, ran)
   local wide, long = ride.width, ride.length
   local speed = math.min(ride.speed, (n.kinds[ride.kind] or { speed = 4 }).speed)
   local there, seen, best = {}, {}, nil
@@ -614,13 +615,12 @@ local function bring_line(all, roads, ride, n, others, ran)
     end
   end
   if not best then return false end
-  -- Nobody waits for its hour in the middle of the road, while there is anybody on it to say when to look again.
-  if best.wait > SOON and others then return false, best.wait - SOON / 2 end
+  -- Nobody waits for its hour in the middle of the road.
+  if best.wait > SOON then return false, best.wait - SOON / 2 end
   -- From the first of those places where there is nobody.
   for _, up in ipairs(best.ups) do
     local v = { role = "line", way = best.way, net = best.net, wide = wide, long = long, speed = speed, lane = lane(up.road, wide) }
     local way, wait = way_on(v, up.road, up.key, up.at), math.max(0, best.wait - (up.far - best.ups[1].far) / speed)
-    v.due = time + wait
     if way and make(ride, v, way, wait) then
       ran[best.way] = { stop = best.stop, hour = best.hour }
       return true
@@ -639,6 +639,14 @@ local function runs(was, but)
   return out
 end
 
+-- When the module is to look again: one call waits at a time, the soonest. Its hour and its ticket.
+local function call_back(at, was)
+  if was and was.wake and was.wake > time and was.wake <= at then return was.wake, was.ticket end
+  if was and was.ticket then world.after_cancel(was.ticket) end
+  local ticket = world.after(at - time, "round")
+  return ticket and at, ticket
+end
+
 -- A round: who is far goes away, and near each wanderer comes in one of what is missing. `now`: also a moment after one that did not come in.
 local function round(now)
   local id = ecs.first("traffic")
@@ -646,24 +654,20 @@ local function round(now)
   local at, own_at, line_at, ran = was and was.at, was and was.own or 0, was and was.line or 0, runs(was)
   if at == time then return end
   local n, all = numbers(now), wanderers()
-  local living, line, here, stay, early = 0, 0, {}, nil, nil
+  local living, line, here, stay, again = 0, 0, {}, nil, nil
+  local function look(hour) again = math.min(again or hour, hour) end
   ecs.each("on_road, pos", function(e, v, p)
     local x, y = p.x, p.y
     if #all > 0 and vanish(e, v.driver, all, n.near) then return end
-    if v.stays and time - v.stays > RETRY then stay = e end
-    living = living + 1
-    if v.role == "line" then
-      line = line + 1
-      if (v.due or 0) - time > SOON then early = { id = e, driver = v.driver, due = v.due, way = v.way } end
+    if v.stays then
+      if time - v.stays > RETRY then stay = e else look(v.stays + RETRY + 1) end
     end
+    living = living + 1
+    if v.role == "line" then line = line + 1 end
     for i, w in ipairs(all) do
       if v.role == "own" and lib.dist(x, y, w.x, w.y) < n.near + 6 then here[i] = (here[i] or 0) + 1 end
     end
   end)
-  -- One of the line that came in long before its hour, when nobody else was there to say when to look again, does not stand in the road now that somebody is.
-  if early and living > 1 and vanish(early.id, early.driver, all, n.unseen - NEARER) then
-    living, line, line_at, ran[early.way] = living - 1, line - 1, early.due - SOON / 2, nil
-  end
   -- Whoever drove what is gone goes too.
   ecs.each("drives", function(e, d)
     if not ecs.get(d.on, "on_road") then ecs.destroy(e) end
@@ -673,10 +677,9 @@ local function round(now)
     local v = read(stay)
     v.stays, v.tried, v.fails = nil, nil, nil
     if not onward(stay, v) then gives_up(stay, v) end
+    look(time + RETRY + 1)
   end
-  -- While there is none nobody says when to look again: now.
-  now = now or living == 0
-  if living < n.most and (now or time >= own_at or time >= line_at) then
+  if living < n.most and #all > 0 then
     local rides, on_line = world.rides(), nil
     for _, r in ipairs(rides) do if r.line then on_line = r end end
     for i, w in ipairs(all) do
@@ -685,17 +688,24 @@ local function round(now)
         if r.laid and not r.served then laid = laid + length(r.points) end
       end
       local want = floor(math.min(n.theme.most, laid / n.theme.one) * (n.hours[world.day().phase] or 1) + 0.5)
-      if (here[i] or 0) < want and (now or time >= own_at) then
-        if bring(w, all, roads, rides, n) then living = living + 1 else own_at = time + AGAIN end
+      if (here[i] or 0) < want then
+        if now or time >= own_at then
+          if bring(w, all, roads, rides, n) then living = living + 1 else own_at = time + AGAIN end
+        end
+        look(math.max(own_at, time + AGAIN))
       end
-      -- After them: while somebody is on the road, who says when to look again, it need not come in long before its hour and wait there.
-      if on_line and line < n.line.most and (now or time >= line_at) then
-        local came, later = bring_line(all, roads, on_line, n, living > 0, ran)
-        if came then living, line = living + 1, line + 1 else line_at = time + (later or LINE_AGAIN) end
+      if on_line and #roads > 0 and line < n.line.most then
+        if now or time >= line_at then
+          local came, later = bring_line(all, roads, on_line, n, ran)
+          if came then living, line = living + 1, line + 1 else line_at = time + (later or LINE_AGAIN) end
+        end
+        look(math.max(line_at, time + AGAIN))
       end
     end
   end
-  ecs.set(id, "traffic_now", { at = time, own = own_at, line = line_at, ran = ran })
+  local wake, ticket = was and was.wake, was and was.ticket
+  if again then wake, ticket = call_back(again, was) end
+  ecs.set(id, "traffic_now", { at = time, own = own_at, line = line_at, ran = ran, wake = wake, ticket = ticket })
 end
 
 -- Whoever stands about in the road steps off it, to the side they are on, once who drives has waited for them a while: they walk on their own legs (`sys.wander`), and who
@@ -715,6 +725,7 @@ end
 function M.on_event(name, d)
   met = {}
   if name == "place:loaded" or name == "place:left" or name == "wanderer:joined" or name == "day:phase" then return round(name ~= "place:left") end
+  if name == "timer" then return round() end
   local id = d.who
   local v = id and read(id)
   if not v or v.stays then return end
@@ -744,10 +755,9 @@ function M.on_event(name, d)
     if d.why == "taken" then
       -- Somebody is there: another in a while.
       remove(id, v.driver)
-      local at, alone = ecs.first("traffic"), true
-      ecs.set(at, "traffic_now", { at = time - 1, own = time + AGAIN, line = time + LINE_AGAIN, ran = runs(ecs.get(at, "traffic_now"), v.role == "line" and v.way or nil) })
-      ecs.each("on_road", function(e) alone = alone and e == id end)
-      if not alone then return end
+      local at = ecs.first("traffic")
+      local was = ecs.get(at, "traffic_now")
+      ecs.set(at, "traffic_now", { at = time - 1, own = time + AGAIN, line = time + LINE_AGAIN, ran = runs(was, v.role == "line" and v.way or nil), wake = was and was.wake, ticket = was and was.ticket })
     elseif v.on then
       -- The way after the one it is on: at the end of this it looks for another.
       way_of(v.on, v)

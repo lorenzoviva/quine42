@@ -232,7 +232,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'forge.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED, maxOutputTokens: 8_192 },
   { compito: 'forge.code', agente: 'engineer', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED, maxOutputTokens: 32_000 },
   { compito: 'forge.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
-  { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/*.lua'], maxOutputTokens: 32_000 },
+  { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/*.lua', 'modules/*/manifest.json'], maxOutputTokens: 32_000 },
   { compito: 'craft.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'combinazioni del viandante', shape: 'json', writes: [RULES, PACKS], maxOutputTokens: 8_192 },
   { compito: 'content.items', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS, LEXICON, CURRENCY_FILE], maxOutputTokens: 32_000 },
   { compito: 'content.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS], maxOutputTokens: 8_192 },
