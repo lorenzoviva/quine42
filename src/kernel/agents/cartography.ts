@@ -375,15 +375,21 @@ function readNewStamps(raw: unknown, max: number): Array<{ id: string; def: Stam
 /** What the Cartographer is told of a great work by its role (T837), where the role's own note says less than a whole work of it is. */
 const GREAT_WORK_NOTE: Partial<Record<Role, string>> = { defense: 'a castle, a citadel, a fortress with its walls and its keep: never a village with a watch tower nor a barracks' };
 
+/** A role an environment may say it is a great work of (T837, T846): what the author's premises say such a work is, where they do. */
+export interface WorkRole {
+  role: Role;
+  about?: string;
+}
+
 /** The field of an environment that is one great work, whole (T837), where the world's complexes can build one: of what role. Nothing where they cannot. */
-const roleField = (works: readonly string[]): Record<string, Schema> =>
-  works.length ? { role: { type: 'STRING', enum: [...works], description: `only for an environment that is one great work, whole: ${works.map((r) => `"${r}" ${GREAT_WORK_NOTE[r as Role] ?? ROLE_NOTE[r as Role] ?? ''}`).join('; ')}. The kernel builds that work once in its land; leave it out for everything else, whatever its name` } } : {};
+const roleField = (works: readonly WorkRole[]): Record<string, Schema> =>
+  works.length ? { role: { type: 'STRING', enum: works.map((w) => w.role), description: `only for an environment that is one great work, whole: ${works.map((w) => `"${w.role}" ${GREAT_WORK_NOTE[w.role] ?? w.about ?? ROLE_NOTE[w.role] ?? ''}`).join('; ')}. The kernel builds that work once in its land; leave it out for everything else, whatever its name` } } : {};
 
 /**
  * The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on; with `works` (T837, the roles
  * of the great works the world's complexes can build) one that is such a work, whole, says which.
  */
-const layoutsSchema = (planets: number, works: readonly string[] = []): Schema => ({
+const layoutsSchema = (planets: number, works: readonly WorkRole[] = []): Schema => ({
   type: 'OBJECT',
   properties: {
     new_stamps: {
@@ -439,7 +445,7 @@ export async function designEnvironments(
   breath = false,
   planets: readonly Planet[] = [],
   stamps?: Readonly<Record<string, StampDef>>,
-  works: readonly string[] = [],
+  works: readonly WorkRole[] = [],
 ): Promise<DesignedEnvironments> {
   const planetHint =
     planets.length > 0
@@ -477,7 +483,7 @@ export async function designEnvironments(
       // The band (T713): only a whole one of this world's; another is left, and the environment stands on every band.
       const band = environmentBand(a.band, planets.length);
       // What it is for, where it is a great work the world can build (T837); anything else is left.
-      const role = works.includes(String(a.role ?? '')) ? readRole(a.role) : undefined;
+      const role = works.some((w) => w.role === a.role) ? readRole(a.role) : undefined;
       return { id, def: { name: String(a.name), description: String(a.description), ...c.glance(a.glance), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}), ...(band !== undefined ? { band } : {}), ...(role ? { role } : {}) } };
     } catch (e) {
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
@@ -1160,7 +1166,7 @@ export interface EnvironmentDraft {
 export async function designEnvironment(
   c: Council,
   request: string,
-  ctx: { palette: Record<string, TerrainDef>; layouts: Array<{ id: string; name: string; description: string }>; here: string; stamps: readonly string[]; works?: readonly string[]; feedback?: string },
+  ctx: { palette: Record<string, TerrainDef>; layouts: Array<{ id: string; name: string; description: string }>; here: string; stamps: readonly string[]; works?: readonly WorkRole[]; feedback?: string },
 ): Promise<EnvironmentDraft> {
   const raw = await c.ask<any>(
     'cartographer',
@@ -1209,7 +1215,7 @@ export async function designEnvironment(
     environment: environmentTypeOf(raw.type),
     program,
     ...(raw.air === false ? { air: false as const } : {}),
-    ...(ctx.works?.includes(String(raw.role ?? '')) ? { role: readRole(raw.role)! } : {}),
+    ...(ctx.works?.some((w) => w.role === raw.role) ? { role: readRole(raw.role)! } : {}),
     terrains,
     stamps: readNewStamps(raw.new_stamps, 2),
     region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), ...c.glance(r.glance ?? raw.glance), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },

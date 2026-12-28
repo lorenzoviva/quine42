@@ -311,6 +311,20 @@ const WALL_ROOMS = `<sequence values="${STOREY}agmx" symmetry="(xy)">
   <all in="u" out="x"/>
 </sequence>`;
 
+/**
+ * A storey of up to four rooms in order (T846, the great works the Council writes): the first starts where a door may stand (before the stair, on the
+ * ground also beside the street or the court), then the second, so that a storey of four bays has both; the first takes the bays round it, the third
+ * starts on what is left, and they grow together; what no door reaches is of the last.
+ */
+const ROOMS_IN_ORDER = `<sequence values="${STOREY}abcx" symmetry="(xy)">
+  <union symbol="u" values="Ue"/>
+  ${[...'ab'].map((l) => `<one steps="1"><rule in="e" out="${l}"/><rule in="S/u" out="*/${l}"/><rule in="O/u" out="*/${l}"/></one>`).join('\n  ')}
+  ${grow('a', 'u', 1)}
+  <one steps="1"><rule in="e" out="c"/><rule in="S/u" out="*/c"/><rule in="O/u" out="*/c"/></one>
+  ${grow('abc', 'u')}
+  <all in="u" out="x"/>
+</sequence>`;
+
 /** A storey that is one unit: a whole house, the public hall of a tavern. */
 const WHOLE = `<sequence values="${STOREY}c" symmetry="(xy)">
   <all in="U" out="c"/>
@@ -336,6 +350,7 @@ export const PLAN_PROGRAMS: Readonly<Record<string, string>> = {
   'terra-galleria': GALLERY_GROUND,
   'piano-galleria': GALLERY_UPPER,
   'piano-mura': WALL_ROOMS,
+  'piano-stanze': ROOMS_IN_ORDER,
 };
 
 const file = (name: keyof typeof PLAN_PROGRAMS & string) => `plans/${name}.xml`;
@@ -425,6 +440,15 @@ const shops = (pool: string | Record<string, number>) => ({ s: pool, r: pool, p:
 const MALL_SHOPS = { 'negozio-galleria': 0.7, 'negozio-vestiti-galleria': 0.3 };
 
 /**
+ * The programs the great works of the Council lay their rooms with (T846), in every setting: a storey of rooms in order, the rooms inside a wall that
+ * encloses. A work names their files with its own rooms (src/kernel/workgenesis.ts); as they are here, storerooms, no building of a town wears them.
+ */
+const WORK_PLANS: StoreyPlanSpec[] = [
+  { name: 'stanze', concept: 'un piano di stanze in fila', program: file('piano-stanze'), letters: { a: 'ripostiglio', b: 'ripostiglio', c: 'ripostiglio', x: 'ripostiglio' } },
+  { name: 'recinto', concept: 'le stanze dentro un muro che cinge', program: file('piano-mura'), letters: { a: 'ripostiglio', g: 'ripostiglio', m: 'ripostiglio', x: 'ripostiglio' } },
+];
+
+/**
  * The programs of the storeys of every setting: neapolis lives by storeys, its «bassi» and its shops on the ground, a gallery on its large
  * storeys; the houses of aurora and the narrow houses of the steampunk are whole, the shop under them; the inns have their hall on the
  * ground and their rooms along a gallery above.
@@ -437,6 +461,7 @@ export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
     { name: 'piano-appartamenti', concept: 'un piano di appartamenti', program: file('piano-appartamenti'), letters: flats, split: [6, 9], small: { ripostiglio: 1 } },
     { name: 'piano-ballatoio', concept: 'un piano di appartamenti lungo un ballatoio', program: file('piano-ballatoio'), letters: { g: 'ballatoio', ...flats }, bays: { min: 12 }, small: { ripostiglio: 1 } },
     { name: 'villetta', concept: 'i piani di una villetta', program: file('piano-intero'), letters: { c: 'casa' }, small: { rimessa: 0.6, ripostiglio: 0.4 } },
+    ...WORK_PLANS,
     // The shopping centre (T742): only on a storey as large as its building's (the gallery from end to end wants it).
     { name: 'terra-galleria', concept: 'il pian terreno di un centro commerciale, con la galleria', program: file('terra-galleria'), letters: { g: 'galleria', f: 'sala-ristoro', w: 'bagni', ...shops(MALL_SHOPS), x: 'negozio-galleria' }, bays: { min: 60 }, small: { 'negozio-galleria': 1 } },
     { name: 'piano-galleria', concept: 'un piano di negozi lungo la galleria', program: file('piano-galleria'), letters: { g: 'galleria', ...shops(MALL_SHOPS), x: 'negozio-galleria' }, bays: { min: 60 }, small: { 'negozio-galleria': 1 } },
@@ -456,6 +481,7 @@ export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
     { name: 'piano-signore', concept: 'le stanze del signore del castello', program: file('piano-intero'), letters: { c: 'appartamento' } },
     { name: 'terra-sala', concept: 'la sala dei banchetti con la cucina', program: file('piano-intero'), letters: { c: 'sala-guardie' } },
     { name: 'terra-cappella', concept: 'la cappella del castello', program: file('piano-intero'), letters: { c: 'cappella' } },
+    ...WORK_PLANS,
   ],
   steampunk: [
     { name: 'terra-botteghe', concept: 'un pian terreno di botteghe sotto le case', program: file('piano-botteghe'), letters: { h: 'androne', ...shops({ bottega: 0.75, officina: 0.25 }), x: 'casa' }, small: { rimessa: 0.35, ripostiglio: 0.65 } },
@@ -466,6 +492,7 @@ export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
     { name: 'terra-albergo', concept: 'il pian terreno di un albergo', program: file('piano-intero'), letters: { c: 'sala' } },
     { name: 'piano-albergo', concept: 'le camere di un albergo lungo il ballatoio', program: file('piano-ballatoio'), letters: { g: 'ballatoio', ...rooms }, bays: { min: 6 } },
     { name: 'piano-camere', concept: 'le camere di un albergo', program: file('piano-appartamenti'), letters: rooms },
+    ...WORK_PLANS,
   ],
 };
 

@@ -101,8 +101,8 @@
   `aurora` e `steampunk`, la tana del drago di `aurora`; chi non lo dice, e non è fra i `timeless`, è dell'epoca del seme. Chi li riceve: [`concilio.md`](concilio.md) («Ambientazioni»).
 - **La grande opera di una terra** (ADR-0452, T837; `Kernel.greatWorkOf`, `greatQuarter`, `greatBlock`): un quartiere dei complessi con un **ruolo** (`QuarterSpec.role`, l'asse delle
   distribuzioni: `castello`, `defense`) non è un quartiere di case. Lo prende la terra che chiede quel ruolo, da un campo e mai dal nome: una regione che nomina il quartiere; un
-  ambiente che lo dichiara (`EnvironmentDef.role`: nel seme `castle` e `fortress`; alla Genesi e a mondo acceso il Cartografo lo può scrivere solo fra i ruoli delle opere che il set sa
-  fare); una regione la cui distribuzione ne è **guidata** (`leadingRole`: il ruolo delle strutture più pesato, mai alla pari, più di `none`); dove non c'è distribuzione, e fuori dalle
+  ambiente che lo dichiara (`EnvironmentDef.role`: nel seme `castle` e `fortress`; alla Genesi e a mondo acceso il Cartografo lo può scrivere solo fra i ruoli delle opere che il set ha
+  o che le premesse dicono, e allora l'Architetto la scrive: ADR-0462); una regione la cui distribuzione ne è **guidata** (`leadingRole`: il ruolo delle strutture più pesato, mai alla pari, più di `none`); dove non c'è distribuzione, e fuori dalle
   regioni, un ambiente le cui regioni sono tutte guidate così (un mondo nato prima del campo; un borgo che è una piazzaforte in una regione sola altrove è un borgo). Un borgo con la torre
   di guardia, una caserma, un «castello» che non dichiara niente restano ciò che sono.
   - **Una per terra**: la regione, o la contrada fuori dalle regioni (`wardOf`). La sede è il luogo più vicino al mezzo il cui suolo la regge (`greatGround`: un quarto d'acqua al più, nessun fiume

@@ -10930,7 +10930,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T832, T853 (gli stessi file: `src/kernel/npc/`)
 
 
-### T846 · Il Concilio scrive la grande opera di una terra: una massa col suo ruolo — `da fare`
+### T846 · Il Concilio scrive la grande opera di una terra: una massa col suo ruolo — `fatto` (`79347df1`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 22
 - Step: 44
 - Confine: compito del Concilio (dati della libreria) → espone: `role` dei quartieri, `typologies`, `wings` e `props` delle masse, `walk`, `entry`, `parapet`, `relief` e `cellar` delle tipologie come facce scritte da un compito
@@ -10943,6 +10943,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `strutture-modulari.md`, `concilio.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T846`.
 - Dipende da: T795, T823 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi; autore, 28/12: prima dei mondi nuovi)
+- Esito: Due compiti nuovi dell'Architetto (`genesis.works`, `library.work`) scrivono la grande opera di una terra: `role`, `typologies`, `wings`, `props`, `walk`, `entry`, `parapet`, `relief` e `cellar` sono ora facce scritte da un compito. Nel seme: `workPremises`, la guida `work.md`, i tasselli di mura, torri e porta anche a `neapolis` e nello steampunk, due programmi di piano. Nel kernel: la prova su cento semi a piedi più l'onda, `opens: 'stair'`, `setFor`, tetti dei moduli a 24 tipologie e 16 masse. Suite intera verde sul codice finale (7010 passate, 2 saltate) e typecheck verde. Prova vera: una chiamata, valida subito. Mancano: ambientazioni senza set, richiesta dal Referente, contrade fuori dalle regioni che la chiedano. Non provati: una partita in molti nel browser, una risposta vera per un blocco o per un altro set, una Genesi intera coi modelli veri. Per T840: i tre mondi di T743 ricevono le premesse all'apertura; `aurora` chiede un santuario e un porto, `neapolis` e `orichalcum` un porto. Sicurezza: nessuna superficie nuova (`workPremises` resta sul server).
 
 ### T847 · Pipeline: un task fermo sulla rete mentre aspetta un comando in sottofondo riprende quando la rete torna — `fatto` (`28e606a5`)
 - Pipeline: hydrogen · sforzo extra · stima 1% · approvato · priorità 3

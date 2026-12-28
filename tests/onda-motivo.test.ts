@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
-import { allowsOf, buildComplex, complexModules, complexUnderSet, fabricSources, FIRST_BUILDING_SYMBOL, moduleFiles, preparedGround, runMassing, setOf, stitch, wantedBay, weave, type ComplexBuilding, type ComplexModule } from '../src/kernel/complex';
+import { allowsOf, buildComplex, complexModules, complexUnderSet, fabricSources, FIRST_BUILDING_SYMBOL, moduleFiles, preparedGround, runMassing, setFor, setOf, stitch, wantedBay, weave, type ComplexBuilding, type ComplexModule } from '../src/kernel/complex';
 import { compileMjx } from '../src/mj/model';
 import { runOn } from '../src/mj/engine';
 import { FORM_LIMITS } from '../src/mj/run';
@@ -186,7 +186,9 @@ describe("il motivo quando l'onda di una massa non si chiude", () => {
     for (const spec of n.massings) {
       const { massing: m, buildings } = runMassing(n, spec, files[n.dir + spec.program], 1);
       const view = { X: m.X, Y: m.Y, Z: m.Z, letter: m.letter, building: m.building, shops: (b: number) => buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
-      expect(waveWhy(set, cellMasks(set, view), view), spec.name).toBeUndefined();
+      // The set as the kernel weaves it: without the bricks of the walls no letter of these is of (T846).
+      const woven = setFor(set, m);
+      expect(waveWhy(woven, cellMasks(woven, view), view), spec.name).toBeUndefined();
     }
     // The underground of the block (T612): its masks on the columns of the buildings above, read as the search reads a massing.
     const spec = n.massings.find((x) => x.name === 'block')!;

@@ -456,6 +456,10 @@ export class MockAiModels implements AiModels, DecisionModels {
       case 'genesis.delves':
       case 'library.delve':
         return { delve: d.sample ?? {} };
+      // The great work of a land (T846): offline a court with its wall, its towers and a tall house, for what the land is led by (`sampleWork`).
+      case 'genesis.works':
+      case 'library.work':
+        return { work: d.sample ?? {} };
       case 'library.people':
         return { nuclei: this.nuclei(d) };
       case 'library.names':

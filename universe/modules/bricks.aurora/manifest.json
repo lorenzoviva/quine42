@@ -2896,6 +2896,23 @@
       }
     }
   ],
+  "workPremises": [
+    {
+      "role": "defense",
+      "about": "a castle or a walled stronghold: the curtain wall with the way on top, its towers, the gate, the keep, the hall and the guards’ house round the court"
+    },
+    {
+      "role": "worship",
+      "about": "a great sanctuary or an abbey, larger and older than any church of a village: the church with its bell tower, the house of who keeps it with its refectory and its dormitory, the store, round a court or a cloister entered by a gate",
+      "land": true
+    },
+    {
+      "role": "harbour",
+      "about": "the harbour house of a lake or of a coast: long stone warehouses round a paved yard, the customs hall, the lodging of the boatmen, a tower one climbs to watch the water",
+      "beside": true,
+      "land": true
+    }
+  ],
   "underPremises": {
     "nets": [
       "cellar"
@@ -3322,6 +3339,28 @@
       "program": "plans/piano-intero.xml",
       "letters": {
         "c": "cappella"
+      }
+    },
+    {
+      "name": "stanze",
+      "concept": "un piano di stanze in fila",
+      "program": "plans/piano-stanze.xml",
+      "letters": {
+        "a": "ripostiglio",
+        "b": "ripostiglio",
+        "c": "ripostiglio",
+        "x": "ripostiglio"
+      }
+    },
+    {
+      "name": "recinto",
+      "concept": "le stanze dentro un muro che cinge",
+      "program": "plans/piano-mura.xml",
+      "letters": {
+        "a": "ripostiglio",
+        "g": "ripostiglio",
+        "m": "ripostiglio",
+        "x": "ripostiglio"
       }
     }
   ]

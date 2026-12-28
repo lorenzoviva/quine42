@@ -1,0 +1,13 @@
+<!-- "plans/piano-mura.xml" of the plans of the complexes of neapolis (T723, ADR-0386): a MarkovJunior program on a sheet the kernel prepares
+     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->
+<sequence values="AUeTSOXagmx" symmetry="(xy)">
+  <union symbol="u" values="Ue"/>
+  <one steps="1" in="OO/uu" out="**/aa"/>
+  <one steps="1" in="OO/uu" out="**/gg"/>
+  <one steps="1" in="O/u" out="*/g"/>
+  <all><rule in="OO/uu" out="**/aa"/><rule in="OO/uu" out="**/gg"/><rule in="OO/uu" out="**/mm"/><rule in="OO/uu" out="**/mm"/></all>
+  <all steps="1"><rule in="au" out="aa"/><rule in="gu" out="gg"/><rule in="mu" out="mm"/></all>
+  <all><rule in="O/u" out="*/m"/></all>
+  <all steps="1"><rule in="au" out="aa"/><rule in="gu" out="gg"/><rule in="mu" out="mm"/></all>
+  <all in="u" out="x"/>
+</sequence>

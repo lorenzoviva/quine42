@@ -47,7 +47,7 @@ export const DOOR_TYPES = ['main', 'front', 'inner', 'shop', 'garage', 'terrace'
 export type DoorType = (typeof DOOR_TYPES)[number];
 
 /** The bounds of what a module says of its plans (rule 7). */
-export const PLAN_LIMITS = { units: 32, plans: 24, pool: 6, name: 200, concept: 80, need: 4, bays: 64, split: 4, tags: 6, zones: 4 } as const;
+export const PLAN_LIMITS = { units: 48, plans: 48, pool: 6, name: 200, concept: 80, need: 4, bays: 64, split: 4, tags: 6, zones: 4 } as const;
 
 /**
  * What is smaller than a bay in a room (T727, C5; catena § 4.6): the fitting rooms (two or three booths with their curtain), the till by the
@@ -99,9 +99,10 @@ export interface UnitTypeSpec {
   zones?: ZoneSpec[];
   /**
    * Where its door is first (T742, the precincts): `common`, on a common part where the unit touches one (a shop of a gallery opens on the
-   * gallery), before the open ground; elsewhere as what it is. Absent, as what it is (a shop on the street first).
+   * gallery), before the open ground; elsewhere as what it is. `stair` (T846, the halls of a great work): a plain door on the open ground, and above it
+   * the stair's, as a home has; never a shop's. Absent, as what it is (a shop on the street first).
    */
-  opens?: 'common';
+  opens?: 'common' | 'stair';
 }
 
 /**
@@ -221,8 +222,8 @@ export function unitsErrors(raw: unknown): string[] {
     if (u.whole !== undefined && u.whole !== true) out.push(`${at}: whole, solo true (una casa intera)`);
     if (u.whole === true && u.unit !== 'dwelling') out.push(`${at}: whole vale per un'abitazione (unit dwelling)`);
     // T742: the door on a common part first; a common part has no door of its own, a garage opens only on a street.
-    if (u.opens !== undefined && u.opens !== 'common') out.push(`${at}: opens, solo "common" (la porta su una parte comune)`);
-    else if (u.opens === 'common' && (u.unit === 'common' || u.unit === 'garage')) out.push(`${at}: opens vale per un'unità con la porta sua, mai una parte comune né una rimessa`);
+    if (u.opens !== undefined && u.opens !== 'common' && u.opens !== 'stair') out.push(`${at}: opens, "common" (la porta su una parte comune) o "stair" (sul suolo aperto, e di sopra sulla scala)`);
+    else if (u.opens !== undefined && (u.unit === 'common' || u.unit === 'garage')) out.push(`${at}: opens vale per un'unità con la porta sua, mai una parte comune né una rimessa`);
     if (u.tags !== undefined && (!Array.isArray(u.tags) || u.tags.length > PLAN_LIMITS.tags || !u.tags.every((t) => typeof t === 'string' && NAME_RE.test(t)))) out.push(`${at}: tags, al più ${PLAN_LIMITS.tags} nomi semplici`);
     if (u.zones !== undefined) {
       if (!Array.isArray(u.zones) || u.zones.length > PLAN_LIMITS.zones) out.push(`${at}: zones, al più ${PLAN_LIMITS.zones} zone { zone, use, at }`);
@@ -1302,8 +1303,9 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       };
       // T837: in a building that encloses every room opens on the court, or on the stair beside it.
       if (s.b.typology.walk) return viaOpen('inner', 'YPGS') ?? viaWay('inner') ?? viaCommon('inner');
-      // A hall of a building one enters from its court (T837) has a door of its own, never a shop's, and upstairs the stair's.
-      if (s.b.typology.entry === 'court' && (u.kind === 'hall' || u.kind === 'shop')) return viaOpen('front', 'YPGS') ?? viaCommon('front') ?? viaWay('front');
+      // A hall of a building one enters from its court (T837), or that says so of itself (T846, `opens`), has a door of its own, never a shop's, and
+      // upstairs the stair's.
+      if ((s.b.typology.entry === 'court' || u.types[0]?.opens === 'stair') && (u.kind === 'hall' || u.kind === 'shop')) return viaOpen('front', 'YPGS') ?? viaCommon('front') ?? viaWay('front');
       // T742: a kind that opens on the common parts (a shop of a gallery) has its door there where it touches one, before the open ground.
       const first = u.types[0]?.opens === 'common' ? viaCommon(u.kind === 'dwelling' || u.kind === 'lodging' ? 'front' : u.kind === 'shop' || u.kind === 'hall' ? 'shop' : 'inner') : undefined;
       if (first) return first;

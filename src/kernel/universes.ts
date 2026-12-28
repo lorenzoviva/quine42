@@ -343,6 +343,11 @@ function mergeWorks(m: Record<string, unknown>, s: Record<string, unknown>): boo
   const listOf = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? v.filter(isObj) : []);
   const rolesOf = (b: Record<string, unknown>): string[] => (isObj(b.roles) ? [...new Set(Object.values(b.roles).filter((r): r is string => typeof r === 'string').join(''))] : []);
   let changed = false;
+  // The author's premises for the great works the Council writes (T846), where the module has none.
+  if (m.workPremises === undefined && s.workPremises !== undefined && Array.isArray(m.massings)) {
+    m.workPremises = s.workPremises;
+    changed = true;
+  }
   for (const field of ['bricks', 'under'] as const) {
     const mine = m[field], theirs = s[field];
     if (!isObj(mine) || !isObj(theirs) || mine.setting !== theirs.setting || !isObj(mine.letters) || !isObj(theirs.letters)) continue;

@@ -83,6 +83,9 @@ export class LibraryDirector {
       case 'precincts':
       case 'delves':
         return this.k.groundAskable(d.genre);
+      // The great work of a land (T846): the Architect there for it, and the same room.
+      case 'works':
+        return this.k.workAskable();
       case 'cast':
       case 'rides':
       case 'furniture':
