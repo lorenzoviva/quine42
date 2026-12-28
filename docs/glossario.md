@@ -4316,6 +4316,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «template» (nel marketplace di Railway non c'è, D52.6), «container ufficiale»
 - **Fermo**: le variabili `QUINE_KERNEL`, `QUINE_PUBBLICA_SU`, `QUINE_PUBBLICA_PORTA`, `CLOUDFLARE_TUNNEL_TOKEN`, l'argomento `KERNEL_VERSION`, l'etichetta `quine42.kernel`, il volume su `/app/universes`, i comandi `inviti` e `quine-avvio` nell'immagine, `dist-server/inviti.mjs`.
 
+### Moneta del mondo
+- **Inglese**: `WorldCurrency`, `WorldCoin`, `Currency`, `Money`, `CURRENCY_MODULE`, `readCurrency`, `pay`, `settle`, `items.currency`, `items.pay`
+- **Definizione**: ciò con cui ci si paga dentro un universo: il nome dell'unità e gli oggetti che sono moneta, ognuno col suo valore in unità; o il dire che si baratta (ADR-0463). La scrive il Narratore con gli oggetti; un pagamento la fa solo passare di mano, mai nascere.
+- **Dove vive**: `modules/world.currency/manifest.json` (nel seme, accanto agli oggetti di `items.base`); `src/kernel/currency.ts`
+- **Da non usare**: «credito» (è di chi gioca, fuori dal mondo), «valuta», «soldi», `coin` per l'unità (è un pezzo, un oggetto)
+- **Fermo**: il campo `currency` (`unit`, `one`, `coins`, `item`, `value`, `barter`), i motivi di `items.pay` (`PAY_REASONS`), l'id `items.money`.
+
 ### Credito
 - **Inglese**: `credits`, `creditsOf`, `deductCredits`, `grantCredits`
 - **Definizione**: la moneta del gioco: un credito è un dollaro.

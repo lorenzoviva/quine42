@@ -947,6 +947,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/traffico.test.ts`
 - Esito: chiusa alla nascita da T839 (ADR-0461), 28/12/2026, branch `task/T839`. Da sapere: un modulo può togliere dal mondo (`ecs.destroy`) un suo mezzo con un viandante seduto sopra, che resta in piedi dov'era, come per ogni cosa sua su cui ci si siede
 
+### V-085 · La moneta del mondo: un modulo chiede al kernel di prendere un prezzo a chi porta delle monete
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `items.pay` e `items.currency` (`Kernel.payFrom`, `src/kernel/currency.ts`), il campo `currency` di un manifest, le risposte di `content.items` e `library.currency`
+- Proprietà violata: ciò che un viandante ha non nasce e non sparisce per un numero sbagliato (regola 7); tutto il generato passa dal validatore (regola 2), e un compito del Concilio scrive solo nei suoi percorsi (8f)
+- Prova: test (T855)
+- Contromisura: il pagamento si fa su una copia della borsa e la sostituisce solo intero; prezzo e quantità interi, finiti e sotto un tetto; un prezzo che le monete non fanno si rifiuta; una moneta non si compra; ciò che contiene altre cose non è moneta. Il campo si legge senza fidarsi, al più otto monete, valori interi multipli del più piccolo, e una moneta che non è un oggetto del mondo non conta. In uno specchio non si paga. Al client solo unità, oggetti e valori
+- Task: T855
+- Test: `tests/sicurezza/moneta.test.ts`, `tests/moneta.test.ts`
+- Esito: chiusa alla nascita da T855 (ADR-0463), 28/12/2026, branch `task/T855`. Da sapere: un modulo può sempre dare monete (`inventory.add`) e toglierle, com'era: ciò che è dentro il mondo non è un segreto né un credito
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -1037,6 +1048,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-082 | — | — | `strada.test.ts` | ciò che sta lungo le strade si prova sul kernel, nella sandbox, sul validatore e sul server di sessione coi collegamenti finti: tests/sicurezza/strada.test.ts |
 | V-083 | — | — | `librerie.test.ts` | le librerie si provano nella sandbox con un `Host` che conta chi lo chiama, sul validatore e su un kernel intero: tests/sicurezza/librerie.test.ts |
 | V-084 | — | — | `traffico.test.ts` | chi va da sé per le strade si prova sul kernel, con una città e un modulo che ci prova: tests/sicurezza/traffico.test.ts |
+| V-085 | — | — | `moneta.test.ts` | la moneta del mondo si prova sulle funzioni pure, da Lua su un kernel intero e sui file: tests/sicurezza/moneta.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

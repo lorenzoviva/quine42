@@ -246,6 +246,10 @@ export interface Host {
   item_find(name: string): string | undefined;
   /** A copy of an item definition (name, category, weight, tags, effects). */
   item_def(id: string): unknown;
+  /** The money of the world (T855, ADR-0463): a copy, or undefined where it says nothing. */
+  currency(): unknown;
+  /** Takes a price from what somebody carries, with the change and the thing bought, all or nothing (T855): true, or why not. */
+  pay(id: unknown, price: unknown, item: unknown, n: unknown): true | import('./contract').PayReason;
   /** A number of an item's bonus (difesa, velocita…), 0 if none. */
   item_bonus(id: string, name: string): number;
   /** The item in a slot of a module's panel, or undefined. */
@@ -985,6 +989,8 @@ function emptyHost(): Host {
     inv_equipped: () => undefined,
     item_find: () => undefined,
     item_def: () => undefined,
+    currency: () => undefined,
+    pay: () => 'none',
     item_bonus: () => 0,
     slot_get: () => undefined,
     panel_open: () => 'user',

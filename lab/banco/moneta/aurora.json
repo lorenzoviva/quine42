@@ -1,0 +1,82 @@
+{
+ "currency": {
+  "unit": "soldi di rame",
+  "one": "soldo di rame",
+  "coins": [
+   {
+    "item": "item.picciolo-di-rame",
+    "value": 1
+   },
+   {
+    "item": "item.mezzo-fiorino-d-argento",
+    "value": 10
+   },
+   {
+    "item": "item.corona-della-regina",
+    "value": 100
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "item.picciolo-di-rame",
+   "name": "Picciolo di rame",
+   "description": "Piccola moneta di rame sottile e consumata, usata per il pane, le uova e le candele. Passa di mano in mano nei mercati e sui banchi della piazza.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(228 60% 66%)",
+   "look": "Piccolo disco di rame verdastro, bordo irregolare e consumato, una spiga di grano incisa al centro.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Un disco di rame ossidato con al centro un segno a spiga di grano, quasi cancellato dal tempo.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.mezzo-fiorino-d-argento",
+   "name": "Mezzo fiorino d'argento",
+   "description": "Moneta d'argento tagliata a metà o coniata piccola, per le spese più grosse: un carro di fieno, un paio di scarpe, la lana di un mese.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(276 60% 66%)",
+   "look": "Disco d'argento chiaro e opaco, bordo liscio, una torre con lo stendardo incisa al centro.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "La torre di Roccaserena.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  },
+  {
+   "id": "item.corona-della-regina",
+   "name": "Corona della regina",
+   "description": "Moneta d'argento più pesante, con il ritratto della regina Ermelinda. Si usa per i contratti, le dote e le compravendite di cavalli.",
+   "category": "misc",
+   "weight": 0.01,
+   "stack": 50,
+   "tags": [],
+   "glyph": "•",
+   "color": "hsl(182 60% 66%)",
+   "look": "Disco d'argento spesso e lucente, profilo di donna con corona incisa, bordo zigrinato.",
+   "model": "shape-coin",
+   "equippable": false,
+   "glance": "Il profilo di una donna anziana con la corona, e intorno una scritta in lettere grandi.",
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me"
+   }
+  }
+ ]
+}

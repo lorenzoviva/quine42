@@ -57,6 +57,9 @@
 // universe of before gets its hydrography beyond what it saw before anyone opens it; `Kernel.regenerateHydro`): no model, no queue, no week,
 // one commit of the kernel; tag of before `prima-della-rigenerazione-idrografia`.
 //
+// The money of a universe (T855, ADR-0463): `npm run genera -- <universo> --rigenera moneta` asks the Narrator once, in one light call, what people pay
+// with in a world that does not say it, and adds the coins it lacks; nothing where it is said. Tag of before `prima-della-rigenerazione-moneta`.
+//
 // Local only: it never runs on the production server (which does not have it) and never on a universe with a world lit.
 
 import { execFile } from 'node:child_process';
@@ -91,7 +94,7 @@ import { libraryRoundSteps } from '../../src/kernel/libraryround';
 import { LIBRARY_GENRES, type LibraryGenre } from '../../src/kernel/library';
 import { itemRenameSteps } from '../../src/kernel/itemrename';
 import { GLANCE_EFFORT, GLANCE_MODEL, glanceSteps } from '../../src/kernel/glanceround';
-import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, netRegenSteps, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
+import { beforeTag, currencySteps, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, netRegenSteps, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
 import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
 import { AnthropicAiModels, ANTHROPIC_MODELS, EFFORTS, isClaude, type Effort } from '../../src/kernel/ai/anthropic';
@@ -452,7 +455,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : mode === 'testi' ? glanceSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : mode === 'testi' ? glanceSteps(k, { log: o.log }, done) : mode === 'moneta' ? currencySteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
@@ -506,6 +509,7 @@ const USAGE = [
   '     npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera reti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera testi [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera moneta [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 

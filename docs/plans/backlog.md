@@ -11089,7 +11089,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; ADR; `contratto.md`, `costi.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T854`.
 - Dipende da: T789 (autore, 28/12: prima dei mondi nuovi)
 
-### T855 · Ogni mondo dice qual è la sua moneta — `da fare`
+### T855 · Ogni mondo dice qual è la sua moneta — `fatto` (`9873af16`)
 - Pipeline: claude · sforzo high · stima 1.5% · approvato · priorità 25
 - Step: 46
 - Confine: Concilio (il Narratore dice quali oggetti sono moneta e quanto valgono) e seme (quella di partenza); nel kernel il controllo del campo e la lettura da Lua (K2) → espone: il campo del mondo e la sua lettura, nel Contratto
@@ -11106,6 +11106,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; ADR; `contratto.md`, `concilio.md`, `costi.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T855`.
 - Dipende da: T789, T823 (gli stessi file: la Genesi, il censimento dei compiti; autore, 28/12: prima dei mondi nuovi)
+- Esito: campo `currency` di un universo (unità, monete e valori, o baratto), scritto dal Narratore con gli oggetti della Genesi (`content.items`) o col compito leggero `library.currency`; `items.currency` e `items.pay` per Lua (prezzo, resto e cosa, tutto o niente); la sanno Narratore, Attore, Arbitro, Ingegnere e la borsa; `--rigenera moneta`, anche fra i modi del generatore, provato dalla coda su copie dei tre mondi di T743; kernel 0.14.85, ADR-0463. Conto dell'Ingegnere rifatto con dentro T839: `forge.code` 37 300 token, `forge.fix` 37 500, `prefix` 30 300. Sicurezza: V-085, chiusa alla nascita. Suite intera: un solo rosso su 7092, un'attesa di `tests/lexicon.test.ts` aggiornata dopo e ripetuta da sola. **Manca**: i mondi veri di T743 non sono toccati, il giro va lanciato su di loro (T840) col modello predefinito, perché Haiku ad `aurora` ha contato come moneta una tacca dei debiti; il codice dei venditori già scritto cerca ancora la moneta per nome finché non è rigenerato o riparato. **Non provato**: una Genesi vera coi campi nuovi.
 
 ### T856 · Una cosa portata ha i suoi dati: l'olio della lanterna, gli scatti della scheda — `da fare`
 - Pipeline: claude · sforzo extra · stima 2.5% · approvato · browser · priorità 28

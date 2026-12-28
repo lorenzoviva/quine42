@@ -74,6 +74,9 @@ const ITEM_FIELDS = ['id', 'name', 'category', 'weight', 'stack', 'tags', 'glyph
 // itself: the grain (ADR-0267), the cover (ADR-0269), the inset (ADR-0271), the line (ADR-0280); and the cut (ADR-0284) only because a terrain
 // that digs takes no inset by its name: the earth it moves comes from the server (`ChunkView.ramps`), the client never digs.
 const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'windborne', 'grain', 'cover', 'inset', 'align', 'cut'];
+/** What a client reads of the money of the world (T855, ADR-0463): what everybody there knows. */
+const CURRENCY_FIELDS = ['unit', 'one', 'barter'];
+const COIN_FIELDS = ['item', 'value'];
 const RECIPE_FIELDS = ['id', 'name', 'inputs', 'tools', 'output', 'card'];
 const RUNE_FIELDS = ['name', 'glyph', 'color', 'element', 'description', 'card'];
 const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];
@@ -132,6 +135,8 @@ function manifestShown(m: Fields, logic: boolean, lang: WorldLanguage): Fields {
     ['appearance', m.appearance === undefined ? undefined : only(m.appearance, APPEARANCE_FIELDS)],
     ['actions', eachOf(m.actions, actionShown)],
     ['items', eachOf(m.items, (it) => ({ ...withActions(it, ITEM_FIELDS), ...seen(it, lang) }))],
+    // What one pays with (T855): the bag says what a coin is worth.
+    ['currency', m.currency === undefined ? undefined : { ...only(m.currency, CURRENCY_FIELDS), ...((m.currency as Fields)?.coins !== undefined ? { coins: eachOf((m.currency as Fields).coins, (c) => only(c, COIN_FIELDS)) } : {}) }],
     ['tiles', eachValue(m.tiles, (t) => withActions(t, TILE_FIELDS))],
     ['recipes', eachOf(m.recipes, (r) => only(r, RECIPE_FIELDS))],
     ['runes', eachValue(m.runes, (r) => only(r, RUNE_FIELDS))],
