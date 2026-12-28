@@ -290,6 +290,19 @@ export type FlashName = keyof typeof LUA_FLASHES;
 const flashKinds = (): string => (Object.entries(LUA_FLASHES) as Array<[string, FlashKind]>).map(([k, f]) => `\`"${k}"\` (${f.doc}; ${f.size.unsaid}, ${f.seconds.unsaid} s)`).join(', ');
 
 /** Why `world.sound` and `world.flash` give nothing (T784): what comes back beside `false`, a closed list in English. */
+/** Why `items.pay` does not (T855, ADR-0463); nothing has moved then. */
+export const PAY_REASONS = {
+  poor: 'they do not have enough',
+  full: 'the change or the thing does not fit in what they carry',
+  price: 'not a whole number of units, or one the coins cannot make',
+  thing: 'what is bought is no item of the world, or is money itself',
+  who: 'who carries nothing at all',
+  barter: 'nobody uses money here: ask for a thing instead',
+  none: 'the world says nothing of its money',
+} as const;
+export type PayReason = keyof typeof PAY_REASONS;
+const payReasons = (): string => Object.entries(PAY_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
 export const CUE_REASONS = {
   module: 'only a module asks for them',
   often: 'too many just now',
@@ -364,6 +377,8 @@ export const LUA_PRIMITIVES = [
   { name: 'inventory.equipped', since: '0.1', args: 'id', returns: 'the id of the item held, or `nil`', for: 'engineer', section: 'things', host: ['inv_equipped'], doc: '' },
   { name: 'items.find', since: '0.1', args: 'name', returns: 'the id of the item with that name, or `nil`', for: 'engineer', section: 'things', host: ['item_find'], doc: '' },
   { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `glance` is what one sees of it, the text to show; `tags` is one text, the tags between commas.' },
+  { name: 'items.currency', since: '0.14', args: '', returns: '`{barter=, unit=, one=, coins={{item=, name=, value=, purse=}}}` or `nil`', for: 'engineer', section: 'things', host: ['currency'], doc: 'The money of this world: the name of its unit after a number (`unit`) and of a single one (`one`), and the items one pays with, the smallest first, each worth `value` units. Where people barter only `barter` is there, `true`; `nil` where the world does not say. Never look for a coin by its name.' },
+  { name: 'items.pay', since: '0.14', args: 'user, price, item, n', returns: '`true`, or `false, why`', for: 'engineer', section: 'things', host: ['pay'], limits: 'a price up to 1 000 000 units, at most 99 of a thing', doc: `Sells: takes \`price\` units from what somebody carries, gives them the change and, when \`item\` is said, \`n\` (1) of it; all of it or nothing. \`price\` is a whole multiple of the smallest coin. \`why\` is one of ${payReasons()}: say it in the world. What is done some other way than by an item (a ride, a meal eaten there) has no \`item\`: pay first, then do it.` },
   // --- things that stay, and their forms
   { name: 'world.place', since: '0.14', args: 'module, x, y, {yaw=, state=}', returns: 'the id of the thing, or `nil, why`', for: 'engineer', section: 'placed', host: ['place'], limits: '8 asks a tick and 120 a minute of the world for a module, refused or not; 60 things an hour of the world for a module, 48 in a place, 4 000 in the world; `state` at most 1 KB', doc: `Puts down a thing to stay (a bench, a fence, a stall): \`module\` is an entity of the universe, (x, y) a point of a loaded place, \`yaw\` its turn in radians (0 faces south; left out, as it falls). The world remembers which module put it there and which wanderer was acting. The kernel puts it only where it stands free and closes no way, so be ready for \`nil\` and say something in the world: \`why\` is one of ${placeReasons()}. \`state\` (plain data) goes in the store of the module of the thing, whose code reads it with \`world.store_get(world.origin(id))\` from \`on_spawn\` on, and it goes away with the thing; what you want to know of a thing yourself keep in your own store under that same key. Do it when something happens, never in \`update\` nor in \`on_spawn\` (a thing is born again each time its place comes back).` },
   { name: 'world.unplace', since: '0.14', args: 'id', returns: '`true`, or `false` when it is not one your module put there', for: 'engineer', section: 'placed', host: ['unplace'], doc: 'Takes away for good a thing your module put down with `world.place`; what its container held stays on the ground. Not one a wanderer has carried elsewhere since. (`world.break_entity` is for good too, and leaves its `drops`; after `ecs.destroy` it comes back with its place.)' },
@@ -1040,6 +1055,7 @@ export const MANIFEST_FIELDS = {
   coverByName: { kinds: 'generator', checks: 'parseManifest', writes: ['kernel', 'author'], doc: 'The master\'s switch: no cover from the name of a terrain.' },
   fragments: { kinds: 'data', checks: 'parseManifest', writes: ['author'], doc: 'The lines of runes found in the ground.', why: 'the canon of the runes is the kernel\'s language: the Council invents runes of magic (`rune.invent`), not lines of code' },
   items: { kinds: 'data', checks: 'validateItems', writes: ['content.items', 'content.physics', 'content.define', 'library.renameItems', 'kernel'], doc: 'A pack of items.' },
+  currency: { kinds: 'data (`world.currency`, or a pack of items)', checks: 'currencyErrors', writes: ['content.items', 'library.currency', 'author'], doc: 'The money of the universe, one for all of it: `unit` (its name after a number) and `one` (of a single one), `coins` (at most 8: `item`, how many units it is worth as `value`, `purse` when it is a bag of money, never given as change; every value a multiple of the smallest); or `barter: true` and nothing else. The Narrator writes it at the Genesis with the things of the world; the seed\'s stands beside its items.' },
   recipes: { kinds: 'data', checks: '', writes: ['content.recipes', 'content.define', 'craft.free', 'craft.judge'], doc: 'The recipes.' },
   loot: { kinds: 'data', checks: '', writes: ['content.recipes', 'rune.invent'], doc: 'The loot tables.' },
   layouts: { kinds: 'data', checks: 'validateEnvironment', writes: ['genesis.layouts', 'genesis.strata', 'cartographer.environment', 'environment.recut'], doc: 'The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`, `role` (it is one great work, whole: `defense` a castle; the complexes build it once in its land, where a quarter has that role); in the seed `setting`, the settings it is for: a Genesis of another world does not take it.' },

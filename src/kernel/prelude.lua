@@ -1240,6 +1240,17 @@ local function make_api()
     find = function(name) return host.item_find(tostring(name)) end,
     def = function(id) return host.item_def(tostring(id)) end,
     bonus = function(id, name) return host.item_bonus(tostring(id), tostring(name)) end,
+    -- The money of the world and a payment (T855, ADR-0463): the kernel counts the coins, true or why not.
+    currency = function() return host.currency() end,
+    pay = function(user, price, item, n)
+      if type(user) ~= "number" then return false, "who" end
+      if type(price) ~= "number" then return false, "price" end
+      if item ~= nil and type(item) ~= "string" then return false, "thing" end
+      if n ~= nil and type(n) ~= "number" then return false, "thing" end
+      local r = host.pay(user, price, item, n or 1)
+      if r == true then return true end
+      return false, r
+    end,
   }
   -- Interfaces of modules: what sits in a slot of a panel; a panel opened to the wanderer who acts, or closed (T782, ADR-0430): asked of the
   -- kernel, which says to whom, from what and how often.

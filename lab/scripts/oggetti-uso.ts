@@ -64,7 +64,7 @@ for (const [p, text] of Object.entries(up.files).sort(([a], [b]) => a.localeComp
 }
 
 const ROLE: Record<ItemRole, string> = { food: 'cibo', tool: 'attrezzo', garment: 'capo', container: 'contenitore', key: 'chiave', material: 'materia', light: 'luce', magic: 'magia', other: 'altro' };
-const KIND: Record<ItemUseKind, string> = { consume: 'effetto', light: 'si accende', bag: 'borsa', wear: 'posto addosso', hold: 'impugnato', action: 'azione', needed: 'serve a un\'azione del mondo', cuts: 'taglia', ingredient: 'ricetta (entra)', tool: 'ricetta (attrezzo)', trade: 'mestiere', venture: 'cantiere', quest: 'missione', decoration: 'decorazione' };
+const KIND: Record<ItemUseKind, string> = { consume: 'effetto', light: 'si accende', bag: 'borsa', wear: 'posto addosso', hold: 'impugnato', action: 'azione', needed: 'serve a un\'azione del mondo', cuts: 'taglia', ingredient: 'ricetta (entra)', tool: 'ricetta (attrezzo)', trade: 'mestiere', venture: 'cantiere', quest: 'missione', money: 'moneta', decoration: 'decorazione' };
 
 function said(u: ItemUse): string {
   switch (u.kind) {

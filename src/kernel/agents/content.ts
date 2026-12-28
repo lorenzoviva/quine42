@@ -16,6 +16,7 @@ import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, OCCASION_NOTE, O
 import { lexiconWords } from '../fourthwall';
 import { GLANCE_ASK, GLANCE_FIELD } from '../glance';
 import { languageOf } from '../language';
+import { CURRENCY_LIMITS, type WorldCurrency } from '../currency';
 import { readWorldLexicon, WORLD_WORD_KINDS, worldLexiconErrors, worldLexiconRule, worldOrigin, worldProperNames, type WorldWord } from '../worldlexicon';
 
 /** The places of the things (T310b, `posti`): where a thing is worn or held, as the Narrator's schema lists them. */
@@ -122,6 +123,8 @@ const itemsOf = (r: { items?: RawItem[]; oggetti?: RawItem[] }): RawItem[] => (A
 
 export interface Pack {
   items: ItemDef[];
+  /** The money of the world, when its things were asked with it (T855): ids of the things of the pack. */
+  currency?: WorldCurrency;
   recipes: Recipe[];
   loot: Record<string, LootTable>;
 }
@@ -218,18 +221,85 @@ function keptWorldWords(c: Council, raw: unknown): WorldWord[] {
   return kept;
 }
 
+/** The money of the world, as the Narrator answers it (T855, ADR-0463): its coins by the names of the things. */
+const CURRENCY_SCHEMA: Schema = {
+  type: 'OBJECT',
+  description: 'the money of this world, or that people barter',
+  properties: {
+    barter: { type: 'BOOLEAN', description: 'true only where nobody uses money: then nothing else' },
+    unit: { type: 'STRING', description: 'the name of the unit after a number, in the language of the world («lire», «monete di rame»)' },
+    one: { type: 'STRING', description: 'the same of a single one («lira», «moneta di rame»)' },
+    coins: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING', description: 'the exact name of the thing' },
+          value: { type: 'INTEGER', description: 'how many units it is worth' },
+          purse: { type: 'BOOLEAN', description: 'true for a purse or a bag of money: worth what is in it' },
+        },
+        required: ['name', 'value'],
+      },
+    },
+  },
+};
+
+/** What the Narrator is asked of the money (T855). `where` says which things may be coins. */
+const currencyAsk = (where: string): string =>
+  [
+    `Write in "currency" what people pay with in this world, as its bible and its age tell it: "unit", "one" and the "coins", at most ${CURRENCY_LIMITS.coins - 2}, ${where}: single coins or notes, those one has in a pocket for a loaf, a drink, a day's work; "value" is how many units each is worth, a whole number.`,
+    'The smallest coin buys the cheapest thing one sells, and every other value is a multiple of it. What is worth money without being money (a jewel, a stamp, a token of a telephone) is not a coin.',
+    'Only where nobody uses money at all "barter" is true, and nothing else is said.',
+  ].join('\n');
+
+/** The task that asks a world that does not say its money (T855): once, never in a world that plays. */
+export const LIBRARY_CURRENCY_TASK = 'library.currency';
+
+/** The fields of a coin the world lacks: the rest is the same for all of them. */
+const COIN_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: { name: { type: 'STRING' }, description: { type: 'STRING', description: 'what it is and what it is for' }, glance: GLANCE_FIELD, look: { type: 'STRING' } },
+  required: ['name', 'description', 'glance', 'look'],
+};
+
+/** The money of a world that has its things already (T855): the coins among them, and those it lacks, defined here. As the answer says it: the kernel checks. */
+export async function writeMoney(c: Council, input: { things: readonly string[]; feedback?: string }, opts: { chi?: string } = {}): Promise<{ currency: unknown; items: RawItem[] }> {
+  const r = await c.ask<{ currency?: unknown; items?: unknown }>(
+    'narrator',
+    LIBRARY_CURRENCY_TASK,
+    [
+      'The things of this world are written, and nothing says which of them is its money.',
+      currencyAsk('by the exact name of a thing of the list below or of one you define in "items"'),
+      `THINGS OF THE WORLD: ${input.things.slice(-240).join(', ') || '(none)'}.`,
+      'A thing of the list that is a purse or a bag of money counts too, with "purse": true and what is in it as its value. In "items" define only the coins the world lacks (usually all of them, one thing each); none that is in the list.',
+      input.feedback ? `THE KERNEL SENT IT BACK: ${input.feedback}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    { type: 'OBJECT', properties: { currency: CURRENCY_SCHEMA, items: { type: 'ARRAY', items: COIN_SCHEMA } }, required: ['currency', 'items'] },
+    { data: { things: [...input.things], ...(input.feedback ? { feedback: input.feedback } : {}) }, temperature: 0.5, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  const items = (Array.isArray(r.items) ? r.items : []).flatMap((o): RawItem[] => {
+    const x = (o && typeof o === 'object' ? o : {}) as Partial<RawItem>;
+    if (typeof x.name !== 'string' || !x.name.trim()) return [];
+    // A coin weighs next to nothing and piles up; it looks like a coin until the Sculptor makes it (`shape-coin`).
+    return [{ name: x.name, description: String(x.description ?? x.name), ...(typeof x.glance === 'string' ? { glance: x.glance } : {}), look: String(x.look ?? x.name), category: 'misc', weight: 0.01, stack: 50, tags: [], shape: 'coin' }];
+  });
+  return { currency: r.currency, items: items.slice(0, CURRENCY_LIMITS.coins) };
+}
+
 /** A pack of new items with recipes and loot tables, cross-checked by the Physicist and the Arbiter. */
 export async function itemPack(
   c: Council,
-  opts: { count: number; existing: string[]; hints: string[]; tags: string[]; places?: string[]; breath?: boolean; chi?: string },
-): Promise<{ items: RawItem[]; recipes: unknown[]; loot: unknown; lexicon: WorldWord[] }> {
+  opts: { count: number; existing: string[]; hints: string[]; tags: string[]; places?: string[]; breath?: boolean; currency?: boolean; chi?: string },
+): Promise<{ items: RawItem[]; recipes: unknown[]; loot: unknown; lexicon: WorldWord[]; currency?: unknown }> {
   const files = c.files;
   const nonEarth = worldOrigin(files).nonEarth;
   const existingLex = nonEarth ? readWorldLexicon(files) : [];
   const properNames = nonEarth ? worldProperNames(files) : [];
   const glances = (o: RawItem) => c.glanceFault(o.glance);
   const askItems = (feedback = '') =>
-    c.ask<{ items?: RawItem[]; oggetti?: RawItem[]; lexicon?: unknown[] }>(
+    c.ask<{ items?: RawItem[]; oggetti?: RawItem[]; lexicon?: unknown[]; currency?: unknown }>(
       'narrator',
       'content.items',
       [
@@ -245,15 +315,18 @@ export async function itemPack(
         // What every thing is for (T489, ADR-0251): the tools and the materials of a pack go into its recipes (written next).
         useRule(opts.places ?? [], []),
         'Tools and materials are mostly "craft": the recipes written next will use them.',
+        // The money of the world (T855), once, with its first things.
+        opts.currency && `${currencyAsk('by the exact names of things of this list, where you write each of them')} A coin stacks to 50 and weighs 0.01; its "use" is "decoration", which does not count in the one of five.`,
         feedback && `The Arbiter objected: ${feedback}`,
       ]
         .filter(Boolean)
         .join('\n'),
-      { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: ITEM_SCHEMA }, ...(nonEarth ? { lexicon: WORLD_LEXICON_SCHEMA } : {}) }, required: ['items'] },
+      { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: ITEM_SCHEMA }, ...(nonEarth ? { lexicon: WORLD_LEXICON_SCHEMA } : {}), ...(opts.currency ? { currency: CURRENCY_SCHEMA } : {}) }, required: ['items', ...(opts.currency ? ['currency'] : [])] },
       { data: { ...opts, nonEarth, lexiconWords: existingLex.map((w) => w.word), feedback }, temperature: 0.95, ...(opts.chi ? { chi: opts.chi } : {}) },
     );
   const first = await askItems();
   let items = itemsOf(first);
+  let currency = first.currency;
   let newWords = nonEarth ? keptWorldWords(c, first.lexicon) : [];
   c.say('narrator', 'propone', `${items.length} oggetti: ${items.slice(0, 8).map((o) => o.name).join(', ')}${items.length > 8 ? '…' : ''}`);
 
@@ -302,6 +375,7 @@ export async function itemPack(
     c.say(earthIssues.length && review.approved ? 'kernel' : 'arbiter', 'obietta', issues, 'narrator');
     const retry = await askItems(issues);
     items = itemsOf(retry);
+    currency = retry.currency ?? currency;
     if (nonEarth) newWords = keptWorldWords(c, [...newWords, ...(Array.isArray(retry.lexicon) ? retry.lexicon : [])]);
     c.say('narrator', 'corregge', `${items.length} oggetti riscritti`);
   } else c.say('arbiter', 'approva', 'Gli oggetti appartengono al mondo.');
@@ -351,7 +425,7 @@ export async function itemPack(
     { data: { names }, temperature: 0.6, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   c.say('narrator', 'propone', `${(rec.recipes ?? []).length} ricette e ${Array.isArray(rec.loot) ? rec.loot.length : 0} tabelle di bottino`);
-  return { items, recipes: rec.recipes ?? [], loot: rec.loot ?? [], lexicon: newWords };
+  return { items, recipes: rec.recipes ?? [], loot: rec.loot ?? [], lexicon: newWords, ...(opts.currency ? { currency } : {}) };
 }
 
 /**

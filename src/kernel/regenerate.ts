@@ -38,8 +38,25 @@ import { keptExample } from './seedthings';
  * the kinds of net (`--rigenera reti`, T732, ADR-0398: the Cartographer writes them as at the Genesis, within the premises of the setting,
  * `netRegenSteps`; the nets are born in the places composed after).
  */
-export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia' | 'reti' | 'testi';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia', 'reti', 'testi'];
+export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia' | 'reti' | 'testi' | 'moneta';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia', 'reti', 'testi', 'moneta'];
+
+/** The step of `--rigenera moneta` (T855, ADR-0463): what one pays with in a universe that does not say it, once (`Kernel.writeCurrency`). */
+export async function* currencySteps(k: Kernel, o: { log?: (line: string) => void }, done: Set<string>): AsyncGenerator<DeferredStep> {
+  const id = 'moneta:scrivi';
+  const has = k.currency();
+  if (has) o.log?.(`moneta: questo mondo la dice già (${has.barter ? 'si baratta' : has.unit})`);
+  if (has || done.has(id)) return;
+  yield {
+    id,
+    run: async () => {
+      const r = await k.writeCurrency();
+      const c = r.currency;
+      o.log?.(!c ? `moneta: nessuna (${r.reason ?? 'niente di valido'})` : c.barter ? 'moneta: si baratta' : `moneta: ${c.unit} — ${c.coins.map((x) => `${x.name} (${x.value}${x.purse ? ', una borsa' : ''})`).join(', ')}`);
+      return true;
+    },
+  };
+}
 
 /** The step of `--rigenera reti` (T732, ADR-0398): the kinds of net of a universe of before, once (`Kernel.regenerateNets`). */
 export async function* netRegenSteps(k: Kernel, o: { log?: (line: string) => void }, done: Set<string>): AsyncGenerator<DeferredStep> {

@@ -18,6 +18,7 @@ import { contentsCeiling, NEW_CONTENTS_PER_HOUR, SESSION_EVERY, SESSION_FIRST } 
 import { inLanes } from './paths';
 import { PROPS_FILE } from './worldprops';
 import { ORNAMENTS_FILE } from './ornaments';
+import { CURRENCY_FILE } from './currency';
 import { SETTINGS_FILE } from './themes';
 
 export const COEFFICIENT_KEYS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const;
@@ -222,6 +223,8 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.renameItems', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nella rinomina degli oggetti (`--rigenera oggetti`): porta i nomi terrestri della libreria di un mondo non terrestre nel lessico del mondo', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 16_000 },
   // T838 (ADR-0458): only in `--rigenera testi`, what one sees of the people, the things and the places of a universe born before it was written.
   { compito: 'library.glance', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nel giro dei testi (`--rigenera testi`): ciò che si vede delle persone, delle cose e dei luoghi nati prima, venti alla volta', shape: 'json', writes: [PEOPLE, ATLAS, PACKS, WORLD_MODULES, 'modules/npc.*/manifest.json', 'modules/item.*/manifest.json', 'modules/obj.*/manifest.json'], maxOutputTokens: 8_192 },
+  // T855 (ADR-0463): the money of a universe that does not say it, once (`--rigenera moneta`), and of a Genesis whose answer did not hold.
+  { compito: 'library.currency', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'la moneta di un mondo che non la dice, una volta: con `--rigenera moneta`, o alla Genesi quando quella scritta con gli oggetti non regge', shape: 'json', writes: [CURRENCY_FILE, PACKS], maxOutputTokens: 8_192 },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona', shape: 'json', writes: [WORLD_MODULES, ATLAS], maxOutputTokens: 64_000 },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.
   { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
@@ -231,7 +234,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'forge.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/*.lua'], maxOutputTokens: 32_000 },
   { compito: 'craft.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'combinazioni del viandante', shape: 'json', writes: [RULES, PACKS], maxOutputTokens: 8_192 },
-  { compito: 'content.items', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 32_000 },
+  { compito: 'content.items', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS, LEXICON, CURRENCY_FILE], maxOutputTokens: 32_000 },
   { compito: 'content.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS], maxOutputTokens: 8_192 },
   { compito: 'content.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   { compito: 'content.recipes', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS], maxOutputTokens: 16_000 },
@@ -598,6 +601,8 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.work': { prompt: 17900, prefix: 13500, output: 3500 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
+  /** T855 (ADR-0463): the money of a world born before, the names of its things in the request. */
+  'library.currency': { prompt: 9500, prefix: 8100, output: 700 },
   /** T838 (ADR-0458), measured on a copy of neapolis with the round of the texts (`--rigenera testi`, Haiku 5.5 through the queue, 27/12): twenty glances a call. Tokens of Claude. */
   'library.glance': { prompt: 18980, prefix: 17200, output: 1190, measured: true },
   /**

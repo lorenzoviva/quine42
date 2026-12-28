@@ -40,6 +40,8 @@ export type ItemUse =
   | { kind: 'venture' }
   /** Somebody waits for it (a mission that asks for it to be brought). */
   | { kind: 'quest'; to: string }
+  /** One pays with it (T855, ADR-0463): what it is worth, as one says it; nothing where its name says it. */
+  | { kind: 'money'; worth: string }
   /** Kept for itself: an ornament, a keepsake, something to look at (the mark). */
   | { kind: 'decoration' };
 
@@ -79,6 +81,8 @@ export interface UseWorld {
   materials?: ReadonlySet<string>;
   /** Things somebody waits for: the name of the thing as `normName` writes it → who. */
   awaited?: ReadonlyMap<string, string>;
+  /** The coins of the world (T855): the item → what it is worth, as one says it. */
+  money?: ReadonlyMap<string, string>;
   /** Whether the world counts the breath (`nature.oxygen`): only then a tank is breathed. */
   breath?: boolean;
 }
@@ -155,6 +159,8 @@ export function usesOf(def: ItemDef, world: UseWorld): ItemUse[] {
   if (world.materials?.has(def.id)) out.push({ kind: 'venture' });
   const to = world.awaited?.get(normName(String(def.name ?? '')));
   if (to) out.push({ kind: 'quest', to });
+  const worth = world.money?.get(def.id);
+  if (worth !== undefined) out.push({ kind: 'money', worth });
   if (def.decoration === true) out.push({ kind: 'decoration' });
   return out;
 }
@@ -307,6 +313,9 @@ export function useWords(uses: readonly ItemUse[], ctx: UseWordsContext, max = 4
         break;
       case 'quest':
         push(`Lo aspetta ${u.to}.`);
+        break;
+      case 'money':
+        push(u.worth ? `Ci si paga: vale ${u.worth}.` : 'Ci si paga.');
         break;
       case 'decoration':
         break;
