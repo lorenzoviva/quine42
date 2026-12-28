@@ -1348,6 +1348,48 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «varco» (è di un luogo), «corsia»
 - **Fermo**: —
 
+### Traffico
+- **Inglese**: `ridesSeen` (i mezzi fra cui sceglie), `netRoadsSeen` (le strade), `themeId` (il tema dei suoi numeri)
+- **Definizione**: i mezzi del mondo che passano per le strade attorno a chi gioca, ognuno con qualcuno alla guida: entrano ed escono dove nessuno guarda. Quanti, quali e quanto vanno sono numeri del modulo, per tema e per ora (T839, ADR-0461).
+- **Dove vive**: `universe/modules/sys.traffic/`, `universe/modules/npc.driver/`
+- **Da non usare**: «circolazione», «veicoli autonomi» (alla guida c'è qualcuno)
+- **Fermo**: `sys.traffic` e i suoi componenti (`traffic`, i numeri; `on_road`, `drives`, `traffic_now`), i posti `road.driver` e `road.line`.
+
+### Chi va da sé per le strade
+- **Inglese**: `WheelRides`, `net_drive`, `RideAsk`, `RoadWorld`, `ROAD_WORDS`, `RIDE`
+- **Definizione**: un mezzo di terra che un modulo manda lungo una strada e il kernel guida: tiene la sua corsia, gira attorno a ciò che c'è, sta dietro a chi è fermo e prima di chi attraversa, mai addosso a qualcuno. Il modulo dice dove, e sente quando è vicino in fondo, in fondo, fermo da tanto, senza una via (T839, ADR-0461).
+- **Dove vive**: `src/kernel/wheelrides.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «corsa» (è di una linea su rotaia), «autopilota», `ride` da solo nei documenti (è anche chi viaggia lungo una rete)
+- **Fermo**: `world.net_drive`, gli eventi `net:near`, `net:arrived`, `net:held`, `net:left`.
+
+### Traiettoria
+- **Inglese**: `Course`, `courseAlong`, `courseAbout`, `wheelway.ts`, `COURSE`, `Clear`
+- **Definizione**: dove sta e dove guarda, passo per passo, un mezzo di terra che va da sé per un tratto, e quanto veloce al più: fatta una volta, un po' per tick, dalle ruote che ha e da ciò che c'è (T839, ADR-0461). Chi la segue guarda solo ciò che si muove.
+- **Dove vive**: `src/kernel/wheelway.ts`
+- **Da non usare**: «corsa», «rotta» (è di uno scafo), `path` (è un cammino trovato a piedi)
+- **Fermo**: —
+
+### Tratto di strada
+- **Inglese**: `RoadPiece`, `RoadNode`, `RoadEnd`, `placeRoads`, `carriageway`, `roads.ts`, `net_roads`
+- **Definizione**: la carreggiata fra due incroci, o fra due pezzi di una via del campo, come la trovano le ruote: il suo mezzo punto per punto, quante caselle ha per lato, i due capi. Due capi con la stessa chiave sono lo stesso; dove le banchine di una stazione attraversano, la strada finisce (T839, ADR-0461).
+- **Dove vive**: `src/kernel/roads.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «tratta» (è di una rete, da contrada a contrada), «arco», `segment`
+- **Fermo**: i campi che `world.net_roads` dà.
+
+### Passarsi accanto
+- **Inglese**: `Passing`, `passing`, `Itinerary`, `faces`, `letsBy`, `unties`, `makesRoom`
+- **Definizione**: come due che vanno da sé si incrociano, un passo dell'uno contro un passo dell'altro: dove si toccherebbero, e dove nessuno dei due potrebbe più andare avanti, chiunque aspetti. Finché nessuno entra lì uno dei due può sempre passare; chi ci si trova torna indietro (T839, ADR-0461).
+- **Dove vive**: `src/kernel/wheelrides.ts`
+- **Da non usare**: «precedenza» per la tabella (è chi va per primo), «collisione»
+- **Fermo**: —
+
+### Linea delle strade maestre
+- **Inglese**: `line` (di una voce di `rides`), `road.line`, `LINE_SPOT`, `lineRide`, `lineStops`, `road.stop`, `STOP_SPOT`
+- **Definizione**: ciò che porta la gente lungo le strade maestre a orario: una diligenza, un omnibus, un autobus, secondo il tema. Si ferma alle **paline**, dopo il nodo di una contrada e dove finisce, con le porte aperte: ci si sale a sedere. L'orario è una somma, la stessa per chi guida e per chi legge la palina (T839, ADR-0461).
+- **Dove vive**: `universe/modules/sys.traffic/`, `universe/modules/lib.line/`, `universe/modules/object.road-stop/`, `src/kernel/roads.ts`, `src/kernel/rides.ts`
+- **Da non usare**: «servizio» (è di una rete su rotaia), «autobus» per la linea (è uno dei suoi mezzi)
+- **Fermo**: `line` in `world.settings → rides`, i posti `road.line` e `road.stop`.
+
 ### Ciò che manca a una linea
 - **Inglese**: `lineCarsLacking`, `LineCar`, `ServedNet`, `linesLacking`, `lineRequest`, `ForgeLine`, `growLineCar`, `nameLineCar`, `COACH`, `ride`
 - **Definizione**: la prima carrozza di una linea servita che non ha un mezzo suo, poi quella che la segue: una mancanza della libreria, che la Genesi e il direttore chiedono alla Fucina con le parole del tipo di rete (`ride`: che cosa vi corre, come lo dice la gente del mondo). Il tipo di rete poi nomina il modulo (T770, ADR-0420).

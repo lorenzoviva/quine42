@@ -49,7 +49,7 @@ function sound(c: Course, d: { length: number; width: number }, solids: readonly
   }
 }
 
-describe('la corsa di un tratto', () => {
+describe('la traiettoria di un tratto', () => {
   it('sta nella sua corsia, a destra, e in fondo ha il muso lungo la strada', () => {
     const line: Point[] = [[-20, 0], [20, 0]], c = made(courseAlong(asked(CAR, lineStart(line, 1)!, line)))!;
     expect(c.len).toBeCloseTo(40, 0);
@@ -470,7 +470,7 @@ describe('due che si incrociano, passo per passo', () => {
     // One behind the other is no matter of it.
     expect(passing(a, box, itinerary([straight([-10, 0], [30, 0])]), box)).toBeUndefined();
   });
-  it('l’itinerario va attraverso le corse, la prima dopo l’altra', () => {
+  it('l’itinerario va attraverso le traiettorie, una dopo l’altra', () => {
     const one = straight([-20, 0], [0, 0]), two = straight([0, 0], [20, 0]), whole = itinerary([one, two]);
     expect(whole.n).toBe(Math.floor((one.len + two.len) / RIDE.meet) + 1);
     for (let i = 1; i < whole.n; i++) expect(whole.at[3 * i] - whole.at[3 * (i - 1)]).toBeCloseTo(RIDE.meet, 1);

@@ -228,7 +228,7 @@ export interface RideAsk {
   wait: number;
   /** So many seconds it stands where this way begins, at least, from when it is there. */
   stand: number;
-  /** When this way may be taken, where that comes and goes (a light, a bridge that opens): from so many seconds from when it is asked, for so many (`open`), every so many. */
+  /** When this way may be taken, where that comes and goes (a light, a bridge that opens): so many seconds from when it is asked, for so many (`open`), every so many, before then too. */
   gate?: { from: number; open: number; every: number };
   /** How long it stands behind something before it goes round it, and before the module hears of it (seconds). */
   patience: number;
@@ -257,8 +257,8 @@ interface Way {
 function opensIn(w: Way, now: number): number {
   const at = Math.max(now, w.from), { gate } = w.ask;
   if (!gate || w.gate === undefined) return at - now;
-  const t = at - w.gate, on = ((t % gate.every) + gate.every) % gate.every;
-  return at - now + (t >= 0 && on < gate.open ? 0 : gate.every - on);
+  const on = (((at - w.gate) % gate.every) + gate.every) % gate.every;
+  return at - now + (on < gate.open ? 0 : gate.every - on);
 }
 
 /** Why a rider stops: somebody or something is there, or another goes first where their ways meet, or a train is near. */
@@ -579,7 +579,8 @@ export class WheelRides {
   private step(r: Ride, got: Rolling, dt: number, now: number): RideMove | undefined {
     const way = r.ways[0], c = way?.course;
     // Not before its hour (a red light, a stop).
-    if (!c || (r.s === 0 && opensIn(way, now) > 0)) return this.stand(r, got);
+    // Held a hair past where it begins, it is still before what the light is for.
+    if (!c || ((r.s === 0 || (way.gate !== undefined && r.v < 0.05 && r.s < RIDE.room)) && opensIn(way, now) > 0)) return this.stand(r, got);
     if (now >= r.look || r.look - now > 2 * RIDE.look) this.lookAhead(r, got, now);
     if (r.back !== undefined) return this.backs(r, got, c, dt);
     if (now < (r.stay ?? 0)) return this.stand(r, got);

@@ -1617,6 +1617,7 @@ export class Kernel {
       destroy: (id) => {
         this.touching?.add(id);
         if (id === this.wandererEntity || [...this.singletons.values()].includes(id)) return;
+        this.forgetDeck(id);
         this.ecs.destroy(id);
         this.runesDirty = true;
       },
@@ -21149,6 +21150,21 @@ export class Kernel {
     }
   }
 
+  /** A vehicle that goes out of the world is in nobody's way from now (T839): its hull and its deck go with it, not when the solids are all made again. */
+  private forgetDeck(id: Id): void {
+    const d = this.decks.find((e) => e.id === id);
+    if (!d) return;
+    this.decks = this.decks.filter((e) => e !== d);
+    this.solidOwners.delete(id);
+    if (!d.s) return;
+    const { x, y } = d.s, { reach } = d.s.form;
+    for (let cy = Math.floor(y - reach); cy <= Math.floor(y + reach); cy++)
+      for (let cx = Math.floor(x - reach); cx <= Math.floor(x + reach); cx++) {
+        const list = this.solidForms.get(`${cx},${cy}`), i = list ? list.indexOf(d.s) : -1;
+        if (i >= 0) list!.splice(i, 1);
+      }
+  }
+
   private driveVehicle(id: Id, dt: number): VehicleMove[] {
     const got = this.vehicleOf(id);
     const p = this.ecs.get(id, 'pos');
@@ -25102,7 +25118,7 @@ export class Kernel {
     const spec = this.vehicleSpec(id)!, hull = this.hullOf(id), own = new Set(this.onItsDeck(id)), on = new Map<string, Array<Pick<OnFoot, 'x' | 'y' | 'r'>>>();
     for (const b of bodies)
       for (let y = Math.floor(b.y - b.r); y <= Math.floor(b.y + b.r); y++) for (let x = Math.floor(b.x - b.r); x <= Math.floor(b.x + b.r); x++) (on.get(`${x},${y}`) ?? on.set(`${x},${y}`, []).get(`${x},${y}`)!).push(b);
-    const forms = (key: string) => (this.solidForms.get(key) ?? []).filter((s) => s.id !== id && !own.has(s.id) && (s.id === round || !this.wheels.has(s.id)));
+    const forms = (key: string) => (this.solidForms.get(key) ?? []).filter((s) => s.id !== id && !own.has(s.id) && (s.id === round || !this.wheels.has(s.id)) && this.ecs.alive.has(s.id));
     // Never off the street, whatever ground there is beside it: on its road, and round a corner its bow goes over the sidewalk, or a tile past the verge.
     const beside = (col: number, row: number) => [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => WHEEL_ABOUT.has(this.stripAt(col + dx, row + dy)!)));
     const within = (road: boolean): Clear =>
