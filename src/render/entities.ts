@@ -77,7 +77,7 @@ export function climb(o: THREE.Object3D, y: number, dt: number): number {
 }
 
 /**
- * How high a vehicle is drawn (T839, ADR-0460): its ground and its track go up and down a level at a time, all of it at once; on screen it gets there gently, with no kink where it begins nor
+ * How high a vehicle is drawn (T839, ADR-0461): its ground and its track go up and down a level at a time, all of it at once; on screen it gets there gently, with no kink where it begins nor
  * where it ends (`y`, its height now, `v`, how fast it changes), whoever is on it with it (`dy`, how far it is from where the kernel has it). A leap of more than `RISE.leap` tiles is no slope.
  */
 export interface Rise {

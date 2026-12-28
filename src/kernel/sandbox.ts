@@ -122,10 +122,10 @@ export interface Host {
   net_ask(net: unknown, from: unknown, to: unknown): unknown;
   /** Carries a body along a way of the nets (T732, T781, as «carried by», ADR-0298): optional `{speed, laps, lane}`; the kernel checks it and carries; who rides may always get off. */
   net_ride(who: unknown, via: unknown, opts?: unknown): boolean;
-  /** The stretches of the roads of the loaded places near a point (T839, ADR-0460): copies `{id, net, half, verge, wide, laid, served, from, to, points}`, within `NET_LUA.roads`. */
+  /** The stretches of the roads of the loaded places near a point (T839, ADR-0461): copies `{id, net, half, verge, wide, laid, served, from, to, points}`, within `NET_LUA.roads`. */
   net_roads(x: unknown, y: unknown, r: unknown): unknown;
   /**
-   * A land vehicle the module made goes along the middle of a road by itself (T839, ADR-0460): the kernel drives it, so far to the right, round what stands there, behind and before who is in its way; how it
+   * A land vehicle the module made goes along the middle of a road by itself (T839, ADR-0461): the kernel drives it, so far to the right, round what stands there, behind and before who is in its way; how it
    * goes comes back as events. True, or why not (`DRIVE_REASONS`).
    */
   net_drive(id: unknown, via: unknown, opts?: unknown): true | string;

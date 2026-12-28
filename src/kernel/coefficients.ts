@@ -18,6 +18,7 @@ import { contentsCeiling, NEW_CONTENTS_PER_HOUR, SESSION_EVERY, SESSION_FIRST } 
 import { inLanes } from './paths';
 import { PROPS_FILE } from './worldprops';
 import { ORNAMENTS_FILE } from './ornaments';
+import { SETTINGS_FILE } from './themes';
 
 export const COEFFICIENT_KEYS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const;
 export type CoefficientKey = (typeof COEFFICIENT_KEYS)[number];
@@ -204,7 +205,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.interiors', agente: 'scenographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'l’interno di un ruolo che il mondo usa e non ne ha', shape: 'json', writes: ['world/interiors.json'], maxOutputTokens: 8_192 },
   // T834 (ADR-0450): the outdoor things of a universe born without a list of its own, once, with the deferred generation; and more of them for a
   // place its towns have and its list does not. At the Genesis they come with the style guide.
-  { compito: 'library.props', agente: 'artist', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'gli arredi all’aperto di un universo che non ha ancora i suoi (una volta, con la generazione differita), o quelli di un posto dei suoi abitati che il suo elenco non ha; con l’elenco gli ornamenti delle case, se il mondo non ha i suoi', shape: 'json', writes: [PROPS_FILE, ORNAMENTS_FILE], maxOutputTokens: 8_192 },
+  { compito: 'library.props', agente: 'artist', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'gli arredi all’aperto di un universo che non ha ancora i suoi (una volta, con la generazione differita), o quelli di un posto dei suoi abitati che il suo elenco non ha; con l’elenco gli ornamenti delle case, i mezzi, i mobili e le stanze, se il mondo non ha i suoi', shape: 'json', writes: [PROPS_FILE, ORNAMENTS_FILE, SETTINGS_FILE], maxOutputTokens: 16_000 },
   { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 8_192 },
   // T669 (ADR-0354): only in the round of the library over a universe of before (`npm run genera --rigenera libreria`), never in a world that plays.
   { compito: 'library.net', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un tipo di rete che una terra abitata vicina chiede e il mondo non ha (la strada maestra, le vie), entro le premesse dell’ambientazione; vale per i luoghi nuovi, mai per quelli scritti', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
@@ -584,7 +585,8 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.names': { prompt: 6800, prefix: 3800, output: 1900, measured: true },
   'library.people': { prompt: 11370, prefix: 8600, output: 4620, measured: true },
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
-  'library.props': { prompt: 4700, prefix: 1700, output: 2800 },
+  // T834; with the signs of the houses (T836) and the vehicles, the furniture and the rooms (T823), as a world born before asks them all: 3 290 tokens of answer measured with Opus on a copy of neapolis.
+  'library.props': { prompt: 6500, prefix: 1700, output: 3300 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
   /** T795: the Cartographer's role, the guide of the family, the world's lists and the example (36 000 characters on the seed, 3.5 a token), the answer a program and its voice with its thinking; reckoned, no real call. */
   'library.precinct': { prompt: 10300, prefix: 8300, output: 3200 },

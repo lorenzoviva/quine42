@@ -1154,7 +1154,7 @@ local function make_api()
       if opts ~= nil and not is_table(opts) then return false end
       return host.net_ride(who, via, opts)
     end,
-    -- The roads as wheels find them (T839, ADR-0460): copies of the loaded places; and a vehicle sent along one, which the kernel drives.
+    -- The roads as wheels find them (T839, ADR-0461): copies of the loaded places; and a vehicle sent along one, which the kernel drives.
     net_roads = function(x, y, r)
       if type(x) ~= "number" or type(y) ~= "number" then return {} end
       if r ~= nil and type(r) ~= "number" then return {} end

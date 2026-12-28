@@ -1,4 +1,4 @@
-// T839, ADR-0460: who goes along the roads of a whole world by itself. A city for a thousand seconds: vehicles come in out of sight, each with somebody at its controls, keep to the right, turn at the
+// T839, ADR-0461: who goes along the roads of a whole world by itself. A city for a thousand seconds: vehicles come in out of sight, each with somebody at its controls, keep to the right, turn at the
 // crossings and go away; no hull touches another nor anybody, no jam lasts, the light at red stops them, who crosses is waited for, the line stands at its stops for who gets on. Two who play see the
 // same ones; the numbers of the manifest never go over the kernel's; where there is no road for wheels nobody comes.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -25,6 +25,7 @@ interface Inner {
   wheels: WheelRides;
   rolling(id: Id): Rolling | undefined;
   walkerNow(id: Id): OnFoot | undefined;
+  vehicleSpec(id: Id): { kind?: string } | undefined;
   netRoadsSeen(x: number, y: number, r: number): Road[];
 }
 const inner = (k: Kernel) => k as unknown as Inner;
@@ -102,7 +103,7 @@ describe('una città per mille secondi (T839)', () => {
       most = Math.max(most, ids.length);
       const here = ids.flatMap((id) => {
         const r = K.rolling(id), s = K.wheels.seen(id)!, o = road(k, id);
-        if (s.v > 0 && !moved.has(id)) moved.add(id), kinds.set(`${o?.role} ${k.vehicleSpec(id)?.kind}`, (kinds.get(`${o?.role} ${k.vehicleSpec(id)?.kind}`) ?? 0) + 1);
+        if (s.v > 0 && !moved.has(id)) moved.add(id), kinds.set(`${o?.role} ${K.vehicleSpec(id)?.kind}`, (kinds.get(`${o?.role} ${K.vehicleSpec(id)?.kind}`) ?? 0) + 1);
         return r && o && moved.has(id) ? [{ id, r, s, o }] : [];
       });
       for (const [i, a] of here.entries()) {

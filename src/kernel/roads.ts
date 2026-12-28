@@ -1,4 +1,4 @@
-// The roads of a place as wheels find them (T839, ADR-0460): the stretches of carriageway the nets lay in it, each between two of its ends, with the line of its middle and how much of it there
+// The roads of a place as wheels find them (T839, ADR-0461): the stretches of carriageway the nets lay in it, each between two of its ends, with the line of its middle and how much of it there
 // is on either side. What whoever makes something roll reads before it says where (`world.net_roads`): the way itself is asked of `world.net_drive`.
 //
 // A stretch lies along a border from a corner of the lattice to the next, or is a piece of a way of the field (fieldway.ts), which ends where it is cut or at the corner it leaves a border by; where a

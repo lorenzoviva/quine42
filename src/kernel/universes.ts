@@ -14,6 +14,7 @@ import { lackingExamples } from './seedthings';
 import { migrateUniverse, MIGRATIONS } from './migrations';
 import { internalPath } from './internalNames';
 import { SEED_SETTING, seedAged, settingsOf } from './themes';
+import { wholeOf } from './settingsdata';
 import { ASKED_TAGS, BRICK_LIMITS } from './bricks';
 import { COMPLEX_LIMITS } from './complex';
 import type { ChunkRecord, ChunkStore } from './chunks';
@@ -238,7 +239,10 @@ export function mergeKeyed(mine: string, seed: string, aged = true): string | un
     const m = JSON.parse(mine);
     const s = JSON.parse(seed);
     let changed = false;
+    // A list the universe has whole (T823, `Manifest.whole`) is all it has: an entry of the seed's it lacks is one its world does not have.
+    const whole: ReadonlySet<string> = wholeOf(m);
     for (const k of KEYED) {
+      if (whole.has(k)) continue;
       if (!s[k] || typeof s[k] !== 'object') continue;
       m[k] ??= {};
       // A Genesis chose its environments whatever its age (T743): where it left none of the seed's, no load brings them back. In a medieval world, the

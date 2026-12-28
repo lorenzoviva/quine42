@@ -24,7 +24,7 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim, WATERLINE } from './swim';
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
-import { themeHydro, themeOfText, WORLD_THEMES } from './themes';
+import { SETTINGS_FILE, themeHydro, themeOfText, WORLD_THEMES } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, type StripKind, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetNode, type NetSource, type NetType, type SpotPlace, type SpotRule, workName } from './worldnet';
@@ -42,6 +42,7 @@ import { pickWeighted, placesOf } from './complexprops';
 import { ownProps, propForSpot, propModelId, PROPS_FILE, PROPS_LIMITS, propsFor, propsOf, writeWorldProps, type PropPlace, type PropSpot, type WorldProp } from './worldprops';
 import { ORNAMENTS_FILE, ornamentsOf, ownOrnaments, writeWorldOrnaments } from './ornaments';
 import { PROPS_TASK, writeProps } from './agents/props';
+import { roomNeeds, type ListsStart } from './agents/ownlists';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readBorderText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
 import { FACING_TURN, NO_SIGN, PRECINCT_LIMITS, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
@@ -167,7 +168,7 @@ import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FIL
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, WAYS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
 import { COACH, isLineKey, isRide, LINE_SPOT, lineCarsLacking, lineRequest, OWN_RIDES, rideHead, ridesLacking, settingRides, type LineCar, type RidesBySetting, type ServedNet, type SettingRide } from './rides';
-import { landcraftIn, ridesOf } from './settingsdata';
+import { landcraftIn, listsOf, ownLists, ridesOf, WHOLE_FIELDS, writeLists } from './settingsdata';
 import { landKindIn, LANDCRAFT_GENERIC, standInsOf } from './landcraft';
 import { drive, GRAZE, grazed, hullBox, hullRim, landStep, newDriver, wheelsOf, type Driver } from './wheels';
 import { ROOM_USES } from './brickfabric';
@@ -375,12 +376,15 @@ const PACK_WRITERS: readonly string[] = ['content.items', 'content.physics', 'co
 /** Whose answers the manifest of a forged module is assembled from (T771): the concept, its physics, the components its code declares. */
 const FORGE_WRITERS: readonly string[] = ['forge.concept', 'forge.physics', 'forge.code'];
 const QUARTER_WRITERS: readonly string[] = [QUARTER_TASK, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, PLAN_TASK, MASSING_WRITE_TASK, BRICK_TASK];
+/** How the ledger and the commits name what a universe writes of its vehicles, its furniture and its rooms (T823). */
+const LISTS_REQUEST = 'i mezzi, i mobili e le stanze di questo universo';
 /** Whose answers the files of the plan of a Genesis are assembled from (T771), file by file; the theme is the creator's own, of no task. */
 const GENESIS_PLAN_WRITERS: Readonly<Record<string, readonly string[]>> = {
   'world/bible.json': ['genesis.bible'],
   'world/style.md': ['genesis.style'],
   [PROPS_FILE]: ['genesis.style'],
   [ORNAMENTS_FILE]: ['genesis.style'],
+  [SETTINGS_FILE]: ['genesis.style'],
   'modules/world.terrain/manifest.json': ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'genesis.strata', 'genesis.style'],
   'modules/world.layouts/manifest.json': ['genesis.layouts', 'genesis.strata'],
   'modules/world.stamps/manifest.json': ['genesis.layouts'],
@@ -1702,7 +1706,7 @@ export class Kernel {
       net_spots: (x, y, r, spot) => this.netSpotsSeen(x, y, r, spot),
       net_ask: (net, from, to) => this.netAsk(net, from, to),
       net_ride: (who, via, opts) => this.netRide(who, via, opts),
-      // The roads as wheels find them, and who drives along them (T839, ADR-0460).
+      // The roads as wheels find them, and who drives along them (T839, ADR-0461).
       net_roads: (x, y, r) => flat(this.netRoadsSeen(x, y, r)),
       net_drive: (id, via, opts) => this.netDrive(id, via, opts),
       // Cellular automata fields (T482, ADR-0254, V-048): read a sample copy or add a bounded source/sink.
@@ -5266,17 +5270,46 @@ export class Kernel {
    * What the world lacks of its outdoor things (T834, ADR-0450): a list of its own, asked once and only by the deferred generation (what stands in the
    * towns one knows does not change while one plays); or the places its list has too few things for, while it has room. Nothing in a world with
    * neither complexes nor streets of its nets: nothing of the list would stand there.
-   * The signs of its houses (T836, `ornaments`), which every world has, come with that list or, where it has one, alone: asked once, the same way.
+   * The signs of its houses (T836, `ornaments`), what its people ride and its furniture (T823, `lists`), which every world has, come with that list or,
+   * where it has one, by themselves: asked once, the same way.
    */
   private propsLacking(): string[] {
     if (this.mirror) return [];
-    const signs = this.deferred && !ownOrnaments(this.files) ? ['ornaments'] : [];
+    const signs = !this.deferred ? [] : !ownOrnaments(this.files) ? ['ornaments'] : this.lacksLists(this.files) ? ['lists'] : [];
     if (this.config.complexes !== true && !this.netsWorld()) return signs;
     const own = ownProps(this.files);
     if (!own) return this.deferred ? ['world'] : [];
     if (signs.length) return signs;
     if (own.filter((t) => !t.spot).length + PROPS_LIMITS.eachPlace > PROPS_LIMITS.most) return [];
     return this.propPlaces().filter((at) => propsFor(own, [at]).length < PROPS_LIMITS.eachPlace);
+  }
+
+  /** Whether what the people of this world ride, its furniture and its rooms are still what its age starts from (T823, ADR-0460): one of them is not its own, whole. */
+  private lacksLists(files: FileMap): boolean {
+    return ownLists(files).size < WHOLE_FIELDS.length;
+  }
+
+  /** Whether the author's premises of a setting have main roads one drives along (T823): a kind of net on the ground, from ward to ward. */
+  private roadsOf(setting: string | undefined): boolean {
+    return this.config.nature.geography !== 'void' && netPremisesOf(this.files, setting).seed.some((s) => (s.net.level ?? 'ground') === 'ground' && s.net.route === 'wards');
+  }
+
+  /** Whether this world has main roads one drives along (T823), or its setting has and nobody wrote them yet. */
+  private mainRoads(): boolean {
+    return this.netKinds().some((k) => k.level === 'ground' && k.route === 'wards' && k.section.some((x) => x.strip === 'roadway')) || this.roadsOf(this.netsSetting());
+  }
+
+  /** What a world already born starts from to write its own lists (T823): those it has now, what its buildings and its roads need, what it has made. */
+  private listsStart(files: FileMap): ListsStart {
+    const own = ownLists(files);
+    return {
+      ...listsOf(files, files[this.config.theme]),
+      asked: { rides: !own.has('rides'), furniture: !own.has('furniture') || !own.has('rooms') },
+      media: this.media().filter((m) => m !== 'rail'),
+      roads: this.mainRoads(),
+      needs: roomNeeds(this.config.complexes === true ? this.complexModule()?.units : undefined),
+      made: { rides: this.councilRides(), furniture: this.forms.catalogue() },
+    };
   }
 
   /**
@@ -5287,14 +5320,16 @@ export class Kernel {
   private async enrichProps(target: string): Promise<boolean> {
     if (this.mirror || this.readOnly() !== undefined) return false;
     const own = ownProps(this.repo.working);
-    const alone = target === 'ornaments';
-    // The signs of the houses (T836) with the whole list, or alone where the world has that already.
+    const alone = target === 'ornaments' || target === 'lists';
+    // The signs of the houses (T836) with the whole list, or alone where the world has that already; its vehicles and its furniture (T823) with either.
     const signs = (alone || !own) && !ownOrnaments(this.repo.working);
-    if (alone ? !signs : (target === 'world') === !!own) return false;
+    const lists = (alone || !own) && this.lacksLists(this.repo.working);
+    if (alone ? !signs && !lists : (target === 'world') === !!own) return false;
     const setting = this.config.complexes === true ? this.complexModule()?.setting : undefined;
     const prefix = propModelId(setting ?? '', '');
     const request = own ? `gli arredi all’aperto per il posto «${target}»` : 'gli arredi all’aperto di questo universo';
     const signsRequest = 'gli ornamenti delle case di questo universo';
+    const aloneRequest = [...(signs ? [signsRequest] : []), ...(lists ? [LISTS_REQUEST] : [])].join(', ');
     const lacking = (what: string, outcome: 'error' | 'invalid', reason: string) => void this.noteShortfall({ request: what, who: COMUNE, agent: 'artist', task: PROPS_TASK, outcome, reason });
     let said: Awaited<ReturnType<typeof writeProps>>;
     try {
@@ -5309,30 +5344,34 @@ export class Kernel {
           ...(this.repo.working['prompts/theme.md'] !== undefined ? { theme: this.repo.working['prompts/theme.md'].trim().slice(0, 3000) } : {}),
           ...(own && !alone ? { had: own } : { sculpted: Object.entries(this.forms.models()).flatMap(([id, info]) => (setting && id.startsWith(prefix) ? [{ key: id.slice(prefix.length), name: info.name ?? id }] : [])) }),
           ...(signs ? { ornaments: { start: ornamentsOf(this.repo.working), parts: ornamentPartsOf(this.repo.working) } } : {}),
+          ...(lists ? { lists: this.listsStart(this.repo.working) } : {}),
         },
         { chi: COMUNE, ...(alone ? { alone: true } : {}) },
       );
     } catch (e) {
-      lacking(alone ? signsRequest : request, 'error', (e as Error).message);
+      lacking(alone ? aloneRequest : request, 'error', (e as Error).message);
       return false;
     }
     if (!said.props && !alone) lacking(request, 'invalid', said.lacking.props ?? this.lastDiscard('artist', PROPS_TASK));
     if (signs && !said.ornaments) lacking(signsRequest, 'invalid', said.lacking.ornaments ?? this.lastDiscard('artist', PROPS_TASK));
+    if (said.lacking.lists) lacking(LISTS_REQUEST, 'invalid', said.lacking.lists);
+    const written = said.lists && (said.lists.rides || said.lists.furniture) ? said.lists : undefined;
     const writes: Array<[path: string, text: string]> = [
       ...(said.props ? [[PROPS_FILE, writeWorldProps([...(own ?? []), ...said.props])] as [string, string]] : []),
       ...(said.ornaments ? [[ORNAMENTS_FILE, writeWorldOrnaments(said.ornaments)] as [string, string]] : []),
+      ...(written ? [[SETTINGS_FILE, writeLists(this.repo.working, this.repo.working[this.config.theme], written)] as [string, string]] : []),
     ];
     const errors = writes.flatMap(([path, text]) => this.validator.validateFile(path, text));
-    if (errors.length) lacking(alone ? signsRequest : request, 'invalid', errors.join('; '));
+    if (errors.length) lacking(alone ? aloneRequest : request, 'invalid', errors.join('; '));
     if (errors.length || !writes.length) return false;
     for (const [path, text] of writes) this.repo.write(path, text, PROPS_TASK);
     this.applyFiles({ ...this.repo.working });
     if (said.props) this.refurnishStreets();
-    const what = [...(said.props ? [`${request} (${said.props.map((t) => t.name).join(', ')})`] : []), ...(said.ornaments ? [`${signsRequest} (${said.ornaments.map((o) => o.name).join(', ')})`] : [])].join('; ');
+    const what = [...(said.props ? [`${request} (${said.props.map((t) => t.name).join(', ')})`] : []), ...(said.ornaments ? [`${signsRequest} (${said.ornaments.map((o) => o.name).join(', ')})`] : []), ...(written ? [LISTS_REQUEST] : [])].join('; ');
     const c = this.commitContent(`artista: ${what}`, PROPS_TASK, 'artist', COMUNE);
     this.council.say('kernel', 'approva', `${what} (commit ${c.id})`, undefined, PROPS_TASK);
-    // What was asked first, the things of its towns, or its signs where they were asked alone.
-    return alone ? !!said.ornaments : !!said.props;
+    // What was asked first: the things of its towns, or its signs, or its lists.
+    return alone ? (signs ? !!said.ornaments : !!written) : !!said.props;
   }
 
   /**
@@ -5783,7 +5822,7 @@ export class Kernel {
   }
 
   /**
-   * The stops of the line of the main roads in a place (T839, ADR-0460): on every main road that leaves the node of a ward, past its crossing, on the right of who goes away from it: on the kerb
+   * The stops of the line of the main roads in a place (T839, ADR-0461): on every main road that leaves the node of a ward, past its crossing, on the right of who goes away from it: on the kerb
    * of its sidewalk, else on the open ground beside its verge, else, where it is built all along, on the ground before the houses (`yardFor`).
    */
   private lineStops(ch: Chunk, at: ReadonlyMap<number, SpotTile>, open: (i: number) => boolean, clear: ReadonlySet<number>, taken: ReadonlySet<number>, add: (r: Omit<StreetRec, 'origin'>) => void): void {
@@ -11744,7 +11783,7 @@ export class Kernel {
   private ridesRead?: { theme: string | undefined; geography: unknown; catalogue: RidesBySetting; rides: SettingRide[] };
 
   /**
-   * The vehicle that carries people along the main roads by the hour (T839, ADR-0460): of the ride of this world's setting that says so (`SettingRide.line`), the world's own if its library has
+   * The vehicle that carries people along the main roads by the hour (T839, ADR-0461): of the ride of this world's setting that says so (`SettingRide.line`), the world's own if its library has
    * it, else the example of the seed of its kind, on the spot of the line. Undefined in a world whose people have none.
    */
   private lineRide(): string | undefined {
@@ -24952,7 +24991,7 @@ export class Kernel {
     }
   }
 
-  // --- What goes along the roads by itself (T839, ADR-0460; wheelrides.ts) -----------------------------------------------------------
+  // --- What goes along the roads by itself (T839, ADR-0461; wheelrides.ts) -----------------------------------------------------------
 
   /** The land vehicles the modules send along the roads: the kernel drives them, by what it knows of the world. */
   readonly wheels = new WheelRides({
@@ -24975,7 +25014,7 @@ export class Kernel {
   });
 
   /**
-   * `world.net_drive(id, via, opts?)` (T839, ADR-0460): a land vehicle the module running made (`world.spawn`) and nobody drives nor carries goes along the middle of a road of the loaded
+   * `world.net_drive(id, via, opts?)` (T839, ADR-0461): a land vehicle the module running made (`world.spawn`) and nobody drives nor carries goes along the middle of a road of the loaded
    * places, so far to its right. The kernel makes its course, in the pauses, and drives it: the module hears how it goes. True, or why not (`DRIVE_REASONS`).
    */
   private netDrive(id: unknown, via: unknown, rawOpts?: unknown): true | DriveReason {
@@ -32217,7 +32256,7 @@ export class Kernel {
         this.config.nature.oxygen,
         this.config.nature.relief === 'true',
         climatesOf(this.config.nature),
-        { customTheme, planets: this.planets(), propPlaces: this.propPlaces() },
+        { customTheme, planets: this.planets(), propPlaces: this.propPlaces(), roads: this.roadsOf(customTheme ? undefined : (this.config.setting ?? complexModuleOf(this.files, themeOfText(theme)?.id)?.setting)) },
       );
       if (customTheme && plan.naturePatch && Object.keys(plan.naturePatch).length) {
         const nextNature = repairNature({ ...this.config.nature, ...plan.naturePatch });
@@ -32240,6 +32279,7 @@ export class Kernel {
       if (plan.files[ORNAMENTS_FILE] === undefined && this.repo.working[ORNAMENTS_FILE] !== undefined) this.repo.write(ORNAMENTS_FILE, null);
       if (plan.propsMissing) this.noteShortfall({ request: 'gli arredi all’aperto di questo universo', who: COMUNE, agent: 'artist', task: 'genesis.style', outcome: 'invalid', reason: plan.propsMissing });
       if (plan.ornamentsMissing) this.noteShortfall({ request: 'gli ornamenti delle case di questo universo', who: COMUNE, agent: 'artist', task: 'genesis.style', outcome: 'invalid', reason: plan.ornamentsMissing });
+      if (plan.listsMissing) this.noteShortfall({ request: LISTS_REQUEST, who: COMUNE, agent: 'artist', task: 'genesis.style', outcome: 'invalid', reason: plan.listsMissing });
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
       // Example content shipped on disk makes room for the generated world; a thing the wind rolls that the Cartographer gave a terrain
       // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world. In a void world the seed's capsule

@@ -1,4 +1,4 @@
-// What rolls along the roads by itself (T839, ADR-0460): the land vehicles a module sends along a way of the nets (`world.net_drive`). The module says where, the kernel drives as whoever sits
+// What rolls along the roads by itself (T839, ADR-0461): the land vehicles a module sends along a way of the nets (`world.net_drive`). The module says where, the kernel drives as whoever sits
 // there would: the course of each stretch is made once (wheelway.ts), a slice a tick; then the vehicle goes along it, slows down for its curves, stops behind who stands and before who
 // crosses, goes round what stays there, waits before a narrow place somebody is coming through and before the rails of a line whose train is near. Never onto anybody, whatever the module says.
 //

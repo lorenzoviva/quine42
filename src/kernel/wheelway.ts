@@ -1,4 +1,4 @@
-// The way of what rolls by itself (T839, ADR-0460): the course a vehicle of the land follows along a way of the nets (`world.net_drive`), as whoever drives it would. A line of the roads and how
+// The way of what rolls by itself (T839, ADR-0461): the course a vehicle of the land follows along a way of the nets (`world.net_drive`), as whoever drives it would. A line of the roads and how
 // far to its right one keeps come in; the course goes out, pose by pose, once: on curves no tighter than its wheels take, round what stands in its lane, back the other way where there is
 // room to come about. Following it costs a tick next to nothing; only what moves is looked for as one goes (wheelrides.ts).
 //

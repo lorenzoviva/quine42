@@ -12,7 +12,7 @@ import { isKind, SEED_FURNISHING } from '../../src/kernel/furniture';
 import { Kernel } from '../../src/kernel/kernel';
 import { memoryStore } from '../../src/kernel/repo';
 import { asksRide, isRide, SEED_RIDES, SETTING_RIDES } from '../../src/kernel/rides';
-import { furnishingOf, ridesOf, SETTINGS_FIELDS, SETTINGS_LIMITS } from '../../src/kernel/settingsdata';
+import { furnishingOf, ridesOf, SETTINGS_FIELDS, SETTINGS_LIMITS, WHOLE_FIELDS } from '../../src/kernel/settingsdata';
 import { SETTINGS_FILE, SETTINGS_MODULE } from '../../src/kernel/themes';
 import { WORD_LIMITS, wordsErrors, type WordsByLanguage } from '../../src/kernel/wordlists';
 
@@ -67,12 +67,15 @@ describe('V-078 · i cataloghi delle ambientazioni nei dati', () => {
     expect(performance.now() - t0).toBeLessThan(5_000);
   });
 
-  it('V-078 ciò che si chiede alla Fucina ha un tetto, e nessun compito del Concilio dichiara di scrivere un catalogo', () => {
+  it('V-078 ciò che si chiede alla Fucina ha un tetto, e del Concilio lo scrivono solo i due compiti degli elenchi di un universo', () => {
     const long = { ...bundledFiles, [SETTINGS_FILE]: written((m) => (m.rides.medievale[0].request = 'x'.repeat(SETTINGS_LIMITS.request + 1))) };
     expect(ridesOf(long)).toBe(SEED_RIDES);
-    for (const field of Object.keys(SETTINGS_FIELDS) as Array<keyof typeof SETTINGS_FIELDS>) expect(MANIFEST_FIELDS[field].writes, field).toEqual(['author']);
+    for (const field of Object.keys(SETTINGS_FIELDS) as Array<keyof typeof SETTINGS_FIELDS>) expect(MANIFEST_FIELDS[field].writes, field).toEqual([...((WHOLE_FIELDS as readonly string[]).includes(field) || field === 'whole' ? ['genesis.style', 'library.props'] : []), 'author']);
     // Of what the Council writes for itself, nothing but the environments of a Genesis or of the Cartographer reaches a module of the world.
     expect(taskMayWrite('forge.concept', SETTINGS_FILE)).toBe(false);
     expect(taskMayWrite('content.items', SETTINGS_FILE)).toBe(false);
+    // T823: the vehicles, the furniture and the rooms of a universe, by the tasks that write its other lists; nothing else of the world's modules.
+    expect(taskMayWrite('library.props', SETTINGS_FILE)).toBe(true);
+    expect(taskMayWrite('library.props', 'modules/world.nets/manifest.json')).toBe(false);
   });
 });

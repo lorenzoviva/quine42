@@ -4,6 +4,7 @@
 // closed values, plain words, ceilings on everything), and what a universe's copy says (`ridesOf`, `landcraftIn`, `furnishingOf`), over the seed's. The themes and
 // the environments of no age are read from the bundled seed alone (themes.ts): the kernel knows of which seed it is made.
 
+import seedManifest from '../../universe/modules/world.settings/manifest.json';
 import { isLandKind, LAND_KINDS } from '../mj/classes';
 import { ROOM_USES } from './brickfabric';
 import { ZONE_KINDS } from './complexplan';
@@ -13,9 +14,9 @@ import { hydroPremisesOf } from './hydro';
 import { SEED_LANDCRAFT, type LandcraftSaid } from './landcraft';
 import { repairNature } from './nature';
 import { reservedName } from './paths';
-import { OWN_RIDES, SEED_RIDES, type RidesBySetting } from './rides';
+import { OWN_RIDES, SEED_RIDES, type RidesBySetting, type SettingRide } from './rides';
 import { SEAT_USES } from './seats';
-import { SETTINGS_FILE } from './themes';
+import { SETTINGS_FILE, themeOfText, WORLD_THEMES } from './themes';
 import { propsByThemeErrors } from './worldprops';
 import type { FileMap } from './types';
 import { VEHICLE_MEDIA } from './vehicle';
@@ -24,6 +25,20 @@ import { wordsErrors } from './wordlists';
 
 /** The ceilings of the catalogues: whatever a universe writes, reading it costs little and what the Forge is asked stays a sentence. `rooms` are the rules of an interior (`INTERIOR_LIMITS.rules`). */
 export const SETTINGS_LIMITS = { themes: 24, name: 40, lines: 60, line: 200, timeless: 64, settings: 32, rides: 8, request: 240, furniture: 48, rooms: 24, things: 8 } as const;
+
+/**
+ * The catalogues a universe may have whole (`Manifest.whole`, T823, ADR-0460): its own list and no other. The rest of a copy is read over the seed's, entry by
+ * entry, so what its world does not have would come back; of a field named here nothing of the seed's is added, neither where it is read nor when the
+ * universe is opened (`mergeKeyed`). The Council says it of the lists it wrote; a master may.
+ */
+export const WHOLE_FIELDS = ['rides', 'furniture', 'rooms'] as const;
+export type WholeField = (typeof WHOLE_FIELDS)[number];
+
+/** The lists a manifest says are whole: those it has. A client reads the same (`src/session/files.ts`). */
+export function wholeOf(m: Fields): ReadonlySet<WholeField> {
+  const said = Array.isArray(m.whole) ? m.whole : [];
+  return new Set(WHOLE_FIELDS.filter((f) => said.includes(f) && isFields(m[f])));
+}
 
 const KEY = /^[a-z][a-z0-9-]{1,31}$/;
 const CONTROL = /[\u0000-\u001f\u007f<>]/;
@@ -174,6 +189,11 @@ export function roomsErrors(raw: unknown, furniture?: unknown): string[] {
   return errs.slice(0, MAX_REASONS);
 }
 
+/** Why this does not say which lists are whole (`Manifest.whole`, T823). */
+export function wholeErrors(raw: unknown): string[] {
+  return closedErrors(raw, 'whole', WHOLE_FIELDS);
+}
+
 /** The fields of the module and who checks each (`Validator.parseManifest`): only there, wherever else they would say nothing. */
 export const SETTINGS_FIELDS = {
   themes: themesErrors,
@@ -185,6 +205,8 @@ export const SETTINGS_FIELDS = {
   rooms: roomsErrors,
   // The signs of the houses (T836).
   ornaments: ornamentsByThemeErrors,
+  // Which of its lists are whole (T823).
+  whole: wholeErrors,
 } as const satisfies Record<string, (raw: unknown, furniture?: unknown) => string[]>;
 
 // --- What a universe's copy says --------------------------------------------------------------------------------------------------------
@@ -242,6 +264,73 @@ export const furnishingOf: (files: FileMap) => Furnishing = reading<Furnishing>(
   if ((said(m.furniture) && (!isFields(m.furniture) || furnitureErrors(shown).length)) || (said(m.rooms) && roomsErrors(m.rooms, own).length)) return SEED_FURNISHING;
   // A copy older than the places (T832) says nothing of them: its kinds have the seed's of the same key.
   const seat = (k: string) => (Object.hasOwn(SEED_FURNITURE.furniture, k) ? SEED_FURNITURE.furniture[k].seat : undefined);
+  const whole = wholeOf(m);
   const kinds = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, { ...(seat(k) ? { seat: seat(k) } : {}), ...((furnitureErrors({ [k]: v }).length ? shown[k] : v) as FurnitureSpec) }]));
-  return furnishing({ ...SEED_FURNITURE.furniture, ...kinds }, { ...SEED_FURNITURE.rooms, ...(isFields(m.rooms) ? (m.rooms as Record<string, RoomSpec>) : {}) });
+  return furnishing({ ...(whole.has('furniture') ? {} : SEED_FURNITURE.furniture), ...kinds }, { ...(whole.has('rooms') ? {} : SEED_FURNITURE.rooms), ...(isFields(m.rooms) ? (m.rooms as Record<string, RoomSpec>) : {}) });
 });
+
+// --- The lists a universe has of its own (T823, ADR-0460) -------------------------------------------------------------------------------
+
+/** What the Council writes of the catalogues, for one universe: the vehicles of its setting, its furniture, what its rooms take. */
+export interface OwnLists {
+  rides?: readonly SettingRide[];
+  furniture?: Readonly<Record<string, FurnitureSpec>>;
+  rooms?: Readonly<Record<string, RoomSpec>>;
+}
+
+/** The key of the vehicles of a universe: the id of its theme, or `own` for one written by hand (as `settingRides` reads them). */
+export const ridesKey = (theme: string | undefined): string => (theme === undefined ? WORLD_THEMES[0].id : (themeOfText(theme)?.id ?? OWN_RIDES));
+
+/** The module's manifest in these files, or the bundled seed's where it is not there or is not readable. */
+function settingsManifest(files: FileMap): Fields {
+  try {
+    const m = JSON.parse(files[SETTINGS_FILE] ?? '');
+    if (isFields(m)) return m;
+  } catch {
+    // The seed's.
+  }
+  return structuredClone(seedManifest) as Fields;
+}
+
+/** Which of its lists a universe has whole, that hold: what it need not ask for. */
+export function ownLists(files: FileMap): ReadonlySet<WholeField> {
+  const m = files[SETTINGS_FILE] === undefined ? {} : settingsManifest(files);
+  const whole = wholeOf(m);
+  return new Set([...whole].filter((f) => !SETTINGS_FIELDS[f](m[f], m.furniture).length));
+}
+
+/** The catalogues a universe has, entry by entry, as whoever writes its own list starts from them: the vehicles of its theme, the kinds of furniture, the rooms. */
+export function listsOf(files: FileMap, theme: string | undefined): Required<OwnLists> {
+  const m = settingsManifest(files);
+  const whole = wholeOf(m), id = ridesKey(theme);
+  const furniture = m.furniture === undefined || furnitureErrors(m.furniture).length ? {} : (m.furniture as Record<string, FurnitureSpec>);
+  const rooms = m.rooms === undefined || roomsErrors(m.rooms, furniture).length ? {} : (m.rooms as Record<string, RoomSpec>);
+  const rides = ridesOf(files);
+  return {
+    rides: Object.hasOwn(rides, id) ? rides[id] : (SEED_RIDES[id] ?? []),
+    furniture: { ...(whole.has('furniture') && Object.keys(furniture).length ? {} : SEED_FURNITURE.furniture), ...furniture },
+    rooms: { ...(whole.has('rooms') && Object.keys(rooms).length ? {} : SEED_FURNITURE.rooms), ...rooms },
+  };
+}
+
+/** The module's manifest with these lists as the universe's own, whole; the rest of it as it is. */
+export function writeLists(files: FileMap, theme: string | undefined, lists: OwnLists): string {
+  const m = settingsManifest(files);
+  if (lists.rides) m.rides = { [ridesKey(theme)]: lists.rides };
+  if (lists.furniture) m.furniture = lists.furniture;
+  if (lists.rooms) m.rooms = lists.rooms;
+  const whole = new Set<string>([...wholeOf(m), ...WHOLE_FIELDS.filter((f) => lists[f])]);
+  m.whole = WHOLE_FIELDS.filter((f) => whole.has(f));
+  return JSON.stringify(m, null, 2) + '\n';
+}
+
+/** The files as a world born again finds them (T823): the lists the world of before had whole are its own and go with it, the seed's come back. */
+export function withoutOwnLists(files: FileMap): FileMap {
+  if (files[SETTINGS_FILE] === undefined) return files;
+  const m = settingsManifest(files);
+  if (m.whole === undefined) return files;
+  const seed = seedManifest as unknown as Fields;
+  for (const f of wholeOf(m)) m[f] = seed[f];
+  delete m.whole;
+  return { ...files, [SETTINGS_FILE]: JSON.stringify(m, null, 2) + '\n' };
+}

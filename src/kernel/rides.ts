@@ -36,7 +36,7 @@ export interface SettingRide {
    * it. Without them any vehicle of its medium is it (a theme written by hand: the Narrator names its own).
    */
   words?: WordsByLanguage;
-  /** What carries people along the main roads by the hour (T839, ADR-0460): a bus, an omnibus, a stagecoach. At most one of a setting. */
+  /** What carries people along the main roads by the hour (T839, ADR-0461): a bus, an omnibus, a stagecoach. At most one of a setting. */
   line?: true;
 }
 

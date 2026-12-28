@@ -13,7 +13,7 @@ import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { languageOf } from '../language';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
-import { environmentFor, THEME_SETTINGS, themeOfText } from '../themes';
+import { environmentFor, SETTINGS_FILE, THEME_SETTINGS, themeOfText } from '../themes';
 import { complexModuleOf } from '../complex';
 import { plainProp, PROPS_FILE, startingProps, writeWorldProps, type PropPlace, type WorldProp } from '../worldprops';
 import { PROPS_FIELD_SCHEMA, propsAsk, propsOfAnswer, propsProblems } from './props';
@@ -21,7 +21,8 @@ import { ORNAMENTS_FIELD_SCHEMA, ornamentsAsk, ornamentsOfAnswer, ornamentsProbl
 import { ORNAMENTS_FILE, plainOrnament, startingOrnaments, writeWorldOrnaments, type WorldOrnament } from '../ornaments';
 import { ornamentPartsOf } from './sculptor';
 import { asksRide, GENESIS_RIDES, settingRides } from '../rides';
-import { ridesOf } from '../settingsdata';
+import { listsOf, ridesOf, withoutOwnLists, writeLists, type OwnLists } from '../settingsdata';
+import { FURNITURE_FIELD_SCHEMA, listsAsk, listsSaid, listsWhy, RIDES_FIELD_SCHEMA, roomNeeds, ROOMS_FIELD_SCHEMA, takeLists, type ListsStart } from './ownlists';
 import { worldMedia } from '../vehicleclaim';
 import { CLIMATES, DEPTHS, NATURE_ACCEPTS, physicsOf, STILL_DAY, TERRAIN_LIMITS, WATER_CODES, type Climate, type Crossing, type Geography, type Planet, type Sky, type WorldNature } from '../nature';
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
@@ -98,6 +99,8 @@ export interface GenesisPlan {
   propsMissing?: string;
   /** The same of the ornaments of its houses (T836). */
   ornamentsMissing?: string;
+  /** The same of what its people ride, of its furniture and its rooms (T823). */
+  listsMissing?: string;
 }
 
 /** What the Narrator is told at the Genesis of a world of the void (T450, § 2.9): concrete space words, never weakening rule 0. */
@@ -140,8 +143,12 @@ const STYLE_SCHEMA: Schema = {
     props: PROPS_FIELD_SCHEMA,
     // And the signs its houses wear (T836, ADR-0459).
     ornaments: ORNAMENTS_FIELD_SCHEMA,
+    // And what its people ride, the furniture of its rooms (T823, ADR-0460).
+    rides: RIDES_FIELD_SCHEMA,
+    furniture: FURNITURE_FIELD_SCHEMA,
+    rooms: ROOMS_FIELD_SCHEMA,
   },
-  required: ['style', 'shapes', 'palette', 'accents', 'buildings', 'light', 'rules', 'protagonist', 'props', 'ornaments'],
+  required: ['style', 'shapes', 'palette', 'accents', 'buildings', 'light', 'rules', 'protagonist', 'props', 'ornaments', 'rides', 'furniture'],
 };
 
 const TERRAIN_SCHEMA: Schema = {
@@ -267,6 +274,10 @@ interface RawStyle {
   props?: unknown;
   /** The ornaments of its houses (T836), as the answer writes them (`ornamentsOfAnswer`). */
   ornaments?: unknown;
+  /** What its people ride, its furniture, its rooms (T823), as the answer writes them (`takeLists`). */
+  rides?: unknown;
+  furniture?: unknown;
+  rooms?: unknown;
   /** The rare accents (T688): the saturated colours the guide wants on few things; absent in an answer of before. */
   accents?: string[];
   /** The buildings of the age and land (T688): walls, roofs, doors, windows, by climate; absent in an answer of before. */
@@ -456,11 +467,13 @@ export interface GenesisBrought {
 
 const listed = (xs: Array<{ name: string; class: string }>, n = 40) => xs.slice(0, n).map((x) => `«${x.name}» (${x.class})`).join(', ');
 
-/** What a Genesis knows besides its theme and its nature: whether the theme was written by hand, its planets, the places its towns have for outdoor things (T834). */
+/** What a Genesis knows besides its theme and its nature: whether the theme was written by hand, its planets, the places its towns have for outdoor things (T834), its main roads. */
 export interface GenesisOptions {
   customTheme?: boolean;
   planets?: readonly Planet[];
   propPlaces?: readonly PropPlace[];
+  /** Whether it has main roads one drives along (T823). */
+  roads?: boolean;
 }
 
 export async function planGenesis(
@@ -520,11 +533,20 @@ async function bornGenesis(
   // And the signs of its houses (T836), with the parts of the library that make some.
   const signs = startingOrnaments(themeOfText(theme)?.id);
   const signParts = ornamentPartsOf(base);
+  // And what its people ride, its furniture (T823): never the lists of the world of before, which go with it.
+  const ownless = withoutOwnLists(base);
+  const lists: ListsStart = {
+    ...listsOf(ownless, theme),
+    asked: { rides: true, furniture: true },
+    media: worldMedia(geography).filter((m) => m !== 'rail'),
+    roads: opts.roads === true,
+    needs: roomNeeds(complexModuleOf(base, themeOfText(theme)?.id)?.units),
+  };
   const askStyle = (bible: Bible, feedback = '') =>
     c.ask<RawStyle>(
       'artist',
       'genesis.style',
-      `Write the style guide for all the models of this universe: it is a 3D game where everything (people, animals, trees, rocks, things, buildings) is a voxel model (20 voxels per tile) built by a program of rules, seen from above in 3/4. The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. Say the style (simple and readable from afar), the shapes and proportions (squat and simplified), the palette (a muted, light environment: the common colours) and apart the few saturated accents, each for few things that matter (a roof in several, a flag, a lantern), the buildings of this age and land (walls, roofs, doors, windows: shutters or openings, glass only where the age has it; how they change with each climate of the world${climates.length < CLIMATES.length ? `: ${climates.join(', ')}` : ''}), the light, 3-6 rules (among them: one solid colour per part, neighbouring parts well apart in light and dark, details as dark marks) and the look of the protagonist, all in the age of the theme. In "common_houses", only if the common houses of this age are not cottages of stone, wood and straw, say in one sentence what they are like (a block of flats with balconies, a tin shack with a sign); otherwise leave it empty.\n${propsAsk(places, start)}\n${ornamentsAsk(signs, signParts)}${brought?.all.length ? `\nSome models of the library were made before this guide and stay as they are: ${listed(brought.all)}. Let the palette and the shapes welcome them, without naming them in the guide.` : ''}\nTheme: ${theme}\nTitle: ${bible.title}\nTone: ${bible.tone}\nSummary: ${bible.summary}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
+      `Write the style guide for all the models of this universe: it is a 3D game where everything (people, animals, trees, rocks, things, buildings) is a voxel model (20 voxels per tile) built by a program of rules, seen from above in 3/4. The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. Say the style (simple and readable from afar), the shapes and proportions (squat and simplified), the palette (a muted, light environment: the common colours) and apart the few saturated accents, each for few things that matter (a roof in several, a flag, a lantern), the buildings of this age and land (walls, roofs, doors, windows: shutters or openings, glass only where the age has it; how they change with each climate of the world${climates.length < CLIMATES.length ? `: ${climates.join(', ')}` : ''}), the light, 3-6 rules (among them: one solid colour per part, neighbouring parts well apart in light and dark, details as dark marks) and the look of the protagonist, all in the age of the theme. In "common_houses", only if the common houses of this age are not cottages of stone, wood and straw, say in one sentence what they are like (a block of flats with balconies, a tin shack with a sign); otherwise leave it empty.\n${propsAsk(places, start)}\n${ornamentsAsk(signs, signParts)}\n${listsAsk(lists, languageOf(base))}${brought?.all.length ? `\nSome models of the library were made before this guide and stay as they are: ${listed(brought.all)}. Let the palette and the shapes welcome them, without naming them in the guide.` : ''}\nTheme: ${theme}\nTitle: ${bible.title}\nTone: ${bible.tone}\nSummary: ${bible.summary}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
       STYLE_SCHEMA,
       { data: { ...data, bible } },
     );
@@ -626,7 +648,7 @@ async function bornGenesis(
   const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(
     'arbiter',
     'genesis.review',
-    `Check that the bible, the style guide and the terrains of this newborn universe agree. Point out only concrete contradictions.\nBible: ${JSON.stringify(bible)}\nStyle: ${JSON.stringify(style)}\nTerrains: ${JSON.stringify(terrain.terrains)}`,
+    `Check that the bible, the style guide and the terrains of this newborn universe agree. Point out only concrete contradictions.\nBible: ${JSON.stringify(bible)}\nStyle: ${JSON.stringify({ ...style, rides: undefined, furniture: undefined, rooms: undefined })}\nTerrains: ${JSON.stringify(terrain.terrains)}`,
     REVIEW_SCHEMA,
     { data: { bible, style, terrains: terrain.terrains }, temperature: 0.2 },
   );
@@ -653,6 +675,10 @@ async function bornGenesis(
   // The same of the signs of its houses (T836, ADR-0459), in the same answer and the same second asking.
   let ornaments: WorldOrnament[] | undefined;
   let ornamentsMissing: string | undefined;
+  // The same of its vehicles, its furniture and its rooms (T823), each by itself.
+  let own: OwnLists = {};
+  let listsMissing: string | undefined;
+  let asked = lists.asked;
   const online = c.ai.name !== 'offline';
   for (let round = 0; round < 2; round++) {
     const errs: string[] = [];
@@ -678,10 +704,19 @@ async function bornGenesis(
         c.say('artist', 'propone', `gli ornamenti delle case di questo mondo: ${ornaments.map((x) => x.name).join(', ')}`, undefined, 'genesis.style');
       }
     }
+    if ((asked.rides || asked.furniture) && (style.rides !== undefined || style.furniture !== undefined || online)) {
+      const { why, ...took } = takeLists(style, { ...lists, asked }, wordsOf(base), languageOf(base), round > 0);
+      own = { ...own, ...took };
+      listsMissing = listsWhy(why) || undefined;
+      if (listsMissing) errs.push(`the lists in "rides", "furniture" and "rooms" did not hold: ${listsMissing}`);
+      if (listsMissing) c.say('kernel', 'scarta', `mezzi, mobili e stanze${round ? ', la seconda volta' : ''}: ${listsMissing.slice(0, 600)}${round ? ': di ciò che non regge restano quelli da cui parte la sua epoca' : ''}`, 'artist', 'genesis.style');
+      if (listsSaid({ ...took, why })) c.say('artist', 'propone', `di questo mondo, ${listsSaid({ ...took, why })}`, undefined, 'genesis.style');
+      asked = { rides: !!why.rides, furniture: !!why.furniture || !!why.rooms };
+    }
     if (round || !errs.length) break;
     // The guide stays the one approved: of the second answer only the lists are read.
     const again = await askStyle(bible, errs.join('; '));
-    style = { ...style, props: again.props, ornaments: again.ornaments };
+    style = { ...style, props: again.props, ornaments: again.ornaments, rides: again.rides, furniture: again.furniture, rooms: again.rooms };
   }
 
   // Environments: the Cartographer writes them as rewrite programs (and optional new stamp shapes, T779); the kernel test-runs each one.
@@ -743,7 +778,7 @@ async function bornGenesis(
   const cast = await c.ask<{ modules: Array<{ type?: string; request?: string }> }>(
     'narrator',
     'genesis.cast',
-    `Choose the first inhabitants and the first things of «${bible.title}»: 5 npcs very different from each other (at least 3 people of different trades, ages and genders, and 1 animal; none the same as another), 5 objects that stand in the world (at least 3 pieces of furniture or containers, as its age has them: bed, cupboard, chest, workbench…, and 1-2 outdoor things to do something with: well, altar, bonfire, booth, vending machine…), 2 special tools${themeOfText(theme) ? '' : ', 2 vehicles its people ride and steer, as its age has them (type object: a cart, a boat, a bicycle, a scooter…; never what runs on rails or flies)'} ("type": npc, object, item). For each one a one-sentence request for the Forge, consistent with the bible.${breath ? ' In this world bodies count their breath: include breathing gear or an air/oxygen station among the things or tools.' : ''}${geography === 'void' ? ' The kernel already docks capsules at station and asteroid landings; you may still ask for a shuttle or space gear fitting the world. For local plants, food or alien creatures, use original words of this world rather than plain terrestrial names.' : ''}${brought?.cast.length ? ` These already have their look: ${listed(brought.cast, 30)}; when one fits this world, ask for it with exactly its name.` : ''}`,
+    `Choose the first inhabitants and the first things of «${bible.title}»: 5 npcs very different from each other (at least 3 people of different trades, ages and genders, and 1 animal; none the same as another), 5 objects that stand in the world (at least 3 pieces of furniture or containers, as its age has them: bed, cupboard, chest, workbench…, and 1-2 outdoor things to do something with: well, altar, bonfire, booth, vending machine…), 2 special tools${themeOfText(theme) || own.rides ? '' : ', 2 vehicles its people ride and steer, as its age has them (type object: a cart, a boat, a bicycle, a scooter…; never what runs on rails or flies)'} ("type": npc, object, item). For each one a one-sentence request for the Forge, consistent with the bible.${breath ? ' In this world bodies count their breath: include breathing gear or an air/oxygen station among the things or tools.' : ''}${geography === 'void' ? ' The kernel already docks capsules at station and asteroid landings; you may still ask for a shuttle or space gear fitting the world. For local plants, food or alien creatures, use original words of this world rather than plain terrestrial names.' : ''}${brought?.cast.length ? ` These already have their look: ${listed(brought.cast, 30)}; when one fits this world, ask for it with exactly its name.` : ''}`,
     CAST_SCHEMA,
     // The geography and breath for the local models only (T540, T450): offline cast of an archipelago or the void has its own things.
     { data: { bible, geography, breath } },
@@ -754,9 +789,10 @@ async function bornGenesis(
     return m?.request && (FORGE_KINDS as readonly string[]).includes(type) ? [{ type: type as ForgeKind, request: String(m.request) }] : [];
   });
   // The vehicles of its age (T678, ADR-0364): those of its theme that the cast does not ask for, the most common first; a theme written by hand
-  // asks the Narrator for two of its own (above), and the director of the library asks for the rest.
-  const rides: CastEntry[] = themeOfText(theme)
-    ? settingRides(theme, geography, ridesOf(base))
+  // asks the Narrator for two of its own (above), and the director of the library asks for the rest. Since T823 those the world just wrote, whatever its theme.
+  const catalogue: FileMap = own.rides || own.furniture ? { [SETTINGS_FILE]: writeLists(ownless, theme, own) } : ownless !== base ? { [SETTINGS_FILE]: ownless[SETTINGS_FILE] } : {};
+  const rides: CastEntry[] = themeOfText(theme) || own.rides
+    ? settingRides(theme, geography, ridesOf({ ...base, ...catalogue }))
         .filter((r) => !moduli.some((m) => m.type === 'object' && asksRide(r, m.request, worldMedia(geography))))
         .slice(0, GENESIS_RIDES)
         .map((r) => ({ type: 'object', request: r.request }))
@@ -769,6 +805,7 @@ async function bornGenesis(
     'world/style.md': styleMarkdown(style) + '\n',
     ...(props ? { [PROPS_FILE]: writeWorldProps(props) } : {}),
     ...(ornaments ? { [ORNAMENTS_FILE]: writeWorldOrnaments(ornaments) } : {}),
+    ...catalogue,
     'prompts/theme.md': theme.trim() + '\n',
   };
   const terrainPath = 'modules/world.terrain/manifest.json';
@@ -802,7 +839,7 @@ async function bornGenesis(
     sm.stamps = { ...(sm.stamps ?? {}), ...addedStamps };
     files[stampsPath] = JSON.stringify(sm, null, 2) + '\n';
   }
-  return { files, cast: [...moduli.slice(0, 14), ...rides], wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}), ...(propsMissing ? { propsMissing } : {}), ...(ornamentsMissing ? { ornamentsMissing } : {}) };
+  return { files, cast: [...moduli.slice(0, 14), ...rides], wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}), ...(propsMissing ? { propsMissing } : {}), ...(ornamentsMissing ? { ornamentsMissing } : {}), ...(listsMissing ? { listsMissing } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the strata (T478)

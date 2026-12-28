@@ -1,4 +1,4 @@
--- The traffic (T839, ADR-0460): along the roads near who plays go a few of the vehicles of this world, each with somebody at its controls, and along the main
+-- The traffic (T839, ADR-0461): along the roads near who plays go a few of the vehicles of this world, each with somebody at its controls, and along the main
 -- roads what carries people from stop to stop by the hour. Nothing here runs at every tick: the kernel drives (`world.net_drive`: in its lane, round what stands
 -- there, behind who is before it, before who crosses), and a vehicle is heard of when it comes near the end of its way, where whoever drives has to decide.
 --
