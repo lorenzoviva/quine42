@@ -585,7 +585,8 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.names': { prompt: 6800, prefix: 3800, output: 1900, measured: true },
   'library.people': { prompt: 11370, prefix: 8600, output: 4620, measured: true },
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
-  'library.props': { prompt: 4700, prefix: 1700, output: 2800 },
+  // T834; with the signs of the houses (T836) and the vehicles, the furniture and the rooms (T823), as a world born before asks them all: 3 290 tokens of answer measured with Opus on a copy of neapolis.
+  'library.props': { prompt: 6500, prefix: 1700, output: 3300 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
   /** T795: the Cartographer's role, the guide of the family, the world's lists and the example (36 000 characters on the seed, 3.5 a token), the answer a program and its voice with its thinking; reckoned, no real call. */
   'library.precinct': { prompt: 10300, prefix: 8300, output: 3200 },

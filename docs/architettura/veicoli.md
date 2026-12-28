@@ -93,15 +93,15 @@
   su una sella presa).
 - **I mezzi della sua ambientazione e i parcheggiati** (ADR-0364, T678, kernel 0.13.46): nella run 4 della beta ogni libreria aveva 0-1 veicoli
   (`neapolis` lo slittino) e il compositore ne metteva uno in metà degli abitati. **I mezzi di un'ambientazione** (`src/kernel/rides.ts`,
-  puro; i dati in `world.settings → rides`, ADR-0443: un universo ha i suoi, il seme è il ripiego): `SETTING_RIDES` per ognuno dei sette temi della Genesi (moderno: motorino, moto, bicicletta, utilitaria, barca; medievale: carretto,
+  puro; i dati in `world.settings → rides`, ADR-0443: ogni universo ha i suoi, scritti dall'Artista alla Genesi, ADR-0460; il seme è il punto di partenza e il ripiego): `SETTING_RIDES` per ognuno dei sette temi della Genesi (moderno: motorino, moto, bicicletta, utilitaria, barca; medievale: carretto,
   carro, barca; steampunk: carrozza, velocipede, carretto, battello; futuristico: scooter, moto, taxi, motoscafo; western: carro, calesse,
-  diligenza, barca; pirati: scialuppa, gozzo, carretto; spazio: navetta, solo nel vuoto, e rover), al più `RIDES_FLOOR` (5), mai su rotaia (ciò che corre su una linea lo dice il suo tipo di rete, ADR-0420) né
+  diligenza, barca; pirati: scialuppa, gozzo, carretto; spazio: navetta, solo nel vuoto, e rover), al più `RIDES_FLOOR` (6), uno solo con `line`, che porta la gente lungo le strade maestre, mai su rotaia (ciò che corre su una linea lo dice il suo tipo di rete, ADR-0420) né
   in volo; un tema scritto a mano `own-land` e `own-water`, che il Narratore nomina (`settingRides`, `Kernel.settingRides`). Ognuno ha la
   richiesta alla Fucina, che comincia col nome del mezzo nella lingua del mondo (anche i modelli locali lo chiamano così e gli danno
   `vehicle`: le parole nuove `velocipede`, `rover`, `fuoristrada` in `IT_HEADS` ed `EN_WORDS`), e le parole che lo riconoscono nelle prime
   parole del nome di un veicolo del Concilio dello stesso mezzo (`isRide`, `ridesLacking`). **La Genesi**: con un tema dell'elenco il kernel
-  aggiunge al cast i primi `GENESIS_RIDES` (3) che il cast non chiede già (`asksRide`, `planGenesis`); con un tema scritto a mano il prompt
-  del cast chiede due mezzi del suo tempo. **L'arricchimento**: il genere `rides` del direttore della libreria (`LibraryState.rides`,
+  aggiunge al cast i primi `GENESIS_RIDES` (3) che il cast non chiede già (`asksRide`, `planGenesis`); con un tema scritto a mano anche,
+  se l'Artista ne ha scritto i mezzi; se no il prompt del cast ne chiede due del suo tempo. **L'arricchimento**: il genere `rides` del direttore della libreria (`LibraryState.rides`,
   `ridesWanted` alla manopola `entities`, `ridesLacking`), una mancanza per mezzo nell'ordine dell'ambientazione, prima delle cose;
   `Kernel.growRides` con la Fucina (`forge.concept`, `rhythmLeft('rides')` entro `ai.maxForges`), vera solo se arriva un veicolo; il generatore
   (`--rigenera libreria`) senza tetto. **Quanti in un luogo** (`ridesWanted` in `compose.ts`): uno dove la gente vive, in un porto e sulle

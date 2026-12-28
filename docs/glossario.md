@@ -749,7 +749,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: i veicoli che la gente di un mondo usa, come il suo tempo li ha: per ognuno dei sette temi della Genesi un elenco (la città moderna motorino, moto, bicicletta, utilitaria, barca; il medioevo carretto, carro, barca…), per un tema scritto a mano uno suo su terra e uno sull'acqua. La Genesi chiede alla Fucina i primi tre che il cast non chiede, l'arricchimento della libreria quelli che una libreria di prima non ha; il compositore li parcheggia dove la gente vive (T678, ADR-0364).
 - **Dove vive**: `universe/modules/world.settings/manifest.json` (`rides`, dal T778), `src/kernel/rides.ts`, `src/kernel/settingsdata.ts`, `src/kernel/library.ts`, `src/kernel/agents/genesis.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `parco veicoli`, `flotta` (un mondo non ha una flotta: ha i mezzi del suo tempo), `mezzi d'epoca`
-- **Fermo**: `rides` in `world.settings` con `key`, `medium`, `request`, `words` e la chiave `own`; niente sul filo: le chiavi (`scooter`, `cart`…) anche nelle mancanze della libreria.
+- **Fermo**: `rides` in `world.settings` con `key`, `medium`, `request`, `words`, `line` e la chiave `own`; niente sul filo: le chiavi (`scooter`, `cart`…) anche nelle mancanze della libreria.
 
 ### Mobili per funzione
 - **Inglese**: `FURNITURE_KINDS`, `FurnitureKind`, `FurnitureSpec`, `Furnishing`, `furnishingOf`, `wantedFurniture`, `furnitureLacking`, `essentials`, `FURNITURE_PIECE`, `ForgePiece`, `growFurniture`, `completeUseRules`, il genere `furniture` della libreria
@@ -757,6 +757,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `universe/modules/world.settings/manifest.json` (`furniture`, `rooms`, dal T778), `src/kernel/furniture.ts`, `src/kernel/settingsdata.ts`, `src/kernel/complexinterior.ts`, `src/kernel/library.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `arredamento` per il genere (è ciò che le regole fanno), `mobilio`
 - **Fermo**: `role: "furniture"` nei manifest dei mobili forgiati; `furniture` e `rooms` in `world.settings`; le chiavi (`table`, `chair`…) anche nelle mancanze della libreria e nei passi del generatore (`libreria:furniture:table`).
+
+### Elenco intero
+- **Inglese**: `whole`, `WHOLE_FIELDS`, `wholeOf`, `ownLists`, `OwnLists`, `listsOf`, `writeLists`, `takeLists`, `ListsStart`
+- **Definizione**: un elenco di `world.settings` (i mezzi, i mobili, le stanze) che un universo ha per intero di suo: niente del seme vi si aggiunge, né quando si legge né quando l'universo si apre, così ciò che quel mondo non ha non torna. Lo scrive l'Artista, come differenza dall'elenco del tema (T823, ADR-0460).
+- **Dove vive**: `src/kernel/settingsdata.ts`, `src/kernel/agents/ownlists.ts`, `src/kernel/universes.ts`, `src/session/files.ts`
+- **Da non usare**: `elenco completo`, `catalogo proprio`
+- **Fermo**: il campo `whole` di `world.settings` coi valori `rides`, `furniture`, `rooms`; la mancanza `props:lists`.
 
 ### Ormeggio
 - **Inglese**: `berths`, `atBerth`, `leaveBerth`, `placeVehicle`, `vehicleSpot`, `parkingGround`, `MAX_PARKED`, `parkedCount`
