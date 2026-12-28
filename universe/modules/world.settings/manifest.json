@@ -175,7 +175,7 @@
         "key": "coach",
         "medium": "land",
         "line": true,
-        "request": "diligenza coperta tirata da un cavallo, con due panche dentro e il cocchiere a cassetta, che va da un borgo all’altro e prende su chi aspetta",
+        "request": "diligenza dei borghi, chiusa e alta sulle ruote, con due panche dentro e il posto di chi la guida davanti, che passa a orario per le strade maestre",
         "words": { "it": { "words": ["diligenza", "diligenze"] }, "en": { "words": ["coach", "coaches", "stagecoach", "stagecoaches"] } }
       }
     ],
@@ -205,7 +205,7 @@
         "key": "omnibus",
         "medium": "land",
         "line": true,
-        "request": "omnibus della Compagnia, lungo, coi finestrini tutt’attorno e i sedili di legno in fila, che passa a orario per le strade maestre",
+        "request": "omnibus della Compagnia, lungo e alto sulle ruote, coi finestrini tutt’attorno e i sedili di legno in fila, che passa a orario per le strade maestre",
         "words": { "it": { "words": ["omnibus"] }, "en": { "words": ["omnibus", "omnibuses"] } }
       },
       {

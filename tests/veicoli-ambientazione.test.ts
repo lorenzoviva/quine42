@@ -25,6 +25,7 @@ import { leggiUniverso } from '../lab/banco/universi-cloud/strumenti/carica';
 import { libraryRoundSteps } from '../src/kernel/libraryround';
 import { LIBRARY_STEP } from '../src/kernel/deferred';
 import { parseArgs } from '../tools/generazione/genera';
+import { withNets } from './reti-luoghi-criteri';
 
 const theme = (id: string) => WORLD_THEMES.find((t) => t.id === id)!.text;
 
@@ -37,10 +38,10 @@ describe('i mezzi di un’ambientazione (T678)', () => {
       // What the Forge is asked begins with a noun the kernel knows for a vehicle of that medium: even the local models name it so.
       for (const r of rides) expect(vehicleMediumIn(r.request, [], ['water', 'land', 'void']), `${t.id} ${r.key}`).toBe(r.medium);
     }
-    expect(settingRides(theme('moderno'), 'continent').map((r) => r.key)).toEqual(['scooter', 'motorbike', 'bicycle', 'car', 'boat']);
-    expect(settingRides(theme('medievale'), 'continent').map((r) => r.key)).toEqual(['cart', 'wagon', 'boat']);
+    expect(settingRides(theme('moderno'), 'continent').map((r) => r.key)).toEqual(['scooter', 'motorbike', 'bicycle', 'car', 'bus', 'boat']);
+    expect(settingRides(theme('medievale'), 'continent').map((r) => r.key)).toEqual(['cart', 'wagon', 'boat', 'coach']);
     // The seed's world (no theme of its own) is the medieval one; the void only in a world of the void.
-    expect(settingRides(undefined, 'continent').map((r) => r.key)).toEqual(['cart', 'wagon', 'boat']);
+    expect(settingRides(undefined, 'continent').map((r) => r.key)).toEqual(['cart', 'wagon', 'boat', 'coach']);
     expect(settingRides(theme('space'), 'continent').map((r) => r.key)).toEqual(['rover']);
     expect(settingRides(theme('space'), 'void').map((r) => r.key)).toEqual(['shuttle', 'rover']);
     expect(settingRides('un regno di pastori sulle colline', 'continent').map((r) => r.key)).toEqual(['own-land', 'own-water']);
@@ -55,7 +56,7 @@ describe('i mezzi di un’ambientazione (T678)', () => {
       // A boat on land is not one; a motorbike's model is no motorbike (the library would not have it as a vehicle).
       { name: 'Barca', medium: 'land' as const },
     ];
-    expect(ridesLacking(modern, lib)).toEqual(['bicycle', 'car', 'boat']);
+    expect(ridesLacking(modern, lib)).toEqual(['bicycle', 'car', 'bus', 'boat']);
     expect(isRide(modern.find((r) => r.key === 'car')!, { name: 'Utilitaria bianca parcheggiata', medium: 'land' })).toBe(true);
     expect(isRide(modern.find((r) => r.key === 'scooter')!, { name: 'Motocicletta', medium: 'land' })).toBe(false);
     // A theme written by hand: any vehicle of the medium.
@@ -244,7 +245,7 @@ describe('la Genesi chiede i mezzi del suo tempo (T678)', () => {
     expect(rides.every((m) => m.manifest.vehicle!.medium === 'land' && m.manifest.origin === 'genesi')).toBe(true);
     expect(rides.length).toBe(GENESIS_RIDES);
     const state = k.libraryState();
-    expect(state).toMatchObject({ rides: 3, ridesWanted: 5, ridesLacking: ['car', 'boat'] });
+    expect(state).toMatchObject({ rides: 3, ridesWanted: 6, ridesLacking: ['car', 'bus', 'boat'] });
   }, 240_000);
 });
 
@@ -254,18 +255,23 @@ class Queue extends MockAiModels {
 }
 
 describe('dove si lascia un mezzo in città', () => {
-  it('mai sui binari né sulla banchina di una sede, anche se la via del tram è una strada (T743)', async () => {
-    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+  it('mai sui binari né sulla banchina di una sede, anche se la via del tram è una strada (T743); né su una strada maestra, dove si passa (T839), se non dove ha i suoi posti', async () => {
+    const k = await Kernel.boot({ files: withNets(bundledFiles as Record<string, string>, ['net.road', 'net.street']), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
     const S = k.config.chunkSize;
-    const strips = new Uint8Array(S * S);
-    const at = { road: 5 * S + 5, track: 6 * S + 5, platform: 7 * S + 5 };
+    const strips = new Uint8Array(S * S), net = new Uint8Array(S * S).fill(1);
+    const at = { road: 5 * S + 5, track: 6 * S + 5, platform: 7 * S + 5, main: 9 * S + 5, verge: 10 * S + 5, lay: 11 * S + 5 };
     strips[at.road] = STRIPS.indexOf('roadway') + 1;
     strips[at.track] = STRIPS.indexOf('track') + 1;
     strips[at.platform] = STRIPS.indexOf('platform') + 1;
-    const ch = { cx: 50, cy: 50, key: '50,50', lots: [], seat: { held: new Set(Object.values(at)), strips } };
+    strips[at.main] = STRIPS.indexOf('roadway') + 1;
+    strips[at.verge] = STRIPS.indexOf('verge') + 1;
+    strips[at.lay] = STRIPS.indexOf('parking') + 1;
+    net[at.main] = net[at.verge] = net[at.lay] = 2;
+    const ch = { cx: 50, cy: 50, key: '50,50', lots: [], seat: { held: new Set(Object.values(at)), strips, net, nets: ['net.street', 'net.road'] } };
     const ground = (k as unknown as { parkingGround(c: typeof ch, spec: { medium: string }, code: () => string): { taken(c: number, r: number): boolean } }).parkingGround(ch, { medium: 'land' }, () => 'p');
     const taken = (i: number) => ground.taken(i % S, Math.floor(i / S));
     expect([taken(at.road), taken(at.track), taken(at.platform)]).toEqual([false, true, true]);
+    expect([taken(at.main), taken(at.verge), taken(at.lay)]).toEqual([true, true, false]);
   });
 });
 
@@ -275,15 +281,17 @@ describe('il generatore chiede solo i mezzi (T678, --rigenera libreria --generi 
     expect(parseArgs(['neapolis', '--rigenera', 'libreria', '--generi', 'veicoli'], 'H:/x')).toMatch(/generi: uno o più/);
     expect(parseArgs(['neapolis', '--rigenera', 'modelli', '--generi', 'rides'], 'H:/x')).toMatch(/opzione sconosciuta/);
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new Queue() });
-    expect(k.libraryState()).toMatchObject({ rides: 0, ridesWanted: 3, ridesLacking: ['cart', 'wagon', 'boat'] });
+    expect(k.libraryState()).toMatchObject({ rides: 0, ridesWanted: 4, ridesLacking: ['cart', 'wagon', 'boat', 'coach'] });
     const ids: string[] = [];
     for await (const s of libraryRoundSteps(k, { genres: ['rides'] }, new Set())) {
       ids.push(s.id);
       expect(await s.run()).toBe(true);
     }
-    expect(ids).toEqual([`${LIBRARY_STEP}rides:cart`, `${LIBRARY_STEP}rides:wagon`, `${LIBRARY_STEP}rides:boat`]);
-    expect(k.libraryState()).toMatchObject({ rides: 3, ridesLacking: [] });
+    expect(ids).toEqual([`${LIBRARY_STEP}rides:cart`, `${LIBRARY_STEP}rides:wagon`, `${LIBRARY_STEP}rides:boat`, `${LIBRARY_STEP}rides:coach`]);
+    expect(k.libraryState()).toMatchObject({ rides: 4, ridesLacking: [] });
     const made = [...k.modules.values()].filter((m) => m.manifest.vehicle && COUNCIL_ORIGINS.has(m.manifest.origin ?? ''));
-    expect(made.map((m) => `${m.manifest.name} ${m.manifest.vehicle!.medium}`).sort()).toEqual(['Barca water', 'Carretto land', 'Carro land']);
+    expect(made.map((m) => `${m.manifest.name} ${m.manifest.vehicle!.medium}`).sort()).toEqual(['Barca water', 'Carretto land', 'Carro land', 'Diligenza land']);
+    // What carries people along the main roads is one of the world's own from now on (T839), no more the seed's.
+    expect((k as unknown as { lineRide(): string | undefined }).lineRide()).toBe(made.find((m) => m.manifest.name === 'Diligenza')!.manifest.id);
   }, 240_000);
 });

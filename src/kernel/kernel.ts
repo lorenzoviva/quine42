@@ -21806,8 +21806,10 @@ export class Kernel {
     }
     const b = land ? ch.blockLot : undefined;
     if (b) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) taken.add(c + r * S);
-    // Nor on the rails or the platform of a seat (T743): a tram's street is a road, and a moped was left on its track.
-    if (land && ch.seat) for (const i of ch.seat.held) if (NO_PARKING.has(STRIPS[ch.seat.strips[i] - 1])) taken.add(i);
+    // Nor on the rails or the platform of a seat (T743): a tram's street is a road, and a moped was left on its track. Nor on a road from ward to ward (T839), but on what it has for that:
+    // whoever goes far goes there, and the line, which fills its lane.
+    const main = new Set(land && ch.seat ? this.netKinds().filter((k) => k.route === 'wards').map((k) => ch.seat!.nets.indexOf(k.id) + 1) : []);
+    if (land && ch.seat) for (const i of ch.seat.held) if (NO_PARKING.has(STRIPS[ch.seat.strips[i] - 1]) || (ch.seat.net[i] > 0 && main.has(ch.seat.net[i]) && STRIPS[ch.seat.strips[i] - 1] !== 'parking')) taken.add(i);
     const x0 = ch.cx * S, y0 = ch.cy * S;
     for (const id of this.ecs.query('pos')) {
       const p = this.ecs.get(id, 'pos');
@@ -31980,7 +31982,8 @@ export class Kernel {
           paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid && !isCrossingTerrain(this.palette[c])),
           paletteNames: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid && !isCrossingTerrain(this.palette[c])).map((c) => this.palette[c].name),
           permissive,
-          existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name),
+          // Not what of the seed's stands on its spot until this world has its own (T839): its own bus is no double of that.
+          existingNames: [...this.modules.values()].filter((m) => (m.manifest.kind === 'entity' || m.manifest.kind === 'item') && !keptExample(m.manifest)).map((m) => m.manifest.name),
           media: this.media(),
           landcraft: landcraftIn(this.files),
           ...(takeable !== undefined ? { takeable } : {}),

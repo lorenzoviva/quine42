@@ -282,6 +282,9 @@ interface Ride {
   /** How far along its way it goes back to, to let by whom it stands face to face with (tiles); until when it does not try again, somebody being behind it. */
   back?: number;
   shutBehind?: number;
+  /** For how long more it waits for who is behind it to make room (seconds); until when it does not go on again, having made room for another. */
+  behind?: number;
+  stay?: number;
   /** Until when it does not look again for a way that lets another by: there was none; when it looks again for any way out. */
   firm?: number;
   tied?: number;
@@ -567,6 +570,7 @@ export class WheelRides {
     if (!c || (r.s === 0 && now < way.from)) return this.stand(r, got);
     if (now >= r.look || r.look - now > 2 * RIDE.look) this.lookAhead(r, got, now);
     if (r.back !== undefined) return this.backs(r, got, c, dt);
+    if (now < (r.stay ?? 0)) return this.stand(r, got);
     const on = r.ways[1], next = way.ask.service || !on || on.ask.stand > 0 || now < on.from ? undefined : on, left = c.len - r.s, then = next?.course ? Math.min(next.course.most[0], next.ask.speed) : 0;
     const stopIn = (d: number, at = 0) => Math.sqrt(at * at + 2 * COURSE.brake * Math.max(0, d));
     const want = Math.min(way.ask.speed, got.spec.speed, courseMost(c, r.s), stopIn(left, then), stopIn(r.gap));
@@ -591,25 +595,33 @@ export class WheelRides {
     return { id: r.id, from, to: got.pose };
   }
 
-  /** Back along the way it came, slowly, as far as it takes to let another by; never onto who is behind it, for whom it stops there. */
+  /** Back along the way it came, slowly, as far as it takes to let another by; never onto who is behind it: another of them goes back too, for anybody else it stops there. */
   private backs(r: Ride, got: Rolling, c: Course, dt: number): RideMove | undefined {
-    const ds = Math.min(r.s - r.back!, RIDE.astern * dt), to = coursePose(c, r.s - ds), behind = coursePose(c, Math.max(0, r.s - ds - RIDE.room));
-    const free =
-      ds > 1e-6 &&
-      !this.walkers.some((w) => awayFrom(got.box, behind, w.x, w.y) < w.r + RIDE.beside) &&
-      ![...this.here].some(([id, v]) => id !== r.id && hullsMeet(got.box, behind, v.box, v.pose, RIDE.apart) && !hullsMeet(got.box, got.pose, v.box, v.pose, RIDE.apart)) &&
-      !this.wouldHit(r, got, to);
+    const left = r.s - r.back!, ds = Math.min(left, RIDE.astern * dt), to = coursePose(c, r.s - ds), behind = coursePose(c, Math.max(0, r.s - ds - RIDE.room));
+    const near = [...this.here].filter(([id, v]) => id !== r.id && hullsMeet(got.box, behind, v.box, v.pose, RIDE.apart) && !hullsMeet(got.box, got.pose, v.box, v.pose, RIDE.apart)).map(([id]) => id);
+    const free = ds > 1e-6 && !near.length && !this.walkers.some((w) => awayFrom(got.box, behind, w.x, w.y) < w.r + RIDE.beside) && !this.wouldHit(r, got, to);
     if (!free) {
+      if (ds > 1e-6 && near.length && (r.behind ??= RIDE.patience) > 0 && near.every((id) => this.makesRoom(this.rides.get(id)!, left + RIDE.room))) return (r.behind -= dt), this.stand(r, got);
       // Somebody is behind it: it is still in the way, and lets nobody by.
       if (ds > 1e-6) (r.shutBehind = this.world.now() + RIDE.patience), (r.lets = undefined);
-      (r.back = undefined), (r.look = -Infinity);
+      (r.back = undefined), (r.behind = undefined), (r.look = -Infinity);
       return this.stand(r, got);
     }
-    r.s -= ds;
+    (r.behind = undefined), (r.s -= ds);
     const from = got.pose;
     got.pose = { x: to.x, y: to.y, heading: to.heading };
     this.world.put(r.id, got.pose, to.back ? RIDE.astern : -RIDE.astern, turnBetween(from.heading, to.heading) / dt);
     return { id: r.id, from, to: got.pose };
+  }
+
+  /** One that is behind another that has to go back goes back too, so far, and then stands there for a while. Whether it can, or does already. */
+  private makesRoom(r: Ride, tiles: number): boolean {
+    if (r.back !== undefined || r.v > 0.05) return true;
+    const all = r.s + (r.trail?.len ?? 0), so = Math.min(tiles, all);
+    if (r.open || !r.ways.length || so < 0.5 || (r.shutBehind ?? 0) > this.world.now()) return false;
+    this.goesBack(r, { tiles: so, past: so > r.s });
+    r.stay = this.world.now() + RIDE.lets / 2;
+    return true;
   }
 
   /** At the end of a way: on along the next, or it stands there. */

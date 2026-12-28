@@ -191,7 +191,7 @@ describe('la Genesi e il direttore della libreria la chiedono (T770)', () => {
     const land = [...k.modules.values()].filter((m) => m.manifest.vehicle && m.manifest.vehicle.medium !== 'rail' && COUNCIL_ORIGINS.has(m.manifest.origin ?? ''));
     expect(land).toHaveLength(GENESIS_RIDES);
     // They take no place among the vehicles of the setting, and nothing more is lacking on the rails.
-    expect(k.libraryState()).toMatchObject({ rides: GENESIS_RIDES, ridesLacking: ['car', 'boat'] });
+    expect(k.libraryState()).toMatchObject({ rides: GENESIS_RIDES, ridesLacking: ['car', 'bus', 'boat'] });
     expect(k.libraryState().linesLacking).toBeUndefined();
     expect(k.faults.list()).toEqual([]);
   }, 300_000);

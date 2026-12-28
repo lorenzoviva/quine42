@@ -84,7 +84,7 @@ export interface Course {
  * The numbers of a course: how finely it is made (`step`) and its line looked at (`look`, tiles), how far aside of its lane it goes round something (`aside`) and how much for each tile on, rather gently (`slant`; `gentle`, where it makes way for another), what a
  * place over the sidewalk costs it (`kerb`, against a tile aside of its lane) and one in the way of who comes toward it (`other`), how much wider than its hull it looks for room (`room`; `hair`, what the eighths of a tile may hide), the shortest stretch of a line that is one (`near`), how round it takes a
  * corner, one try after another (`wide`, against its tightest curve: a wider one swings its bow out less, and begins sooner), how many times its way aside is smoothed
- * (`hand`), how much of the hold of its wheels it takes in a curve (`ease`), how it brakes for one (`brake`, tiles a second squared); how many poses are tried for one (`poses`) and how many
+ * (`hand`), how much nearer it looks where that is not close enough to it (`eyes`), how much of the hold of its wheels it takes in a curve (`ease`), how it brakes for one (`brake`, tiles a second squared); how many poses are tried for one (`poses`) and how many
  * between two rests (`slice`); how far back from the end of its way a vehicle comes about, how finely that is looked for (`about`, `every`), and the turns of its bow each part of a turn in
  * three takes (`thirds`, radians).
  */
@@ -101,6 +101,7 @@ export const COURSE = {
   near: 0.4,
   wide: [1.35, 2.2, 3.4, 1],
   hand: 14,
+  eyes: 0.45,
   ease: 0.55,
   brake: 3,
   poses: 20_000,
@@ -320,9 +321,9 @@ interface Track {
   back: number[];
 }
 
-/** An axle steered along points (a tile or less apart), from where it is and as its bow points: toward the point a little ahead, no tighter than it may. */
-function steered(points: readonly Point[], from: VehiclePose, roller: Roller): Track {
-  const ds = COURSE.step, ahead = Math.max(1, Math.min(2.2, roller.length * 0.3)), most = 1 / roller.tight;
+/** An axle steered along points (a tile or less apart), from where it is and as its bow points: toward the point a little ahead (`eyes` of what its length says: nearer, it keeps closer to them), no tighter than it may. */
+function steered(points: readonly Point[], from: VehiclePose, roller: Roller, eyes: number): Track {
+  const ds = COURSE.step, ahead = Math.max(0.75, Math.min(2.2, Math.max(1, roller.length * 0.3)) * eyes), most = 1 / roller.tight;
   const n = points.length, long: number[] = [0];
   for (let i = 1; i < n; i++) long.push(long[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
   const total = long[n - 1], last = Math.max(1, n - 1);
@@ -451,8 +452,8 @@ function* onward(o: CourseAsk, me: VehiclePose, spots: readonly Spot[], off: num
     for (const grow of COURSE.room) {
       const ways = yield* aside(spots, roller, o, grow, slant, off);
       if (!ways) break;
-      for (const e of [ways.smooth, ways.plain]) {
-        const t = steered(spots.map((s, i): Point => [s.x - Math.cos(s.h) * e[i], s.y + Math.sin(s.h) * e[i]]), me, roller);
+      for (const [e, eyes] of [[ways.smooth, 1], [ways.plain, 1], [ways.smooth, COURSE.eyes], [ways.plain, COURSE.eyes]] as const) {
+        const t = steered(spots.map((s, i): Point => [s.x - Math.cos(s.h) * e[i], s.y + Math.sin(s.h) * e[i]]), me, roller, eyes);
         if (!(yield* standsAlong(t, roller, clear, 2))) continue;
         const c = courseOf(t, roller, o.spec);
         if (!o.takes || o.takes(c)) return c;
