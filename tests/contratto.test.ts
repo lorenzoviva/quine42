@@ -146,7 +146,9 @@ const proofId = (file: string): string => file.split('/')[2];
 async function bootWithProofs(): Promise<Kernel> {
   const files: FileMap = { ...bundledFiles };
   for (const f of PROOFS) {
-    files[`modules/${proofId(f)}/manifest.json`] = JSON.stringify({ id: proofId(f), name: 'Prova del Contratto', kind: 'system', logic: 'logic.lua', order: 99 });
+    // A proof that must be something else than a system (an item, whose things it writes the data of) brings its own manifest.
+    const own = f.replace(/logic.lua$/, 'manifest.json');
+    files[`modules/${proofId(f)}/manifest.json`] = fs.existsSync(path.join(ROOT, own)) ? read(own) : JSON.stringify({ id: proofId(f), name: 'Prova del Contratto', kind: 'system', logic: 'logic.lua', order: 99 });
     files[`modules/${proofId(f)}/logic.lua`] = read(f);
   }
   const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });

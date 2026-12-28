@@ -151,9 +151,15 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 |---|---|---|---|---|
 | `world.open(id)` | `true` or `false` | Ingegnere | 0.1 | — |
 | `world.make_container(id, capacity, loot)` | `true` or `false` | Ingegnere | 0.1 | capacity 1-16 |
+| `world.lock(id, shut)` | `true`, or `false` when it is no container, or another module's | Ingegnere | 0.14 | — |
+| `world.locked(id)` | `true` or `false` | Ingegnere | 0.14 | — |
 | `inventory.add(id, item, n)` | how many went in | Ingegnere | 0.1 | — |
 | `inventory.remove(id, item, n)` | how many came out | Ingegnere | 0.1 | — |
 | `inventory.count(id, item)` | how many there are | Ingegnere | 0.1 | — |
+| `inventory.list(id)` | a list of `{slot=, item=, count=, data=, held=, bag=}` | Ingegnere | 0.14 | — |
+| `inventory.data(id, slot)` | a table, or `nil` | Ingegnere | 0.14 | — |
+| `inventory.set_data(id, slot, data, {bar=, word=})` | `true`, or `false, why` | Ingegnere | 0.14 | 256 characters written as JSON, 32 a tick for a module |
+| `inventory.move(from, slot, to, n)` | how many moved | Ingegnere | 0.14 | — |
 | `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
 | `items.def(id)` | `{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
@@ -290,7 +296,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `lib.pick(list, r)` | one of the list, `nil` when it is empty | Ingegnere | 0.14 | — |
 | `lib.contents(bag)` | a list of `{item=, count=}` | Ingegnere | 0.14 | — |
 
-108 funzioni in 9 tabelle, 107 per l'Ingegnere.
+114 funzioni in 9 tabelle, 113 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### La moneta del mondo
@@ -397,8 +403,8 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 | `M.on_spawn(id)` | Ingegnere | ogni modulo | 0.1 | When the entity is born. |
 | `M.on_act(id, user, action)` | Ingegnere | ogni modulo | 0.1 | When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`. |
 | `M.on_interact(id, user)` | Ingegnere | ogni modulo | 0.1 | For things with a single interaction: return the text to show. |
-| `M.on_use(user, item)` | Ingegnere | ogni modulo | 0.1 | When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`. |
-| `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. Where they point is `input.aim(user)`. |
+| `M.on_use(user, item, slot)` | Ingegnere | ogni modulo | 0.1 | When the wanderer uses the tool from the inventory: return the text. `slot` is its place, for `inventory.data(user, slot)`. To consume it: `inventory.remove(user, item, 1)`. |
+| `M.on_action(user, target, item, slot)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`, `slot` the place of the tool. Return the text. Where they point is `input.aim(user)`. |
 | `M.on_slot(user, slot, item, panel)` | Ingegnere | a module with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
 | `M.on_ui(user, action, value, ctx)` | Ingegnere | a module with a panel | 0.1 | When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing. |
 | `M.on_return(place, elapsed)` | Ingegnere | ogni modulo | 0.1 | When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running). |
@@ -410,7 +416,7 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 | `M.sample_climate(x0, y0, packed, seed)` | generatore | the module of the terrain | 0.13 | A row of the climate sampled far apart, for the sheets of the hydrography. |
 | `M.apply(target, user, effect, x, y)` | moduli `core.*` | `core.effects` | 0.1 | Applies an effect of the closed set; `x`, `y` where it happens when there is no target. Returns a sentence, or nil. |
 | `M.handles(type)` | moduli `core.*` | `core.effects` | 0.1 | Whether the module applies an effect of that type: the kernel asks before applying, and an effect nobody applies is a fault. |
-| `M.use(user, item)` | moduli `core.*` | `core.items` | 0.1 | The use of an item that has no code of its own: its effects as data. |
+| `M.use(user, item, slot)` | moduli `core.*` | `core.items` | 0.1 | The use of an item that has no code of its own: its effects as data. |
 
 Un hook riceve al più 5 argomenti.
 <!-- /contratto:hooks -->
@@ -476,6 +482,7 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `item:taken` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, count=, x=, y=, time=}` | 0.14 | A wanderer picked up an item, or lifted a thing of the world that can be carried (`item` is then `thing:<module>`). |
 | `item:dropped` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, count=, target=, on=, x=, y=, time=}` | 0.14 | A wanderer put down an item, or a thing of the world they carried: `target` is the thing lying there now, `on` the furniture it was put on, when it was. |
 | `item:used` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, time=}` | 0.14 | A wanderer used an item from the inventory. |
+| `item:moved` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{who=, chi=, item=, from=, to=, slot=, bag=, time=}` | 0.14 | A thing of an item of the module, one with data of its own (`inventory.set_data`), went elsewhere: picked up, put down, given, stored, taken out. `from` and `to` are what had it and what has it now: a body, a container, the thing lying on the ground (then no `slot`). `inventory.data(data.to, data.slot)` reads it there; in a bag `bag` is the place of the bag. A lantern that is lit takes its light from one to the other here. |
 | `item:given` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, to=, item=, count=, time=}` | 0.14 | A wanderer gave an item to another: `target` is the body of who received it, `to` who they are. |
 | `container:opened` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, x=, y=, time=}` | 0.14 | A wanderer opened a container (`target`). |
 | `panel:opened` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{who=, chi=, panel=, target=, time=}` | 0.14 | A wanderer has a panel of the module before them, from its tab or from `ui.open`: `panel` is its id, `target` the thing it was opened from. Write now what it shows in their components. |
@@ -500,7 +507,7 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `timer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, name=, data=, who=, chi=, time=}` | 0.14 | What the module asked with `world.after` is due: `name` and `data` are what it said there (so `data.data.thing` is the thing it spoke of, by the id it has now: absent when it is gone, or its place is not here, and then there is nothing to do for it). `who` and `chi` when it was asked for a wanderer who acted and is still here: `world.say` reaches them. |
 | `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-28 eventi del kernel, 1 che il kernel ascolta dai moduli.
+29 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
 ### I richiami a tempo
@@ -793,6 +800,9 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `things.universe` | 4000 | the things the modules have put in the whole universe |
 | `things.state` | 1024 | the characters of the `state` of a thing written as JSON |
 | `things.alive` | 256 | the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn` |
+| `carried.size` | 256 | the characters of the data of one thing written as JSON: they go with it and are kept with the game |
+| `carried.word` | 24 | the characters of the `word` the bag shows of it |
+| `carried.writes` | 32 | the `inventory.set_data` of a module in a tick, those refused too: beyond, `false, "often"` and the module has the fault `module:<id>:data` |
 | `forms.changes` | 8 | the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form` |
 | `forms.reads` | 16 | the `world.form_actions` of a module in a tick |
 | `forms.shows` | 64 | the `world.form_show` of a module in a tick |
@@ -914,12 +924,12 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `structure` | `{concept, class, size, stage}` | un modulo | sì | A building as a thing of the world. |
 | `player` | `{facing, load, step}` | solo il kernel | non su un viandante | A wanderer. |
 | `hand` | — | solo il kernel | non su un viandante | What a wanderer holds. |
-| `inventory` | `{slots, equipped}` | solo il kernel | non su un viandante | What somebody carries: read it with `lib.contents` (a place of `slots` is `{item, count}`, or `nil` when empty), change it with `inventory.add` and `inventory.remove`. Two of the same item are one thing with a count: it has no data of its own. |
+| `inventory` | `{slots, equipped}` | solo il kernel | non su un viandante | What somebody carries: read it with `lib.contents` (a place of `slots` is `{item, count}`, or `nil` when empty), change it with the functions of `inventory`. What one single thing knows of itself is not here: `inventory.data`. |
 | `slots` | — | solo il kernel | non su un viandante | What sits in the panels of a wanderer: read with `ui.slot`. |
 | `module` | `{id}` | solo il kernel | mai | The module an entity is of. |
 | `chunk` | — | solo il kernel | mai | The place an entity belongs to. |
 | `carpet` | `{strength, rate, active}` | solo il kernel | mai | The carpet. |
-| `container` | `{inv, loot, filled}` | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container. |
+| `container` | `{inv, loot, filled}` | solo il kernel | mai | Made with `world.make_container` or by the `container` of the manifest, opened with `world.open`, shut with `world.lock`, read and filled with the functions of `inventory` (`inventory.list(id)`). |
 | `vehicle` | `{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` | solo il kernel | mai | A copy: ask with `world.vehicle_set`. |
 | `carrier` | `{by, lx, ly, lz, yaw, leave, trail, seat}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`. |
 | `signal` | `{x, y, expires}` | un modulo | sì | A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `expires`, the second of the world it changes at. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`. |

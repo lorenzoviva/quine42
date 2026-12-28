@@ -78,7 +78,7 @@ import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightF
 import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, saysAsMenu, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
 import { bodySeatOf, marksSeats, saysSeats, SEAT_LIMITS, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
 import { isPosture, type Posture } from '../mj/posture';
-import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AfterReason, type AskReason, type CueReason, type DriveReason, type KernelEvent, type PanelReason, type PayReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
+import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AfterReason, type AskReason, type CueReason, type DataReason, type DriveReason, type KernelEvent, type PanelReason, type PayReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -182,7 +182,8 @@ import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLack
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, promisedGreat, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
-import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, EMPTY_HANDED, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
+import { addItem, CARRY_CAPACITY, cloneInventory, countItem, HOTBAR, emptied, EMPTY_HANDED, equippedItem, isWhole, isWorn, heldIn, moveSlot, newInventory, putSlot, readInventory, removeItem, restoredInventory, restoredSlot, savedInventory, savedSlot, takeFromSlot, takeOff, thingOf, totalWeight, wholeOf, type Inventory, type PlaceSeen, type Slot } from './inventory';
+import { KEPT, keptFrom, keptOut, readData, readShow, LOCKED, type Keeps } from './itemdata';
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { DOOR_CLEAR, facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, touchesDoorZone, walkGroups, type DoorZone, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
@@ -700,6 +701,17 @@ export interface Container {
   inv: Inventory;
   loot: string;
   filled: boolean;
+  /** Its module keeps it shut (T856, ADR-0467): under a key Lua does not see, as the data of the things. */
+  [LOCKED]?: true;
+  /** The same on a client, as the server says it: a mirror has no module to ask. */
+  locked?: boolean;
+}
+
+/** What a container holds, as it stays by the origin of its thing while its place is away and in the save; `locked` (T856) the kernel's own. */
+interface KeptBox {
+  inv: Inventory;
+  filled: boolean;
+  locked?: true;
 }
 
 export interface ActionOption {
@@ -1626,7 +1638,8 @@ export class Kernel {
   // --- Host: the only surface Lua can touch ---------------------------------------------------
 
   private makeHost(): Host {
-    const inv = (id: number): Inventory | undefined => this.ecs.get(id, 'inventory');
+    // What somebody carries, or what a container holds (T856): Lua reads and fills both with the same functions.
+    const inv = (id: unknown): Inventory | undefined => this.holdOf(id);
     return {
       query: (names) => {
         let ids = this.ecs.query(...names.split(',').map((s) => s.trim()).filter(Boolean));
@@ -1828,9 +1841,19 @@ export class Kernel {
         return i ? countItem(i, item) : 0;
       },
       inv_equipped: (id) => {
-        const i = inv(id);
+        const i: Inventory | undefined = this.ecs.get(id, 'inventory');
         return (i && equippedItem(i)) ?? undefined;
       },
+      // One single thing and what it knows of itself (T856, ADR-0467): read by any module, written by its own.
+      inv_list: (id) => flat(this.heldPlaces(id)),
+      inv_data: (id, slot) => {
+        const kept = this.keeperOf(id, slot)?.[KEPT];
+        return kept && flat(kept.data);
+      },
+      inv_set_data: (id, slot, data, show) => this.writeData(id, slot, data, show),
+      inv_move: (from, slot, to, n) => this.moveHeld(from, slot, to, n),
+      lock: (id, shut) => this.lockAsked(id, shut),
+      locked: (id) => typeof id === 'number' && this.locked(id),
       item_find: (name) => this.content.byName(name)?.id,
       item_def: (id) => {
         const d = this.content.get(id);
@@ -2025,7 +2048,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'after' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue' | 'posture', reason: string): false {
+  private askedTooOften(what: 'emit' | 'after' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue' | 'posture' | 'data', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -17755,7 +17778,7 @@ export class Kernel {
       // What its containers hold stays by their origin (T514): the place makes them again as they were left, a chest and a piece alike.
       const box: Container | undefined = this.ecs.get(id, 'container');
       const origin = this.ecs.get(id, 'origin')?.key;
-      if (box?.filled && typeof origin === 'string' && !this.mirror) this.savedContainers.set(origin, { inv: clone(box.inv), filled: true });
+      if (box && typeof origin === 'string' && !this.mirror) this.keepBox(origin, box);
       this.ecs.destroy(id);
     }
     // A vehicle still at the berth its plan gave it (T487) goes with its place, which makes it again when it comes back.
@@ -17898,7 +17921,7 @@ export class Kernel {
     if (man.persona) comps.mind = { mode: 'wander', mood: 'tranquillo', history: [], ...(comps.mind ?? {}) } satisfies Mind;
     if (man.container) {
       const saved = origin ? this.savedContainers.get(origin) : undefined;
-      comps.container = saved ? { inv: clone(saved.inv), loot: man.container.loot, filled: saved.filled } : ({ inv: newInventory(man.container.size), loot: man.container.loot, filled: false } satisfies Container);
+      comps.container = saved ? this.boxOf(saved, man.container.loot) : ({ inv: newInventory(man.container.size), loot: man.container.loot, filled: false } satisfies Container);
     }
     if (man.inventory?.length) {
       const inv = newInventory(8);
@@ -18128,11 +18151,150 @@ export class Kernel {
   /** What a container held lies on the ground around where it stood. */
   private spill(id: Id, box: Container | undefined, p: { x: number; y: number }): void {
     const rng = this.rngFor(id, 77);
-    for (const s of box?.inv.slots ?? []) if (s) this.spawnItem(s.item, p.x + (rng.next() - 0.5) * 0.6, p.y + (rng.next() - 0.5) * 0.6, s.count);
+    for (const s of box?.inv.slots ?? []) if (s) this.layDown(s, p.x + (rng.next() - 0.5) * 0.6, p.y + (rng.next() - 0.5) * 0.6);
+  }
+
+  // --- One single thing, and what holds it (T856, ADR-0467; itemdata.ts) ---------------------------------------------------------
+
+  /** What somebody carries, or what a container holds, filled as its first opening fills it: what Lua reads, fills and moves things between. */
+  private holdOf(id: unknown): Inventory | undefined {
+    if (typeof id !== 'number') return undefined;
+    const own: Inventory | undefined = this.ecs.get(id, 'inventory');
+    const inv = own || this.mirror ? own : this.fillContainer(id)?.inv;
+    return Array.isArray(inv?.slots) ? inv : undefined;
+  }
+
+  /** `inventory.list(id)`: place by place, copies. */
+  private heldPlaces(id: unknown): Array<PlaceSeen & { held?: true }> {
+    const inv = this.holdOf(id);
+    if (!inv) return [];
+    return heldIn(inv).map((p) => (p.bag === undefined && inv.equipped === p.slot - 1 ? { ...p, held: true as const } : p));
+  }
+
+  /** What has the data of one thing: its place (counted from 1), or the thing itself lying there. */
+  private keeperOf(id: unknown, slot: unknown): (Keeps & { item: string; count: number }) | undefined {
+    if (typeof id !== 'number') return undefined;
+    if (slot === undefined || slot === null) return this.ecs.get(id, 'pickup');
+    const at = typeof slot === 'number' && Number.isInteger(slot) ? this.holdOf(id)?.slots[slot - 1] : undefined;
+    return at && typeof at === 'object' ? at : undefined;
+  }
+
+  /** Whether a module writes the data of an item: the one the item is of, and the others of the same bundle (a mechanic and its pack of things). */
+  private writesDataOf(by: string, item: string): boolean {
+    const of = this.content.itemSource.get(item);
+    if (of === undefined) return false;
+    const bundle = this.modules.get(of)?.manifest.bundle;
+    return of === by || (!!bundle && bundle === this.modules.get(by)?.manifest.bundle);
+  }
+
+  private readonly dataShare = new TickShare();
+
+  /**
+   * `inventory.set_data(id, slot, data, show)` (T856): the module running says what one thing of its own knows of itself, and what the bag shows
+   * of it. Only a module, only of its own items, only of what does not stack; read and held within its ceilings (`LUA_LIMITS.carried`). True, or why not.
+   */
+  private writeData(id: unknown, slot: unknown, data: unknown, show: unknown): true | DataReason {
+    const by = this.luaModule, L = LUA_LIMITS.carried;
+    if (by === undefined || this.mirror) return 'module';
+    if (!this.dataShare.take(by, this.tickCount, L.writes.value)) {
+      this.askedTooOften('data', `più di ${L.writes.value} inventory.set_data in un tick: i dati di una cosa si scrivono quando qualcosa cambia`);
+      return 'often';
+    }
+    const at = this.keeperOf(id, slot);
+    if (typeof at?.item !== 'string') return 'gone';
+    if (!this.writesDataOf(by, at.item)) return 'other';
+    if (this.itemSpec(at.item)?.stackable || at.count !== 1) return 'stack';
+    if (data === undefined || data === null) {
+      delete at[KEPT];
+      return true;
+    }
+    const read = readData(data);
+    if ('reason' in read) {
+      this.askedTooOften('data', `inventory.set_data: ${read.reason}`);
+      return 'data';
+    }
+    const seen = readShow(show);
+    at[KEPT] = { data: read.data, ...(seen ? { show: seen } : {}) };
+    return true;
+  }
+
+  /** `inventory.move(from, slot, to, n)` (T856): what is in a place goes to somebody or into a container, as it is. How many went. */
+  private moveHeld(from: unknown, slot: unknown, to: unknown, n: unknown): number {
+    if (this.mirror || typeof from !== 'number' || typeof to !== 'number' || typeof slot !== 'number' || !Number.isInteger(slot)) return 0;
+    const a = this.holdOf(from), b = this.holdOf(to);
+    const s = a?.slots[slot - 1];
+    // A chest holds no furniture (T292), whoever puts it there.
+    if (!a || !b || a === b || !s || typeof s !== 'object' || (isThing(s.item) && !this.ecs.has(to, 'inventory'))) return 0;
+    const count = Math.min(s.count, n === undefined || n === null ? s.count : Math.floor(Number(n)));
+    if (!(count >= 1)) return 0;
+    const went = putSlot(b, { ...s, count }, this.itemSpec(s.item));
+    if (!went) return 0;
+    takeFromSlot(a, slot - 1, went);
+    if (from === this.wandererEntity) this.syncPhrase();
+    this.thingMoved(s, from, to);
+    return went;
+  }
+
+  /**
+   * A thing with data went from what had it to what has it now (T856): said to the modules that may write them (`item:moved`), with where it is
+   * there. Every way a thing passes from one to another ends here.
+   */
+  private thingMoved(s: Keeps & { item: string }, from: Id, to: Id): void {
+    const kept = s[KEPT];
+    if (!kept || this.mirror || !this.events.hears('item:moved')) return;
+    const inv: Inventory | undefined = this.ecs.get(to, 'inventory') ?? this.container(to)?.inv;
+    let at = inv?.slots.findIndex((x) => x?.[KEPT] === kept) ?? -1;
+    const bag = at < 0 ? (inv?.slots.findIndex((x) => x?.inv?.slots.some((y) => y?.[KEPT] === kept)) ?? -1) : -1;
+    if (bag >= 0) at = inv!.slots[bag]!.inv!.slots.findIndex((y) => y?.[KEPT] === kept);
+    // A wanderer with their own hands, or whoever the Lua running is the doing of.
+    const chi = this.luaModule === undefined ? this.wanderer().id : this.doingOf(), who = chi !== undefined ? this.wanderersById.get(chi)?.entity : undefined;
+    for (const by of this.events.listeners('item:moved'))
+      if (this.writesDataOf(by, s.item)) this.happened('item:moved', { who, item: s.item, from, to, slot: at >= 0 ? at + 1 : undefined, bag: bag >= 0 ? bag + 1 : undefined }, chi, { to: by, hop: this.hearing?.hop ?? 0, ...(this.hearing?.alone ? { alone: true } : {}) });
+  }
+
+  /** What was in a place lies in the world, with its contents and its data (T856): not who a thing of the world was, which goes down its own way. */
+  private layDown(s: Slot, x: number, y: number, count = s.count): Id {
+    const id = this.spawnItem(s.item, x, y, count);
+    const { thing: _, ...rest } = wholeOf(s);
+    const pk = this.ecs.get(id, 'pickup');
+    if (pk) Object.assign(pk, rest);
+    return id;
+  }
+
+  /** Whether a container's module keeps it shut (T856): on a mirror, as the server says. */
+  locked(id: Id): boolean {
+    const box = this.container(id);
+    return !!box && (box[LOCKED] === true || (this.mirror && box.locked === true));
+  }
+
+  /** `world.lock(id, shut)` (T856): a container of the module running, or of none; who has it open before them sees it shut (`ui:container:shut`). */
+  private lockAsked(id: unknown, shut: unknown): boolean {
+    const by = this.luaModule;
+    const box = by === undefined || this.mirror || typeof id !== 'number' ? undefined : this.container(id);
+    if (!box) return false;
+    const of = this.ecs.get(id as Id, 'module')?.id;
+    if (of !== undefined && of !== by) return false;
+    if (shut === false) delete box[LOCKED];
+    else if (!box[LOCKED]) {
+      box[LOCKED] = true;
+      this.bus.emit('ui:container:shut', { id });
+    }
+    return true;
+  }
+
+  /** What a container holds stays by the origin of its thing (T514), and whether it is shut (T856); of one never opened and not shut there is nothing to keep. */
+  private keepBox(origin: string, box: Container, filled = box.filled): void {
+    if (filled || box[LOCKED]) this.savedContainers.set(origin, { inv: cloneInventory(box.inv), filled, ...(box[LOCKED] ? { locked: true } : {}) });
+    else if (this.savedContainers.get(origin)?.filled === false) this.savedContainers.delete(origin);
+  }
+
+  /** A container as it was left. */
+  private boxOf(kept: KeptBox, loot: string): Container {
+    return { inv: cloneInventory(kept.inv), loot, filled: kept.filled, ...(kept.locked ? { [LOCKED]: true as const } : {}) };
   }
 
   private invAdd(id: Id, item: string, n: number): number {
-    const inv: Inventory | undefined = this.ecs.get(id, 'inventory');
+    const inv = this.holdOf(id);
     if (!inv || !this.content.get(item) || !Number.isFinite(n)) return 0;
     return addItem(inv, item, n, this.itemSpec(item));
   }
@@ -19579,12 +19741,13 @@ export class Kernel {
     const pk = this.ecs.get(id, 'pickup');
     if (!pk) return false;
     const info = this.itemInfo(pk.item);
-    const added = pk.inv ? putSlot(this.inventory(), { item: pk.item, count: 1, inv: pk.inv }, info.spec) : this.give(pk.item, pk.count);
+    const added = this.receive({ item: pk.item, count: pk.count, ...wholeOf(pk) });
     if (!added) {
       this.message("L'inventario è pieno.", 'warn');
       return true;
     }
     pk.count -= added;
+    this.thingMoved(pk, id, this.wandererEntity);
     const lay = this.ecs.get(id, 'pos');
     if (pk.count <= 0) {
       const origin = this.ecs.get(id, 'origin')?.key;
@@ -19608,7 +19771,7 @@ export class Kernel {
     // A garment is put on or taken off (T290): what it is worn for is its own module's to say.
     if (!custom && !def?.effects && this.wornZone(slot.item)) return this.wearSlot(index);
     if (!custom && def?.equippable && !def.effects && !['light', 'clothing'].includes(def.category)) return this.equipSlot(index);
-    const { value, failed } = this.runModule(custom ?? 'core.items', custom ? 'on_use' : 'use', this.wandererEntity, slot.item);
+    const { value, failed } = this.runModule(custom ?? 'core.items', custom ? 'on_use' : 'use', this.wandererEntity, slot.item, index + 1);
     // What the seed's `core.items` says of a thing it does not use (T489): what one does with it, in the world's words.
     const notSo = !custom && typeof value === 'string' && value.endsWith(USE_FALLBACK);
     if (!failed && typeof value === 'string' && value) this.message(notSo ? `${this.itemInfo(slot.item).name}: ${this.itemUseWords(slot.item).join(' ')}` : value);
@@ -19705,7 +19868,7 @@ export class Kernel {
     const t = target ?? this.nearest(pc.x + dx * 0.9, pc.y + dy * 0.9, 1.1, undefined, [], this.feetNow());
     const def = this.content.get(item);
     if (def?.module && this.sandbox.has(def.module, 'on_action')) {
-      const { value, failed } = this.runModule(def.module, 'on_action', this.wandererEntity, t, item);
+      const { value, failed } = this.runModule(def.module, 'on_action', this.wandererEntity, t, item, this.inventory().equipped! + 1);
       if (!failed && typeof value === 'string' && value) this.message(value);
     } else if (t !== undefined && def?.tags.includes('taglio') && this.hasTag(t, 'tagliabile')) {
       this.breakEntity(t, this.wanderer().id);
@@ -19722,8 +19885,8 @@ export class Kernel {
     if (!taken) return;
     const pc = this.wandererCarpet();
     const [dx, dy] = this.facingDelta();
-    const id = this.spawnItem(taken.item, pc.x + dx * 0.8, pc.y + dy * 0.8, taken.count);
-    if (taken.inv && this.ecs.alive.has(id)) this.ecs.get(id, 'pickup').inv = taken.inv;
+    const id = this.layDown(taken, pc.x + dx * 0.8, pc.y + dy * 0.8);
+    this.thingMoved(taken, this.wandererEntity, id);
     this.did('item:dropped', { item: taken.item, count: taken.count, target: id, x: pc.x + dx * 0.8, y: pc.y + dy * 0.8 });
     this.syncPhrase();
     this.message(`Posi: ${this.itemInfo(taken.item).name}${taken.count > 1 ? ` ×${taken.count}` : ''}`);
@@ -19766,7 +19929,7 @@ export class Kernel {
     // No module wears it: a thing with the menu of every thing, and, if its name says it holds things, a container of the kernel's (the
     // world's common loot, what was left in it by its origin).
     const saved = this.savedContainers.get(origin);
-    const box: Container | undefined = storeNamed(fitted.name) ? (saved ? { inv: clone(saved.inv), loot: '', filled: saved.filled } : { inv: newInventory(PIECE_STORE), loot: '', filled: false }) : undefined;
+    const box: Container | undefined = storeNamed(fitted.name) ? (saved ? this.boxOf(saved, '') : { inv: newInventory(PIECE_STORE), loot: '', filled: false }) : undefined;
     return this.ecs.spawn({
       pos: { x: at.x, y: at.y, z: at.z },
       body: this.pieceBody(fitted),
@@ -19845,7 +20008,7 @@ export class Kernel {
     if (!this.ecs.alive.has(id)) return;
     const box: Container | undefined = this.ecs.get(id, 'container');
     const origin = this.ecs.get(id, 'origin')?.key;
-    if (box?.filled && typeof origin === 'string') this.savedContainers.set(origin, { inv: clone(box.inv), filled: true });
+    if (box && typeof origin === 'string') this.keepBox(origin, box);
     this.ecs.destroy(id);
   }
 
@@ -20601,12 +20764,12 @@ export class Kernel {
     const taken = takeFromSlot(inv, at, 1)!;
     const c = Math.cos(frame.yaw), s = Math.sin(frame.yaw);
     const z = floor + (r.spot.h - base) / vpt;
-    const item = this.spawnItem(taken.item, sp.x + r.spot.x * c + r.spot.y * s, sp.y - r.spot.x * s + r.spot.y * c, 1);
+    const item = this.layDown(taken, sp.x + r.spot.x * c + r.spot.y * s, sp.y - r.spot.x * s + r.spot.y * c, 1);
     const turn = frame.yaw + (r.spot.turns * Math.PI) / 2;
     this.ecs.get(item, 'form').yaw = ((turn % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     this.ecs.set(item, 'placed', { z });
     this.ecs.get(item, 'pos').z = z;
-    if (taken.inv) this.ecs.get(item, 'pickup').inv = taken.inv;
+    this.thingMoved(taken, this.wandererEntity, item);
     this.syncPhrase();
     this.bus.emit('item:placed', { item: taken.item, on: id });
     this.did('item:dropped', { item: taken.item, count: 1, target: item, on: id, x: this.ecs.get(item, 'pos')?.x, y: this.ecs.get(item, 'pos')?.y });
@@ -20719,7 +20882,7 @@ export class Kernel {
     const origin: string = this.ecs.get(id, 'origin')?.key ?? this.freshOrigin(m.id, p);
     const parts = readParts(this.ecs.componentsOf(id));
     const box: Container | undefined = this.ecs.get(id, 'container');
-    if (box) this.savedContainers.set(origin, { inv: clone(box.inv), filled: true });
+    if (box) this.keepBox(origin, box, true);
     if (fc?.done?.length) this.savedForms.set(origin, [...fc.done]);
     this.consumed.add(origin);
     this.moved.delete(origin);
@@ -23812,12 +23975,12 @@ export class Kernel {
     const origin: string | undefined = this.ecs.get(e, 'origin')?.key;
     const box = pk ? undefined : this.fillContainer(e);
     const m = pk ? undefined : this.takeableOf(e);
-    if (pk && typeof pk.item === 'string') out.push({ item: pk.item, count: Math.max(1, Math.floor(Number(pk.count) || 1)), ...(pk.inv ? { inv: pk.inv } : {}) });
+    if (pk && typeof pk.item === 'string') out.push({ item: pk.item, count: Math.max(1, Math.floor(Number(pk.count) || 1)), ...wholeOf(pk) });
     else if (m) {
       const at = origin ?? this.freshOrigin(m.id, this.ecs.get(e, 'pos'));
       const fc: FormComp | undefined = this.ecs.get(e, 'form');
       const parts = readParts(this.ecs.componentsOf(e));
-      if (box) this.savedContainers.set(at, { inv: clone(box.inv), filled: true });
+      if (box) this.keepBox(at, box, true);
       out.push({ item: thingItem(m.id), count: 1, thing: { origin: at, ...(fc && Number.isInteger(fc.seed) ? { seed: fc.seed } : {}), ...(parts ? { parts } : {}) } });
     } else for (const s of box?.inv.slots ?? []) if (s) out.push(s);
     if (origin) {
@@ -25918,6 +26081,7 @@ export class Kernel {
 
   /** First opening fills the container from its loot table (things people talked about turn up more). */
   openContainer(id: Id): Container | undefined {
+    if (this.locked(id)) return this.staysShut(id);
     const box = this.fillContainer(id);
     if (!box) return undefined;
     // `chi` (T782): for whom Lua opened it, where it was Lua; a session takes it to them when it is not in the answer of what they do.
@@ -25931,23 +26095,33 @@ export class Kernel {
    * system, a place that loads) opens nothing: nobody asked. Outside an action, so many in a minute and no more (`mayOpen`).
    */
   private containerAsked(id: Id): boolean {
+    // Its module says when it opens again, and in what words (T856).
+    if (this.locked(id)) return false;
     const chi = this.doingOf();
     if (chi === undefined && this.manyPlayers()) return false;
     return this.mayOpen('world.open', chi ?? this.wanderer().id) && !!this.openContainer(id);
   }
 
+  /** A container its module keeps shut (T856): nothing of it is seen, whoever asks. */
+  private staysShut(id: Id): undefined {
+    this.message(`${this.nameOf(id)} non si apre.`, 'warn');
+  }
+
   takeFromContainer(id: Id, slot: number): void {
+    if (this.locked(id)) return this.staysShut(id);
     const box = this.container(id);
     const s = box?.inv.slots[slot];
     if (!box || !s) return;
-    const moved = s.inv || s.thing ? putSlot(this.inventory(), s, this.itemSpec(s.item)) : this.give(s.item, s.count);
+    const moved = this.receive(s);
     if (!moved) return this.message("L'inventario è pieno.", 'warn');
     takeFromSlot(box.inv, slot, moved);
+    this.thingMoved(s, id, this.wandererEntity);
     this.message(`Prendi: ${this.itemInfo(s.item).name}${moved > 1 ? ` ×${moved}` : ''}`);
     this.hintRecipes(s.item);
   }
 
   putIntoContainer(id: Id, slot: number): void {
+    if (this.locked(id)) return this.staysShut(id);
     const box = this.container(id);
     const s = this.inventory().slots[slot];
     if (!box || !s) return;
@@ -25955,6 +26129,7 @@ export class Kernel {
     if (isThing(s.item)) return this.message(`${this.itemInfo(s.item).name} non ci va, in ${this.nameOf(id)}.`, 'warn');
     const moved = putSlot(box.inv, s, this.itemSpec(s.item));
     if (moved) takeFromSlot(this.inventory(), slot, moved);
+    if (moved) this.thingMoved(s, this.wandererEntity, id);
     this.syncPhrase();
   }
 
@@ -25981,9 +26156,10 @@ export class Kernel {
     const b = this.bag(bagSlot);
     const s = b?.slots[i];
     if (!b || !s) return;
-    const moved = addItem(this.inventory(), s.item, s.count, this.itemSpec(s.item));
+    const moved = putSlot(this.inventory(), s, this.itemSpec(s.item));
     if (!moved) return this.message("L'inventario è pieno.", 'warn');
     takeFromSlot(b, i, moved);
+    this.thingMoved(s, this.wandererEntity, this.wandererEntity);
   }
 
   putIntoBag(bagSlot: number, i: number): void {
@@ -25991,8 +26167,9 @@ export class Kernel {
     const b = this.bag(bagSlot);
     if (!b || !s || i === bagSlot) return;
     if (!this.bagAccepts(bagSlot, s.item)) return this.message(`${this.itemInfo(s.item).name} non ci va, in ${this.itemInfo(this.inventory().slots[bagSlot]!.item).name}.`, 'warn');
-    const moved = addItem(b, s.item, s.count, this.itemSpec(s.item));
+    const moved = putSlot(b, s, this.itemSpec(s.item));
     if (moved) takeFromSlot(this.inventory(), i, moved);
+    if (moved) this.thingMoved(s, this.wandererEntity, this.wandererEntity);
   }
 
   /**
@@ -26008,6 +26185,18 @@ export class Kernel {
     if (left) left -= addItem(inv, item, left, spec);
     for (const { i } of bags) if (left && !this.content.get(inv.slots[i]!.item)!.container!.accepts && this.bagAccepts(i, item)) left -= addItem(this.bag(i)!, item, left, spec);
     return Math.floor(n) - left;
+  }
+
+  /**
+   * What was in a place, to who acts now (T856): as `give`, but what is one thing of its own (a bag with what is in it, a lantern with its oil) goes
+   * whole into a place of its own, or, when there is none and it holds nothing, into a bag with room. How many fit.
+   */
+  receive(s: Slot): number {
+    if (!isWhole(s)) return this.give(s.item, s.count);
+    const inv = this.inventory(), spec = this.itemSpec(s.item);
+    if (putSlot(inv, s, spec)) return 1;
+    if (s.inv || s.thing) return 0;
+    return inv.slots.some((x, i) => !!x && !!this.content.get(x.item)?.container && this.bagAccepts(i, s.item) && putSlot(this.bag(i)!, s, spec) > 0) ? 1 : 0;
   }
 
   /**
@@ -26247,7 +26436,8 @@ export class Kernel {
     if (it?.type === 'talk') out.push({ id: 'parla', label: 'Parla', enabled: true });
     if (it?.type === 'read') out.push({ id: 'leggi', label: 'Leggi', enabled: true });
     if (it?.type === 'lua') out.push({ id: 'usa', label: 'Usa', enabled: true });
-    if (this.ecs.has(id, 'container')) out.push({ id: 'apri', label: this.ecs.has(id, 'wreck') ? 'Fruga' : 'Apri', enabled: true });
+    // One its module keeps shut (T856) opens by the actions of that module; without any, the menu says it does not.
+    if (this.ecs.has(id, 'container') && !(this.locked(id) && m?.actions?.length)) out.push({ id: 'apri', label: this.ecs.has(id, 'wreck') ? 'Fruga' : 'Apri', enabled: !this.locked(id), ...(this.locked(id) ? { reason: 'non si apre' } : {}) });
     // What its model can do: rules on its voxels (a door that opens, a lid that lifts). Not a wreck's (T444): its sails are gone with it.
     if (!this.ecs.has(id, 'wreck') && !this.ecs.get(id, 'vehicle')?.run) for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
     // The shell of a promise (T667): its door is barred, and the menu says it, without a way to open it.
@@ -26308,16 +26498,9 @@ export class Kernel {
     const other = this.besideWanderer(to, GIVE_REACH, 'Avvicinati per dargli qualcosa.');
     if (!other) return false;
     const name = this.itemInfo(s.item).name;
-    // A bag goes whole with what is in it, a thing of the world with who it is (T292): a slot of their own, a copy of this one.
-    const whole = !!(s.inv || s.thing);
-    const moved = this.as(to, () => {
-      if (!whole) return this.give(s.item, n);
-      const theirs = this.inventory();
-      const free = theirs.slots.findIndex((x) => !x);
-      if (free < 0) return 0;
-      theirs.slots[free] = { ...s };
-      return s.count;
-    });
+    // A bag goes whole with what is in it, a thing of the world with who it is (T292), a lantern with its oil (T856): into a place of their own.
+    const whole = isWhole(s);
+    const moved = this.as(to, () => this.receive({ ...s, count: n }));
     if (!moved) return void this.message(`${other.nome} non ha posto per ${name}.`, 'warn'), false;
     s.count -= moved;
     if (s.count <= 0 || whole) {
@@ -26330,6 +26513,7 @@ export class Kernel {
     this.bus.emit('inventory:changed', {});
     this.bus.emit('wanderer:gave', { da: this.wanderer().id, a: to, oggetto: s.item, quanti: moved, testo: what });
     this.did('item:given', { target: this.wanderersById.get(to)?.entity, to, item: s.item, count: moved });
+    this.thingMoved(s, this.wandererEntity, this.wanderersById.get(to)!.entity);
     this.message(`Dai ${what} a ${other.nome}.`, 'good');
     return what;
   }
@@ -26834,7 +27018,7 @@ export class Kernel {
     const out: string[] = [];
     const rest: Effect[] = [];
     for (const e of effects) {
-      if (e.type === 'destroy' && sub.slot !== undefined) removeItem(this.inventory(), sub.key, 1);
+      if (e.type === 'destroy' && sub.slot !== undefined) this.inventory().slots[sub.slot]?.item === sub.key ? takeFromSlot(this.inventory(), sub.slot, 1) : removeItem(this.inventory(), sub.key, 1);
       else if (e.type === 'open' && sub.slot !== undefined && this.content.get(sub.key)?.container) this.bus.emit('ui:bag', { slot: sub.slot });
       else if (e.type !== 'container' && e.type !== 'push') rest.push(e);
     }
@@ -30317,7 +30501,7 @@ export class Kernel {
   }
 
   /** What sits in the slots of every panel: player component `slots` (kernel-owned). */
-  slots(): Record<string, Record<string, { item: string; count: number } | null>> {
+  slots(): Record<string, Record<string, Slot | null>> {
     let s = this.ecs.get(this.wandererEntity, 'slots');
     if (!s) s = this.ecs.set(this.wandererEntity, 'slots', {});
     return s;
@@ -30345,9 +30529,9 @@ export class Kernel {
     const slots = this.slots();
     slots[panelId] ??= {};
     const old = slots[panelId][slotId];
-    takeFromSlot(this.inventory(), invSlot, 1);
-    slots[panelId][slotId] = { item: s.item, count: 1 };
-    if (old) this.give(old.item, old.count);
+    slots[panelId][slotId] = { ...takeFromSlot(this.inventory(), invSlot, 1)!, count: 1 };
+    // What was there comes back to the bag, or lies at their feet when there is no room (T856): never lost.
+    if (old && !this.receive(old)) this.layDown(old, this.wandererCarpet().x, this.wandererCarpet().y);
     this.slotChanged(p.module, panelId, slotId, s.item);
     return true;
   }
@@ -30356,7 +30540,7 @@ export class Kernel {
     const p = this.uiPanels().find((x) => x.panel.id === panelId);
     const cur = this.slots()[panelId]?.[slotId];
     if (!p || !cur) return false;
-    if (!this.give(cur.item, cur.count)) {
+    if (!this.receive(cur)) {
       this.message("L'inventario è pieno.", 'warn');
       return false;
     }
@@ -31856,6 +32040,7 @@ export class Kernel {
       inventory: () => k.inventory(),
       carriedByName: (name) => k.carriedByName(name),
       give: (item, n) => k.give(item, n),
+      receive: (slot) => k.receive(slot),
       message: (text, tone) => k.message(text, tone),
       speak: (id, text) => k.speak(id, text),
       recordRule: (rule, commit) => k.recordRule(rule, commit),
@@ -32524,7 +32709,7 @@ export class Kernel {
       // What they are doing, not what the hour says (T830): a mirror has the sentence from its server (T838), never where they go; of their mood nothing.
       const doing = identity ? (identity.doing ?? this.npc.doing(eid).text) : undefined;
       const status = this.statusOf(eid);
-      const extra = status && !mind ? status : mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
+      const extra = status && !mind ? status : mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') && !this.locked(eid) ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
       const sign: SignComp | undefined = this.ecs.get(eid, 'sign'), spot: SpotComp | undefined = this.ecs.get(eid, 'spot');
       if (sign?.text && !identity) return { kind: 'entity', name: spot?.name ?? m?.name ?? '???', description: `«${sign.text}»`, extra };
@@ -32548,7 +32733,7 @@ export class Kernel {
     const thing = this.pieceAt(cx, cy, feet);
     if (thing !== undefined && this.ecs.has(thing, 'module')) return describe(thing);
     const piece = this.furnitureAt(cx, cy, feet);
-    if (piece) return { kind: 'entity', name: piece.name, description: piece.about ?? (piece.in ? `Arredo — ${piece.in}` : 'Arredo'), ...(thing !== undefined && this.ecs.has(thing, 'container') ? { extra: 'E per aprire' } : {}) };
+    if (piece) return { kind: 'entity', name: piece.name, description: piece.about ?? (piece.in ? `Arredo — ${piece.in}` : 'Arredo'), ...(thing !== undefined && this.ecs.has(thing, 'container') && !this.locked(thing) ? { extra: 'E per aprire' } : {}) };
     if (thing !== undefined) return describe(thing);
     const t = this.tileAt(Math.floor(cx), Math.floor(cy));
     // The water of the place: a named river/lake from the atlas (T706), else its region's water from the reserve (T662).
@@ -33082,7 +33267,7 @@ export class Kernel {
 
   /** Returns the player's inscribed runes to the hand and restores the last valid commit. */
   /** Containers opened in earlier sessions, by stable origin: they keep what was left in them. */
-  private savedContainers = new Map<string, { inv: Inventory; filled: boolean }>();
+  private savedContainers = new Map<string, KeptBox>();
   private lastState = '';
   /** The lasting stores of the modules (T245a, ADR-0138): `world/stores/`, saved with the game. */
   readonly stores = new ModuleStores();
@@ -33099,10 +33284,15 @@ export class Kernel {
     // A fault invalidates code, not the data of the game (T262, ADR-0137): what is broken is withheld from every commit
     // (`unsaved`), the rest is saved. Only a universe that is not this world's (its configuration, another kernel) saves nothing.
     if (this.generationHeld || this.worldHeld || this.mirror || this.foreignUniverse()) return false;
-    const containers: Record<string, { inv: Inventory; filled: boolean }> = Object.fromEntries(this.savedContainers);
+    const containers: Record<string, KeptBox> = {};
+    const boxed = (inv: Inventory, filled: boolean, locked: boolean): KeptBox => ({ inv: savedInventory(inv), filled, ...(locked ? { locked: true } : {}) });
+    for (const [origin, b] of this.savedContainers) containers[origin] = boxed(b.inv, b.filled, !!b.locked);
     for (const id of this.ecs.query('container', 'origin')) {
       const c: Container = this.ecs.get(id, 'container');
-      if (c.filled) containers[this.ecs.get(id, 'origin').key] = { inv: c.inv, filled: true };
+      const origin: string = this.ecs.get(id, 'origin').key;
+      if (c.filled || c[LOCKED]) containers[origin] = boxed(c.inv, c.filled, !!c[LOCKED]);
+      // Shut once and never opened, and open again (T856): nothing to keep of it.
+      else if (containers[origin]?.filled === false) delete containers[origin];
     }
     const placed = this.placedToSave();
     const moved = this.movedToSave();
@@ -33213,11 +33403,11 @@ export class Kernel {
       ...(w.name !== WANDERER_NAME ? { name: w.name } : {}),
       ...(entry?.profilo ? { profile: entry.profilo } : {}),
       pos: at,
-      inventory: this.inventory(),
+      inventory: savedInventory(this.inventory()),
       needs: this.needs() as unknown as Record<string, number>,
       hand: this.phrase(),
       states: this.states(),
-      slots: this.slots(),
+      slots: Object.fromEntries(Object.entries(this.slots()).map(([p, of]) => [p, Object.fromEntries(Object.entries(of ?? {}).map(([k, s]) => [k, s && typeof s === 'object' ? savedSlot(s) : s]))])),
       ...(w.id === SOLO ? { transcended: this.exitedOnce } : {}),
       ...(entry?.anonymous ? { anonymous: true } : {}),
       at: Math.round(this.time * 100) / 100,
@@ -33232,7 +33422,7 @@ export class Kernel {
       if (c && p) Object.assign(c, { ox: v.pos!.x - p.x, oy: v.pos!.y - p.y });
     }
     if (v.inventory?.slots) {
-      this.ecs.set(this.wandererEntity, 'inventory', v.inventory);
+      this.ecs.set(this.wandererEntity, 'inventory', restoredInventory(v.inventory));
       this.keepCarried();
       // What was worn (T290) only where it still holds: a thing gone from the world, a slot written by hand.
       keepWornMarks(v.inventory, (item) => this.wornZone(item));
@@ -33240,7 +33430,10 @@ export class Kernel {
     if (v.needs) Object.assign(this.needs() ?? {}, v.needs, { dead: false });
     if (v.hand?.tokens) Object.assign(this.phrase(), v.hand);
     if (v.states) this.ecs.set(this.wandererEntity, 'states', internalComponent('states', Object.fromEntries(Object.entries(v.states).filter(([, x]) => x && typeof x === 'object'))));
-    if (v.slots && typeof v.slots === 'object') this.ecs.set(this.wandererEntity, 'slots', v.slots);
+    if (v.slots && typeof v.slots === 'object') {
+      for (const of of Object.values(v.slots)) for (const s of Object.values((of ?? {}) as Record<string, Slot | null>)) if (s && typeof s === 'object') restoredSlot(s);
+      this.ecs.set(this.wandererEntity, 'slots', v.slots);
+    }
     // What the mechanics derive from the slots (defence, states) is rebuilt by their own on_slot.
     for (const p of this.uiPanels()) {
       const filled = Object.entries(this.slots()[p.panel.id] ?? {}).find(([, x]) => x);
@@ -33608,7 +33801,7 @@ export class Kernel {
       const z = this.ecs.get(id, 'placed').z;
       const yaw = this.ecs.get(id, 'form')?.yaw ?? 0;
       if (typeof pk?.item !== 'string' || !(pk.count >= 1) || ![p.x, p.y, z, yaw].every(Number.isFinite)) continue;
-      out.push({ item: pk.item, count: Math.floor(pk.count), x: r4(p.x), y: r4(p.y), z: r4(z), yaw: r4(yaw), ...(pk.inv ? { inv: pk.inv } : {}) });
+      out.push({ item: pk.item, count: Math.floor(pk.count), x: r4(p.x), y: r4(p.y), z: r4(z), yaw: r4(yaw), ...(pk.inv ? { inv: savedInventory(pk.inv) } : {}), ...keptOut(pk[KEPT]) });
     }
     return out.slice(-MAX_PLACED);
   }
@@ -33632,6 +33825,8 @@ export class Kernel {
       this.ecs.get(id, 'pos').z = at[2];
       const bag = readInventory(inv);
       if (bag) this.ecs.get(id, 'pickup').inv = bag;
+      const kept = n === 1 ? keptFrom(r) : undefined;
+      if (kept) this.ecs.get(id, 'pickup')[KEPT] = kept;
     }
   }
 
@@ -33659,7 +33854,7 @@ export class Kernel {
     this.sightsKept = st ? st.sights === true : !Object.keys(this.files).some((p) => p.startsWith(PLAYERS_DIR));
     if (!st) return;
     for (const k of st.consumed ?? []) this.consumed.add(String(k));
-    for (const [k, c] of Object.entries(st.containers ?? {})) this.savedContainers.set(k, c as { inv: Inventory; filled: boolean });
+    for (const [k, c] of Object.entries((st.containers ?? {}) as Record<string, KeptBox>)) if (Array.isArray(c?.inv?.slots)) this.savedContainers.set(k, { inv: restoredInventory(c.inv), filled: c.filled, ...(c.locked === true ? { locked: true } : {}) });
     for (const [k, d] of Object.entries(st.forms ?? {})) if (Array.isArray(d)) this.savedForms.set(k, d.map(String));
     // The doors of the complexes (T726): keys that read, by an origin of a reasonable length; at most `MAX_SAVED_DOORS` structures.
     if (st.doors && typeof st.doors === 'object' && !Array.isArray(st.doors))

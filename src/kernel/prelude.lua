@@ -1046,6 +1046,9 @@ local function make_api()
     set_tile = function(x, y, code) return host.set_tile(x, y, tostring(code)) end,
     open = function(id) return host.open(id) end,
     make_container = function(id, size, loot) return host.make_container(id, size or 6, tostring(loot or "cassa")) end,
+    -- A container shut by its module, or let open again (T856, ADR-0467): unsaid, shut.
+    lock = function(id, shut) return host.lock(id, shut ~= false) end,
+    locked = function(id) return host.locked(id) end,
     wanderers = function() return host.wanderers() end,
     path = function(x, y, tx, ty, r) return host.path(x, y, tx, ty, r) end,
     find_tile = function(code, x, y, r) return host.find_tile(tostring(code), x, y, r or 8) end,
@@ -1256,6 +1259,26 @@ local function make_api()
     remove = function(id, item, n) return host.inv_remove(id, tostring(item), n or 1) end,
     count = function(id, item) return host.inv_count(id, tostring(item)) end,
     equipped = function(id) return host.inv_equipped(id) end,
+    -- What one single thing knows of itself (T856, ADR-0467): a place of a bag or of a container, counted from 1, or a thing lying there.
+    list = function(id)
+      if type(id) ~= "number" then return {} end
+      return host.inv_list(id)
+    end,
+    data = function(id, slot)
+      if type(id) ~= "number" then return nil end
+      return host.inv_data(id, slot)
+    end,
+    set_data = function(id, slot, data, show)
+      if type(id) ~= "number" then return false, "gone" end
+      if data ~= nil and not is_table(data) then return false, "data" end
+      local r = host.inv_set_data(id, slot, data, is_table(show) and show or nil)
+      if r == true then return true end
+      return false, r
+    end,
+    move = function(from, slot, to, n)
+      if type(from) ~= "number" or type(to) ~= "number" then return 0 end
+      return host.inv_move(from, slot, to, n)
+    end,
   }
   local items = {
     find = function(name) return host.item_find(tostring(name)) end,

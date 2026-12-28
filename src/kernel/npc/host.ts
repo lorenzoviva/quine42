@@ -11,7 +11,7 @@ import type { ChunkPlan, PlannedHouse } from '../agents/cartography';
 import type { Coefficients } from '../coefficients';
 import type { Content } from '../content';
 import type { Forms } from '../forms';
-import type { Inventory } from '../inventory';
+import type { Inventory, Slot } from '../inventory';
 import type { HouseBox } from './houses';
 import type { Lot } from '../layout';
 import type { PostureRefusal, WorldSeat } from '../posture';
@@ -205,6 +205,8 @@ export interface NpcHost {
   /** An item the wanderer acting now carries, by name. */
   carriedByName(name: string): string | undefined;
   give(item: string, n: number): number;
+  /** What was in a place, to the wanderer acting, as it is (T856): how many fit. */
+  receive(slot: Slot): number;
   message(text: string, tone?: 'info' | 'warn' | 'good'): void;
   speak(id: Id, text: string): void;
   recordRule(rule: Rule, commit?: boolean): void;

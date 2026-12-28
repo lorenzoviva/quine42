@@ -13,7 +13,7 @@ import { readWandererState, SOLO, validWandererId, type Profile } from '../kerne
 import { accountWanderer, type Account, type Verifier } from './account';
 import { playerChanges, playerFiles } from './files';
 import { hashStr, hex } from '../kernel/rng';
-import { equippedItem, shownInventory } from '../kernel/inventory';
+import { equippedItem, shownInventory, type Inventory } from '../kernel/inventory';
 import { wornItems } from '../kernel/wearing';
 import { isThing, PUT_DOWN, thingSeed } from '../kernel/moving';
 import { shownFitted } from '../kernel/fitted';
@@ -839,7 +839,8 @@ export class SessionServer {
         return this.item(c, seq, msg);
       case 'container': {
         const id = Number(msg.entity);
-        const why = this.outOfReach(c, id) ?? (k.ecs.has(id, 'container') ? undefined : 'non si apre');
+        // One its module keeps shut (T856) says nothing of what it holds, whatever the message asks: the kernel refuses too, here nothing goes back.
+        const why = this.outOfReach(c, id) ?? (k.ecs.has(id, 'container') && !k.locked(id) ? undefined : 'non si apre');
         if (why) return this.answer(c, seq, { ok: false, reason: why });
         const slot = int(msg.slot);
         if (msg.op === 'open') return this.answer(c, seq, this.act(c, () => !!k.openContainer(id)));
@@ -1277,7 +1278,7 @@ export class SessionServer {
     if (this.clients.get(c.id) !== c) return;
     const k = this.kernel;
     const boxId = r.opened ?? r.box;
-    const box = boxId !== undefined && k.ecs.alive.has(boxId) ? k.container(boxId) : undefined;
+    const box = boxId !== undefined ? this.boxSeen(boxId) : undefined;
     c.link.send({
       t: 'result',
       seq,
@@ -1289,9 +1290,15 @@ export class SessionServer {
       ...(r.messages?.length ? { messages: r.messages } : {}),
       ...(r.dialogues?.length ? { dialogues: r.dialogues } : {}),
       ...(r.reason ? { reason: r.reason } : {}),
-      ...(box ? { container: { entity: boxId!, inv: box.inv, ...(r.opened !== undefined ? { open: true } : {}) } } : {}),
+      ...(box ? { container: { entity: boxId!, inv: box, ...(r.opened !== undefined ? { open: true } : {}) } } : {}),
       ...(r.bag !== undefined ? { bag: r.bag } : {}),
     });
+  }
+
+  /** What a container holds, for who opened it: as an inventory goes to a client (T856), and nothing of one that is shut meanwhile. */
+  private boxSeen(id: number): Inventory | undefined {
+    const box = this.kernel.ecs.alive.has(id) && !this.kernel.locked(id) ? this.kernel.container(id) : undefined;
+    return box && (shownInventory(box.inv) as Inventory);
   }
 
   /** What changed near the client's wanderer since it last heard (everything, the first time). */
@@ -1365,7 +1372,7 @@ export class SessionServer {
     if (panel !== undefined) out.panel = panel;
     // A container opened to them outside what they do (T782): what is in it, as when they open one.
     if (c.opened !== undefined) {
-      const inv = k.ecs.alive.has(c.opened) ? k.container(c.opened)?.inv : undefined;
+      const inv = this.boxSeen(c.opened);
       if (inv) out.opened = { entity: c.opened, inv, open: true };
       c.opened = undefined;
     }
@@ -1549,7 +1556,7 @@ export class SessionServer {
     for (const name of ENTITY_PARTS) {
       if (!k.ecs.has(id, name)) continue;
       const v = k.ecs.get(id, name);
-      parts[name] = name === 'mind' ? {} : name === 'identity' ? this.personOf(id) : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : name === 'wreck' ? shownWreck(v) : name === 'spot' || name === 'sign' || name === 'status' ? shownWords(v) : v;
+      parts[name] = name === 'mind' ? {} : name === 'identity' ? this.personOf(id) : name === 'container' ? { size: v?.size, ...(k.locked(id) ? { locked: true } : {}) } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : name === 'wreck' ? shownWreck(v) : name === 'spot' || name === 'sign' || name === 'status' ? shownWords(v) : v;
     }
     // A building under way (T245e): of its structure only the stage, so every client sees it rise.
     const stage = k.ecs.get(id, 'structure')?.stage;

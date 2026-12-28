@@ -11,7 +11,7 @@
 import { cleanText } from './cleantext';
 import type { PayReason } from './contract';
 import { metaBreak } from './fourthwall';
-import { addItem, countItem, removeItem, type Inventory, type ItemLookup } from './inventory';
+import { addItem, cloneInventory, countItem, removeItem, type Inventory, type ItemLookup } from './inventory';
 import type { WorldLanguage } from './language';
 import type { FileMap, ItemDef, Manifest } from './types';
 
@@ -247,7 +247,7 @@ export function pay(inv: Inventory | undefined, c: Currency | undefined, price: 
   if (item !== undefined && (!spec(item) || !whole(n, 1, CURRENCY_LIMITS.things) || c.coins.some((x) => x.item === item))) return 'thing';
   const deal = settle(c, (id) => countItem(inv, id), price);
   if (!deal) return 'poor';
-  const after = structuredClone(inv);
+  const after = cloneInventory(inv);
   for (const [id, k] of deal.give) if (removeItem(after, id, k) !== k) return 'poor';
   for (const [id, k] of [...deal.change, ...(item !== undefined ? [[item, n as number] as const] : [])]) if (addItem(after, id, k, spec(id)) !== k) return 'full';
   return after;

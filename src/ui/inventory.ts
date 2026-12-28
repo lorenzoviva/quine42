@@ -5,9 +5,9 @@
 // chessboard) has the window for itself. What is in a panel is drawn by src/ui/modulepanel.ts.
 
 import type { Container, Kernel } from '../kernel/kernel';
-import { HOTBAR, totalWeight, type Inventory } from '../kernel/inventory';
+import { HOTBAR, shownOf, totalWeight, type Inventory, type Slot } from '../kernel/inventory';
 import { wornSlots, ZONE_WORDS } from '../kernel/wearing';
-import { itemIcon } from './hud';
+import { itemIcon, thingGauge, thingTitle } from './hud';
 import { $, el } from './dom';
 import { closeButton } from './panels';
 import { PanelBody } from './modulepanel';
@@ -56,6 +56,12 @@ export class InventoryPanel {
       this.box = id;
       this.open();
     });
+    // Its module shut it while it was open before them (T856): what is in it is seen no more.
+    k.bus.on('ui:container:shut', ({ id }: { id: number }) => {
+      if (this.box !== id) return;
+      this.close();
+      k.message(`${k.nameOf(id)} si richiude.`);
+    });
     k.bus.on('ui:bag', ({ slot }: { slot: number }) => {
       this.choose('oggetti');
       this.bagSlot = slot;
@@ -99,9 +105,31 @@ export class InventoryPanel {
     this.onClose?.();
   }
 
+  /** What the things in the window said of themselves (T856) when it was last drawn, and when that was looked at. */
+  private says0 = '';
+  private saidAt = 0;
+  /** A thing is being dragged: the window is not drawn again under it for what a thing says. */
+  private dragging = false;
+
+  private saidNow(): string {
+    const said = (inv?: Inventory) => (inv?.slots ?? []).map((s) => shownOf(s) ?? 0);
+    return JSON.stringify([said(this.k.inventory()), this.box !== null ? said(this.k.container(this.box)?.inv) : 0, this.bagSlot !== null ? said(this.k.bag(this.bagSlot)) : 0]);
+  }
+
   /** Every frame (src/main.ts): the panel of a module shows what its fields hold now, and its keys go in their turn. */
   update(now: number): void {
-    if (!this.isOpen || !this.body) return;
+    if (!this.isOpen) return;
+    // The oil of a lantern goes down while one looks at it (T856): drawn again when it says something new, twice a second at most.
+    if (now - this.saidAt > 500 || now < this.saidAt) {
+      this.saidAt = now;
+      const said = this.saidNow();
+      if (said !== this.says0) {
+        this.says0 = said;
+        // Not under a line being written, nor a thing being dragged.
+        if (!this.dragging && !this.root.querySelector('input:focus')) this.render();
+      }
+    }
+    if (!this.body) return;
     const shown = this.panelShown();
     // The world was put back, or the module is not what it was: what was before the wanderer is no more.
     if (!shown) this.turned({ chi: this.k.wanderer().id });
@@ -165,7 +193,7 @@ export class InventoryPanel {
     return this.body!;
   }
 
-  private grid(slots: Array<{ item: string; count: number } | null>, opts: { hotbar?: boolean; held?: number | null; worn?: ReadonlySet<number>; sel?: number; onClick: (i: number) => void; onDbl?: (i: number) => void; drag?: string; onDrop?: (from: number, to: number) => void }): HTMLElement {
+  private grid(slots: Array<Slot | null>, opts: { hotbar?: boolean; held?: number | null; worn?: ReadonlySet<number>; sel?: number; onClick: (i: number) => void; onDbl?: (i: number) => void; drag?: string; onDrop?: (from: number, to: number) => void }): HTMLElement {
     const grid = el('div', { class: 'grid' });
     slots.forEach((s, i) => {
       const cell = el('div', { class: `cell${i === opts.sel ? ' sel' : ''}${opts.held === i ? ' held' : ''}${opts.worn?.has(i) ? ' worn' : ''}${opts.hotbar && i < HOTBAR ? ' hotbar' : ''}`, draggable: s && opts.drag ? 'true' : 'false' });
@@ -173,12 +201,17 @@ export class InventoryPanel {
       if (s) {
         cell.append(itemIcon(this.k, s.item, 38));
         if (s.count > 1) cell.append(el('span', { class: 'count' }, String(s.count)));
-        cell.title = this.k.itemInfo(s.item).name;
+        cell.append(...thingGauge(s));
+        cell.title = thingTitle(this.k, s);
       }
       cell.onclick = () => opts.onClick(i);
       if (opts.onDbl) cell.ondblclick = () => opts.onDbl!(i);
       if (opts.drag) {
-        cell.ondragstart = (e) => e.dataTransfer?.setData(opts.drag!, String(i));
+        cell.ondragstart = (e) => {
+          this.dragging = true;
+          e.dataTransfer?.setData(opts.drag!, String(i));
+        };
+        cell.ondragend = () => (this.dragging = false);
         cell.ondragover = (e) => e.preventDefault();
         cell.ondrop = (e) => {
           e.preventDefault();
@@ -190,6 +223,13 @@ export class InventoryPanel {
       grid.append(cell);
     });
     return grid;
+  }
+
+  /** What a thing's module shows of it (T856), larger: a word, a bar. */
+  private says(s: Slot): HTMLElement[] {
+    const show = shownOf(s);
+    if (!show) return [];
+    return [el('div', { class: 'state' }, show.word ? el('span', { class: 'word' }, show.word) : '', ...thingGauge(s))];
   }
 
   /** What one carries: a click chooses, or puts in what is open beside; a double one uses. */
@@ -343,6 +383,8 @@ export class InventoryPanel {
         side.append(
           el('div', { class: 'big' }, itemIcon(k, s.item, 96)),
           el('div', { class: 'name' }, `${info.name}${s.count > 1 ? ` ×${s.count}` : ''}`),
+          // What this one says of itself (T856): a bar, a word; a text a module wrote, never markup.
+          ...this.says(s),
           el('div', { class: 'descr' }, info.glance),
           el('div', { class: 'props' }, `${info.category} · peso ${info.spec.weight}${info.spec.stackable ? ` · pila fino a ${info.spec.maxStack}` : ''}${thing ? ' · si porta sopra la testa (F per posare)' : info.spec.equippable ? ' · si impugna (F)' : ''}${zone ? ` · si indossa ${ZONE_WORDS[zone]}${worn.has(this.sel) ? ' (indossato)' : ''}` : ''}`),
           effects ? el('div', { class: 'control' }, effects) : '',

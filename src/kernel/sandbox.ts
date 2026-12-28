@@ -249,6 +249,17 @@ export interface Host {
   inv_remove(id: number, item: string, n: number): number;
   inv_count(id: number, item: string): number;
   inv_equipped(id: number): string | undefined;
+  /** What somebody carries or a container holds, place by place (T856, ADR-0467): a copy, the data of each thing with it. */
+  inv_list(id: unknown): unknown;
+  /** What one thing knows of itself (T856): in a place counted from 1, or lying there (no `slot`); a copy, or undefined. */
+  inv_data(id: unknown, slot: unknown): unknown;
+  /** Its module writes it, with what the bag shows of it (T856): true, or why not. */
+  inv_set_data(id: unknown, slot: unknown, data: unknown, show: unknown): true | import('./contract').DataReason;
+  /** What is in a place goes to somebody or into a container, as it is (T856): how many went. */
+  inv_move(from: unknown, slot: unknown, to: unknown, n: unknown): number;
+  /** A container its module shuts, or lets open again (T856): whether it is one of its own. */
+  lock(id: unknown, shut: unknown): boolean;
+  locked(id: unknown): boolean;
   item_find(name: string): string | undefined;
   /** A copy of an item definition (name, category, weight, tags, effects). */
   item_def(id: string): unknown;
@@ -995,6 +1006,12 @@ function emptyHost(): Host {
     inv_remove: () => 0,
     inv_count: () => 0,
     inv_equipped: () => undefined,
+    inv_list: () => [],
+    inv_data: () => undefined,
+    inv_set_data: () => 'module',
+    inv_move: () => 0,
+    lock: () => false,
+    locked: () => false,
     item_find: () => undefined,
     item_def: () => undefined,
     currency: () => undefined,

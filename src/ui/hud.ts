@@ -2,7 +2,7 @@
 
 import type { Kernel, HoverInfo } from '../kernel/kernel';
 import type { Renderer } from '../render/renderer';
-import { HOTBAR } from '../kernel/inventory';
+import { HOTBAR, shownOf, type Slot } from '../kernel/inventory';
 import { wornSlots } from '../kernel/wearing';
 import { $, el } from './dom';
 import { ofThe } from '../kernel/corona';
@@ -32,6 +32,20 @@ export function itemIcon(k: Kernel, item: string, size = 32): HTMLElement {
     if (src) box.replaceChildren(el('img', { src, alt: info.name, width: String(size), height: String(size) }));
   });
   return box;
+}
+
+/** What a cell says of its thing when pointed at: its name, and the word its module shows of it (T856). */
+export function thingTitle(k: Kernel, s: Slot): string {
+  const word = shownOf(s)?.word;
+  return `${k.itemInfo(s.item).name}${word ? ` — ${word}` : ''}`;
+}
+
+/** The bar a thing's module shows of it (T856), or nothing: how full, with its number for who does not see it. */
+export function thingGauge(s: Slot): HTMLElement[] {
+  const bar = shownOf(s)?.bar;
+  if (bar === undefined) return [];
+  const full = Math.round(bar * 100);
+  return [el('span', { class: `gauge${full <= 15 ? ' low' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(full) }, el('span', { class: 'fill', style: `width:${full}%` }))];
 }
 
 export class Hud {
@@ -220,17 +234,18 @@ export class Hud {
     }
 
     const inv = k.inventory();
-    const hotKey = JSON.stringify([inv.slots.slice(0, HOTBAR), inv.equipped, inv.worn ?? null]);
+    const hotKey = JSON.stringify([inv.slots.slice(0, HOTBAR), inv.slots.slice(0, HOTBAR).map(shownOf), inv.equipped, inv.worn ?? null]);
     if (hotKey !== this.lastHot) {
       this.lastHot = hotKey;
       // What is worn (T290), read as the inventory reads it.
       const worn = new Set(Object.values(wornSlots(inv, (item) => k.wornZone(item))));
       this.hotbarEl.replaceChildren(
         ...inv.slots.slice(0, HOTBAR).map((s, i) => {
-          const cell = el('div', { class: `hot${inv.equipped === i ? ' held' : ''}${worn.has(i) ? ' worn' : ''}`, title: s ? k.itemInfo(s.item).name : '' }, el('span', { class: 'n' }, String(i + 1)));
+          const cell = el('div', { class: `hot${inv.equipped === i ? ' held' : ''}${worn.has(i) ? ' worn' : ''}`, title: s ? thingTitle(k, s) : '' }, el('span', { class: 'n' }, String(i + 1)));
           if (s) {
             cell.append(itemIcon(k, s.item, 30));
             if (s.count > 1) cell.append(el('span', { class: 'count' }, String(s.count)));
+            cell.append(...thingGauge(s));
           }
           return cell;
         }),
