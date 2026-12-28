@@ -492,6 +492,8 @@ export class WheelRides {
   /** Goes on making the courses the riders wait for, so many rests of a plan at the most. */
   private plan(slices: number): void {
     for (let n = 0; n < slices; n++) {
+      // Who it was for is no more (taken away, gone with its place) while its course was being made (T851): there is no hull to try it with.
+      if (this.making && (this.rides.get(this.making.ride.id) !== this.making.ride || !this.world.alive(this.making.ride.id))) this.making = undefined;
       if (!this.making && !(this.making = this.nextPlan())) return;
       const { ride, way, after, from, plan } = this.making, step = plan.next();
       if (!step.done) continue;

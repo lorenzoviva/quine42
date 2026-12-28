@@ -21221,7 +21221,8 @@ export class Kernel {
       if (Math.hypot(x - d.x, y - d.y) > d.r) return false;
       // In a gallery, on a deck (T851) only for who is on its floor: nobody in the street over a train stands on it.
       const high = this.railOn.has(d.id) ? this.railApart(d.id, d) : undefined;
-      return high === undefined || (typeof z === 'number' && Number.isFinite(z) && Math.abs(z - high) <= RAIL_APART);
+      const feet = typeof z === 'number' && Number.isFinite(z) ? z : undefined;
+      return high === undefined ? feet === undefined || !this.worksUnder(x, y) || feet >= this.groundAt(x, y) - RAIL_APART : feet !== undefined && Math.abs(feet - high) <= RAIL_APART;
     }
     if (typeof z !== 'number' || !Number.isFinite(z) || Math.abs(x - s.x) > s.form.reach || Math.abs(y - s.y) > s.form.reach) return false;
     const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
@@ -21665,6 +21666,8 @@ export class Kernel {
         // A vehicle on a deck or in a bore (T737): who walks the ground under it, or over it, is not in its way.
         const high = this.railOn.has(m.id) ? this.railApart(m.id, m.to) : undefined;
         if (high !== undefined && Math.abs((typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : this.groundAt(c.x, c.y)) - high) > RAIL_APART) return;
+        // Nor who is in a gallery under a cart in the street (T851): who waited for the train was pushed along by the traffic over the station.
+        if (high === undefined && this.worksUnder(c.x, c.y) && Number.isFinite(p.z) && p.z! < this.groundAt(c.x, c.y) - RAIL_APART) return;
         const [hx, hy] = carried(c.x, c.y, m.from, m.to);
         let dx = hx - c.x, dy = hy - c.y;
         if (Math.hypot(dx, dy) < 1e-6) [dx, dy] = [c.x - m.to.x, c.y - m.to.y];

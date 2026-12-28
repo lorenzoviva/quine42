@@ -47,6 +47,8 @@ export interface EntityView {
   owned: boolean;
   /** Cut above the head (the wanderer is inside). */
   cut?: boolean;
+  /** Under the vault of a gallery whoever looks stands over (T851): not drawn. */
+  unseen?: boolean;
   /** Where it was last frame (carpet space), to know where it goes and how fast. */
   last: { x: number; y: number };
   yaw: number;
@@ -272,7 +274,7 @@ export class Entities {
       const lifted = !!a && a.ids.has(id);
       const parent = lifted ? this.up : this.world;
       if (v.root.parent !== parent) parent.add(v.root);
-      v.root.visible = !a?.alone || lifted;
+      v.root.visible = !v.unseen && (!a?.alone || lifted);
     }
   }
 
@@ -428,7 +430,7 @@ export class Entities {
         // A vehicle on the water rolls with the swell and leaves its wake (T451): rendering only.
         if (k.ecs.has(id, 'vehicle')) {
           // A train in its gallery (T851) is not seen from over its vault: from the street, nor from the sewer under it.
-          v.root.visible = feet === undefined || !k.outOfSight(id, feet);
+          v.unseen = feet !== undefined && k.outOfSight(id, feet);
           hulls.add(id);
           this.sea.hull(id, p.x, p.y, Number.isFinite(yaw) ? yaw : 0, v.root, v.body, dt, t, waterTop);
         }

@@ -329,6 +329,19 @@ describe('chi va da sé', () => {
     expect(w.at.get(1)!.pose.x).toBeCloseTo(20, 0);
   });
 
+  it('chi se ne va mentre la sua traiettoria si fa a metà non ferma il mondo: non se ne chiede più (T851)', () => {
+    for (let rests = 1; rests < 60; rests++) {
+      // Some stand where nothing gets past them: its course is tried with them, then as if they were gone.
+      const w = new Roads((x, y) => Math.abs(y) < 2 && x < 40);
+      w.feet = [-1.2, 0, 1.2].map((y, i) => ({ id: 9 + i, x: 0, y, r: 0.5 }));
+      w.add(1, EAST);
+      for (let n = 0; n < rests; n++) (w.t += 1 / 30), w.rides.tick(1 / 30);
+      w.at.delete(1);
+      for (let n = 0; n < 40; n++) (w.t += 1 / 30), w.rides.tick(1 / 30);
+      expect(w.rides.size).toBe(0);
+    }
+  });
+
   it('dietro chi va piano, e dietro chi è fermo al rosso; mai nell’altra corsia', () => {
     const w = new Roads();
     w.add(1, [[-8, 0], [6, 0]], { speed: 1.5 });

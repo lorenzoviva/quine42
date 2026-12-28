@@ -133,6 +133,19 @@ describe('una corsa sotto il suolo nel mondo (T851)', () => {
     await settle(30);
     expect(k.wandererCarpet()).toMatchObject({ x: expect.closeTo(up.x, 6), y: expect.closeTo(up.y, 6) });
 
+    // Nor does what goes along the street meet who waits under it: only who stands in the street is pushed aside.
+    const cart = k.spawnModuleEntity(k.modules.get('vehicle.omnibus')!, up.x, up.y);
+    await formsReady();
+    const here = k.ecs.get(cart, 'pos') as { x: number; y: number }, pass = () => (k as unknown as { pushAside(m: unknown): void }).pushAside({ id: cart, from: { ...here, x: here.x - 1, heading: 0 }, to: { ...here, heading: 0 }, aboard: [], things: [] });
+    for (const street of [false, true]) {
+      const at = await stand(way.stops[0], 1.2, street);
+      pass();
+      expect(Math.hypot(k.wandererCarpet().x - at.x, k.wandererCarpet().y - at.y) > 0.1).toBe(street);
+      expect(k.aboard()).toBeUndefined();
+    }
+    k.ecs.destroy(cart);
+    await settle(1);
+
     // Aboard, through the two arcs, at the level of the gallery all the way: never left behind, never up on the ground over the vault.
     await stand(way.stops[0], 1.6);
     expect(k.outOfSight(cars[1], k.wandererPos().z!)).toBe(false);
