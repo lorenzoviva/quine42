@@ -313,6 +313,18 @@ export const PAY_REASONS = {
 export type PayReason = keyof typeof PAY_REASONS;
 const payReasons = (): string => Object.entries(PAY_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
 
+/** Why `inventory.set_data` writes nothing (T856, ADR-0467): what comes back beside `false`, a closed list in English. */
+export const DATA_REASONS = {
+  module: 'only a module writes them',
+  gone: 'there is nothing in that place',
+  other: 'the item is of another module: only its own writes its data',
+  stack: 'the item stacks: two of it are one thing with a count',
+  data: 'no table of plain data, or too much of it',
+  often: 'too many just now',
+} as const;
+export type DataReason = keyof typeof DATA_REASONS;
+const dataReasons = (): string => Object.entries(DATA_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
 export const CUE_REASONS = {
   module: 'only a module asks for them',
   often: 'too many just now',
@@ -373,6 +385,10 @@ const SIGHT_REACH = 32;
 const SIGHT_TILES = 1024;
 const CUE_REACH = 24;
 const CUES_A_TICK = 4;
+/** The data of a thing carried (T856): said in the rows and in `LUA_LIMITS.carried`. */
+const CARRIED_DATA = 256;
+const CARRIED_WORD = 24;
+const CARRIED_WRITES = 32;
 const CUES_A_SECOND = 12;
 
 export const LUA_PRIMITIVES = [
@@ -407,11 +423,17 @@ export const LUA_PRIMITIVES = [
   { name: 'world.draw', since: '0.14', args: 'key, a, b', returns: 'a number, 0 to 1 (1 never)', for: 'engineer', section: 'world', host: ['draw'], doc: 'A draw of this universe: the same for the same `key` (a text) and the same whole numbers `a` and `b` (optional: a day, a place), whenever it is asked and on every machine, and another in another universe. For what must not change by asking again: whether it rains on that day (`world.draw("rain", day) < 0.3`), which song an inn sings. `math.random` draws anew each time.' },
   { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low; \`"scripts"\` how much of what the modules ask the Council a model answers (0: none).` },
   // --- containers, inventories, items
-  { name: 'world.open', since: '0.1', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['open'], doc: 'Opens a container to the wanderer.' },
+  { name: 'world.open', since: '0.1', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['open'], doc: 'Opens a container to the wanderer; `false` for one that is locked.' },
   { name: 'world.make_container', since: '0.1', args: 'id, capacity, loot', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['make_container'], limits: 'capacity 1-16', doc: 'Gives an entity an empty container, filled from the loot table `loot` the first time it is opened.' },
-  { name: 'inventory.add', since: '0.1', args: 'id, item, n', returns: 'how many went in', for: 'engineer', section: 'things', host: ['inv_add'], doc: 'Items are ids like `"item.corda"`.' },
+  { name: 'world.lock', since: '0.14', args: 'id, shut', returns: '`true`, or `false` when it is no container, or another module\'s', for: 'engineer', section: 'things', host: ['lock'], doc: 'Shuts a container of your module (`shut` true, or unsaid) or lets it open again (`false`): a padlock, tight straps, a till. While it is locked nobody opens it, takes from it or puts in it, not from the menu nor with `world.open`, and who had it open before them sees it shut. It stays so when the world opens again. Lock a new one in `on_spawn`; a key is an action of yours that says `world.lock(id, false)` and then `world.open(id)`.' },
+  { name: 'world.locked', since: '0.14', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['locked'], doc: 'Whether a container is locked: keep no copy of it.' },
+  { name: 'inventory.add', since: '0.1', args: 'id, item, n', returns: 'how many went in', for: 'engineer', section: 'things', host: ['inv_add'], doc: 'Items are ids like `"item.corda"`. In all of `inventory` `id` is who carries, or a container (a chest, a till), which takes what it has room for.' },
   { name: 'inventory.remove', since: '0.1', args: 'id, item, n', returns: 'how many came out', for: 'engineer', section: 'things', host: ['inv_remove'], doc: '' },
   { name: 'inventory.count', since: '0.1', args: 'id, item', returns: 'how many there are', for: 'engineer', section: 'things', host: ['inv_count'], doc: '' },
+  { name: 'inventory.list', since: '0.14', args: 'id', returns: 'a list of `{slot=, item=, count=, data=, held=, bag=}`', for: 'engineer', section: 'things', host: ['inv_list'], doc: 'What somebody carries or a container holds, place by place, only the full ones: `data` what that thing knows of itself (below), `held` true for what is in hand. What is inside a bag has no `slot` but `bag`, the place of the bag: it is only read, until it is taken out. A copy; an empty list is an empty chest.' },
+  { name: 'inventory.data', since: '0.14', args: 'id, slot', returns: 'a table, or `nil`', for: 'engineer', section: 'things', host: ['inv_data'], doc: 'What one single thing knows of itself: the one in the place `slot` of `id`, or without `slot` the one `id` lying on the ground. A copy; any module reads it.' },
+  { name: 'inventory.set_data', since: '0.14', args: 'id, slot, data, {bar=, word=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'things', host: ['inv_set_data'], limits: `${CARRIED_DATA} characters written as JSON, ${CARRIED_WRITES} a tick for a module`, doc: `Writes what one single thing knows of itself: the oil in this lantern, the units left on this card. Only the module of the item, and only of an item that does not stack. It goes with the thing, put down, given, stored, from one game to the next: never keep it by wanderer in the store. \`bar\` (0 to 1) and \`word\` (at most ${CARRIED_WORD} characters, in the language of the world) are what the bag shows of it, all a player sees: say them at every write. \`nil\` data makes it as new. \`why\` is one of ${dataReasons()}. A lantern: \`local d = inventory.data(user, slot) or { oil = 300 }\`, change \`d\`, \`inventory.set_data(user, slot, d, { bar = d.oil / 300, word = d.lit and "accesa" or "spenta" })\`. While it burns ask \`world.after(10, "burn", { thing = user })\`; at the \`timer\` write again each lit one of yours in \`inventory.list(data.data.thing)\`, and ask again: the bar goes down only when you write it. The thing may have changed place, or hands (\`item:moved\`).` },
+  { name: 'inventory.move', since: '0.14', args: 'from, slot, to, n', returns: 'how many moved', for: 'engineer', section: 'things', host: ['inv_move'], doc: 'Gives what is in the place `slot` of `from` (`n` of it, or all) to `to`, somebody or a container: the thing itself, with its data. To hand something over always this, never `add` and `remove`.' },
   { name: 'inventory.equipped', since: '0.1', args: 'id', returns: 'the id of the item held, or `nil`', for: 'engineer', section: 'things', host: ['inv_equipped'], doc: '' },
   { name: 'items.find', since: '0.1', args: 'name', returns: 'the id of the item with that name, or `nil`', for: 'engineer', section: 'things', host: ['item_find'], doc: '' },
   { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, description=, glance=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `glance` is what one sees of it, the text to show; `tags` is one text, the tags between commas.' },
@@ -498,7 +520,7 @@ export const LUA_PRIMITIVES = [
   { name: 'lib.dist', since: '0.14', args: 'x0, y0, x1, y1', returns: 'the tiles between two points', for: 'engineer', section: 'lib', host: [], doc: '' },
   { name: 'lib.dir8', since: '0.14', args: 'dx, dy', returns: '`"n"`, `"ne"`, `"e"`, `"se"`, `"s"`, `"sw"`, `"w"`, `"nw"`, or `nil` for 0, 0', for: 'engineer', section: 'lib', host: [], doc: 'The way of the compass of a direction (`y` grows to the south).' },
   { name: 'lib.pick', since: '0.14', args: 'list, r', returns: 'one of the list, `nil` when it is empty', for: 'engineer', section: 'lib', host: [], doc: 'By `r`, from 0 to 1 (`hash`, `world.draw`: the same every time), or by chance without it.' },
-  { name: 'lib.contents', since: '0.14', args: 'bag', returns: 'a list of `{item=, count=}`', for: 'engineer', section: 'lib', host: [], doc: 'All that somebody carries, `lib.contents(ecs.get(user, "inventory"))`, or that a container holds, `lib.contents(ecs.get(id, "container"))` (nothing before it is first opened), each item once, with what is in the bags inside. To find any food: go through it and look at `items.def(e.item).category`.' },
+  { name: 'lib.contents', since: '0.14', args: 'bag', returns: 'a list of `{item=, count=}`', for: 'engineer', section: 'lib', host: [], doc: 'All that somebody carries, `lib.contents(ecs.get(user, "inventory"))`, each item once, with what is in the bags inside; place by place, or of a container, `inventory.list`. To find any food: go through it and look at `items.def(e.item).category`.' },
 ] as const satisfies readonly LuaPrimitive[];
 
 /**
@@ -575,8 +597,8 @@ export const LUA_HOOKS: readonly LuaHook[] = [
   { name: 'on_spawn', since: '0.1', args: 'id', for: 'engineer', doc: 'When the entity is born.' },
   { name: 'on_act', since: '0.1', args: 'id, user, action', for: 'engineer', doc: 'When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`.' },
   { name: 'on_interact', since: '0.1', args: 'id, user', for: 'engineer', doc: 'For things with a single interaction: return the text to show.' },
-  { name: 'on_use', since: '0.1', args: 'user, item', for: 'engineer', doc: 'When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`.' },
-  { name: 'on_action', since: '0.1', args: 'user, target, item', for: 'engineer', doc: 'When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. Where they point is `input.aim(user)`.' },
+  { name: 'on_use', since: '0.1', args: 'user, item, slot', for: 'engineer', doc: 'When the wanderer uses the tool from the inventory: return the text. `slot` is its place, for `inventory.data(user, slot)`. To consume it: `inventory.remove(user, item, 1)`.' },
+  { name: 'on_action', since: '0.1', args: 'user, target, item, slot', for: 'engineer', doc: 'When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`, `slot` the place of the tool. Return the text. Where they point is `input.aim(user)`.' },
   { name: 'on_slot', since: '0.1', args: 'user, slot, item, panel', for: 'engineer', of: 'a module with a panel', doc: 'When an item goes into a slot of the module\'s panel, or out of it (`item` is nil then).' },
   { name: 'on_ui', since: '0.1', args: 'user, action, value, ctx', for: 'engineer', of: 'a module with a panel', doc: 'When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing.' },
   { name: 'on_return', since: '0.1', args: 'place, elapsed', for: 'engineer', doc: 'When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running).' },
@@ -588,7 +610,7 @@ export const LUA_HOOKS: readonly LuaHook[] = [
   { name: 'sample_climate', since: '0.13', args: 'x0, y0, packed, seed', for: 'generator', of: 'the module of the terrain', doc: 'A row of the climate sampled far apart, for the sheets of the hydrography.' },
   { name: 'apply', since: '0.1', args: 'target, user, effect, x, y', for: 'core', of: '`core.effects`', doc: 'Applies an effect of the closed set; `x`, `y` where it happens when there is no target. Returns a sentence, or nil.' },
   { name: 'handles', since: '0.1', args: 'type', for: 'core', of: '`core.effects`', doc: 'Whether the module applies an effect of that type: the kernel asks before applying, and an effect nobody applies is a fault.' },
-  { name: 'use', since: '0.1', args: 'user, item', for: 'core', of: '`core.items`', doc: 'The use of an item that has no code of its own: its effects as data.' },
+  { name: 'use', since: '0.1', args: 'user, item, slot', for: 'core', of: '`core.items`', doc: 'The use of an item that has no code of its own: its effects as data.' },
 ];
 
 /**
@@ -623,6 +645,12 @@ export const LUA_LIMITS = {
     universe: limit(4000, 'the things the modules have put in the whole universe'),
     state: limit(1024, 'the characters of the `state` of a thing written as JSON'),
     alive: limit(256, 'the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn`'),
+  },
+  // The data of a thing carried (T856, ADR-0467).
+  carried: {
+    size: limit(CARRIED_DATA, 'the characters of the data of one thing written as JSON: they go with it and are kept with the game'),
+    word: limit(CARRIED_WORD, 'the characters of the `word` the bag shows of it'),
+    writes: limit(CARRIED_WRITES, 'the `inventory.set_data` of a module in a tick, those refused too: beyond, `false, "often"` and the module has the fault `module:<id>:data`'),
   },
   // The forms of the things changed from Lua (T775).
   forms: {
@@ -917,6 +945,7 @@ export const LUA_EVENTS = [
   { name: 'item:taken', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, x=, y=, time=}', doc: 'A wanderer picked up an item, or lifted a thing of the world that can be carried (`item` is then `thing:<module>`).' },
   { name: 'item:dropped', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, target=, on=, x=, y=, time=}', doc: 'A wanderer put down an item, or a thing of the world they carried: `target` is the thing lying there now, `on` the furniture it was put on, when it was.' },
   { name: 'item:used', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, time=}', doc: 'A wanderer used an item from the inventory.' },
+  { name: 'item:moved', since: '0.14', from: 'kernel', own: true, data: '{who=, chi=, item=, from=, to=, slot=, bag=, time=}', doc: 'A thing of the module with data of its own (`inventory.set_data`) went elsewhere: picked up, put down, given, stored, taken out. `from` and `to` are what had it and what has it now: a body, a container, the thing lying on the ground (then no `slot`); `inventory.data(data.to, data.slot)` reads it there. Inside a bag there is no `slot` but `bag`. A lit lantern takes its light from one to the other here.' },
   { name: 'item:given', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, to=, item=, count=, time=}', doc: 'A wanderer gave an item to another: `target` is the body of who received it, `to` who they are.' },
   { name: 'container:opened', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, x=, y=, time=}', doc: 'A wanderer opened a container (`target`).' },
   { name: 'panel:opened', since: '0.14', from: 'kernel', own: true, data: '{who=, chi=, panel=, target=, time=}', doc: 'A wanderer has a panel of the module before them, from its tab or from `ui.open`: `panel` is its id, `target` the thing it was opened from. Write now what it shows in their components.' },
@@ -1014,12 +1043,12 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'structure', fields: '{concept, class, size, stage}', owner: 'module', set: 'yes', doc: 'A building as a thing of the world.' },
   { name: 'player', fields: '{facing, load, step}', owner: 'kernel', set: 'others', doc: 'A wanderer.' },
   { name: 'hand', fields: '', owner: 'kernel', set: 'others', doc: 'What a wanderer holds.' },
-  { name: 'inventory', fields: '{slots, equipped}', owner: 'kernel', set: 'others', doc: 'What somebody carries: read it with `lib.contents` (a place of `slots` is `{item, count}`, or `nil` when empty), change it with `inventory.add` and `inventory.remove`. Two of the same item are one thing with a count: it has no data of its own.' },
+  { name: 'inventory', fields: '{slots, equipped}', owner: 'kernel', set: 'others', doc: 'What somebody carries: read it with `lib.contents` (a place of `slots` is `{item, count}`, or `nil` when empty), change it with the functions of `inventory`. What one single thing knows of itself is not here: `inventory.data`.' },
   { name: 'slots', fields: '', owner: 'kernel', set: 'others', doc: 'What sits in the panels of a wanderer: read with `ui.slot`.' },
   { name: 'module', fields: '{id}', owner: 'kernel', set: 'no', doc: 'The module an entity is of.' },
   { name: 'chunk', fields: '', owner: 'kernel', set: 'no', doc: 'The place an entity belongs to.' },
   { name: 'carpet', fields: '{strength, rate, active}', owner: 'kernel', set: 'no', doc: 'The carpet.' },
-  { name: 'container', fields: '{inv, loot, filled}', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container.' },
+  { name: 'container', fields: '{inv, loot, filled}', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container` or by the `container` of the manifest, opened with `world.open`, shut with `world.lock`, read and filled with the functions of `inventory` (`inventory.list(id)`).' },
   { name: 'vehicle', fields: '{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}', owner: 'kernel', set: 'no', doc: 'A copy: ask with `world.vehicle_set`.' },
   { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail, seat}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`.' },
   { name: 'signal', fields: '{x, y, expires}', owner: 'module', set: 'yes', doc: 'A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `expires`, the second of the world it changes at. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`.' },

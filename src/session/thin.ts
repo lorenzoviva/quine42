@@ -18,7 +18,7 @@ import type { ContainerView, FileChanges, Notice, OtherView, ChunkView, ServerMs
 import type { FileMap } from '../kernel/types';
 import type { Profile } from '../kernel/wanderers';
 import { hashStr, hex } from '../kernel/rng';
-import { EMPTY_HANDED, equippedItem, takeFromSlot } from '../kernel/inventory';
+import { EMPTY_HANDED, equippedItem, restoredShown, savedInventory, takeFromSlot, type Inventory } from '../kernel/inventory';
 import { INPUT_ACTIONS, LUA_LIMITS } from '../kernel/contract';
 import { readUncoveredKeys } from '../kernel/cover';
 import { readWorn } from '../kernel/wearing';
@@ -804,8 +804,13 @@ export class ThinClient {
     if (rune) parts.rune = rune;
     else delete parts.rune;
     for (const name of MIRRORED) {
-      // An opened container keeps what it was seen to hold (the server sends only its size with the entity).
-      if (name === 'container' && name in parts) k.ecs.set(id, name, { ...k.ecs.get(id, name), ...(parts[name] as object) });
+      // An opened container keeps what it was seen to hold (the server sends only its size with the entity), until it is shut (T856).
+      if (name === 'container' && name in parts) {
+        const was = k.ecs.get(id, name), part = parts[name] as { size?: number; locked?: unknown };
+        const locked = part.locked === true;
+        k.ecs.set(id, name, { ...(locked ? {} : was), size: part.size, locked });
+        if (locked && !was?.locked) k.bus.emit('ui:container:shut', { id });
+      }
       else if (name in parts) k.ecs.set(id, name, parts[name]);
       else k.ecs.remove(id, name);
     }
@@ -932,9 +937,9 @@ export class ThinClient {
       }
     }
     if (!this.pending) {
-      if (s.inventory) k.ecs.set(pid, 'inventory', structuredClone(s.inventory));
+      if (s.inventory) k.ecs.set(pid, 'inventory', restoredShown(structuredClone(s.inventory) as Inventory));
       if (s.slots) k.ecs.set(pid, 'slots', structuredClone(s.slots));
-      const key = JSON.stringify([k.inventory(), k.slots()]);
+      const key = JSON.stringify([savedInventory(k.inventory()), k.slots()]);
       if (key !== this.carriedKey) k.bus.emit('inventory:changed', {});
       this.carriedKey = key;
     }
@@ -1380,7 +1385,7 @@ export class ThinClient {
     const k = this.k;
     const id = this.local.get(v.entity);
     if (id === undefined || !k.ecs.alive.has(id)) return;
-    k.ecs.set(id, 'container', { ...k.ecs.get(id, 'container'), inv: structuredClone(v.inv), filled: true });
+    k.ecs.set(id, 'container', { ...k.ecs.get(id, 'container'), inv: restoredShown(structuredClone(v.inv)), filled: true });
     if (v.open) k.bus.emit('ui:container', { id, name: k.nameOf(id) });
     else k.bus.emit('inventory:changed', {});
   }

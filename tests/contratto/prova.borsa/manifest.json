@@ -1,0 +1,12 @@
+{
+  "id": "prova.borsa",
+  "name": "Prova della borsa",
+  "kind": "item",
+  "version": "0.1.0",
+  "origin": "agente",
+  "description": "Una lanterna di prova.",
+  "tags": ["luce"],
+  "appearance": { "glyph": "l", "color": "#ffcc66" },
+  "item": { "stackable": false, "maxStack": 1, "weight": 1, "equippable": true },
+  "logic": "logic.lua"
+}

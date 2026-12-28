@@ -9,7 +9,7 @@ import { npcDialogue, npcReply, type NpcReply } from '../agents/minds';
 import { COMUNE } from '../cards';
 import { stretch } from '../coefficients';
 import { normName } from '../content';
-import { removeItem, type Inventory } from '../inventory';
+import { takeFromSlot, type Inventory } from '../inventory';
 import { SOLO } from '../wandererIds';
 import type { Doings } from './doing';
 import type { NpcHost } from './host';
@@ -191,8 +191,9 @@ export class Talk {
       if (reply.action === 'give') {
         const wantedName = normName(reply.item ?? '');
         const slot = inv?.slots.find((s) => s && normName(this.host.itemInfo(s.item).name) === wantedName) ?? inv?.slots.find((s) => s && wantedName && normName(this.host.itemInfo(s.item).name).includes(wantedName));
-        if (slot && inv && this.host.give(slot.item, 1)) {
-          removeItem(inv, slot.item, 1);
+        // That very thing, with what it knows of itself (T856).
+        if (slot && inv && this.host.receive({ ...slot, count: 1 })) {
+          takeFromSlot(inv, inv.slots.indexOf(slot), 1);
           this.host.message(`${name} ti dà: ${this.host.itemInfo(slot.item).name}`, 'good');
         } else reply.action = 'none';
       }

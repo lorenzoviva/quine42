@@ -88,6 +88,7 @@ const FILES = {
   'currents.ts': ['M', 'l’acqua che scorre'],
   'cut.ts': ['M', 'lo scavo del layout'],
   'timers.ts': ['P', 'i richiami a tempo dei moduli: chi aspetta, i tetti, il salvataggio'],
+  'itemdata.ts': ['P', 'i dati di una cosa portata e ciò che la borsa ne mostra: come si leggono, i tetti'],
   'coderound.ts': ['P', 'il codice dei moduli di prima richiesto di nuovo all’Ingegnere'],
   'currency.ts': ['P', 'la moneta di un universo: il controllo del campo, ciò che se ne dice, il pagamento che non fa nascere monete (la moneta è dell’universo, la scrive il Narratore)'],
   'deferred.ts': ['C', 'la generazione differita'],

@@ -980,6 +980,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/richiami.test.ts`, `tests/richiami.test.ts`
 - Esito: chiusa alla nascita da T854 (ADR-0465), 28/12/2026, branch `task/T854`. Da sapere: un modulo che non ascolta mai `timer` perché è rotto tiene i suoi in attesa, entro i suoi 64
 
+### V-089 · Una cosa coi suoi dati e un contenitore chiuso: un modulo che scrive quelli di un altro, una cosa che si raddoppia passando di mano, un client che legge o apre ciò che non deve
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `inventory.set_data`, `inventory.move`, `world.lock` (`Kernel.writeData`, `moveHeld`, `lockAsked`), i posti di una borsa che Lua può scrivere, ogni passaggio di una cosa fra due mani, i messaggi `give`, `item`, `container`, `shownInventory` e `boxSeen`, `data`, `show` e `locked` nei file della partita
+- Proprietà violata: un modulo non dispone di ciò che è di un altro (regola 1); ciò che arriva da Lua, dal filo o da un file si legge senza fidarsi (regola 7); un modulo solo non consuma il mondo (8e); ciò che esce è un elenco (8f); il testo di un viandante non va a un modello senza guardia (regola 9)
+- Prova: test (T856)
+- Contromisura: i dati e il segno del contenitore stanno sotto due simboli, che Lua non vede e che JSON non scrive: da un componente, da una borsa rifatta o da una cosa creata non se ne fanno, e il salvataggio prende solo quelli del kernel. Scrive solo il modulo della cosa, entro 256 caratteri e 32 volte a tick. Una cosa con dati passa intera in un passo solo, e in un posto suo. A un client va ciò che il modulo mostra, una barra e una parola corta senza segni nascosti, scritta come testo; di ciò che porta un altro niente. Nessun prompt legge né i dati né la parola. Un contenitore chiuso lo rifiutano il kernel e il server, e la risposta non dice che cosa c'è dentro. I file si rileggono entro gli stessi tetti
+- Task: T856
+- Test: `tests/sicurezza/cose-con-dati.test.ts`, `tests/cose-con-dati.test.ts`
+- Esito: chiusa alla nascita da T856 (ADR-0467), 28/12/2026, branch `task/T856`. Da sapere: un modulo può sempre togliere o aggiungere cose a una borsa, e copiare un posto intero coi suoi dati; un contenitore chiuso resta leggibile dal codice dei moduli
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -1073,6 +1084,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-085 | — | — | `moneta.test.ts` | la moneta del mondo si prova sulle funzioni pure, da Lua su un kernel intero e sui file: tests/sicurezza/moneta.test.ts |
 | V-086 | — | — | `metropolitana.test.ts` | i treni sotto il suolo si provano sulle funzioni pure, sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/metropolitana.test.ts |
 | V-087 | — | — | `richiami.test.ts` | i richiami a tempo dei moduli si provano sul kernel, sullo stato salvato e sui file che escono: tests/sicurezza/richiami.test.ts |
+| V-089 | — | — | `cose-con-dati.test.ts` | i dati di una cosa portata e i contenitori chiusi si provano sul kernel, nella sandbox, sui file e sul server di sessione coi collegamenti finti: tests/sicurezza/cose-con-dati.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

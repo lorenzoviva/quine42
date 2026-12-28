@@ -17,6 +17,8 @@ An entity made with `world.spawn` or `ecs.spawn` is gone when the world opens ag
 (`world.set_tile`), a thing put down with `world.place`, the module's store. The ids change at every opening, `world.origin(id)` does
 not: keep in the store, under the origin of a thing, what the module knows of it (whose it is, what it costs). The kernel may find no
 room for a thing: when `world.place` gives `nil`, tell the wanderer in the words of the world and take nothing from them.
+What one single item knows (the oil in this lantern, the units left on this card) goes with that item, whoever has it:
+`inventory.set_data`, never a list kept by wanderer. A container that must not open yet is `world.lock`: a text alone keeps nobody out.
 
 ## Hearing what happens
 A module that must react to something (a thing broken, an item taken, a place seen again, the evening, what another module says) does

@@ -837,4 +837,5 @@ export const UNCOVERED = {
   'V-085': 'la moneta del mondo si prova sulle funzioni pure, da Lua su un kernel intero e sui file: tests/sicurezza/moneta.test.ts',
   'V-086': 'i treni sotto il suolo si provano sulle funzioni pure, sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/metropolitana.test.ts',
   'V-087': 'i richiami a tempo dei moduli si provano sul kernel, sullo stato salvato e sui file che escono: tests/sicurezza/richiami.test.ts',
+  'V-089': 'i dati di una cosa portata e i contenitori chiusi si provano sul kernel, nella sandbox, sui file e sul server di sessione coi collegamenti finti: tests/sicurezza/cose-con-dati.test.ts',
 };

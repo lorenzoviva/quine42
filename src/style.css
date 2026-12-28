@@ -231,6 +231,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--neon-pink); }
 #hotbar .hot.worn::after, #inventory .cell.worn::after { content: '◆'; position: absolute; top: var(--space-2); right: var(--space-2); font: var(--text-8)/1 var(--font-arcade); color: var(--neon-green); }
 #hotbar .n, #inventory .n { position: absolute; top: var(--space-2); left: var(--space-2); font: var(--text-8)/1 var(--font-arcade); color: var(--neon-cyan); }
 #hotbar .count, #inventory .count { position: absolute; bottom: 0; right: var(--space-2); font: var(--text-18)/1 var(--font-pixel); color: #fff; text-shadow: 1px 1px 0 var(--comic-ink), -1px -1px 0 var(--comic-ink), 1px -1px 0 var(--comic-ink), -1px 1px 0 var(--comic-ink); }
+/* What a thing says of itself (T856): a bar at the foot of its cell; larger, with a word, beside the thing chosen. */
+.gauge { position: absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); height: var(--space-5); background: var(--comic-ink); border: 1px solid var(--comic-ink); box-sizing: border-box; pointer-events: none; }
+.gauge .fill { display: block; height: 100%; background: var(--neon-green); }
+.gauge.low .fill { background: var(--neon-orange); }
+#inventory .details .state { display: flex; align-items: center; justify-content: center; gap: var(--space-8); }
+#inventory .details .state .word { color: var(--gold); font-size: var(--text-13); }
+#inventory .details .state .gauge { position: static; flex: none; width: var(--measure-89); height: var(--space-8); }
 .icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .icon img { image-rendering: auto; display: block; }
 /* The star of what has no model of its own (T430): it turns and stretches as in the world (src/render/star.ts), each a little out of step. */

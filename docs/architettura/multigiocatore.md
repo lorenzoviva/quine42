@@ -75,6 +75,9 @@
   di chi parla, a chi è entro `HEAR` (8) caselle, senza filtro della quarta parete; `dai {viandante, slot, quanti}` → `giveTo`: entro `GIVE_REACH`
   (3) caselle, dove andrebbe raccogliendolo, una borsa intera in una tasca vuota, la frase dimentica le rune date. Chi riceve lo sa
   (`wanderer:said`/`wanderer:gave` → `notices` nell'`update`; la chat aperta con chi parla, `ui:heard`). Uno scambio sono due doni.
+  Una cosa coi suoi dati (ADR-0467) passa intera, con l'olio che ha; al client va solo ciò che il suo modulo mostra (`show`: una barra, una parola), mai i dati, e di ciò che porta un altro nemmeno quello.
+- **I contenitori** (ADR-0467): ciò che c'è dentro va solo a chi lo apre, nella risposta (`boxSeen`), come una borsa (`shownInventory`). Di uno chiuso dal suo modulo (`world.lock`) il server non prende, non mette e non dice niente;
+  chi lo aveva davanti lo sa dall'aspetto dell'entità (`container.locked`), e la sua finestra si chiude.
 - **«Altro…» e PvP tra viandanti** (ADR-0073, T43b): «Altro…» su un altro viandante solo se `partita.altroTraGiocatori` (`freeOnWanderer`,
   messaggio `altro {viandante, testo}`, entro `GIVE_REACH`), giudicato come su un individuo (`ActionContext.between`); il server applica gli effetti
   sul suo corpo (`touchWanderer`: bisogni, scudo, stati come lui; `spingi` sul suo tappeto, `wanderer:pushed` azzera il suo credito di passo); ciò che
