@@ -40,6 +40,8 @@ export interface RoadNode {
   key: string;
   main: boolean;
   ways: number;
+  /** Of each of them, its net and which way it leaves: a side of the corner. */
+  arms: Array<{ net: string; side: NetSide }>;
 }
 
 /** Points of a bend are this far apart (tiles). */
@@ -87,8 +89,9 @@ export function placeRoads(nets: NetsView, cx: number, cy: number): { pieces: Ro
     const arms = (node?.arms ?? []).filter((a) => a.seat.level === 'ground' && carriageway(a.seat.section) && onGround(a.seat.works));
     const met = node ? (nets.waysNear?.(cx, cy) ?? []).filter((w) => carriageway(w.section) && onGround(w.works) && endsAt(w, node.x * S, node.y * S)) : [];
     if (node) {
-      const key = `${cx + dx},${cy + dy}`, sides = [...arms.map((a) => a.side), ...met.map((w) => sideOf(w, node.x * S, node.y * S))], ends = sides.filter((side) => platformsAt(node, side));
-      nodes.push({ key, main: !!node.master, ways: sides.length - ends.length }, ...ends.map((side) => ({ key: `${key}:${side}`, main: !!node.master, ways: 1 })));
+      const key = `${cx + dx},${cy + dy}`, all = [...arms.map((a) => ({ net: a.seat.net, side: a.side })), ...met.map((w) => ({ net: w.net, side: sideOf(w, node.x * S, node.y * S) }))];
+      const ends = all.filter((a) => platformsAt(node, a.side)), on = all.filter((a) => !ends.includes(a));
+      nodes.push({ key, main: !!node.master, ways: on.length, arms: on }, ...ends.map((a) => ({ key: `${key}:${a.side}`, main: !!node.master, ways: 1, arms: [a] })));
     }
     if (!node || arms.length !== 2 || (nets.waysNear?.(cx, cy) ?? []).some((w) => endsAt(w, node.x * S, node.y * S))) return undefined;
     const c = node.curves.find((q) => q.radius > 0 && arms.some((a) => a.side === q.arms[0] && (a.seat.net === q.net || a.seat.also === q.net)) && arms.some((a) => a.side === q.arms[1] && (a.seat.net === q.net || a.seat.also === q.net)));
@@ -177,15 +180,21 @@ export interface RoadStop {
   dy: number;
 }
 
+/** Whether what comes to a corner by another main road goes on along this one: straight on from it, or it is the only other. */
+export function lineComes(node: RoadNode, side: NetSide, main: (net: string) => boolean): boolean {
+  const others = node.arms.filter((a) => a.side !== side && main(a.net));
+  return others.length === 1 || others.some((a) => a.side === (side ^ 1));
+}
+
 /**
- * The stops of the main roads that leave a node (T839): on the right of who goes away from it, the first tile past the verge (the kerb of a sidewalk, where there is one). `main`: whether a
- * net is a road from ward to ward.
+ * The stops of the main roads at a node (T839): on the right of who goes away from it, the first tile past the verge (the kerb of a sidewalk, where there is one); where the line ends (`lineComes`),
+ * of who arrives. `main`: whether a net is a road from ward to ward.
  */
-export function stopsOf(key: string, pieces: readonly RoadPiece[], main: (net: string) => boolean): RoadStop[] {
-  const out: RoadStop[] = [], at = (e: RoadEnd) => e.key === key || e.key.startsWith(`${key}:`);
+export function stopsOf(node: RoadNode, pieces: readonly RoadPiece[], main: (net: string) => boolean): RoadStop[] {
+  const out: RoadStop[] = [];
   for (const p of pieces) {
-    if ((!at(p.a) && !at(p.b)) || !main(p.net)) continue;
-    const line = at(p.a) ? p.line : [...p.line].reverse(), tiles: Array<[number, number]> = [];
+    if ((p.a.key !== node.key && p.b.key !== node.key) || !main(p.net)) continue;
+    const line = p.a.key === node.key ? p.line : [...p.line].reverse(), tiles: Array<[number, number]> = [];
     let dx = 0, dy = 0;
     for (const d of STOP_ALONG) {
       let left = d;
@@ -195,8 +204,8 @@ export function stopsOf(key: string, pieces: readonly RoadPiece[], main: (net: s
           left -= l;
           continue;
         }
-        // Its right hand, as every lane's (`besideLine`).
-        const rx = -uy / l, ry = ux / l, off = p.verge + 0.5;
+        // Its right hand, as every lane's (`besideLine`); of who arrives, the other.
+        const hand = lineComes(node, sideOf({ x0: line[0][0], y0: line[0][1], x1: line[1][0], y1: line[1][1] }, line[0][0], line[0][1]), main) ? 1 : -1, rx = (-uy / l) * hand, ry = (ux / l) * hand, off = p.verge + 0.5;
         tiles.push([Math.floor(ax + (ux * left) / l + rx * off), Math.floor(ay + (uy * left) / l + ry * off)]);
         if (tiles.length === 1) (dx = Math.abs(rx) > Math.abs(ry) ? -Math.sign(rx) : 0), (dy = dx ? 0 : -Math.sign(ry));
         break;

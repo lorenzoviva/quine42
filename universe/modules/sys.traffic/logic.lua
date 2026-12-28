@@ -322,6 +322,7 @@ local function give(id, v, way, o)
     after = o.after or false,
     wait = o.wait or 0,
     stand = o.stand or 0,
+    gate = o.gate,
     near = (turns or way.kind == "last") and 0 or AHEAD,
     turn = turns,
     service = way.kind == "stop" or way.kind == "last",
@@ -337,20 +338,21 @@ local function give(id, v, way, o)
   return true
 end
 
--- The seconds until the signals of a crossing let by who comes to it from a point; 0 where they do, or where it has none.
-local function red(node, came)
-  local wait = 0
+-- When the signals of a crossing let by who comes to it from a point (a `gate` of `world.net_drive`): not in the last moments of it. Nil where it has none.
+local function lights(node, came)
+  local gate = nil
   local axis = abs(node.x - came.x) >= abs(node.y - came.y) and "x" or "y"
   ecs.each("signal, pos", function(_, s, p)
-    if abs(p.x - node.x) < 7 and abs(p.y - node.y) < 7 and (s[axis] ~= "go" or s.left < 2) then
-      wait = math.max(wait, (axis == "x" and s.next_x or s.next_y) or 0)
+    if not gate and s.every and abs(p.x - node.x) < 7 and abs(p.y - node.y) < 7 then
+      -- The last time they did, or this: one is let by at once where they do.
+      gate = { from = (axis == "x" and s.next_x or s.next_y) % s.every, open = s.open - 2, every = s.every }
     end
   end)
-  return wait
+  return gate
 end
 
--- Past the crossing before it: straight on more often than not, never back. False where there is no way on from there.
-local function cross(id, v, after)
+-- Past the crossing before it: straight on more often than not, never back; `o`, how long it stands first, its hour. False where there is no way on from there.
+local function cross(id, v, after, o)
   local others, open = arms(v.node, v.road), {}
   for _, r in ipairs(others) do
     if r.laid and lane(r, v.wide) then open[#open + 1] = r end
@@ -379,7 +381,16 @@ local function cross(id, v, after)
   -- From where the way it has ends, through the crossing.
   table.insert(way.points, 1, v.last)
   v.left = nil
-  return give(id, v, way, { after = after, wait = red(v.node, v.came), lane = math.min(v.lane, lane(on, v.wide)) })
+  return give(id, v, way, { after = after, wait = o and o.wait, stand = o and o.stand, gate = lights(v.node, v.came), lane = math.min(v.lane, lane(on, v.wide)) })
+end
+
+-- The same from a point of a road where it already stands before the crossing, or a step from there; false where it is farther.
+local function through(id, v, road, key, at, after, o)
+  local p, far = points(road, key), other_end(road, key)
+  local on = upto(p, (along(p, at.x, at.y)))
+  if not far.here or lib.dist(on[#on].x, on[#on].y, far.x, far.y) > short_of(arms(far, road.id), v.long) + 1 then return false end
+  v.kind, v.road, v.key, v.node, v.last, v.came = "node", road.id, key, { key = far.key, x = far.x, y = far.y }, on[#on], p[#p - 1]
+  return cross(id, v, after, o)
 end
 
 -- On from where it stands, along the road it is on, the way its bow points; through the crossing, where it stands before one already.
@@ -388,11 +399,7 @@ local function onward(id, v)
   if not road then return false end
   local way = way_on(v, road, key, at)
   if way then return give(id, v, way, {}) end
-  local p, far = points(road, key), other_end(road, key)
-  local on = upto(p, (along(p, at.x, at.y)))
-  if not far.here or lib.dist(on[#on].x, on[#on].y, far.x, far.y) > short_of(arms(far, road.id), v.long) + 1 then return false end
-  v.kind, v.road, v.key, v.node, v.last, v.came = "node", road.id, key, { key = far.key, x = far.x, y = far.y }, on[#on], p[#p - 1]
-  return cross(id, v, false)
+  return through(id, v, road, key, at, false)
 end
 
 -- The road a vehicle's way ends on, from where that ends.
@@ -413,11 +420,14 @@ end
 -- the other way knows where it goes next.
 local function past_stop(id, v, after)
   local n, road = numbers().line, road_at(v)
+  if not road then return false end
   v.left, v.way = v.stop, heading(v.came, v.last)
-  local way = road and way_on(v, road, v.key, v.last)
-  if not way then return false end
   local due = lib.line.due(v.last.x, v.last.y, v.way, time, n)
-  return give(id, v, way, { after = after, stand = n.stand, wait = due <= n.hold and due or 0 })
+  local o = { after = after, stand = n.stand, wait = due <= n.hold and due or 0 }
+  local way = way_on(v, road, v.key, v.last)
+  -- Where the line ends the stop before is its last.
+  if way and way.kind ~= "last" then return give(id, v, way, o) end
+  return not way and through(id, v, road, v.key, v.last, after, o)
 end
 
 -- Nothing else to do: out of sight it goes; else it comes about, and where there is no room for that it stays there a while, and the others go round it.
@@ -434,7 +444,7 @@ local function gives_up(id, v)
     end
     -- The line first stands there for who gets off.
     local way = line and #line >= 2 and { points = line, kind = "turn", road = road.id, key = key, node = other_end(road, key) }
-    if way and give(id, v, way, { stand = v.kind == "last" and numbers().line.stand or 0 }) then return end
+    if way and give(id, v, way, { stand = (v.kind == "last" or v.kind == "stop") and numbers().line.stand or 0 }) then return end
   end
   if v.stuck and vanish(id, v.driver, nil, BY) then return end
   v.stays, v.stuck = time, true
@@ -503,26 +513,25 @@ local function bring(w, all, roads, rides, n)
   return false
 end
 
--- Up the main road that comes to a node on the way one goes on from it by `road`: the first points of it nobody sees. Of each the road it is on, the end it comes in by, the
--- point, how far it is from the node, how many crossings are between.
-local function up_from(node, road, wide, long, all, unseen)
-  local came, at, up, done, crossings, out = points(road, node.key)[2], node, road, 0, 0, {}
+-- Along the main road from a node by `road` and on: the first places of it nobody sees. Of each the road it is on, the end it comes in by toward the node, the point, how far
+-- it is from the node, how many crossings are between.
+local function places_along(node, road, wide, long, all, unseen)
+  local at, by, done, crossings, out = node, road, 0, 0, {}
   for _ = 1, 8 do
-    local before = goes_on(at, came, road.net, arms(at, up.id), wide)
-    if not before or not before.laid then break end
-    local p = points(before, at.key)
-    local far = other_end(before, at.key)
+    if not by or not by.laid or not lane(by, wide) then break end
+    local p = points(by, at.key)
+    local far = other_end(by, at.key)
     -- Between two crossings, with room to stop before the next.
-    for d = short_of(arms(at, before.id), long) + 1, length(p) - before.wide - 2, 2 do
+    for d = short_of(arms(at, by.id), long) + 1, length(p) - by.wide - 2, 2 do
       local h = upto(p, d)
       local e = h[#h]
       if away(e.x, e.y, all) >= unseen then
-        out[#out + 1] = { road = before, key = far.key, at = { x = e.x, y = e.y }, far = done + d, crossings = crossings }
+        out[#out + 1] = { road = by, key = far.key, at = { x = e.x, y = e.y }, far = done + d, crossings = crossings }
         if #out == TRIES then return out end
       end
     end
-    done, came, at, up = done + length(p), p[#p - 1], far, before
     if (far.ways or 2) > 2 then crossings = crossings + 1 end
+    done, at, by = done + length(p), far, goes_on(far, p[#p - 1], road.net, arms(far, by.id), wide)
   end
   return out
 end
@@ -543,12 +552,14 @@ local function bring_line(all, roads, ride, n, others)
           for _, road in ipairs(meet) do
             local p = points(road, node.key)
             local at, right, off = along(p, s.x + 0.5, s.y + 0.5)
-            local way = heading(p[1], p[2])
-            if lane(road, wide) and right > 1 and abs(off - right) < 0.5 and off < 7 and at > 1 and not there[way] then
-              local ups = up_from(node, road, wide, long, all, n.unseen)
+            -- On the right of who leaves the node, or, where the line ends, of who arrives: then it comes along that road itself.
+            local ends = right < 0
+            local way = ends and heading(p[2], p[1]) or heading(p[1], p[2])
+            if lane(road, wide) and abs(right) > 1 and abs(off - abs(right)) < 0.5 and off < 7 and at > 1 and not there[way] then
+              local ups = places_along(node, ends and road or goes_on(node, p[2], road.net, arms(node, road.id), wide), wide, long, all, n.unseen)
               if ups[1] then
-                local takes = (ups[1].far + at) / speed + 6 + 9 * (ups[1].crossings + 1)
-                local wait = (lib.line.due(s.x, s.y, way, time, n.line) - takes) % n.line.every
+                local far = ups[1].far + (ends and -at or at)
+                local wait = (lib.line.due(s.x, s.y, way, time, n.line) - far / speed - 6 - 9 * (ups[1].crossings + 1)) % n.line.every
                 if not best or wait < best.wait then best = { wait = wait, ups = ups, way = way, net = road.net } end
               end
             end

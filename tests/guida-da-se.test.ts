@@ -3,12 +3,12 @@
 // roads of a place (roads.ts) and the stops of the main ones.
 import { describe, expect, it } from 'vitest';
 import { readRoadWay, readWheelOptions } from '../src/kernel/netlua';
-import { placeRoads, roadLaid, stopsOf, type RoadPiece } from '../src/kernel/roads';
+import { lineComes, placeRoads, roadLaid, stopsOf, type RoadNode, type RoadPiece } from '../src/kernel/roads';
 import { turnBetween, vehicleSpecOf, type VehiclePose } from '../src/kernel/vehicle';
 import { awayFrom, hullsMeet, itinerary, passing, RIDE, WheelRides, type HullBox, type OnFoot, type RideAsk, type RideEvent, type RoadWorld, type Rolling } from '../src/kernel/wheelrides';
 import { axleAt, besideLine, clearing, COURSE, courseAbout, courseAlong, courseEnd, coursePose, curvesTo, cutLine, lineLength, lineStart, made, roundLine, type Course, type CourseAsk, type Point, type Roller } from '../src/kernel/wheelway';
 import { wheelsOf } from '../src/kernel/wheels';
-import { TILE_LAND, WorldNets, type NetSource } from '../src/kernel/worldnet';
+import { TILE_LAND, WorldNets, type NetSide, type NetSource } from '../src/kernel/worldnet';
 import { referenceTypes } from './reti-mondo-criteri';
 
 type Id = number;
@@ -212,6 +212,28 @@ describe('chi va da sé', () => {
     expect(w.open.size).toBe(0);
     w.run(8);
     expect(w.at.get(1)!.pose.x).toBeCloseTo(20, 0);
+  });
+
+  it('a una luce passa solo quando è aperta, anche se ci arriva tardi; se lo è già non si ferma', () => {
+    const w = new Roads(), light = { from: 4, open: 5, every: 20 };
+    w.add(1, [[-20, 0], [-7, 0]], { patience: 60 });
+    w.add(1, [[-7, 0], [20, 0]], { after: true, start: false, gate: light });
+    w.run(0.5);
+    w.feet = [{ id: 9, x: -14, y: 1, r: 0.35 }];
+    w.run(10);
+    w.feet = [];
+    // Past the first time it opened: it waits for the second, at twenty-four seconds.
+    let through = 0, stood = 0;
+    w.run(20, (r) => (r.at.get(1)!.pose.x > -6.9 ? (through ||= r.t) : r.at.get(1)!.speed === 0 && r.at.get(1)!.pose.x > -7.5 && (stood += 1 / 30)));
+    expect(through).toBeGreaterThan(24);
+    expect(through).toBeLessThan(25.5);
+    expect(stood).toBeGreaterThan(5);
+    const u = new Roads();
+    u.add(1, [[-20, 0], [-7, 0]]);
+    u.add(1, [[-7, 0], [20, 0]], { after: true, start: false, gate: { ...light, from: 1, open: 9 } });
+    let slowest = Infinity;
+    u.run(9, (r) => r.at.get(1)!.pose.x > -10 && r.at.get(1)!.pose.x < 10 && (slowest = Math.min(slowest, r.at.get(1)!.speed)));
+    expect(slowest).toBeGreaterThan(3);
   });
 
   it('a una fermata sta almeno quanto le si dice da quando ci arriva, per tardi che arrivi, e chi viene sa già dove andrà poi', () => {
@@ -459,8 +481,8 @@ describe('due che si incrociano, passo per passo', () => {
 describe('ciò che chiede un modulo si legge senza fidarsi', () => {
   it('le opzioni: solo quelle, entro i tetti', () => {
     expect(readWheelOptions(undefined)).toEqual({ speed: 6, lane: 0, after: false, turn: false, start: false, near: 0, wait: 0, stand: 0, service: false });
-    expect(readWheelOptions({ speed: 3, lane: -1, after: true, near: 8, wait: 20, stand: 9, patience: 4, service: true, driver: 7 })).toMatchObject({ speed: 3, lane: -1, driver: 7 });
-    for (const bad of [{ speed: 0 }, { speed: NaN }, { speed: 13 }, { lane: 4 }, { near: 25 }, { near: -1 }, { wait: 901 }, { stand: -1 }, { patience: 0 }, { patience: 61 }, { turn: 1 }, { driver: 1.5 }, { strada: 1 }, [], 'x', 3]) expect(readWheelOptions(bad), JSON.stringify(bad)).toBeUndefined();
+    expect(readWheelOptions({ speed: 3, lane: -1, after: true, near: 8, wait: 20, stand: 9, patience: 4, service: true, driver: 7, gate: { from: 5, open: 14, every: 38 } })).toMatchObject({ speed: 3, lane: -1, driver: 7, gate: { from: 5, open: 14, every: 38 } });
+    for (const bad of [{ speed: 0 }, { speed: NaN }, { speed: 13 }, { lane: 4 }, { near: 25 }, { near: -1 }, { wait: 901 }, { stand: -1 }, { gate: 4 }, { gate: { from: 1, open: 2 } }, { gate: { from: 1, open: 0, every: 9 } }, { gate: { from: 1, open: 3, every: 0 } }, { gate: { from: NaN, open: 3, every: 9 } }, { gate: { from: 1, open: 3, every: 9, more: 1 } }, { patience: 0 }, { patience: 61 }, { turn: 1 }, { driver: 1.5 }, { strada: 1 }, [], 'x', 3]) expect(readWheelOptions(bad), JSON.stringify(bad)).toBeUndefined();
   });
   it('la via: punti finiti, pochi, non troppo lunga; come tabella di Lua o come elenco', () => {
     expect(readRoadWay({ 1: { x: 0, y: 0 }, 2: { x: 10, y: 0 } })).toEqual([[0, 0], [10, 0]]);
@@ -495,13 +517,40 @@ describe('le strade di un luogo', () => {
     expect(main).toBeGreaterThan(0);
   });
 
-  it('le fermate: a destra di chi si allontana dal nodo, oltre l’incrocio, la prima casella dopo il ciglio', () => {
-    const p: RoadPiece = { id: 'b0:0,0', net: 'net.road', a: { key: '0,0', x: 0, y: 0 }, b: { key: '1,0', x: 18, y: 0 }, line: [[0, 0], [18, 0]], half: 2, verge: 3, wide: 3 };
-    const [east] = stopsOf('0,0', [p], () => true), [west] = stopsOf('1,0', [p], () => true);
+  it('le fermate: a destra di chi si allontana dal nodo, oltre l’incrocio, la prima casella dopo il ciglio; dove la linea finisce, di chi arriva', () => {
+    const piece = (id: string, x: number): RoadPiece => ({ id, net: 'net.road', a: { key: `${x},0`, x: 18 * x, y: 0 }, b: { key: `${x + 1},0`, x: 18 * x + 18, y: 0 }, line: [[18 * x, 0], [18 * x + 18, 0]], half: 2, verge: 3, wide: 3 });
+    const node = (key: string, ...sides: NetSide[]): RoadNode => ({ key, main: true, ways: sides.length, arms: sides.map((side) => ({ net: 'net.road', side })) });
+    const two = [piece('b0:0,0', 0), piece('b0:1,0', 1)], [west, east] = stopsOf(node('1,0', 0, 1), two, () => true);
     expect(east).toMatchObject({ net: 'net.road', dx: 0, dy: -1 });
-    expect(east.at[0]).toEqual([10, 3]);
+    expect(east.at[0]).toEqual([28, 3]);
     expect(west).toMatchObject({ dx: 0, dy: 1 });
     expect(west.at[0]).toEqual([7, -4]);
-    expect(stopsOf('0,0', [p], () => false)).toEqual([]);
+    expect(stopsOf(node('1,0', 0, 1), two, () => false)).toEqual([]);
+    // The end of the line: on the right of who comes to it.
+    const [last] = stopsOf(node('2,0', 0), two, () => true);
+    expect(last).toMatchObject({ dx: 0, dy: -1 });
+    expect(last.at[0]).toEqual([25, 3]);
+    // Where it bends it goes on; at the foot of a T it ends.
+    expect(lineComes(node('1,0', 0, 3), 0, () => true)).toBe(true);
+    expect([0, 1, 3].map((side) => lineComes(node('1,0', 0, 1, 3), side as NetSide, () => true))).toEqual([true, true, false]);
+  });
+
+  it('dove le banchine di una stazione attraversano l’incrocio le ruote non passano: ogni strada finisce prima, da sé', () => {
+    const flat: NetSource = { place: 18, seaLevel: 0, level: () => 3, kind: () => TILE_LAND, district: (cx, cy) => (Math.max(Math.abs(cx), Math.abs(cy)) <= 6 ? 'every' : undefined) };
+    const nets = new WorldNets({ seed: 7, types: referenceTypes(['net.rail', 'net.road', 'net.street']), source: flat });
+    let shut = 0;
+    for (let cy = -6; cy <= 6; cy++) for (let cx = -6; cx <= 6; cx++) {
+      const got = placeRoads(nets, cx, cy);
+      for (const n of got.nodes.filter((q) => q.key.includes(':'))) {
+        shut++;
+        expect([n.ways, n.arms.length]).toEqual([1, 1]);
+        const [x, y] = n.key.split(':')[0].split(',').map((v) => Number(v) * 18);
+        for (const p of got.pieces.filter((q) => q.a.key === n.key || q.b.key === n.key)) {
+          const e = p.a.key === n.key ? p.a : p.b;
+          expect(Math.hypot(e.x - x, e.y - y)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+    expect(shut).toBeGreaterThan(0);
   });
 });

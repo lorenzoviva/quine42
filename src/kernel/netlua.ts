@@ -350,6 +350,7 @@ export interface WheelOptions {
   near: number;
   wait: number;
   stand: number;
+  gate?: { from: number; open: number; every: number };
   patience?: number;
   service: boolean;
   /** The body that sits at its controls, where it begins. */
@@ -366,6 +367,11 @@ export function readWheelOptions(raw: unknown): WheelOptions | undefined {
     if (k === 'after' || k === 'turn' || k === 'start' || k === 'service') {
       if (typeof v !== 'boolean') return undefined;
       out[k] = v;
+    } else if (k === 'gate') {
+      // The times of a way that comes and goes: all three said, within the longest one waits.
+      const { from, open, every, ...rest } = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+      if (Object.keys(rest).length || ![from, open, every].every((n) => typeof n === 'number' && n >= 0 && n <= ROADS.wait.value) || !((every as number) >= 1) || !((open as number) > 0)) return undefined;
+      out.gate = { from: from as number, open: open as number, every: every as number };
     } else if (k === 'driver') {
       if (typeof v !== 'number' || !Number.isInteger(v)) return undefined;
       out.driver = v;

@@ -1,7 +1,7 @@
 -- The signals of the crossings (T835, ADR-0456): each says to the two streets it stands between who goes and who waits. What it says is a function of
 -- the clock of the world and of its crossing alone, so it is the same for every wanderer, for every post of the crossing and when the world is
--- opened again; nothing is kept but what it says now, in the component `signal`, which who drives reads (`{x=, y=, left=, next_x=, next_y=}`: what it says to who
--- goes along x and along y, the seconds until it changes, those until each of the two is let by next; rule 4).
+-- opened again; nothing is kept but what it says now, in the component `signal`, which who drives reads (`{x=, y=, left=, next_x=, next_y=, open=, every=}`: what it says to
+-- who goes along x and along y, the seconds until it changes, those until each of the two is let by next, for how many and every how many it is; rule 4).
 local M = {}
 
 -- Seconds of the world: a street goes, then its lamps say it is about to change, then the other goes.
@@ -37,7 +37,7 @@ function M.update(dt)
       signal.x, signal.y = now.x, now.y
       ecs.set(id, "status", { text = now.text })
     end
-    signal.left, signal.next_x, signal.next_y = left, next_x, next_y
+    signal.left, signal.next_x, signal.next_y, signal.open, signal.every = left, next_x, next_y, GO, 2 * HALF
     world.form_show(id, now.act)
   end)
 end

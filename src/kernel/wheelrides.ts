@@ -228,6 +228,8 @@ export interface RideAsk {
   wait: number;
   /** So many seconds it stands where this way begins, at least, from when it is there. */
   stand: number;
+  /** When this way may be taken, where that comes and goes (a light, a bridge that opens): from so many seconds from when it is asked, for so many (`open`), every so many. */
+  gate?: { from: number; open: number; every: number };
   /** How long it stands behind something before it goes round it, and before the module hears of it (seconds). */
   patience: number;
   /** Where it stands at the end its doors are open: people get on and off. */
@@ -239,8 +241,9 @@ export interface RideAsk {
 /** One of the ways of a rider: what was asked, its course once it is made, where that is on the rails of a line that runs (tiles along it), whether the module has heard it is near its end. */
 interface Way {
   ask: RideAsk;
-  /** The hour before which it is not taken. */
+  /** The hour before which it is not taken, and the first at which it opens, where that comes and goes. */
   from: number;
+  gate?: number;
   course?: Course;
   rails: ReadonlyArray<readonly [number, number]>;
   told?: true;
@@ -248,6 +251,14 @@ interface Way {
   past?: Id;
   /** What it had done already, and goes over again: its module has heard of its end. */
   again?: true;
+}
+
+/** In how many seconds a way may be taken: not before its hour, nor while it is shut; 0, now. */
+function opensIn(w: Way, now: number): number {
+  const at = Math.max(now, w.from), { gate } = w.ask;
+  if (!gate || w.gate === undefined) return at - now;
+  const t = at - w.gate, on = ((t % gate.every) + gate.every) % gate.every;
+  return at - now + (t >= 0 && on < gate.open ? 0 : gate.every - on);
 }
 
 /** Why a rider stops: somebody or something is there, or another goes first where their ways meet, or a train is near. */
@@ -399,7 +410,8 @@ export class WheelRides {
     const ride: Ride = had ?? { id, module, ways: [], s: 0, v: 0, gap: 0, look: -Infinity, near: [], still: 0, held: 0 };
     // One given another way from where it stands may still go back along what it has done.
     if (!ask.after) Object.assign(ride, { trail: ask.start ? undefined : this.done(ride), ways: [], s: 0, held: 0, still: 0, round: undefined, back: undefined, start: ask.start });
-    ride.ways.push({ ask, from: this.world.now() + (ask.after ? ask.wait : Math.max(ask.wait, ask.stand)), rails: [] });
+    const now = this.world.now();
+    ride.ways.push({ ask, from: now + (ask.after ? ask.wait : Math.max(ask.wait, ask.stand)), ...(ask.gate ? { gate: now + ask.gate.from } : {}), rails: [] });
     this.rides.set(id, ride);
     return true;
   }
@@ -567,11 +579,11 @@ export class WheelRides {
   private step(r: Ride, got: Rolling, dt: number, now: number): RideMove | undefined {
     const way = r.ways[0], c = way?.course;
     // Not before its hour (a red light, a stop).
-    if (!c || (r.s === 0 && now < way.from)) return this.stand(r, got);
+    if (!c || (r.s === 0 && opensIn(way, now) > 0)) return this.stand(r, got);
     if (now >= r.look || r.look - now > 2 * RIDE.look) this.lookAhead(r, got, now);
     if (r.back !== undefined) return this.backs(r, got, c, dt);
     if (now < (r.stay ?? 0)) return this.stand(r, got);
-    const on = r.ways[1], next = way.ask.service || !on || on.ask.stand > 0 || now < on.from ? undefined : on, left = c.len - r.s, then = next?.course ? Math.min(next.course.most[0], next.ask.speed) : 0;
+    const on = r.ways[1], next = way.ask.service || !on || on.ask.stand > 0 || opensIn(on, now) > 0 ? undefined : on, left = c.len - r.s, then = next?.course ? Math.min(next.course.most[0], next.ask.speed) : 0;
     const stopIn = (d: number, at = 0) => Math.sqrt(at * at + 2 * COURSE.brake * Math.max(0, d));
     const want = Math.min(way.ask.speed, got.spec.speed, courseMost(c, r.s), stopIn(left, then), stopIn(r.gap));
     r.v = r.v < want ? Math.min(want, r.v + Math.max(0.4, got.spec.accel) * dt) : Math.max(want, r.v - WHEELS.brake * dt);
@@ -788,7 +800,7 @@ export class WheelRides {
 
   /** Whether a rider stands where it is because it means to, for longer than one waits behind it: at a stop with its doors open, long before its hour, with no way ahead. */
   private stays(o: Ride): boolean {
-    return !!o.open || (o.s === 0 && (o.ways[0]?.from ?? Infinity) - this.world.now() > RIDE.stays);
+    return !!o.open || (o.s === 0 && (o.ways[0] ? opensIn(o.ways[0], this.world.now()) : Infinity) > RIDE.stays);
   }
 
   /** Whether the next step would bring it onto somebody, or onto another hull. */
@@ -965,7 +977,7 @@ export class WheelRides {
 
   /** In how many seconds a rider is so far on: from its hour, if it waits for it. */
   private soon(d: number, x: Ride): number {
-    return Math.max(0, d) / Math.max(x.v, 1.5) + (x.s === 0 && x.ways[0] ? Math.max(0, x.ways[0].from - this.world.now()) : 0);
+    return Math.max(0, d) / Math.max(x.v, 1.5) + (x.s === 0 && x.ways[0] ? opensIn(x.ways[0], this.world.now()) : 0);
   }
 
   /** Whether a rider that should go first does not: it has stood for a while, not for the other's turn; or it means to stay where it is. */

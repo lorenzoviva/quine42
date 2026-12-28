@@ -211,7 +211,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.net_ask(net, from, to)` | the id of the request, or `nil, why` | Ingegnere | 0.14 | 4 an hour of the world for a module; the nodes at most 16 places apart |
 | `world.net_ride(who, via, {speed=, laps=, lane=})` | `true` or `false` | Ingegnere | 0.14 | speed up to 12 tiles a second, laps 1-12 (closed ways only beyond 1), lane within 3 tiles of the way, 32 riders at once |
 | `world.net_roads(x, y, r)` | a list of `{id=, net=, points=, half=, verge=, wide=, laid=, served=, from=, to=}` | Ingegnere | 0.14 | r at most 54, 96 stretches |
-| `world.net_drive(id, via, {speed=, lane=, after=, wait=, near=, patience=, turn=, start=, driver=, service=})` | `true`, or `false, why` | Ingegnere | 0.14 | speed never over that of the vehicle, lane within 3 tiles, a way of at most 64 points and 256 tiles, 4 ways ahead, 16 vehicles at once |
+| `world.net_drive(id, via, {speed=, lane=, after=, wait=, stand=, gate=, near=, patience=, turn=, start=, driver=, service=})` | `true`, or `false, why` | Ingegnere | 0.14 | speed never over that of the vehicle, lane within 3 tiles, a way of at most 64 points and 256 tiles, 4 ways ahead, 16 vehicles at once |
 
 **I veicoli**
 

@@ -43,8 +43,8 @@ const vehicle = (kind: LandKind): [string, string] => {
 const props = (): WorldProp[] => [...startingProps('moderno').slice(0, 14), ...(FIVE.props as unknown as WorldProp[]).map((p) => (p.spot ? { ...p, weight: 5 } : p))];
 
 /** A town on its best grass, with its streets and some vehicles in its library; its numbers changed where one says. */
-async function town(kinds: readonly LandKind[] = ['car', 'motorbike', 'bicycle', 'van'], nets = ['net.road', 'net.street'], numbers: Record<string, unknown> = {}, radius = 3): Promise<{ files: Files; at: [number, number] }> {
-  const base = wateredFiles('hills', 1337, 'moderno'), at = townSite(await boot(base));
+async function town(kinds: readonly LandKind[] = ['car', 'motorbike', 'bicycle', 'van'], nets = ['net.road', 'net.street'], numbers: Record<string, unknown> = {}, radius = 3, theme: 'moderno' | 'medievale' = 'moderno'): Promise<{ files: Files; at: [number, number] }> {
+  const base = wateredFiles('hills', 1337, theme), at = townSite(await boot(base));
   const files: Files = { ...withTown(withNets(base, nets), at, radius), [PROPS_FILE]: writeWorldProps(props()), ...Object.fromEntries(kinds.map(vehicle)) };
   const path = 'modules/sys.traffic/manifest.json', m = JSON.parse(files[path]) as { singleton: { traffic: Record<string, unknown> } };
   Object.assign(m.singleton.traffic, numbers);
@@ -166,6 +166,80 @@ describe('una città per mille secondi (T839)', () => {
     expect(red).toEqual([]);
     expect(waited).toBeGreaterThan(0);
   });
+});
+
+/** The numbers of a world where only the line runs. */
+const ONLY_LINE = { themes: [{ id: 'medievale', most: 0, one: 99 }] };
+/** The stops of the line that are in the world, and the vehicles of it that go. */
+const stopsOf = (k: Kernel) => k.ecs.query('module', 'pos').filter((id) => k.ecs.get(id, 'module').id === 'object.road-stop').map((id) => ({ id, ...(k.ecs.get(id, 'pos') as { x: number; y: number }) }));
+const lineOf = (k: Kernel): Id[] => inner(k).wheels.ids().filter((id) => road(k, id)?.role === 'line');
+
+describe('la linea delle strade maestre (T839)', () => {
+  it('passa a orario, si ferma alla fermata, ci si sale e ci si siede, si riparte, si scende alla fermata dopo', async () => {
+    const { files, at } = await town([], ['net.road', 'net.street'], ONLY_LINE, 3, 'medievale');
+    const k = await boot(files), K = inner(k);
+    await planAll(k, square(at[0], at[1] - 1, 3));
+    // The node of the ward the main road bends at, and its stops beside it.
+    const S = k.config.chunkSize, main = K.netRoadsSeen(at[0] * S, at[1] * S, 54).flatMap((r) => [r.from, r.to]).find((e) => e.main)!;
+    stand(k, main.x + 6, main.y + 6);
+    await run(k, 4);
+    const stops = stopsOf(k).filter((s) => Math.hypot(s.x - main.x, s.y - main.y) < 20);
+    expect(stops.length).toBeGreaterThan(1);
+    // What it says there: its two ways and in how long, the same when asked again.
+    const post = stops[0], said: string[] = [];
+    for (const e of ['ui:message', 'ui:dialog']) k.bus.on(e, ({ text }: { text: string }) => said.push(text));
+    stand(k, post.x + 0.9, post.y);
+    await run(k, 0.5);
+    expect(k.actionsFor(post.id).map((a) => a.label)).toContain('Leggi la tabella delle corse');
+    await k.perform(post.id, 'act:hours');
+    expect(said.join(' ')).toMatch(/^Diligenza verso (est|sud|ovest|nord): la prossima corsa (adesso|fra)/);
+    // It comes within its interval, and stands there with its doors open as long as its manifest says.
+    const opened = new Map<Id, number>(), stood: number[] = [];
+    let coach: Id | undefined, going = '';
+    await run(k, 230, () => {
+      for (const id of lineOf(k)) {
+        const s = K.wheels.seen(id)!;
+        if (s.open && !opened.has(id)) opened.set(id, k.time);
+        if (!s.open && opened.has(id)) stood.push(k.time - opened.get(id)!), opened.delete(id);
+      }
+    });
+    expect(stood.length).toBeGreaterThan(1);
+    for (const s of stood) expect(s).toBeGreaterThan(8.9);
+    // The next that stands at a stop: from beside it one gets on and is seated.
+    for (let n = 0; n < 260 && coach === undefined; n++) {
+      await run(k, 1);
+      coach = lineOf(k).find((id) => K.wheels.seen(id)!.open);
+    }
+    expect(coach).toBeDefined();
+    const v = K.rolling(coach!)!, h = v.pose.heading;
+    going = K.wheels.moduleOf(coach!)!;
+    expect(going).toBe('sys.traffic');
+    // Its right, a step from its side.
+    stand(k, v.pose.x - Math.cos(h) * (v.box[1] + 0.8), v.pose.y + Math.sin(h) * (v.box[1] + 0.8));
+    await run(k, 0.2);
+    expect(k.actionsFor(coach!)[0]).toMatchObject({ id: 'board', label: 'Sali', enabled: true });
+    expect(k.actionsFor(coach!).some((a) => a.id === 'sit' || a.id === 'helm')).toBe(false);
+    k.carpet()!.active = true;
+    await k.perform(coach!, 'board');
+    expect(k.aboard()).toBe(coach);
+    expect(k.postureOf(k.wandererEntity)).toMatchObject({ kind: 'sit', seated: true });
+    // Nobody but who drives it holds its reins.
+    expect(k.actionsFor(coach!).find((a) => a.id === 'helm')).toMatchObject({ enabled: false });
+    // It leaves with them, and no one gets off while it goes.
+    const from = { ...v.pose };
+    let moving = 0, off = false, far = 0, apart = 0;
+    for (let n = 0; n < 200 && !(moving && K.wheels.seen(coach!)?.open); n++)
+      await run(k, 1, () => {
+        const s = K.wheels.seen(coach!)!, p = K.rolling(coach!)!.pose, w = k.wandererAt('me')!;
+        if (s.v > 1 && !moving++) off = k.actionsFor(coach!).find((a) => a.id === 'over')!.enabled;
+        far = Math.max(far, Math.hypot(p.x - from.x, p.y - from.y));
+        apart = Math.max(apart, awayFrom(v.box, p, w.x, w.y));
+      });
+    expect(moving).toBeGreaterThan(0);
+    expect(off).toBe(false);
+    expect(apart).toBeLessThan(0.2);
+    expect(far).toBeGreaterThan(20);
+  }, 900_000);
 });
 
 describe('altri mondi, altri numeri (T839)', () => {

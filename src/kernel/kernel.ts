@@ -62,7 +62,7 @@ import { dueNets, ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises,
 import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readPoints, readRideOptions, readRoadWay, readWheelOptions, rideTarget, ROADS, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { besideLine, clearing, COURSE, type Clear, type Course } from './wheelway';
 import { RIDE, ROAD_WORDS, WheelRides, type Driven, type HullBox, type OnFoot, type RideEvent, type Rolling } from './wheelrides';
-import { carriageway, nearSegment, placeRoads, roadLaid, STOP_SPOT, stopsOf, type RoadPiece } from './roads';
+import { carriageway, nearSegment, placeRoads, roadLaid, STOP_SPOT, stopsOf, type RoadNode, type RoadPiece } from './roads';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
@@ -5822,14 +5822,14 @@ export class Kernel {
   }
 
   /**
-   * The stops of the line of the main roads in a place (T839, ADR-0461): on every main road that leaves the node of a ward, past its crossing, on the right of who goes away from it: on the kerb
+   * The stops of the line of the main roads in a place (T839, ADR-0461): on every main road that leaves the node of a ward, past its crossing, on the right of who goes away from it, or of who arrives where the line ends: on the kerb
    * of its sidewalk, else on the open ground beside its verge, else, where it is built all along, on the ground before the houses (`yardFor`).
    */
   private lineStops(ch: Chunk, at: ReadonlyMap<number, SpotTile>, open: (i: number) => boolean, clear: ReadonlySet<number>, taken: ReadonlySet<number>, add: (r: Omit<StreetRec, 'origin'>) => void): void {
     const S = this.config.chunkSize, X = ch.cx * S, Y = ch.cy * S, roads = this.placeRoadsOf(ch);
     for (const node of roads?.nodes ?? []) {
       if (!node.main) continue;
-      for (const s of stopsOf(node.key, roads!.pieces, (net) => this.netKinds().find((k) => k.id === net)?.route === 'wards')) {
+      for (const s of stopsOf(node, roads!.pieces, (net) => this.netKinds().find((k) => k.id === net)?.route === 'wards')) {
         const tiles = s.at.map(([x, y]) => (x >= X && y >= Y && x < X + S && y < Y + S ? (y - Y) * S + (x - X) : -1)).filter((i) => i >= 0 && !taken.has(i) && !clear.has(i));
         const found = tiles.find((i) => (ch.seat?.held.has(i) ? at.get(i)?.place === 'kerb' : open(i) && !this.solidTiles.has(`${X + (i % S)},${Y + Math.floor(i / S)}`)));
         const yards = found !== undefined ? [] : tiles.filter((i) => ((t) => !ch.seat?.held.has(i) && !!t && !t.solid && !t.indoor && t.layer !== 'liquid' && t.layer !== 'door' && !isVoid(t))(this.palette[ch.tiles[i]]));
@@ -25283,7 +25283,7 @@ export class Kernel {
    */
   private netRoadsSeen(x: unknown, y: unknown, r: unknown): unknown {
     if (typeof x !== 'number' || typeof y !== 'number' || typeof r !== 'number' || ![x, y, r].every(Number.isFinite)) return [];
-    const S = this.config.chunkSize, R = Math.max(0, Math.min(ROADS.reach.value, r)), pieces = new Map<string, RoadPiece>(), nodes = new Map<string, { main: boolean; ways: number }>();
+    const S = this.config.chunkSize, R = Math.max(0, Math.min(ROADS.reach.value, r)), pieces = new Map<string, RoadPiece>(), nodes = new Map<string, RoadNode>();
     for (let cy = Math.floor((y - R) / S) - 1; cy <= Math.floor((y + R) / S) + 1; cy++)
       for (let cx = Math.floor((x - R) / S) - 1; cx <= Math.floor((x + R) / S) + 1; cx++) {
         const ch = this.chunks.get(this.chunkKey(cx, cy)), got = ch?.stage === 'planned' ? this.placeRoadsOf(ch) : undefined;

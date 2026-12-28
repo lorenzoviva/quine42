@@ -35,33 +35,53 @@ export function made<T>(plan: Plan<T>): T {
 
 /**
  * Whether a hull stands at a pose, asked many times around one place (`Clear`): each tile is asked of the world once, and of those with something in them an eighth of a tile at a time. `rim`: the
- * points of the hull that meet something first (`hullRim`). After `most` poses it says no: whoever looks for a way has looked enough.
+ * points of the hull that meet something first (`hullRim`); then what is under it, that they went by. After `most` poses it says no: whoever looks for a way has looked enough.
  */
 export function clearing(rim: Float64Array, tile: (col: number, row: number) => TileOpen, solid: (x: number, y: number) => boolean, most: number = COURSE.poses): Clear {
-  const tiles = new Map<number, 0 | 1 | Int8Array>(), larger = new Map<number, Float64Array>();
-  const N = 8;
+  const tiles = new Map<number, 0 | 1 | Int8Array>(), larger = new Map<number, Float64Array>(), N = 8;
   let left = most, lastKey = NaN, last: 0 | 1 | Int8Array = 0;
-  const at = (x: number, y: number): boolean => {
-    const col = Math.floor(x), row = Math.floor(y), key = col * 4194304 + row;
-    if (key !== lastKey) {
-      let t = tiles.get(key);
-      if (t === undefined) {
-        const is = tile(col, row);
-        tiles.set(key, (t = is === 'open' ? 1 : is === 'shut' ? 0 : new Int8Array(N * N)));
-      }
-      (lastKey = key), (last = t);
+  const read = (col: number, row: number): 0 | 1 | Int8Array => {
+    const key = col * 4194304 + row;
+    if (key === lastKey) return last;
+    let t = tiles.get(key);
+    if (t === undefined) {
+      const is = tile(col, row);
+      tiles.set(key, (t = is === 'open' ? 1 : is === 'shut' ? 0 : new Int8Array(N * N)));
     }
-    if (typeof last === 'number') return last === 1;
-    const i = Math.floor((x - col) * N), j = Math.floor((y - row) * N), k = i + j * N;
-    if (!last[k]) last[k] = solid(col + (i + 0.5) / N, row + (j + 0.5) / N) ? -1 : 1;
-    return last[k] > 0;
+    (lastKey = key), (last = t);
+    return t;
   };
+  /** Whether an eighth of a tile with something in it is taken, looked at once. */
+  const held = (t: Int8Array, col: number, row: number, k: number): boolean => (t[k] || (t[k] = solid(col + ((k % N) + 0.5) / N, row + (Math.floor(k / N) + 0.5) / N) ? -1 : 1)) < 0;
+  const at = (x: number, y: number): boolean => {
+    const col = Math.floor(x), row = Math.floor(y), t = read(col, row);
+    return typeof t === 'number' ? t === 1 : !held(t, col, row, Math.floor((x - col) * N) + Math.floor((y - row) * N) * N);
+  };
+  // Its box, and points of it that miss no tile under it: a lamp the rim went by on both sides of would be under it.
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < rim.length; i += 2) (x0 = Math.min(x0, rim[i])), (x1 = Math.max(x1, rim[i])), (y0 = Math.min(y0, rim[i + 1])), (y1 = Math.max(y1, rim[i + 1]));
+  const [nx, ny] = [x1 - x0, y1 - y0].map((v) => Math.max(1, Math.ceil(v / 0.6))), inner = new Float64Array(2 * nx * ny);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) (inner[2 * (i * ny + j)] = x0 + ((i + 0.5) * (x1 - x0)) / nx), (inner[2 * (i * ny + j) + 1] = y0 + ((j + 0.5) * (y1 - y0)) / ny);
   return (x, y, heading, grow) => {
     if (left-- <= 0) return false;
     let pts = larger.get(grow);
     if (!pts) larger.set(grow, (pts = Float64Array.from(rim, (v) => v + Math.sign(v) * grow)));
     const c = Math.cos(heading), s = Math.sin(heading);
     for (let i = 0; i < pts.length; i += 2) if (!at(x + pts[i] * c + pts[i + 1] * s, y - pts[i] * s + pts[i + 1] * c)) return false;
+    let was = NaN;
+    for (let i = 0; i < inner.length; i += 2) {
+      const col = Math.floor(x + inner[i] * c + inner[i + 1] * s), row = Math.floor(y - inner[i] * s + inner[i + 1] * c), key = col * 4194304 + row;
+      if (key === was) continue;
+      was = key;
+      const t = read(col, row);
+      if (t === 1) continue;
+      if (t === 0) return false;
+      for (let k = 0; k < N * N; k++) {
+        if (t[k] > 0) continue;
+        const dx = col + ((k % N) + 0.5) / N - x, dy = row + (Math.floor(k / N) + 0.5) / N - y, lx = dx * c - dy * s, ly = dx * s + dy * c;
+        if (lx > x0 && lx < x1 && ly > y0 && ly < y1 && held(t, col, row, k)) return false;
+      }
+    }
     return true;
   };
 }
