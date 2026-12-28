@@ -2,12 +2,12 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T854 (aperta, 27/12, numero 19: le tre primitive che l'Ingegnere chiede nei mondi nuovi, il richiamo a tempo, la moneta, i dati di una cosa portata. Consiglio: A → `T854` prima di `T840` se a `T840` restano almeno 28 punti, `T855` e `T856` dopo la run 6):** `domande/T854.md`.
-- **D/T853 (chiusa, autore 27/12: A → `T853` approvato dalla pagina: prima della run 6, dopo `T845`, quando piove forte si ripara anche chi non ha un mestiere a programma):** `domande/T853.md`.
-- **D/T852 (chiusa, autore 27/12: A → `T852` approvato dalla pagina: dopo la run 6 il kernel mette una regione sul terreno del suo ambiente; i sei mondi si correggono nei dati, in `T840` e `T841`):** `domande/T852.md`.
-- **D/T851 (aperta, rimandata dall'autore al 28/12: la metropolitana ha le rotaie ma nessun treno. Consiglio: `T851` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T851.md`.
-- **D/T850 (aperta, rimandata dall'autore al 28/12: i mezzi di terra vanno a ruote e zampe ferme. Consiglio: `T850` prima di `T840` se a `T840` restano almeno 28 punti, se no dopo la run 6; circa 1,1 punti, la media misurata a `extra`):** `domande/T850.md`.
-- **D/T846 (chiusa, autore 27/12: A → `T846` approvato dalla pagina: il Concilio scrive la grande opera di una terra; il 28/12 si vede se passa prima di `T840`, con `T850` e `T851`):** `domande/T846.md`.
+- **D/T854 (chiusa, autore 28/12: C → `T854`, `T855` e `T856` tutti prima di `T840`, approvati dalla pagina: il richiamo a tempo, la moneta, i dati di una cosa portata):** `domande/T854.md`.
+- **D/T853 (chiusa, autore 27/12: A → `T853` approvato dalla pagina: quando piove forte si ripara anche chi non ha un mestiere a programma; dal 28/12 prima di `T840`, perché cambia il seme, e `T845` lo segue):** `domande/T853.md`.
+- **D/T852 (chiusa, autore 27/12: A → `T852` approvato dalla pagina: il kernel mette una regione sul terreno del suo ambiente; dal 28/12 prima di `T840`, perché cambia il seme):** `domande/T852.md`.
+- **D/T851 (chiusa, autore 28/12: B → `T851` prima di `T840`: i treni della metropolitana corrono):** `domande/T851.md`.
+- **D/T850 (chiusa, autore 28/12: B → `T850` prima di `T840`: le ruote girano, le bestie da tiro camminano):** `domande/T850.md`.
+- **D/T846 (chiusa, autore 27/12: A → `T846` approvato dalla pagina: il Concilio scrive la grande opera di una terra; dal 28/12 prima di `T840`):** `domande/T846.md`.
 - **D/T845 (chiusa, autore 27/12: A → `T845` prima della run 6, accanto alle Genesi: la gente sale le scale e chi ha il letto di sopra ci dorme):** `domande/T845.md`.
 - **D/rete (chiusa, autore 27/12: A → `T847` adesso, su `hydrogen`: la pipeline riprende da sola un task fermo per la rete mentre aspetta un comando in sottofondo):** `domande/rete-in-sottofondo.md`.
 - **D/T788 (chiusa, autore 26/12: B → il tetto di una richiesta all'Ingegnere a `max` è 1 $, punto 6 di `T831`):** `domande/T788.md`.
