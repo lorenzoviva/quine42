@@ -465,5 +465,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0458](0458-cio-che-si-legge-nel-gioco-e-un-testo-suo.md) | Ciò che si legge nel gioco è un testo suo: aspetto, storia, descrizione e ciò che si vede (`glance`), ognuno col suo lettore | accettato |
 | [0459](0459-gli-ornamenti-delle-case-sono-di-ogni-universo.md) | Gli ornamenti delle case sono di ogni universo (`world/ornaments.json`), scritti con gli arredi; la richiesta di una casa ne nomina due o tre, le parti del seme che li fanno, i semi di una casa piccola | accettato |
 | [0460](0460-i-mezzi-i-mobili-e-le-stanze-sono-di-ogni-universo.md) | I mezzi, i mobili e le stanze sono di ogni universo: li scrive l'Artista coi suoi arredi, come differenza dall'elenco del tema; `whole` in `world.settings` dice che un elenco è intero | accettato |
+| [0462](0462-l-architetto-scrive-la-grande-opera-di-una-terra.md) | L'Architetto scrive la grande opera di una terra (`genesis.works`, `library.work`): una risposta sola, la pianta con le sue colonne; le premesse nel seme per set, la prova su cento semi, mura e torri anche a `neapolis` e nello steampunk | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

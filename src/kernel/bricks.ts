@@ -73,8 +73,8 @@ export const MASSING_ROLES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The letters only the massings of the walls and the towers have (T837): their bricks enter the wave of no other, and no task of the Council is told them
- * (the great works are the author's; an Architect who writes a quarter of houses reads the letters it always read).
+ * The letters only the massings of the walls and the towers have (T837): their bricks enter the wave of no other. The Architect is told them for a great
+ * work (T846, workgenesis.ts); who writes a quarter of houses reads the letters it always read.
  */
 export const WALL_LETTERS: ReadonlySet<string> = new Set([...'iIWpo']);
 

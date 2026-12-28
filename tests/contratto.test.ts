@@ -399,7 +399,7 @@ return M`;
     it('chi lo controlla esiste nel kernel', () => {
       const src = kernelSources();
       const declared = new Set<string>();
-      for (const sf of src.files.values()) for (const m of sf.text.matchAll(/(?:function |^\s{2}(?:private |static |async )*)([A-Za-z]\w*)\s*(?:<[^>]*>)?\(/gm)) declared.add(m[1]);
+      for (const sf of src.files.values()) for (const m of sf.text.matchAll(/(?:function\*? |^\s{2}(?:private |static |async )*)([A-Za-z]\w*)\s*(?:<[^>]*>)?\(/gm)) declared.add(m[1]);
       for (const [name, f] of fields) for (const c of f.checks ? f.checks.split(', ') : []) expect(declared.has(c), `${name}: ${c}`).toBe(true);
       expect(DECLARED.uncheckedFields).toBeTruthy();
     });

@@ -2,6 +2,7 @@
 // Architect answers with the plan, the looks and the rooms of the whole, the kernel assembles the quarter, proves it on a hundred seeds and lays it once in
 // the land. Offline, with the local models' work; the wrong answers one by one with their reasons; who pays, the hour, the shortfall.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { MemoryChunks } from '../src/kernel/chunks';
@@ -121,6 +122,30 @@ describe('dalla risposta al quartiere', () => {
         expect(castleWalk(r), `${ground} ${seed}`).toEqual([]);
       }
     }
+  });
+
+  it('la prima risposta vera (il santuario di Spigadoro, 28/12) regge ancora, con ogni sua stanza', { timeout: 120_000 }, () => {
+    const mod = modOf('aurora');
+    const w = assembled(mod, (JSON.parse(readFileSync('lab/banco/grandi-opere/aurora-worship.json', 'utf8')) as { work: WorkAnswer }).work);
+    expect(w.units.map((u) => Object.values(u.needs!).length && Object.keys(u.needs!)[0])).toEqual(['worship', 'dining-hall', 'dormitory', 'storeroom']);
+    expect(w.massing.wings).toEqual({ 'sanctuary-campanile': 'sanctuary-cortina', 'sanctuary-torre': 'sanctuary-cortina' });
+    expect(prove(mod, w)).toMatchObject({ errors: [], storeys: { rule: 0 } });
+  });
+
+  it('un’opera aperta, senza corte, regge: una chiesa col campanile che è parte di lei, la casa accanto con le sale di sopra sulla scala; una stanza che non ci sta torna col motivo', { timeout: 120_000 }, () => {
+    const mod = modOf('aurora');
+    const look = { window: 'arched', sill: 8, height: 14, width: 8, texture: 'stone', cornice: 'eaves', palette: { wall: 'd8cdb4', wall2: '9c907a', trim: '8c7a5c', frame: '4a3424', shutter: '5a3a22', roof: 'a2553a', roof2: '8e4830', terrace: 'cbbfae', core: 'c8bda4', slab: '6a5a48', accent: '4a3424', sign: '7a2e22' } };
+    const church = (upper: string[]): WorkAnswer => ({
+      key: 'church', concept: 'la pieve grande', outside: 'garden',
+      program: `<sequence values="ASUOYtchdD" symmetry="(xy)"><one steps="1">${['tccYY/YccYY/YccYY/YYhhh/YYhdD', 'YYtcc/YYYcc/hhhYY/hdDYY/YYYYY'].map((r) => `<rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="${r}"/>`).join('')}</one></sequence>`,
+      columns: [{ letter: 't', up: 'iIIIW', building: 'tower' }, { letter: 'c', up: 'HF', building: 'nave' }, { letter: 'h', up: 'HBF', building: 'house' }, { letter: 'd', up: 'qjF', building: 'house' }, { letter: 'D', up: 'QJF', building: 'house' }],
+      buildings: [{ key: 'nave', name: 'una chiesa', ...look, ground: ['nave'] }, { key: 'tower', name: 'un campanile', part_of: 'nave', ...look }, { key: 'house', name: 'la canonica', ...look, ground: ['table', 'store'], upper }],
+      rooms: [{ key: 'nave', name: 'la navata', use: 'worship' }, { key: 'table', name: 'il refettorio', use: 'dining-hall' }, { key: 'store', name: 'la dispensa', use: 'storeroom' }, { key: 'beds', name: 'il dormitorio', use: 'dormitory' }, { key: 'arms', name: 'l’armeria', use: 'armoury' }, { key: 'books', name: 'la libreria', use: 'living' }],
+    });
+    const w = assembled(mod, church(['beds']));
+    expect(w.typologies.every((t) => t.entry === undefined && !t.walk)).toBe(true);
+    expect(prove(mod, w, { weave: false }).errors).toEqual([]);
+    expect(prove(mod, assembled(mod, church(['beds', 'arms', 'books'])), { weave: false }).errors.join()).toMatch(/c’è in \d+ semi su 100: un piano non ha posto per tutte le sue stanze|non tengono le loro stanze/);
   });
 
   it('un’opera sbagliata torna col motivo, ognuna col suo', { timeout: 240_000 }, () => {

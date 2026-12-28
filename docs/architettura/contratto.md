@@ -1214,6 +1214,7 @@ Lo studio ne aveva contati 14 aperti e 8 dichiarati (§ 2.2). Costruendo il regi
 |---|---|
 | `world.free_real` fuori dal prompt dell'Ingegnere | **dichiarato nel registro**: è per i moduli `core.*` (`for: 'core'`). È il passo del viandante nello spazio vero, e solo `core.movement` lo chiama: ogni altro modulo chiede `world.free` |
 | `precincts`, `delves` senza un compito che li scriva | **chiuso** (ADR-0454): `genesis.precincts`, `genesis.delves`, `library.precinct`, `library.delve`; dichiarate restano le premesse, dell'autore |
+| `role` dei quartieri, `typologies`, `wings` e `props` delle masse, `walk`, `entry`, `parapet`, `relief`, `cellar` delle tipologie senza un compito (ADR-0452) | **chiuso** (ADR-0462): `genesis.works`, `library.work`; dichiarate restano le premesse, `workPremises` |
 | `persist` senza un compito | **dichiarato**: ciò che dura per un modulo generato è il suo magazzino |
 | `review.fourthwall` del Narratore nel censimento, chiesto dall'Arbitro | **chiuso**: nel censimento è dell'Arbitro |
 | 4 hook e 5 campi mancanti nel nucleo | **chiusi**: le due sezioni non sono più nel nucleo, la tabella è generata |

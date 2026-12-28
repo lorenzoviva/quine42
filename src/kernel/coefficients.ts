@@ -595,7 +595,7 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   /** T795: the Cartographer's role, the guide of the family, the world's lists and the example (36 000 characters on the seed, 3.5 a token), the answer a program and its voice with its thinking; reckoned, no real call. */
   'library.precinct': { prompt: 10300, prefix: 8300, output: 3200 },
   'library.delve': { prompt: 9900, prefix: 8300, output: 3000 },
-  'library.work': { prompt: 12000, prefix: 8000, output: 5500 },
+  'library.work': { prompt: 17900, prefix: 13500, output: 3500 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
   /** T838 (ADR-0458), measured on a copy of neapolis with the round of the texts (`--rigenera testi`, Haiku 5.5 through the queue, 27/12): twenty glances a call. Tokens of Claude. */

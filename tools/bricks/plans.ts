@@ -312,13 +312,15 @@ const WALL_ROOMS = `<sequence values="${STOREY}agmx" symmetry="(xy)">
 </sequence>`;
 
 /**
- * A storey of up to four rooms in order (T846, the great works the Council writes): the first, the larger, starts where a door may stand (before the
- * stair, on the ground also beside the street or the court) and takes two rings of bays, then the others start on what is left, each at a door of
- * its own, and they grow together; what no door reaches is of the last.
+ * A storey of up to four rooms in order (T846, the great works the Council writes): the first starts where a door may stand (before the stair, on the
+ * ground also beside the street or the court), then the second, so that a storey of four bays has both; the first takes the bays round it, the third
+ * starts on what is left, and they grow together; what no door reaches is of the last.
  */
 const ROOMS_IN_ORDER = `<sequence values="${STOREY}abcx" symmetry="(xy)">
   <union symbol="u" values="Ue"/>
-  ${[...'abc'].map((l) => `<one steps="1"><rule in="e" out="${l}"/><rule in="S/u" out="*/${l}"/><rule in="O/u" out="*/${l}"/></one>${l === 'a' ? `\n  ${grow('a', 'u', 2)}` : ''}`).join('\n  ')}
+  ${[...'ab'].map((l) => `<one steps="1"><rule in="e" out="${l}"/><rule in="S/u" out="*/${l}"/><rule in="O/u" out="*/${l}"/></one>`).join('\n  ')}
+  ${grow('a', 'u', 1)}
+  <one steps="1"><rule in="e" out="c"/><rule in="S/u" out="*/c"/><rule in="O/u" out="*/c"/></one>
   ${grow('abc', 'u')}
   <all in="u" out="x"/>
 </sequence>`;

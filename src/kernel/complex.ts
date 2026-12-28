@@ -111,7 +111,7 @@ export interface MassingSpec {
   body?: MassingBody;
   /**
    * A building on a lot of its own (T615, D1 of T596: neapolis's tower): the module's bound on the number of buildings does not hold for it,
-   * only its own. Only the seed's modules say it; a massing the Council writes never does (agents/architect.ts builds its spec).
+   * only its own. The seed's modules say it, and the great works the Council writes (T846); a massing of houses it writes never does (agents/architect.ts).
    */
   landmark?: true;
   /**

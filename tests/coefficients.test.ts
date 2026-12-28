@@ -97,8 +97,9 @@ describe('the coefficients of generation (T45b)', () => {
     // 86 since T834: library.props, the outdoor things of a universe born without its list (ADR-0450).
     // 90 since T795: genesis.precincts, genesis.delves, library.precinct, library.delve, the great grounds of a world (ADR-0454).
     // 91 since T838: library.glance, what one sees of a universe born before it was written (ADR-0458).
-    expect(CENSUS.length).toBe(91);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(91);
+    // 93 since T846: genesis.works and library.work, the great work of a land (ADR-0462).
+    expect(CENSUS.length).toBe(93);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(93);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {

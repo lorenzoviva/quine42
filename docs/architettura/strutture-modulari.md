@@ -403,7 +403,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     dietro), `p` `o` il **passaggio della porta** e ciò che le sta sopra (il tassello `portone`, due piani: gli archi e la grata alzata). I nuclei di un vano sono nel kit che
     veste la planimetria (`planKit`, `WINDING`); i tasselli nuovi entrano fra i motivi dell'onda solo dove la massa ha le loro lettere, quindi i complessi di prima restano
     uguali voxel per voxel (`tests/fixtures/complessi-prima-t837.json`, `lab/banco/castello/impronte.ts --confronta`; `COMPLEX_VERSION` resta la stessa).
-  - **Ciò che una massa può dire in più** (`MassingSpec`, solo il seme): `typologies`, gli id che i suoi simboli nominano (la k di `#100 + 4k + h` conta in quell'elenco, non in
+  - **Ciò che una massa può dire in più** (`MassingSpec`; il seme e una grande opera del Concilio): `typologies`, gli id che i suoi simboli nominano (la k di `#100 + 4k + h` conta in quell'elenco, non in
     quello del modulo, che in un universo è un altro); `wings`, una tipologia → quella dell'edificio di cui è un'ala: le colonne delle due sono un edificio solo (`namedBuildings`),
     ognuna col suo aspetto (`ComplexBuilding.looks`, `lookAt`): fra due edifici c'è sempre un muro, e il camminatoio si fermerebbe a ogni torre; `props`, quanto sta all'aperto
     (`bare` la quota dei posti vuoti, `most` quante della stessa cosa). Una `landmark` tiene le sue premesse al posto di quelle del modulo dove le dice (`premisesFor`).
@@ -424,6 +424,19 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **Il banco** (`lab/banco/castello/`): `misura.ts` (sulla scala del forte il blocco 8,2 su 10, il lotto 6,6; gli Scultori 4,5-6,2), `semi.ts` (cento semi su cento per massa, a piedi dalla
     porta a ogni piano, al camminatoio, alle segrete), `arredo.ts`, `foto.ts`, `mondo.ts` (un universo del disco). Un blocco si tesse in 3-10 s e coi mobili ne prende 70: le stanze di una cinta si arredano una per
     una, ognuna sul suo ritaglio (`ComplexInfo.buildings[].walk`). I test: `tests/castello.test.ts`.
+- **Una grande opera scritta dal Concilio** (ADR-0462, T846; `src/kernel/workgenesis.ts`, `src/kernel/agents/works.ts`): `genesis.works` e `library.work`, dell'Architetto. Chi la chiede è in
+  [`concilio.md`](concilio.md); qui che cosa ne fa il kernel.
+  - **La risposta** (`WorkAnswer`): `program`, la pianta sul suolo con lettere dell'opera (mai quelle della massa, salvo `S` `Y` `G` e la scala esterna `x` `u`); `columns`, che cosa sale su ogni lettera e di
+    quale edificio è; `buildings`, l'aspetto di ognuno (`part_of` diventa `wings`, `encloses` `walk`, `court` `entry`, `merlons` `parapet`, `cells` `cellar`) e le stanze di ogni piano; `rooms`; `outside`, la
+    terra attorno; `bare` e `most`.
+  - **Il montaggio** (`assembleWork`): `workProgram` controlla le lettere e aggiunge la fine uguale per tutte (`raised`: lo strato degli edifici, le colonne, il suolo aperto); ogni edificio è una tipologia
+    `<opera>-<key>`, ogni stanza un tipo di unità di `plans/locale.xml` (`home` è l'alloggio del modulo), ogni piano uno dei programmi del seme: `piano-intero` per una stanza, `piano-stanze` per due,
+    tre o quattro in ordine, `piano-mura` per il pian terreno di un muro che cinge. La massa è `landmark`, di peso 0; il sottosuolo è quello delle case del suo suolo, o quello delle segrete se un edificio le chiede.
+  - **La prova** (`proveWorkSteps`, `WORK_PROOF`): cento semi con `bayErrors`, `mendWays` (niente da rammendare), `checkPlan`, i camminatoi raggiunti, la corte chiusa e la sua porta, l'anello del lotto libero; ogni
+    edificio e ogni stanza in metà dei semi almeno, otto piante diverse, al più un decimo dei piani steso dalla regola del kernel; poi `buildComplexSteps` nudo a tre semi (due per un blocco). Le premesse
+    della massa sono le misure. Su un lotto un secondo per i cento semi e uno per ogni tessitura, su un blocco due e tre.
+  - **`opens: 'stair'`** di un tipo di unità: la porta di una sala sul suolo aperto, e di sopra sulla scala; senza corte una sala di sopra non ne aveva.
+  - **Il banco** (`lab/banco/grandi-opere/`): `prova.ts` (una richiesta vera dalla coda), `foto.ts` (foto e cento semi sui voxel), `prepara.ts` e `browser.js` (un mondo offline). I test: `tests/grandi-opere.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

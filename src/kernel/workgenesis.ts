@@ -103,6 +103,8 @@ export function weavesWorks(mod: Pick<ComplexModule, 'spec' | 'units' | 'dir'>, 
 /** The programs of the seed's plans a work lays its rooms with (tools/bricks/plans.ts): a storey whole, one of rooms in order, the rooms inside a wall; a unit of one room. */
 const WHOLE_FILE = 'plans/piano-intero.xml', ROOMS_FILE = 'plans/piano-stanze.xml', WALL_FILE = 'plans/piano-mura.xml', ROOM_FILE = 'plans/locale.xml';
 const ROOMS_LETTERS = [...'abcx'], WALL_ROOM_LETTERS = [...'agmx'];
+/** Which room of a list the letters of a program of rooms are of, by how many rooms it has: of two, the third to start is again the first. */
+const ROOM_AT: Readonly<Record<number, readonly number[]>> = { 1: [0, 0, 0, 0], 2: [0, 1, 0, 1], 3: [0, 1, 2, 2], 4: [0, 1, 2, 3] };
 
 /** A column of the plan as the answer says it: a letter, what stands on it, whose building it is (its place in the list), if any. */
 interface Column {
@@ -217,7 +219,7 @@ export function assembleWork(raw: unknown, wish: WorkWish, mod: ComplexModule): 
     if (use === 'home') {
       if (!homeOf) return { error: `rooms.${key}: questo mondo non ha una casa da metterci (use home)` };
       units.set(key, { ...homeOf });
-    } else units.set(key, { id: `${id}-${key}`, name, unit: use === 'storeroom' ? 'storage' : 'hall', program: ROOM_FILE, letters: { R: use as RoomUse }, needs: { [use]: 1 }, tags: ['work', use] });
+    } else units.set(key, { id: `${id}-${key}`, name, unit: use === 'storeroom' ? 'storage' : 'hall', program: ROOM_FILE, letters: { R: use as RoomUse }, needs: { [use]: 1 }, tags: ['work', use], opens: 'stair' });
   }
   if (!units.size || units.size > WORK_LIMITS.rooms) return { error: `rooms: da 1 a ${WORK_LIMITS.rooms} stanze` };
 
@@ -249,7 +251,7 @@ export function assembleWork(raw: unknown, wish: WorkWish, mod: ComplexModule): 
       if (unknown.length) return { error: `${at}.${level}: ${unknown.join(', ')} non è fra le rooms (${[...units.keys()].join(', ')})` };
       for (const r of list) used.add(r);
       const wall = encloses && level === 'ground';
-      const letters = list.length === 1 && !wall ? { c: units.get(list[0])!.id } : Object.fromEntries((wall ? WALL_ROOM_LETTERS : ROOMS_LETTERS).map((l, n) => [l, units.get(list[Math.min(n, list.length - 1)])!.id]));
+      const letters = list.length === 1 && !wall ? { c: units.get(list[0])!.id } : Object.fromEntries((wall ? WALL_ROOM_LETTERS : ROOMS_LETTERS).map((l, n) => [l, units.get(list[ROOM_AT[list.length][n]])!.id]));
       const program = wall ? WALL_FILE : list.length === 1 ? WHOLE_FILE : ROOMS_FILE;
       const same = JSON.stringify([program, letters]);
       if (!plans.has(same)) plans.set(same, { name: `${idOf(key)}-${level}`, concept: list.map((r) => units.get(r)!.name).join(', ').slice(0, 80).trim(), program, letters });
@@ -405,6 +407,8 @@ export function* proveWorkSteps(mod: ComplexModule, files: Readonly<Record<strin
   const keyOf = (t: Pick<TypologySpec, 'id'>) => t.id.slice(w.quarter.name.length + 1);
   const bodies = w.typologies.filter((t) => !w.massing.wings?.[t.id]);
   const seen = new Map<string, number>(w.typologies.map((t) => [t.id, 0]));
+  // The rooms it says, by the kind of unit: each is there, or whoever is told of them does not find them.
+  const roomed = new Map<string, number>(w.plans.flatMap((p) => Object.values(p.letters)).flatMap((u) => (typeof u === 'string' ? [[u, 0] as const] : [])));
   const errors: string[] = [], measures: MassingMeasure[] = [], shapes = new Set<string>(), storeys = { program: 0, rule: 0 }, why: Record<string, number> = {};
   const seeds = o.seeds ?? WORK_SEEDS;
   let failures = 0, ran = 0;
@@ -438,6 +442,7 @@ export function* proveWorkSteps(mod: ComplexModule, files: Readonly<Record<strin
           else if (plan.problems.length) wrong.push(plan.problems[0]);
           const way = plan.terraces.find((t) => t.owner === 'none' && mended.buildings[t.building]?.typology.walk);
           if (way) wrong.push(`il camminatoio in ${way.bays[0] % m.X},${Math.floor(way.bays[0] / m.X) % m.Y} non si raggiunge: una torre "iIW" nel muro, o una scala esterna x u contro di esso (sopra la porta "poR" la terrazza è due piani più su: le torri accanto alla porta sono "iIIW")`);
+          for (const type of new Set(plan.units.map((u) => u.type))) if (type !== undefined && roomed.has(type)) roomed.set(type, roomed.get(type)! + 1);
           storeys.program += plan.made.storeys.program, storeys.rule += plan.made.storeys.rule;
           for (const [k, n] of Object.entries(plan.made.why)) why[k] = (why[k] ?? 0) + n;
         }
@@ -462,6 +467,8 @@ export function* proveWorkSteps(mod: ComplexModule, files: Readonly<Record<strin
   if (lost.length) errors.push(`${lost.map((t) => `${keyOf(t)} c’è in ${Math.min(ran, seen.get(t.id) ?? 0)} semi su ${ran}`).join(', ')}: la pianta deve trovargli posto quasi sempre`);
   if (shapes.size < Math.min(WORK_PROOF.shapes, ran)) errors.push(`${ran} semi danno ${shapes.size} piante diverse, almeno ${WORK_PROOF.shapes}: symmetry "(xy)", più disegni o una crescita col caso`);
   if (storeys.rule > (storeys.rule + storeys.program) * WORK_PROOF.rule) errors.push(`${storeys.rule} piani su ${storeys.rule + storeys.program} non tengono le loro stanze (${Object.entries(why).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => k).join('; ') || 'troppo piccoli'}): meno stanze, o un piano più grande`);
+  const missing = [...roomed].filter(([, n]) => n < ran / 2);
+  if (!errors.length && missing.length) errors.push(`${missing.map(([u, n]) => `${u.startsWith(`${w.quarter.name}-`) ? u.slice(w.quarter.name.length + 1) : 'home'} c’è in ${n} semi su ${ran}`).join(', ')}: un piano non ha posto per tutte le sue stanze, dagliene meno o fallo più grande`);
   if (errors.length) return out();
   const premises = measured(measures);
   if (o.weave === false) return { ...out(), premises };

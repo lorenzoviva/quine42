@@ -8823,12 +8823,12 @@ export class Kernel {
     return readRole(this.content.layouts[r.environment]?.role) ?? (d && leadingRole(d.weights.structures));
   }
 
-  /** The grounds the lands that could ask a work hold, while the map of the world stays the same: a land measured once, not at every turn of the director. */
-  private workGrounds?: { files: FileMap; made: Map<string, ComplexGround | null> };
+  /** The grounds the lands that could ask a work hold, while the files of the world stay the same and for a minute of it (its waters and its nets are drawn as one goes): measured once, not at every turn of the director. */
+  private workGrounds?: { files: FileMap; at: number; made: Map<string, ComplexGround | null> };
 
   /** The ground a region holds a great work on (T846): a block of 2 × 2 places where it has one free, else the lot of a place; none where every place was seen, is water or somebody's. */
   private workGround(r: Region, fresh = false): ComplexGround | undefined {
-    if (fresh || this.workGrounds?.files !== this.files) this.workGrounds = { files: this.files, made: new Map() };
+    if (fresh || this.workGrounds?.files !== this.files || this.time - this.workGrounds.at > 60) this.workGrounds = { files: this.files, at: this.time, made: new Map() };
     const made = this.workGrounds!.made;
     let ground = made.get(r.id);
     if (ground === undefined) {

@@ -3,8 +3,8 @@
 <sequence values="AUeTSOXabcx" symmetry="(xy)">
   <union symbol="u" values="Ue"/>
   <one steps="1"><rule in="e" out="a"/><rule in="S/u" out="*/a"/><rule in="O/u" out="*/a"/></one>
-  <all steps="2"><rule in="au" out="aa"/></all>
   <one steps="1"><rule in="e" out="b"/><rule in="S/u" out="*/b"/><rule in="O/u" out="*/b"/></one>
+  <all steps="1"><rule in="au" out="aa"/></all>
   <one steps="1"><rule in="e" out="c"/><rule in="S/u" out="*/c"/><rule in="O/u" out="*/c"/></one>
   <all><rule in="au" out="aa"/><rule in="bu" out="bb"/><rule in="cu" out="cc"/></all>
   <all in="u" out="x"/>
