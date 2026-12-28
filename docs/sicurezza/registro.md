@@ -958,6 +958,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/moneta.test.ts`, `tests/moneta.test.ts`
 - Esito: chiusa alla nascita da T855 (ADR-0463), 28/12/2026, branch `task/T855`. Da sapere: un modulo può sempre dare monete (`inventory.add`) e toglierle, com'era: ciò che è dentro il mondo non è un segreto né un credito
 
+### V-087 · I richiami dei moduli: un modulo che si fa chiamare all'infinito, che riempie il salvataggio, che continua a spendere di chi ha agito una volta
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `world.after` e `world.after_cancel` (`Kernel.afterAsked`, `src/kernel/timers.ts`), l'evento `timer`, `world/state.json → timers`
+- Proprietà violata: un modulo solo non consuma il mondo (8e); chi paga si dice, non si ricava (8i); ciò che arriva da Lua o da un file si legge senza fidarsi (regola 7); un modulo non dispone di ciò che è di un altro (regola 1)
+- Prova: test (T854)
+- Contromisura: 64 in attesa per modulo e 512 per universo, 8 richieste a tick e 120 al minuto anche se rifiutate, almeno un secondo, al più sette giorni del mondo e 512 caratteri; al più 16 suonano in un tick, dentro il budget del tick, e mai oltre metà della coda degli eventi. Il biglietto vale solo per il modulo che l'ha avuto, e l'evento arriva solo a lui. Un richiamo nato da un richiamo non lo paga più il viandante, e la generazione di una risposta del Concilio passa attraverso l'attesa e la riapertura. Lo stato salvato si legge entro gli stessi tetti. Niente da una riga del tappeto, da uno specchio, da una libreria; a un client non arriva niente
+- Task: T854
+- Test: `tests/sicurezza/richiami.test.ts`, `tests/richiami.test.ts`
+- Esito: chiusa alla nascita da T854 (ADR-0465), 28/12/2026, branch `task/T854`. Da sapere: un modulo che non ascolta mai `timer` perché è rotto tiene i suoi in attesa, entro i suoi 64
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -1049,6 +1060,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-083 | — | — | `librerie.test.ts` | le librerie si provano nella sandbox con un `Host` che conta chi lo chiama, sul validatore e su un kernel intero: tests/sicurezza/librerie.test.ts |
 | V-084 | — | — | `traffico.test.ts` | chi va da sé per le strade si prova sul kernel, con una città e un modulo che ci prova: tests/sicurezza/traffico.test.ts |
 | V-085 | — | — | `moneta.test.ts` | la moneta del mondo si prova sulle funzioni pure, da Lua su un kernel intero e sui file: tests/sicurezza/moneta.test.ts |
+| V-087 | — | — | `richiami.test.ts` | i richiami a tempo dei moduli si provano sul kernel, sullo stato salvato e sui file che escono: tests/sicurezza/richiami.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

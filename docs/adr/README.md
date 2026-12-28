@@ -468,5 +468,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0461](0461-chi-va-da-se-per-le-strade.md) | Chi va da sé per le strade: il modulo dice dove (`world.net_drive`), il kernel guida; il traffico e la linea delle strade maestre sono del seme | accettato |
 | [0462](0462-l-architetto-scrive-la-grande-opera-di-una-terra.md) | L'Architetto scrive la grande opera di una terra (`genesis.works`, `library.work`): una risposta sola, la pianta con le sue colonne; le premesse nel seme per set, la prova su cento semi, mura e torri anche a `neapolis` e nello steampunk | accettato |
 | [0463](0463-ogni-mondo-dice-qual-e-la-sua-moneta.md) | Ogni mondo dice qual è la sua moneta: il campo `currency` scritto con gli oggetti della Genesi, o `--rigenera moneta`; `items.currency` e `items.pay`, prezzo, resto e cosa comprata, tutto o niente | accettato |
+| [0465](0465-un-modulo-si-fa-richiamare-piu-tardi.md) | Un modulo si fa richiamare più tardi: `world.after`, `world.after_cancel`, l’evento `timer`; il codice di un modulo di prima richiesto di nuovo all’Ingegnere (`--rigenera codice`) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

@@ -86,6 +86,7 @@ const DECLARED = {
     applyAutomata: 'an automaton of the world declared: `universe.json` by the master\'s command, no file of the Council',
     commit: 'the commit the people\'s modules ask of the kernel for what is no content (an event of the calendar without a tale, a repair of the registry)',
     repairGenerated: 'a repair of generated code (`forge.fix`, said at the write): the module keeps the card it was born with',
+    rewriteLogic: 'the code of a module that is there asked again (`forge.code`, said at the write), only in the deferred regeneration: the module keeps the card it was born with',
     reviewFourthWall: 'what breaks the fourth wall is withdrawn: files taken away, nothing signed',
   } as Record<string, string>,
   /** Fields of a manifest no function checks beyond their type. */

@@ -1,4 +1,4 @@
-// A module asks to be called back later (T854, ADR-0464): `world.after(seconds, name, data)` gives a ticket, and when those seconds of the
+// A module asks to be called back later (T854, ADR-0465): `world.after(seconds, name, data)` gives a ticket, and when those seconds of the
 // world have passed the module that asked, and nobody else, hears the event `timer` once, with its data. Only a system has an `update`: a
 // thing, a tool or an inhabitant had no way to put out a light by itself, or to stop following.
 //

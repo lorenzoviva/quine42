@@ -212,7 +212,7 @@ export interface Host {
    */
   ask(kind: unknown, data: unknown): { ticket: string } | { why: string };
   /**
-   * The module running asks to be called back in so many seconds of the world (T854, ADR-0464): `{ticket}`, and then it hears the event
+   * The module running asks to be called back in so many seconds of the world (T854, ADR-0465): `{ticket}`, and then it hears the event
    * `timer` once with that name and that data; `{why}` (`AFTER_REASONS`) when not. `after_cancel` takes back one of its own.
    */
   after(seconds: unknown, name: unknown, data: unknown): { ticket: string } | { why: string };

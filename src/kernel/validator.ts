@@ -898,7 +898,7 @@ export class Validator {
         if (!manifest.aim && readsAim(stripLuaText(logic))) errors.push('logic.lua legge dove mira il viandante (input.aim) ma il manifest non dice "aim": true: troverebbe solo la direzione in cui guarda');
         // Who asks the Council hears the answer (T786, ADR-0426): without it the question would cost and nobody would know what came back.
         if (ASKS_COUNCIL_RE.test(stripLuaText(logic)) && !manifest.events?.includes(COUNCIL_ANSWER)) errors.push(`logic.lua chiede al Concilio (council.ask) ma il modulo non ascolta "${COUNCIL_ANSWER}" ("events", e M.on_event): la risposta non arriverebbe mai`);
-        // Who asks to be called back hears it (T854, ADR-0464): in generated code the kernel writes the event itself (`eventsOf`).
+        // Who asks to be called back hears it (T854, ADR-0465): in generated code the kernel writes the event itself (`eventsOf`).
         if (asksTimers(logic) && !manifest.events?.includes(TIMER_EVENT)) errors.push(`logic.lua chiede di essere richiamata (world.after) ma il modulo non ascolta "${TIMER_EVENT}" ("events", e M.on_event): nessuno la sentirebbe`);
       }
     }

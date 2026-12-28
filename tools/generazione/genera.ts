@@ -60,7 +60,7 @@
 // The money of a universe (T855, ADR-0463): `npm run genera -- <universo> --rigenera moneta` asks the Narrator once, in one light call, what people pay
 // with in a world that does not say it, and adds the coins it lacks; nothing where it is said. Tag of before `prima-della-rigenerazione-moneta`.
 //
-// The code of the modules that waited for something the kernel has now (T854, ADR-0464): `npm run genera -- <universo> --rigenera codice --mancanze timer,…`
+// The code of the modules that waited for something the kernel has now (T854, ADR-0465): `npm run genera -- <universo> --rigenera codice --mancanze timer,…`
 // asks the Engineer again for the modules that said they lacked it (`world/shortfalls.json`), `--moduli <id,…>` for those named. A module a step and a
 // commit; what does not hold stays as it was. Tag of before `prima-della-rigenerazione-codice`.
 //

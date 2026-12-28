@@ -37,7 +37,7 @@ import { keptExample } from './seedthings';
  * idrografia`, T708, ADR-0385: the sheets no place was laid from made again by the kernel, `Kernel.regenerateHydro`; no model is called), and
  * the kinds of net (`--rigenera reti`, T732, ADR-0398: the Cartographer writes them as at the Genesis, within the premises of the setting,
  * `netRegenSteps`; the nets are born in the places composed after); and the code of the modules that waited for something the kernel has now
- * (`--rigenera codice`, T854, ADR-0464, `codeSteps`).
+ * (`--rigenera codice`, T854, ADR-0465, `codeSteps`).
  */
 export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia' | 'reti' | 'testi' | 'moneta' | 'codice';
 export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia', 'reti', 'testi', 'moneta', 'codice'];

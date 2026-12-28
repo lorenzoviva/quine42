@@ -1,4 +1,4 @@
-// The code of modules that are there already, asked again of the Engineer (T854, ADR-0464): `npm run genera -- <universo> --rigenera codice`.
+// The code of modules that are there already, asked again of the Engineer (T854, ADR-0465): `npm run genera -- <universo> --rigenera codice`.
 // The Engineer writes a module once, with the API of that day, and says what it lacked (`missing` → `world/shortfalls.json`): a stove that burns
 // until somebody touches it, because nothing could call it back. When the kernel has what was missing nothing tells the module. This round does: the modules
 // that waited for something (`--mancanze timer,…`, by the words of what they said was missing), and those named one by one (`--moduli <id,…>`,
@@ -80,6 +80,38 @@ export function codeTargets(files: FileMap, o: { modules?: readonly string[]; mi
     out.set(id, t);
   }
   return { targets: [...out.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), lost: [...new Set(lost)] };
+}
+
+/**
+ * The actions of the modules forged before T854 whose id is not the one their code asks for: the Forge wrote `warm-up` in the manifest of a code
+ * that compares `"warm_up"`, as the Engineer had been told, and the menu did nothing. The manifest takes the id of the code, where the code has that and not
+ * the other. The files that change, and the modules.
+ */
+export function repairActionIds(files: FileMap): { changes: FileMap; repaired: string[] } {
+  const changes: FileMap = {}, repaired: string[] = [];
+  for (const [p, text] of Object.entries(files)) {
+    const id = /^modules\/(obj\.[^/]+)\/manifest\.json$/.exec(p)?.[1];
+    const code = id && files[`modules/${id}/logic.lua`];
+    if (!id || !code || !text.includes('"actions"')) continue;
+    try {
+      const m = JSON.parse(text) as Manifest;
+      if (!m.origin || m.origin === 'esempio' || !Array.isArray(m.actions)) continue;
+      const has = (s: string) => code.includes(`"${s}"`) || code.includes(`'${s}'`);
+      let touched = false;
+      const actions = m.actions.map((a) => {
+        const asked = typeof a?.id === 'string' ? a.id.replace(/-/g, '_') : '';
+        if (!asked || asked === a.id || has(a.id) || !has(asked)) return a;
+        touched = true;
+        return { ...a, id: asked };
+      });
+      if (!touched) continue;
+      changes[p] = JSON.stringify({ ...m, actions }, null, 2) + '\n';
+      repaired.push(id);
+    } catch {
+      /* a manifest that does not read is not repaired here */
+    }
+  }
+  return { changes, repaired };
 }
 
 /** Steps of `--rigenera codice`: a module a step, a commit each. */

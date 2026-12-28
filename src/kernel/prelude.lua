@@ -1087,7 +1087,7 @@ local function make_api()
     knob = function(name) return host.knob(name) end,
     store_get = function(key) return host.store_get(tostring(key)) end,
     store_set = function(key, value) return host.store_set(tostring(key), value) end,
-    -- To be called back later (T854, ADR-0464): a ticket, or nil and why; then the event "timer", to the module that asked.
+    -- To be called back later (T854, ADR-0465): a ticket, or nil and why; then the event "timer", to the module that asked.
     after = function(seconds, name, data)
       local r = host.after(seconds, name, data)
       if r and r.ticket then return r.ticket end

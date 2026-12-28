@@ -650,7 +650,8 @@ mette in strada ([`strutture-modulari.md`](strutture-modulari.md), gli arredi al
   metà e al nono decimo.
 - **Le fermate** (`noteStops`, `pumpStops`): di ogni luogo posato dalla sua firma, e delle nove contrade attorno a chi cammina lette nelle pause, una ogni sei tick, dopo le reti che un luogo aspetta: circa un minuto.
 - **Il segnale** (`object.signal`, `sys.signals` del seme): sedici secondi del mondo una strada, tre di avviso, poi l'altra; due incroci vicini si alternano. Funzione dell'ora: uguale per tutti, a una riapertura.
-  Chi guida legge `ecs.get(id, "signal")` (`x`, `y`, `left`) sul palo che `world.net_spots(x, y, 9, "road.signal")` trova.
+  Fra un cambio e l'altro non gira niente: il modulo si fa richiamare (`world.after`, ADR-0465).
+  Chi guida legge `ecs.get(id, "signal")` (`x`, `y`, `expires`, l'ora in cui cambia) sul palo che `world.net_spots(x, y, 9, "road.signal")` trova.
 - **L'insegna di una bocca** (`object.mouth-sign`, `mouthSigns`): alta cinque caselle, in fondo al vano della scala, col nome della rete e della linea.
 - **Chi abita lì sa la strada** (`waysFrom`): una riga (`waysFromHere`) fra i fatti di `npc.reply`: le fermate, gli impianti, gli ipogei, la direzione e i passi.
 
@@ -669,7 +670,7 @@ mette in strada ([`strutture-modulari.md`](strutture-modulari.md), gli arredi al
   e lo dice al suo modulo (`tied`). Chi entra aspetta che si sappia tutta la sua via: dove un altro non gli passerebbe più non è messo (`net:left`, `taken`). In un incrocio (`across`, `crossingAhead`) non si entra per aspettare in mezzo chi sta fermo di là.
 - **`world.net_drive`**: `lane`, `speed`, `after` (dopo le vie che ha, senza fermarsi), `near`, `wait`, `stand` (una fermata), `gate` (una luce: quando si apre, per quanto, ogni quanto), `across` (quanta via, dall'inizio, è un incrocio), `patience`, `turn`, `start` (dove comincia la via: mai dove c'è qualcuno), `driver`,
   `service` (le porte aperte in fondo). Solo un mezzo che il modulo ha fatto; al più 16 in tutto l'universo (`LUA_LIMITS.roads`).
-- **Il traffico** (`sys.traffic` del seme): a ogni luogo che si posa, a ogni arrivo, a ogni via finita un giro (`round`): chi è lontano da tutti va via, e vicino a ognuno ne entra uno di ciò che manca, dove nessuno guarda. Quanti, quali, quando: il componente `traffic` del
+- **Il traffico** (`sys.traffic` del seme): a ogni luogo che si posa, a ogni arrivo, a ogni via finita, e quando manca qualcosa all'ora di guardare di nuovo (`call_back`: un `world.after` alla volta, ADR-0465), un giro (`round`): chi è lontano da tutti va via, e vicino a ognuno ne entra uno di ciò che manca, dove nessuno guarda. Quanti, quali, quando: il componente `traffic` del
   manifest. Agli incroci sceglie (`cross`; se da dove sta non gira quell'angolo, un'altra strada), a una luce passa quando può (`lights`), dove la strada finisce torna; ciò che solo piega, una via del campo in venti pezzi, è una strada sola (`way_on`, al più
   `FAR` caselle per volta). Chi è stretto tiene il ciglio. Chi sta in mezzo alla strada si scansa (`steps_off`), e nessuno ci ha il suo posto (`wheelsGo`, [`societa.md`](societa.md)). Chi si aspetta a vicenda (`tied`), dove nessuno guarda, se ne va. Lo stato di ognuno è in `on_road`.
 - **La linea**: la voce `line` dei mezzi del tema, o il generico del seme col posto `road.line` che si chiama come lei (`lineRide`: `vehicle.coach`, `vehicle.omnibus`, `vehicle.bus`); le strade maestre dritte o dove piegano. Le **paline** (`object.road-stop`, `road.stop`; `stopsOf`, `lineStops`): dopo ogni nodo di contrada a destra di chi se ne va, a un

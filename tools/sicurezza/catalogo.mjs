@@ -835,4 +835,5 @@ export const UNCOVERED = {
   'V-083': 'le librerie si provano nella sandbox con un `Host` che conta chi lo chiama, sul validatore e su un kernel intero: tests/sicurezza/librerie.test.ts',
   'V-084': 'chi va da sé per le strade si prova sul kernel, con una città e un modulo che ci prova: tests/sicurezza/traffico.test.ts',
   'V-085': 'la moneta del mondo si prova sulle funzioni pure, da Lua su un kernel intero e sui file: tests/sicurezza/moneta.test.ts',
+  'V-087': 'i richiami a tempo dei moduli si provano sul kernel, sullo stato salvato e sui file che escono: tests/sicurezza/richiami.test.ts',
 };

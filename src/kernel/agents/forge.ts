@@ -382,6 +382,12 @@ export function slug(name: string): string {
   );
 }
 
+/**
+ * The id of an action as the module's code will compare it (T854): what the Narrator wrote where it is simple (`warm_up`), else made so. Said the same to
+ * the Engineer and in the manifest: a `warm-up` beside a code that asks for `"warm_up"` was a menu that did nothing.
+ */
+const actionId = (raw: string): string => (/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/.test(raw) && raw.length <= 40 ? raw : slug(raw));
+
 export function moduleId(concept: Concept, existing: string[]): string {
   const prefix = concept.type === 'npc' ? 'npc' : concept.type === 'item' ? 'item' : 'obj';
   let id = `${prefix}.${slug(concept.name)}`;
@@ -437,6 +443,7 @@ export function internalConcept(raw: Concept): Concept {
   const interaction = internalName('interazioni', String(raw.interaction ?? ''));
   return {
     ...raw,
+    ...(Array.isArray(raw.actions) ? { actions: raw.actions.map((a) => ({ ...a, id: actionId(String(a?.id || a?.label || '')) })) } : {}),
     type: forgeKindOf(raw.type),
     interaction: (INTERACTIONS as readonly string[]).includes(interaction) ? (interaction as Interaction) : 'none',
     controls: (Array.isArray(raw.controls) ? raw.controls : []).map((c) => ({ ...c, action: internalName('comandi', String(c?.action ?? '')) })),
@@ -511,7 +518,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   } else if (concept.interaction === 'read') m.interaction = { type: 'read' };
   else if (concept.interaction === 'use' && !concept.actions?.length) m.interaction = { type: 'lua' };
   if (concept.type === 'object' && concept.actions?.length)
-    m.actions = concept.actions.slice(0, 6).map((a) => ({ id: slug(a.id || a.label), label: String(a.label).slice(0, 40), ...(a.requires ? { requires: String(a.requires) } : {}) }));
+    m.actions = concept.actions.slice(0, 6).map((a) => ({ id: actionId(a.id || a.label), label: String(a.label).slice(0, 40), ...(a.requires ? { requires: String(a.requires) } : {}) }));
   if (concept.type === 'object' && concept.container) m.container = { size: Math.round(clamp(concept.container.capacity, 2, 16, 6)), loot: slug(concept.container.loot || 'comune') };
   // A chest that cannot be opened is incoherent: furniture that holds things always does.
   else if (concept.type === 'object' && FURNITURE.test(concept.name)) m.container = { size: 8, loot: /credenz|madia|dispens|cucin|cupboard|pantry|kitchen/i.test(concept.name) ? 'cucina' : /banco|bottega|attrezz|counter|workshop|tool/i.test(concept.name) ? 'bottega' : 'cassa' };

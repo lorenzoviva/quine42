@@ -1698,7 +1698,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: ciò che agli angoli di due strade carrabili dice chi passa e chi aspetta (il semaforo di una città), solo nei mondi che ne hanno uno nel loro elenco; cambia con l'ora del mondo, uguale per tutti, e chi guida lo legge nel componente `signal` (T835, ADR-0456).
 - **Dove vive**: `universe/modules/sys.signals`, `universe/modules/object.signal`
 - **Da non usare**: «semaforo» fuori dal mondo che lo chiama così
-- **Fermo**: i campi di `signal` (`x`, `y`, `left`) e i loro valori (`go`, `wait`, `stop`), le azioni `go-x`, `wait-x`, `go-y`, `wait-y`.
+- **Fermo**: i campi di `signal` (`x`, `y`, `expires`) e i loro valori (`go`, `wait`, `stop`), le azioni `go-x`, `wait-x`, `go-y`, `wait-y`.
 
 ### Passo carraio
 - **Inglese**: `complexFronts`, `applyFronts`, `STREET_DOORS`
@@ -4493,6 +4493,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: ciò che `council.ask` dà subito a un modulo: il nome di una domanda in attesa della sua risposta (ADR-0426). Porta il modulo che ha chiesto, il genere, chi paga e la generazione (quante risposte lo separano da ciò che ha dato inizio: oltre la prima il kernel rifiuta, «un salto solo»). Quelli aperti si salvano con la partita (`world/state.json → asks`); uno che il mondo trova aperto riaprendosi torna al suo modulo come perso (`lost`), e non si richiede da sé.
 - **Dove vive**: `src/kernel/asks.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «promessa» (è un'altra cosa: ciò che un testo del Concilio nomina, ADR-0351), «token», «id della richiesta»
+
+### Richiamo a tempo
+- **Inglese**: `Timer`, `Timers`, `world.after`, `world.after_cancel`, l'evento `timer`, `timersTick`
+- **Definizione**: ciò che un modulo chiede per farsi chiamare fra tanti secondi del mondo: un nome, dei dati, un biglietto suo (diverso da quello di una domanda al Concilio). Lo sente solo lui, una volta; sta fermo col mondo e si salva con la partita. La **cosa di cui parla** (`thing`) la ritrova il kernel (ADR-0465).
+- **Dove vive**: `src/kernel/timers.ts`, `src/kernel/kernel.ts`; `world/state.json → timers`
+- **Da non usare**: «allarme», «sveglia», «timeout», «cron»; `update` per ciò che succede una volta
+- **Fermo**: `timers` e i suoi campi (`id`, `by`, `at`, `name`, `data`, `thing`, `chi`, `hop`, `chain`), i motivi di `world.after` (`AFTER_REASONS`).
 
 ### Testo libero di un modulo
 - **Inglese**: `freeText`, `hasFreeText`, `keepsNothing`, `KeptRoute`

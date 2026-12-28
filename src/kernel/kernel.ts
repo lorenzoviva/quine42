@@ -195,6 +195,7 @@ import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
 import { ModuleStores, storePath } from './store';
+import { repairActionIds } from './coderound';
 import { eventsOf, readAfter, TIMER_EVENT, Timers, type Timer, type TimerThing } from './timers';
 import { countPlaced, Lately, Made, nextPlaced, placedAt, placedOrigin, placedPoint, readPlacedThings, TickShare, turned, type PlacedThing } from './placedthings';
 import { CAMERA_AIM, CUT_ABOVE, cameraCutAt, hiddenFromCamera, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
@@ -1549,6 +1550,7 @@ export class Kernel {
       return k;
     }
     k.repairVehicleClaims();
+    k.repairActions();
     k.loadState();
     // A universe born before the hydrography has it beyond what it had seen (T704, ADR-0381): the seen land is read before any place is laid.
     await k.prepareLateHydro();
@@ -1743,7 +1745,7 @@ export class Kernel {
       emit: (name, data) => this.emitted(name, data),
       // What a module asks the Council (T786, ADR-0426): a ticket now, the answer later as an event; who pays is the kernel's to say.
       ask: (kind, data) => this.askCouncil(kind, data),
-      // To be called back later (T854, ADR-0464): a ticket now, the event `timer` when it is due.
+      // To be called back later (T854, ADR-0465): a ticket now, the event `timer` when it is due.
       after: (seconds, name, data) => this.afterAsked(seconds, name, data),
       after_cancel: (ticket) => this.luaModule !== undefined && !this.mirror && this.timers.cancel(this.luaModule, ticket),
       describe: (v) => this.describe(v),
@@ -2085,7 +2087,7 @@ export class Kernel {
     }
   }
 
-  // --- To be called back later (T854, ADR-0464; timers.ts) ------------------------------------------
+  // --- To be called back later (T854, ADR-0465; timers.ts) ------------------------------------------
 
   /** What the modules asked to be called back for: counted in seconds of the world, saved with it. */
   readonly timers = new Timers();
@@ -22258,6 +22260,17 @@ export class Kernel {
     this.log('kernel', `veicoli riparati (ciò che sembra si comporta): ${said}`);
   }
 
+  /** The menus of the things forged before T854 that their code did not hear (`repairActionIds`), in a commit of the kernel; as `repairVehicleClaims`. */
+  private repairActions(): void {
+    if (this.mirror || this.bench || this.readOnly()) return;
+    const { changes, repaired } = repairActionIds(this.repo.working);
+    if (!repaired.length) return;
+    for (const [p, content] of Object.entries(changes)) this.repo.write(p, content);
+    this.applyFiles({ ...this.repo.working });
+    this.repo.commit(`riparazione: le azioni del menu come le chiede il codice, ${repaired.join(', ')}`, 'kernel');
+    this.log('kernel', `azioni riparate: ${repaired.join(', ')}`);
+  }
+
   /**
    * The capsule at every landing of a place that has just come into the world (T448, rule 10: between two lands of the void one goes only by
    * capsule): the seed's (`CAPSULE`), docked, where no vehicle is near the landing. The same guarantee as the gates: the kernel writes it,
@@ -32530,7 +32543,7 @@ export class Kernel {
   }
 
   /**
-   * The code of a module of the Forge written again with the API of today (T854, ADR-0464; `--rigenera codice`): the Engineer gets it with what it
+   * The code of a module of the Forge written again with the API of today (T854, ADR-0465; `--rigenera codice`): the Engineer gets it with what it
    * said it lacked (`gaps`), and what comes back is held to what a new module is, and to the functions a wanderer reaches it by. What is not valid
    * goes back with the reason, twice; then the module stays as it was. One commit where something changed. Never a module of the seed, nor one a
    * player wrote.
