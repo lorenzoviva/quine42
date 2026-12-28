@@ -23,7 +23,8 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
    dove smette: se no un autobus, accosto al ciglio, non ci tornerebbe più dopo un palo e andrebbe in mezzo fino in fondo); lisciata; poi provata posa per posa. Costa 2-9 ms (35 nei casi peggiori), fatti **a
    fette**: quarantotto pose alla volta, quattro fette a tick. Seguirla non costa quasi niente. Chi è stretto tiene il ciglio, e chi è largo gli passa accanto.
 3. **Chi va guarda ciò che si muove** (`wheelrides.ts`), dieci volte al secondo, tanto avanti quanto gli serve a fermarsi: chi è a piedi (dove sarà fra due secondi), chi guida a mano, gli altri, i treni prima
-   dei binari, ciò che prima non c'era. Il passo che lo porterebbe addosso a qualcuno non si fa: **mai**, qualunque cosa dica il modulo (K2).
+   dei binari, ciò che prima non c'era. Il passo che lo porterebbe addosso a qualcuno non si fa: **mai**, qualunque cosa dica il modulo (K2). A chi resta lì gira
+   attorno dopo cinque secondi, indietreggiando di poco se gli è proprio davanti.
 4. **Due che si incrociano: una tabella, non una regola** (`Passing`). Di ogni coppia le due vie sono messe a confronto passo per passo: dove si toccherebbero, e, all'indietro dalla fine, dove **nessuno dei due
    potrebbe più andare avanti**. Finché nessuno entra in quelle, uno dei due può sempre passare. È la stessa cosa a un incrocio senza segnali, attorno a un'auto parcheggiata, in una strozzatura. Chi va per
    primo: quello che può, poi chi non aspetta solo l'altro, poi chi ci arriva prima. E **in un incrocio si entra solo se se ne esce** (`across`: quante caselle della via sono dell'incrocio, lo dice il modulo): chi non

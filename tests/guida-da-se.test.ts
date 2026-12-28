@@ -300,6 +300,20 @@ describe('chi va da sé', () => {
     expect(w.of(1, 'net:held')).toHaveLength(0);
   });
 
+  it('fermo proprio dietro a un mezzo che resta lì indietreggia un po’, e gli gira attorno', () => {
+    for (const [d, spec] of [[BUS, SLOW], [CAR, SPEC]] as const) {
+      const w = new Roads();
+      // Not waited for: it will stand there for ten minutes.
+      w.add(2, [[8, 0], [30, 0]], { wait: 600 });
+      w.add(1, [[-26, 0], [36, 0]], {}, d, spec);
+      let far = -Infinity, back = 0;
+      w.run(80, (r) => ((x) => ((far = Math.max(far, x)), x < 4 && (back = Math.max(back, far - x))))(r.at.get(1)!.pose.x));
+      expect(back).toBeGreaterThan(2);
+      expect(w.at.get(1)!.pose.x).toBeCloseTo(36, 0);
+      expect(w.of(1, 'net:held')).toHaveLength(0);
+    }
+  });
+
   it('dove non c’è modo di passare aspetta, e il modulo lo sente ogni tanto', () => {
     const w = new Roads((x, y) => Math.abs(y) < 2 && x < 40);
     w.add(1, EAST, { patience: 3 });

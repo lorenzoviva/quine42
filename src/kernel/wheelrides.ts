@@ -9,7 +9,7 @@
 import { LUA_LIMITS, type DriveReason } from './contract';
 import { toLocal, toWorld } from './frame';
 import { turnBetween, type VehiclePose, type VehicleSpec } from './vehicle';
-import { asternAt, backAlong, COURSE, courseAbout, courseAlong, courseDone, courseEnd, courseMost, coursePose, courseRest, cutLine, joinCourses, lineLength, lineStart, middleOf, plainLine, type Clear, type Course, type Plan, type Point, type Roller } from './wheelway';
+import { asternAt, backAlong, COURSE, courseAbout, courseAlong, courseDone, courseEnd, courseMost, coursePose, courseRest, cutLine, joinCourses, lineLength, lineStart, middleOf, plainLine, type Clear, type Course, type CourseAsk, type Plan, type Point, type Roller } from './wheelway';
 import { WHEELS } from './wheels';
 
 type Id = number;
@@ -103,6 +103,9 @@ export interface OnFoot {
   y: number;
   r: number;
 }
+
+/** Somebody as large as they are, to be gone round. */
+type Bodies = ReadonlyArray<Pick<OnFoot, 'x' | 'y' | 'r'>>;
 
 /** A hull of the world that is no rider's: one somebody drives, with the way it goes (tiles a second). */
 export interface Driven {
@@ -520,20 +523,44 @@ export class WheelRides {
   private begun(ride: Ride, way: Way, after?: Course): Making | undefined {
     const got = this.here.get(ride.id) ?? this.world.vehicle(ride.id);
     if (!got) return undefined;
-    // Who makes way goes where the other does not, whose hull will not be there any more; who goes round something, round it: round somebody with a step to spare, for they may take one.
-    const { ask } = way, again = way === ride.round, by = again && way.past === undefined ? ride.by : undefined;
+    const { ask } = way, again = way === ride.round, by = again && way.past === undefined ? ride.by : undefined, its = by !== undefined ? this.here.get(by) : undefined;
     const from = after ? courseEnd(after) : { ...got.pose }, standing = this.walkers.filter((w) => w.id === by || Math.hypot(w.vx, w.vy) < RIDE.stands);
-    const asked = (bodies: ReadonlyArray<Pick<OnFoot, 'x' | 'y' | 'r'>>) => ({ from, line: ask.line, lane: ask.lane, roller: got.roller, spec: got.spec, ...this.world.clear(ride.id, bodies, by) });
-    const o = asked(standing), plan = ask.turn ? courseAbout : courseAlong;
-    const made = way.past !== undefined ? this.lettingBy(ride, got, way.past, o, () => this.world.clear(ride.id, standing))
-      : standing.some((w) => w.id === by) ? this.eitherWay(plan, asked(standing.map((w) => (w.id === by ? { ...w, r: w.r + RIDE.berth } : w))), () => o)
-      : again || !standing.length ? plan(o) : this.eitherWay(plan, o, () => asked([]));
+    // Who makes way goes where the other does not, whose hull will not be there any more; who goes round another hull goes round it as the eyes see it, by its box.
+    const beside = (is: Clear): Clear => (its ? (x, y, heading, grow) => !hullsMeet(got.box, { x, y, heading }, its.box, its.pose, RIDE.wide) && is(x, y, heading, grow) : is);
+    const asked = (bodies: Bodies) => (({ clear, ...more }) => ({ from, line: ask.line, lane: ask.lane, roller: got.roller, spec: got.spec, clear: beside(clear), ...more }))(this.world.clear(ride.id, bodies, by));
+    const plan = ask.turn ? courseAbout : courseAlong;
+    const made = way.past !== undefined ? this.lettingBy(ride, got, way.past, asked, standing)
+      : again ? this.goingRound(ride, asked, standing, by)
+      : this.either([() => plan(asked(standing)), ...(standing.length ? [() => plan(asked([]))] : [])]);
     return { ride, way, ...(after ? { after } : {}), from, plan: made };
   }
 
-  /** The course of a way as it is asked, round who stands there; where there is none, as it is asked else: as if nobody did, who may be gone by then (before them it stops), or nearer to them. */
-  private *eitherWay(plan: typeof courseAlong, ask: Parameters<typeof courseAlong>[0], otherwise: () => typeof ask): Plan<Course | undefined> {
-    return (yield* plan(ask)) ?? (yield* plan(otherwise()));
+  /** The first course there is of some: a way as it is with who stands there, then as if nobody did, who may be gone by then (before them it stops). */
+  private *either(plans: ReadonlyArray<() => Plan<Course | undefined>>): Plan<Course | undefined> {
+    for (const plan of plans) {
+      const course = yield* plan();
+      if (course) return course;
+    }
+    return undefined;
+  }
+
+  /** The course round what holds a rider: round somebody with a step to spare, for they may take one, then nearer to them; then from a little back, for what is right before one is not gone round from there. */
+  private *goingRound(r: Ride, asked: (bodies: Bodies) => CourseAsk, standing: ReadonlyArray<OnFoot>, by: Id | undefined): Plan<Course | undefined> {
+    const wide = standing.map((w) => (w.id === by ? { ...w, r: w.r + RIDE.berth } : w)), body = standing.some((w) => w.id === by);
+    return (yield* this.either([() => courseAlong(asked(wide)), ...(body ? [() => courseAlong(asked(standing))] : [])])) ?? (yield* this.fromBack(r, () => asked(wide), RIDE.retreat.slice(1, 3)));
+  }
+
+  /** The course on along a way from so far back along what a rider has done, astern to there: from the first of some places there is one from. `more`: what else is asked of it, by the whole of it. */
+  private *fromBack(r: Ride, asked: () => CourseAsk, places: readonly number[], more: (whole: (on: Course) => Course) => Partial<CourseAsk> = () => ({})): Plan<Course | undefined> {
+    const done = this.done(r);
+    for (const tiles of places) {
+      if (tiles && (!done || done.len < tiles)) return undefined;
+      const ask = asked(), back = tiles ? backAlong(done!, tiles, RIDE.astern) : undefined, again = back ? middleOf(back, ask.lane).reverse() : [];
+      const whole = (on: Course) => (back ? joinCourses(back, on) : on);
+      const on = yield* courseAlong({ ...ask, ...(back ? { from: courseEnd(back) } : {}), line: [...again, ...ask.line], ...more(whole) });
+      if (on) return whole(on);
+    }
+    return undefined;
   }
 
   private planned(r: Ride, way: Way, k: number, course: Course | undefined): void {
@@ -800,8 +827,8 @@ export class WheelRides {
    * The course of one that lets another by: from where it is, else from a little back along what it has done, on along its way, out of where the other will go wherever it can; the first on which the
    * two get by each other, if one waits for the other in the right place.
    */
-  private *lettingBy(r: Ride, got: Rolling, past: Id, ask: Parameters<typeof courseAlong>[0], clear: () => ReturnType<RoadWorld['clear']>): Plan<Course | undefined> {
-    const o = this.rides.get(past), its = this.here.get(past), path = o && its && this.pathOf(o), done = this.done(r);
+  private *lettingBy(r: Ride, got: Rolling, past: Id, asked: (bodies: Bodies) => CourseAsk, standing: Bodies): Plan<Course | undefined> {
+    const o = this.rides.get(past), its = this.here.get(past), path = o && its && this.pathOf(o);
     if (!o || !its || !path?.of.length) return undefined;
     const reach = spanOf(got.box) + spanOf(its.box) + RIDE.wide, { at } = path, first = 3 * Math.min(path.n - 1, stepAt(o.s));
     const apart: Clear = (x, y, heading) => {
@@ -811,14 +838,7 @@ export class WheelRides {
       }
       return true;
     };
-    for (const tiles of RIDE.retreat) {
-      if (tiles && (!done || done.len < tiles)) return undefined;
-      const back = tiles ? backAlong(done!, tiles, RIDE.astern) : undefined, again = back ? middleOf(back, ask.lane).reverse() : [];
-      const whole = (on: Course) => (back ? joinCourses(back, on) : on);
-      const on = yield* courseAlong({ ...ask, ...clear(), ...(back ? { from: courseEnd(back) } : {}), line: [...again, ...ask.line], apart, takes: (c) => !this.shutBy(got, whole(c), o) });
-      if (on) return whole(on);
-    }
-    return undefined;
+    return yield* this.fromBack(r, () => asked(standing), RIDE.retreat, (whole) => ({ apart, takes: (c) => !this.shutBy(got, whole(c), o) }));
   }
 
   /** Whether a rider stands and will not go on in a moment: held for a while, before its hour, at the end of what it was given. */

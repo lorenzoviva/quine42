@@ -161,6 +161,17 @@ function sideOf(w: { x0: number; y0: number; x1: number; y1: number }, x: number
 
 const endsAt = (w: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number): boolean => (Math.abs(w.x0 - x) < 1e-6 && Math.abs(w.y0 - y) < 1e-6) || (Math.abs(w.x1 - x) < 1e-6 && Math.abs(w.y1 - y) < 1e-6);
 
+/**
+ * Where what stands at the corner of a crossing goes, off the verge of a road that has one (T839): what is wide goes along it, and a post at the first tile past the carriageway would have a bus
+ * swing into the other lane at every crossing. `spot`: its tile in a place of `S` a side, which way the carriageways are from it; there as before where the tile behind the verge is not `free`.
+ */
+export function offVerge(S: number, node: NetNode | undefined, spot: { tile: number; dx: number; dy: number }, free: (tile: number) => boolean): number {
+  const verge = (along: (side: NetSide) => boolean): number =>
+    Math.max(0, ...(node?.arms ?? []).filter((a) => a.seat.level === 'ground' && along(a.side)).map((a) => ((w) => (w ? w.verge - w.half : 0))(carriageway(a.seat.section))));
+  const c = (spot.tile % S) - Math.sign(spot.dx) * verge((side) => side > 1), r = Math.floor(spot.tile / S) - Math.sign(spot.dy) * verge((side) => side < 2), to = r * S + c;
+  return to !== spot.tile && c >= 0 && r >= 0 && c < S && r < S && free(to) ? to : spot.tile;
+}
+
 /** Whether a stretch is laid all along: every place it goes over is there (`there`, of a tile of the world), on both sides of its middle. */
 export function roadLaid(p: RoadPiece, there: (x: number, y: number) => boolean): boolean {
   for (let i = 0; i + 1 < p.line.length; i++) {

@@ -62,7 +62,7 @@ import { dueNets, ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises,
 import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readPoints, readRideOptions, readRoadWay, readWheelOptions, rideTarget, ROADS, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { besideLine, clearing, COURSE, type Clear, type Course } from './wheelway';
 import { RIDE, ROAD_WORDS, WheelRides, type Driven, type HullBox, type OnFoot, type RideEvent, type Rolling } from './wheelrides';
-import { fieldArms, carriageway, nearSegment, placeRoads, roadLaid, STOP_SPOT, stopsOf, type RoadNode, type RoadPiece } from './roads';
+import { fieldArms, carriageway, nearSegment, offVerge, placeRoads, roadLaid, STOP_SPOT, stopsOf, type RoadNode, type RoadPiece } from './roads';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
@@ -5766,8 +5766,8 @@ export class Kernel {
         if (taken.has(s.tile)) continue;
         const what = spotWhat(s.place, s.name);
         if (what === 'vehicle' || what === 'board') continue;
-        const wx = ch.cx * S + (s.tile % S), wy = ch.cy * S + Math.floor(s.tile / S);
-        const base = { tile: s.tile, tiles: [s.tile], name: s.name, place: s.place, net: s.net, dx: s.dx, dy: s.dy };
+        const wx = ch.cx * S + (s.tile % S), wy = ch.cy * S + Math.floor(s.tile / S), tile = s.place === 'corner' ? offVerge(S, nets.node(ch.cx + (s.dx > 0 ? 1 : 0), ch.cy + (s.dy > 0 ? 1 : 0)), s, (i) => !taken.has(i) && !clear.has(i) && (seat.held.has(i) ? STRIPS[seat.strips[i] - 1] === 'sidewalk' : open(i))) : s.tile;
+        const base = { tile, tiles: [tile], name: s.name, place: s.place, net: s.net, dx: s.dx, dy: s.dy };
         if (what === 'post') {
           const x = ch.cx + (s.dx > 0 ? 1 : 0), y = ch.cy + (s.dy > 0 ? 1 : 0);
           add({ ...base, post: { arms: armsAt(x, y).walk, names: this.namesOn(ch, seat, s, 'road') } });

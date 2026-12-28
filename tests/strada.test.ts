@@ -296,7 +296,8 @@ describe('i programmi del seme', () => {
   it('sono come li scrive il loro generatore, e finiscono a ogni seme', () => {
     const files = streetFiles(JSON.parse(bundledFiles['models/index.json']));
     for (const [p, text] of Object.entries(files)) expect(bundledFiles[p], p).toBe(text);
-    expect(Object.keys(files).filter((p) => p.endsWith('.xml')).map((p) => p.slice(7, -4)).sort()).toEqual([...STREET_STAND_INS].sort());
+    // The post of a stop (T839) is no stand-in for a thing of the list: it is written with them.
+    expect(Object.keys(files).filter((p) => p.endsWith('.xml')).map((p) => p.slice(7, -4)).sort()).toEqual([...STREET_STAND_INS, 'street-stop'].sort());
     for (const id of STREET_STAND_INS) for (const s of [1, 2, 3]) expect(runMjx(compileMjx(bundledFiles[`models/${id}.xml`]), instanceSeed(s)).finished, id).toBe(true);
   });
 
