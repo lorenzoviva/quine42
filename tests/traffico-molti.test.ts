@@ -57,10 +57,10 @@ describe('il traffico in molti (T839)', () => {
     put('anna', node.x + 7, node.y + 7);
     put('bruno', node.x - 7, node.y + 7);
     await run(20);
-    // For a minute and a half: each that is near them, in both their eyes.
+    // For a minute and a half, and as many again as it takes for two kinds to have gone by: each that is near them, in both their eyes.
     let far = 0, askew = 0, looks = 0, drivers = 0, moved = 0, missed = 0;
     const kinds = new Set<string>();
-    await run(90, () => {
+    const look = () => {
       for (const id of K.wheels.ids()) {
         const p = K.rolling(id)?.pose, s = K.wheels.seen(id)!;
         // Near both of them: farther than that a client is told of nothing.
@@ -81,7 +81,8 @@ describe('il traffico in molti (T839)', () => {
           if (o?.driver !== undefined) drivers += Number(c.k.ecs.query('carrier', 'module').some((e) => c.k.ecs.get(e, 'carrier').by === mirrored[i] && c.k.postureOf(e).seated));
         }
       }
-    });
+    };
+    for (let n = 0; n < 5 && (!n || kinds.size < 2); n++) await run(90, look);
     expect(looks).toBeGreaterThan(300);
     expect(missed).toBeLessThan(0.05 * looks);
     expect(moved).toBeGreaterThan(100);

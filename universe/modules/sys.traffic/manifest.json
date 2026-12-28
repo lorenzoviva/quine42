@@ -17,6 +17,24 @@
     "net:left"
   ],
   "uses": ["lib.line"],
+  "cases": [
+    {
+      "title": "Chi è rimasto accanto alla strada",
+      "story": "Una diligenza che non sapeva più dove andare si è fermata da una parte. Dopo un po’ chi la guida cerca di nuovo una via; qui strade non ce ne sono, e resta dov’è per un altro poco.",
+      "terrain": ["ggggg", "ggggg", "ggggg", "ggggg", "ggggg"],
+      "entities": [{ "module": "vehicle.coach", "x": 1, "y": -1, "components": { "on_road": { "role": "own", "stays": -60 } } }],
+      "duration": 2,
+      "watch": ["0:on_road.stays", "0:on_road.stuck"]
+    },
+    {
+      "title": "Senza più niente da guidare",
+      "story": "Il mezzo di una persona se n’è andato lontano dagli occhi di tutti, e non c’è più: se ne va anche lei.",
+      "terrain": ["ggggg", "ggggg", "ggggg", "ggggg", "ggggg"],
+      "entities": [{ "module": "npc.driver", "x": 1, "y": 0, "components": { "drives": { "on": 0 } } }],
+      "duration": 2,
+      "watch": ["0:drives.on", "0:pos.x"]
+    }
+  ],
   "singleton": {
     "traffic": {
       "near": 46,

@@ -36,7 +36,7 @@ export type HullBox = readonly [number, number, number, number];
  * long one is that nobody stops in the middle of (`across`, tiles: a crossing); how long who should go first may stay there without going (`yield`), how often after that one looks for a way out of
  * it (`tied`), after how long whether they wait for each other in a ring (`ring`), and for how long who went back lets the other go first (`lets`, all seconds); how far before the rails of a line it looks for its train (`rails`, seconds)
  * and how slowly it thinks it crosses them (`crossing`); how fast it goes back to let another by (`astern`), how much of what it has done it knows for that (`trail`, tiles), from how far back it looks for a way that
- * leaves the other its own (`retreat`, tiles), and how long it does not look again where there was none (`firm`, seconds); how many rests of a plan a tick makes (`slices`), how many ways one may have ahead (`ways`).
+ * leaves the other its own (`retreat`, tiles; the two nearest are also where one goes back to when from where it stands it does not get round what stays before it), and how long it does not look again where there was none (`firm`, seconds); how many rests of a plan a tick makes (`slices`), how many ways one may have ahead (`ways`).
  */
 export const RIDE = {
   look: 0.1,

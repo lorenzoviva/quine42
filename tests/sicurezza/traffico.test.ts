@@ -88,6 +88,23 @@ describe('V-084 · i mezzi che un modulo manda per le strade', () => {
     expect(Object.keys(DRIVE_REASONS).sort()).toEqual(['driven', 'made', 'many', 'moving', 'road', 'taken', 'way']);
   });
 
+  it('V-084 un mezzo che dice di andare da sé, e che nessuno manda, è un mezzo che si guida', async () => {
+    const [p] = along(5, 13);
+    for (const said of ['open', 'shut', 'x', {}, true]) {
+      const id = spawn(MINE, p.x, p.y);
+      k.ecs.get(id, 'vehicle').run = said;
+      await run(0.1);
+      expect(k.ecs.get(id, 'vehicle').run, String(said)).toBeUndefined();
+      // Of one the kernel drives it is the kernel that says it.
+      expect(drive(MINE, id, along(5, 13), { start: true })).toBe(true);
+      expect(k.ecs.get(id, 'vehicle').run).toBe('shut');
+      as(MINE, () => K.sandbox.host.release(id));
+      expect(k.ecs.get(id, 'vehicle').run).toBeUndefined();
+      k.ecs.destroy(id);
+      await run(0.1);
+    }
+  });
+
   it('V-084 una via che non è una via, un’opzione che non è un’opzione, un posto fuori dalle strade: un no, mai un errore', () => {
     const [p] = along(5, 13), id = spawn(MINE, p.x, p.y), before = k.faults.list().length;
     for (const via of [undefined, null, 3, 'x', [], [{}], [{ x: 0, y: 0 }], [{ x: NaN, y: 0 }, { x: 1, y: 0 }], [{ x: 0, y: 0 }, { x: Infinity, y: 0 }], { length: 1e9 }, Array.from({ length: 5000 }, (_, x) => ({ x, y: 0 }))]) expect(drive(MINE, id, via), JSON.stringify(via)?.slice(0, 40)).toBe('way');

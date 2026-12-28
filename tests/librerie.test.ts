@@ -155,7 +155,7 @@ describe('lib.text, la libreria del seme', () => {
   it('l’Ingegnere la legge nella richiesta, non nel riferimento che la cache serve', async () => {
     const k = await Kernel.boot({ files: { ...bundledFiles }, store: memoryStore(), ai: new MockAiModels() });
     const c = k.engineerContext('una sedia');
-    expect(c.libraries.map((l) => l.split('(')[0])).toEqual(['lib.text.fold', 'lib.text.words', 'lib.text.clean']);
+    expect(c.libraries.map((l) => l.split('(')[0])).toEqual(['lib.line.due', 'lib.line.said', 'lib.line.toward', 'lib.text.fold', 'lib.text.words', 'lib.text.clean']);
     expect(c.text).toContain('lib.text.words(s, skip) → a list');
     expect(c.text.length).toBeLessThanOrEqual(4800);
     // To who mends a module, the libraries that module uses.

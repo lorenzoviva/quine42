@@ -31,7 +31,7 @@ Seicentoventidue secondi del mondo: 52 mezzi per l'incrocio (14 utilitarie, 13 V
 | ![](8-orichalcum-incrocio.jpg) | ![](9-orichalcum-omnibus.jpg) |
 | `0, 0`, l'incrocio del tram: due carrozze si incrociano sulla strada coi binari, ognuna col cocchiere a cassetta | la linea di un mondo a vapore è un omnibus col suo cavallo, alla sua palina |
 
-Otto minuti: 25 per l'incrocio, al più 12 secondi di attesa. Chi passa per primo lo dice solo la tabella delle due vie.
+Otto minuti: 25 per l'incrocio, al più 12 secondi di attesa; altri nove, con l'omnibus: 17, al più cinque e mezzo. Chi passa per primo lo dice solo la tabella delle due vie.
 
 ## Che cosa si è trovato qui, e non al banco
 

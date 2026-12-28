@@ -131,6 +131,8 @@ describe('the events the modules hear', () => {
     expect(k.events.listeners('lua:alarm')).toEqual(['prova.primo', 'prova.orecchio', 'prova.eco']);
     expect(k.events.listeners('lua:bell')).toEqual(['prova.orecchio']);
     expect(k.events.hears('lua:nobody')).toBe(false);
+    // The seed's own systems may have something of the boot to hear still.
+    const waiting = k.events.size;
     const said = k.runModule('prova.voce', 'shout', 'c').value as { taken: boolean };
     expect(said.taken).toBe(true);
     // The kernel still hears on its own bus what a module says, at once (`lua:death` closes a life this way).
@@ -139,7 +141,7 @@ describe('the events the modules hear', () => {
     expect(k.sandbox.loadModule('prova.sussurro', 'local M = {}\nfunction M.say() return bus.emit("whisper", { n = 4 }) end\nreturn M')).toBeNull();
     expect(k.runModule('prova.sussurro', 'say').value).toBe(true);
     expect(heardNow).toEqual(['whisper 4']);
-    expect(k.events.size).toBe(3);
+    expect(k.events.size - waiting).toBe(3);
   });
 
   it('the kernel says what happens: a wanderer joined, the part of the day, an item taken and put down, a thing broken, with who did it', async () => {

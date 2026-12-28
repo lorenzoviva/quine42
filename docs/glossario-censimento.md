@@ -186,12 +186,12 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Veicolo su rotaia | `treno` | 6 (4) | 0 (0) | 84 (17) | 0 (0) |
 | Carrozza su rotaia | `carriage` | 25 (13) | 1 (1) | 4 (2) | 0 (0) |
 | Carrozza su rotaia | `wagon` | 15 (8) | 0 (0) | 0 (0) | 0 (0) |
-| Mezzo di terra | `cart` | 62 (20) | 2 (1) | 8 (5) | 0 (0) |
+| Mezzo di terra | `cart` | 63 (20) | 2 (1) | 8 (5) | 0 (0) |
 | Mezzo di terra | `wagon` | 15 (8) | 0 (0) | 0 (0) | 0 (0) |
 | Chi guida guarda avanti | `path` | 1885 (166) | 26 (6) | 168 (72) | 51 (13) |
 | Chi guida guarda avanti | `lane` | 278 (43) | 4 (3) | 30 (9) | 0 (0) |
 | Striscio | `slide` | 39 (9) | 3 (1) | 3 (3) | 2 (2) |
-| Chi va da sé per le strade | `ride` | 919 (49) | 7 (3) | 164 (23) | 0 (0) |
+| Chi va da sé per le strade | `ride` | 923 (49) | 7 (3) | 164 (23) | 0 (0) |
 | Traiettoria | `path` | 1885 (166) | 26 (6) | 168 (72) | 51 (13) |
 | Tratto di strada | `segment` | 112 (19) | 1 (1) | 2 (2) | 1 (1) |
 | Cantiere di una rete | `worksite` | 69 (8) | 0 (0) | 25 (9) | 0 (0) |

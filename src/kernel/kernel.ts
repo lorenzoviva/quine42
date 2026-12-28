@@ -11783,7 +11783,7 @@ export class Kernel {
     const theme = this.files[this.config.theme];
     const geography = this.config.nature.geography;
     const catalogue = ridesOf(this.files);
-    if (this.ridesRead?.theme !== theme || this.ridesRead.geography !== geography || this.ridesRead.catalogue !== catalogue) this.ridesRead = { theme, geography, catalogue, rides: settingRides(theme, geography, catalogue) };
+    if (!this.ridesRead || this.ridesRead.theme !== theme || this.ridesRead.geography !== geography || this.ridesRead.catalogue !== catalogue) this.ridesRead = { theme, geography, catalogue, rides: settingRides(theme, geography, catalogue) };
     return this.ridesRead.rides;
   }
   private ridesRead?: { theme: string | undefined; geography: unknown; catalogue: RidesBySetting; rides: SettingRide[] };
@@ -20890,7 +20890,7 @@ export class Kernel {
     if (!this.ecs.alive.has(id)) return undefined;
     const raw = this.ecs.get(id, 'vehicle');
     const spec = raw && typeof raw === 'object' ? this.vehicleSpec(id) : undefined;
-    return spec ? { v: saneVehicle(raw, spec, this.planets().length), spec } : undefined;
+    return spec ? { v: saneVehicle(raw, spec, this.planets().length, this.mirror || this.wheels.has(id)), spec } : undefined;
   }
 
   /**
