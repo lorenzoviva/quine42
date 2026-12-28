@@ -78,7 +78,7 @@ import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightF
 import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, saysAsMenu, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
 import { bodySeatOf, marksSeats, saysSeats, SEAT_LIMITS, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
 import { isPosture, type Posture } from '../mj/posture';
-import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type DriveReason, type KernelEvent, type PanelReason, type PayReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
+import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AfterReason, type AskReason, type CueReason, type DriveReason, type KernelEvent, type PanelReason, type PayReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -149,7 +149,7 @@ import { clipText, COMPOSE_LIMITS, composePlace, drawnEnvironments, takesWard, w
 import { alikeNames, drawHydroName, drawName, fitRegion, givenLand, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, leadingRole, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, WARD_SPACING, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
-import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeLine, type ForgeOrigin, type ForgePiece } from './agents/forge';
+import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeLine, type ForgeOrigin, type ForgePiece, lostHooks, rewriteCode, rewrittenManifest } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
 import { planGenesis, type GenesisBrought } from './agents/genesis';
 import { broughtModels, CAST_CLASSES, readIndex, sameName, withCardChoice, type BringAnswer, type BringRef, type KinView } from './bring';
@@ -195,6 +195,8 @@ import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
 import { ModuleStores, storePath } from './store';
+import { repairActionIds } from './coderound';
+import { eventsOf, readAfter, TIMER_EVENT, Timers, type Timer, type TimerThing } from './timers';
 import { countPlaced, Lately, Made, nextPlaced, placedAt, placedOrigin, placedPoint, readPlacedThings, TickShare, turned, type PlacedThing } from './placedthings';
 import { CAMERA_AIM, CUT_ABOVE, cameraCutAt, hiddenFromCamera, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
@@ -1000,7 +1002,7 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
 // ledger (`crediti`, ADR-0104).
 /** The most structures whose doors the save keeps turned from the rule (T726). */
 const MAX_SAVED_DOORS = 5000;
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', 'asks', 'ambient', 'sights', ...italianFieldsOf('campi-stato')]);
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', 'asks', 'timers', 'ambient', 'sights', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
 
 /**
@@ -1585,6 +1587,7 @@ export class Kernel {
       return k;
     }
     k.repairVehicleClaims();
+    k.repairActions();
     k.loadState();
     // A universe born before the hydrography has it beyond what it had seen (T704, ADR-0381): the seen land is read before any place is laid.
     await k.prepareLateHydro();
@@ -1779,6 +1782,9 @@ export class Kernel {
       emit: (name, data) => this.emitted(name, data),
       // What a module asks the Council (T786, ADR-0426): a ticket now, the answer later as an event; who pays is the kernel's to say.
       ask: (kind, data) => this.askCouncil(kind, data),
+      // To be called back later (T854, ADR-0465): a ticket now, the event `timer` when it is due.
+      after: (seconds, name, data) => this.afterAsked(seconds, name, data),
+      after_cancel: (ticket) => this.luaModule !== undefined && !this.mirror && this.timers.cancel(this.luaModule, ticket),
       describe: (v) => this.describe(v),
       fault: (key, msg) => {
         this.faultFlag = key;
@@ -1952,7 +1958,7 @@ export class Kernel {
    * finite is left out, and the second of the world it happened at is added. Nothing is kept on a mirror (the events are the server's) nor
    * of an event nobody listens to: saying one costs nothing then.
    */
-  private happened(name: KernelEvent, data: Record<string, unknown>, chi?: string, only?: { to: string; hop: number }): void {
+  private happened(name: KernelEvent, data: Record<string, unknown>, chi?: string, only?: { to: string; hop: number; alone?: boolean }): void {
     if (this.mirror || !this.events.hears(name)) return;
     const known: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== null && (typeof v !== 'number' || Number.isFinite(v))) known[k] = v;
@@ -1997,13 +2003,15 @@ export class Kernel {
   }
 
   /** An event into the queue, on the share of the module running; its refusal is a fault of that module, or of the queue. */
-  private keepEvent(name: string, data: EventData, chi: string | undefined, only?: { to: string; hop: number }): boolean {
+  private keepEvent(name: string, data: EventData, chi: string | undefined, only?: { to: string; hop: number; alone?: boolean }): boolean {
     // What happens while a module runs counts on its share, also when the kernel says it (a module that breaks a thousand things); the
     // lines written on the carpet share one. What the kernel does by itself has no share.
     const by = this.luaModule ?? (this.lineRunning ? '' : undefined);
     // What is said while an answer of the Council is heard is as far from what began it as that answer (T786): a question asked from it is one hop.
     const hop = only?.hop ?? this.hearing?.hop;
-    const kept = this.events.push(name, data, this.tickCount, { chi, ...(by !== undefined ? { by } : {}), ...(only ? { to: only.to } : {}), ...(hop ? { hop } : {}) });
+    // And what comes of a timer asked from a timer is nobody's doing (T854), as that.
+    const alone = only?.alone ?? this.hearing?.alone;
+    const kept = this.events.push(name, data, this.tickCount, { chi, ...(by !== undefined ? { by } : {}), ...(only ? { to: only.to } : {}), ...(hop ? { hop } : {}), ...(alone ? { alone } : {}) });
     if (kept === true) return true;
     if (kept === 'share') return this.eventRefused(`più di ${LUA_LIMITS.events.emits.value} eventi detti o causati in un tick: quelli in più cadono`);
     this.floodAt = this.tickCount;
@@ -2017,7 +2025,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue' | 'posture', reason: string): false {
+  private askedTooOften(what: 'emit' | 'after' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue' | 'posture', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -2051,6 +2059,13 @@ export class Kernel {
    */
   private hearNext(e: Pending): boolean {
     const listeners = this.events.hearers(e);
+    // A timer (T854) is of its module until it is heard: taken back meanwhile it is not, and one that cannot listen just now finds it waiting.
+    const timer = e.name === TIMER_EVENT ? String((e.data as { ticket?: unknown }).ticket) : undefined;
+    if (timer !== undefined && (!listeners.length || !this.timers.get(timer))) {
+      this.timers.say(timer, false);
+      this.events.done(e);
+      return true;
+    }
     const isOffer = e.name === 'life:day' || e.name === 'ventures:day' || e.name === 'people:fork' || e.name === 'people:dress';
     const offer = isOffer && typeof (e.data as { offer?: unknown }).offer === 'string' ? (e.data as { offer: string }).offer : undefined;
     // If an earlier listener already decided this offer or claimed it with `council.ask("choose", …)`, skip further listeners.
@@ -2080,6 +2095,7 @@ export class Kernel {
       // As the wanderer who caused it, if they are still here: what its listener does to «the wanderer» is theirs.
       const heard = e.chi !== undefined && this.wanderersById.has(e.chi) ? this.as(e.chi, hear) : hear();
       if (!heard) return false;
+      if (timer !== undefined) this.timers.close(timer);
       if (this.faultFlag !== key) this.faults.clear(key);
     }
     if (offer !== undefined && !this.npc.offerFree(offer)) {
@@ -2106,6 +2122,103 @@ export class Kernel {
       this.refusedAt.delete(key);
       this.faults.clear(key);
     }
+  }
+
+  // --- To be called back later (T854, ADR-0465; timers.ts) ------------------------------------------
+
+  /** What the modules asked to be called back for: counted in seconds of the world, saved with it. */
+  readonly timers = new Timers();
+  /** What each module asked in this tick and in the last minute; until when the timers of a save wait for their thing to be back. */
+  private readonly afterShare = new TickShare();
+  private readonly afterLately = new Lately(60);
+  private timersBack = 0;
+
+  /**
+   * `world.after(seconds, name, data)` (T854): the module running is called back once. Read and held within its ceilings here
+   * (`LUA_LIMITS.timers`); it is heard as the wanderer it was asked for, if one was acting. The ticket, or why not. Only a module, and only
+   * in the world itself: never a line of the carpet, nor a mirror.
+   */
+  private afterAsked(seconds: unknown, name: unknown, data: unknown): { ticket: string } | { why: AfterReason } {
+    const by = this.luaModule, L = LUA_LIMITS.timers;
+    if (by === undefined || this.mirror) return { why: 'module' };
+    if (!this.afterShare.take(by, this.tickCount, L.asks.value) || this.afterLately.spent(by, this.time) >= L.minute.value) {
+      this.askedTooOften('after', `più di ${L.asks.value} world.after in un tick, o di ${L.minute.value} in un minuto: un richiamo è per ciò che succede fra un po’`);
+      return { why: 'often' };
+    }
+    this.afterLately.note(by, this.time);
+    const read = readAfter(seconds, name, data, this.daySeconds());
+    if ('why' in read) {
+      this.askedTooOften('after', `world.after: ${read.reason}`);
+      return { why: read.why };
+    }
+    if (!this.events.listens(by, TIMER_EVENT)) return { why: 'listen' };
+    const refused = this.timers.refusal(by);
+    if (refused) {
+      this.noteLimitGap('world.after', by, refused === 'open' ? `al più ${L.open.value} richiami in attesa per modulo` : `al più ${L.universe.value} richiami in attesa nell'universo`);
+      return { why: refused };
+    }
+    const thing = read.thing !== undefined ? this.timerThing(read.thing) : undefined;
+    const chi = this.doingOf(), hop = this.hearing?.hop;
+    const chain = this.hearing?.alone || this.hearing?.name === TIMER_EVENT;
+    const t = this.timers.add(
+      { by, at: this.time + read.seconds, name: read.name, data: read.data, ...(thing ? { thing } : {}), ...(chi !== undefined ? { chi } : {}), ...(hop ? { hop } : {}), ...(chain ? { chain: true as const } : {}) },
+      hash32(this.config.seed, this.tickCount, hashStr(by), Math.round(this.time * 1000)),
+    );
+    return { ticket: t.id };
+  }
+
+  /** Who a thing is, for a timer that speaks of it (T854); undefined when there is none with that id. */
+  private timerThing(id: number): TimerThing | undefined {
+    if (!this.ecs.alive.has(id)) return undefined;
+    const origin = this.originSeen(id), chi = this.wandererOf(id);
+    return { id, ...(chi !== undefined ? { chi } : origin !== undefined ? { origin } : {}) };
+  }
+
+  /** The entity a timer speaks of, by the id it has now: the one it was, or who is that since the world opened or its place came back. */
+  private timerThingNow(t: TimerThing): Id | undefined {
+    if (t.chi !== undefined) return this.wanderersById.get(t.chi)?.entity;
+    if (t.id !== undefined && this.ecs.alive.has(t.id)) return t.id;
+    return t.origin === undefined ? undefined : this.ecs.query('origin').find((e) => this.ecs.get(e, 'origin').key === t.origin);
+  }
+
+  /**
+   * The timers due now go on the queue of the events (T854), a few a tick and in order: their modules hear them at the next one. One whose
+   * module does not listen just now (its code is broken, and is being mended) waits for it; one that says no more that it listens goes.
+   */
+  private timersTick(): void {
+    if (this.mirror || !this.timers.size) return;
+    // Half of the queue is for what happens in the world.
+    if (this.events.size >= LUA_LIMITS.events.pending.value / 2) return;
+    for (const t of this.timers.due(this.time, LUA_LIMITS.timers.rings.value)) {
+      if (!this.events.listens(t.by, TIMER_EVENT)) {
+        if (this.modules.get(t.by)?.manifest.events?.includes(TIMER_EVENT) === false) this.timers.close(t.id);
+        continue;
+      }
+      const thing = t.thing && this.timerThingNow(t.thing);
+      if (thing === undefined && t.thing && t.thing.id === undefined && this.time < this.timersBack) continue;
+      this.timerDue(t, thing);
+    }
+  }
+
+  private timerDue(t: Timer, thing: Id | undefined): void {
+    const who = t.chi !== undefined ? this.wanderersById.get(t.chi)?.entity : undefined;
+    this.timers.say(t.id, true);
+    this.happened('timer', { ticket: t.id, name: t.name, data: thing === undefined ? t.data : { ...t.data, thing }, who }, who !== undefined ? t.chi : undefined, { to: t.by, hop: t.hop ?? 0, alone: t.chain === true });
+  }
+
+  /** The timers of the files of a universe that opens, or goes back (T854): their hours are of its clock, as the store of their modules is of its files. */
+  private readTimers(files: FileMap): void {
+    this.timers.clear();
+    if (this.mirror) return;
+    let st: { timers?: unknown; time?: unknown } | null = null;
+    try {
+      st = JSON.parse(files['world/state.json'] ?? 'null');
+    } catch {
+      /* a state that does not read has none */
+    }
+    const now = typeof st?.time === 'number' && Number.isFinite(st.time) ? st.time : 0;
+    this.timers.read(st?.timers, now, this.daySeconds());
+    this.timersBack = Math.max(now, this.time) + LUA_LIMITS.timers.back.value;
   }
 
   // --- What the modules read of the registries (T785, ADR-0422; registries.ts) ----------------------
@@ -2380,7 +2493,8 @@ export class Kernel {
    * question is asked, and written in the ticket: Lua has no way to name a payer, and after the await nobody is asked again.
    */
   private askPayer(): string {
-    return this.doingOf() ?? COMUNE;
+    // What a module goes on doing by itself, a timer after the other (T854), is no wanderer's any more.
+    return this.hearing?.alone ? COMUNE : (this.doingOf() ?? COMUNE);
   }
 
   /**
@@ -3377,6 +3491,9 @@ export class Kernel {
     if (!opts.reset) this.npc.settleOffers();
     // The questions to the Council the world of before left open (T786): their modules, now that they listen, are told they were lost.
     if (opts.reset) this.lostAsks(files);
+    // What the modules asked to be called back for (T854): as the world that opens kept it; and those of a module taken away go with it.
+    if (opts.reset) this.readTimers(files);
+    this.timers.prune((id) => this.moduleGone(id));
     this.terrain = modules.find((m) => m.manifest.kind === 'generator');
     this.palette = this.paletteOf(this.terrain?.manifest.tiles);
     this.strata = strataPalette(this.terrain?.manifest.strata);
@@ -22269,6 +22386,17 @@ export class Kernel {
     this.log('kernel', `veicoli riparati (ciò che sembra si comporta): ${said}`);
   }
 
+  /** The menus of the things forged before T854 that their code did not hear (`repairActionIds`), in a commit of the kernel; as `repairVehicleClaims`. */
+  private repairActions(): void {
+    if (this.mirror || this.bench || this.readOnly()) return;
+    const { changes, repaired } = repairActionIds(this.repo.working);
+    if (!repaired.length) return;
+    for (const [p, content] of Object.entries(changes)) this.repo.write(p, content);
+    this.applyFiles({ ...this.repo.working });
+    this.repo.commit(`riparazione: le azioni del menu come le chiede il codice, ${repaired.join(', ')}`, 'kernel');
+    this.log('kernel', `azioni riparate: ${repaired.join(', ')}`);
+  }
+
   /**
    * The capsule at every landing of a place that has just come into the world (T448, rule 10: between two lands of the void one goes only by
    * capsule): the seed's (`CAPSULE`), docked, where no vehicle is near the landing. The same guarantee as the gates: the kernel writes it,
@@ -32465,7 +32593,7 @@ export class Kernel {
           ...(piece ? { piece } : {}),
           ...(ride ? { line: ride.line } : {}),
           worldContext: this.engineerContext(prompt).text,
-          onMissing: (gaps) => this.noteReportedGaps(gaps, { request: prompt, who: asker, agent: 'engineer', task: 'forge.code' }),
+          onMissing: (gaps, module) => this.noteReportedGaps(gaps, { request: prompt, who: asker, agent: 'engineer', task: 'forge.code', ...(module ? { module } : {}) }),
         },
         (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media(), gap: { request: prompt, task: 'forge.code', who: asker, seen: seenApiGaps } }),
       );
@@ -32533,7 +32661,7 @@ export class Kernel {
     for (let round = 0; round < 2; round++) {
       try {
         const logic = await repairLogic(this.council, entry.manifest, currentLogic, message, feedback, (gaps) =>
-          this.noteReportedGaps(gaps, { request: repairReq, agent: 'engineer', task: 'forge.fix', seen: seenMissing }),
+          this.noteReportedGaps(gaps, { request: repairReq, agent: 'engineer', task: 'forge.fix', module: m[1], seen: seenMissing }),
           engineer,
           worldContext,
         );
@@ -32542,12 +32670,17 @@ export class Kernel {
           entry.manifest.kind === 'library'
             ? this.validator.validateLibrary(entry.manifest, logic)
             : [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, gap, entry.manifest.uses), ...this.validator.checkUses(entry.manifest, logic)];
+        // A repair that asks to be called back (T854) hears it: the kernel writes the event in the manifest, as for a new module.
+        const events = entry.manifest.kind === 'library' ? [] : eventsOf(entry.manifest.events ?? [], logic);
+        const listens = events.length > (entry.manifest.events?.length ?? 0);
+        if (listens && !/\bon_event\b/.test(logic)) errors.push('logic.lua chiede di essere richiamata (world.after) ma non ha M.on_event(name, data): nessuno sentirebbe "timer"');
         if (errors.length) {
           feedback = errors.join('; ');
           this.council.say('kernel', 'scarta', feedback, 'engineer');
           continue;
         }
         this.repo.write(entry.logicPath, logic.endsWith('\n') ? logic : logic + '\n', 'forge.fix');
+        if (listens) this.repo.write(entry.manifestPath, JSON.stringify({ ...entry.manifest, events }, null, 2) + '\n', 'forge.fix');
         this.applyFiles({ ...this.repo.working });
         this.faults.clearPrefix(`module:${m[1]}:`);
         if (caller !== m[1]) this.faults.clearPrefix(`module:${caller}:`);
@@ -32562,6 +32695,52 @@ export class Kernel {
     }
     unrepaired(feedback);
     return false;
+  }
+
+  /**
+   * The code of a module of the Forge written again with the API of today (T854, ADR-0465; `--rigenera codice`): the Engineer gets it with what it
+   * said it lacked (`gaps`), and what comes back is held to what a new module is, and to the functions a wanderer reaches it by. What is not valid
+   * goes back with the reason, twice; then the module stays as it was. One commit where something changed. Never a module of the seed, nor one a
+   * player wrote.
+   */
+  async rewriteLogic(id: string, gaps: ReadonlyArray<{ name: string; reason: string }> = []): Promise<{ ok: boolean; changed?: boolean; reason?: string }> {
+    const entry = this.modules.get(id);
+    const before = entry?.logicPath ? this.repo.working[entry.logicPath] : undefined;
+    if (!entry?.logicPath || before === undefined) return { ok: false, reason: 'il modulo non c’è, o non ha codice' };
+    if (!entry.manifest.origin || entry.manifest.origin === 'esempio') return { ok: false, reason: 'è del seme' };
+    if (this.repo.lastAuthorOf(entry.logicPath) === 'player') return { ok: false, reason: 'l’ha scritto chi gioca' };
+    const engineer = this.engineerRequest('forge.code');
+    const worldContext = this.engineerContext(`${entry.manifest.name} ${entry.manifest.description ?? ''} ${before}`).text;
+    const request = `riscrivere ${id}`, seen = new Set<string>();
+    const others = new Set([...this.modules.keys()].filter((x) => x !== id));
+    let feedback = '';
+    for (let round = 0; round < 3; round++) {
+      let code: Awaited<ReturnType<typeof rewriteCode>>;
+      try {
+        code = await rewriteCode(this.council, entry.manifest, before, gaps, { feedback, engineer, worldContext, onMissing: (g) => this.noteReportedGaps(g, { request, agent: 'engineer', task: 'forge.code', module: id, seen }) });
+      } catch (e) {
+        return { ok: false, reason: (e as Error).message };
+      }
+      const logic = code.logic.endsWith('\n') ? code.logic : code.logic + '\n';
+      const manifest = rewrittenManifest(entry.manifest, code);
+      const errors = [
+        ...this.validator.validateForged(manifest, logic, others, { media: this.media(), gap: { request, task: 'forge.code', module: id } }),
+        ...lostHooks(before, logic).map((h) => `manca la funzione M.${h}, che il modulo aveva`),
+      ];
+      if (errors.length) {
+        feedback = errors.join('; ');
+        this.council.say('kernel', 'scarta', `${id}: ${feedback}`, 'engineer', 'forge.code');
+        continue;
+      }
+      const text = JSON.stringify(manifest, null, 2) + '\n';
+      if (logic.trim() === before.trim() && JSON.stringify(manifest) === JSON.stringify(entry.manifest)) return { ok: true, changed: false };
+      if (!this.repo.write(entry.manifestPath, text, 'forge.code') || !this.repo.write(entry.logicPath, logic, 'forge.code')) return { ok: false, reason: 'la Fucina non scrive lì' };
+      this.applyFiles({ ...this.repo.working });
+      const c = this.repo.commit(`riscritto con ciò che il kernel ha oggi: ${id}`, 'agent');
+      this.council.say('engineer', 'corregge', `${id} riscritto → commit ${c.id}`);
+      return { ok: true, changed: true };
+    }
+    return { ok: false, reason: feedback };
   }
 
   /** The Narrator's memory: every new being or thing becomes part of the world bible. */
@@ -32797,6 +32976,7 @@ export class Kernel {
       this.sightsKept = true;
       // And its weather (T774).
       this.ambience.clear();
+      this.timers.clear();
       if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
       // The money of the world of before (T855): this one says its own with its things.
       if (this.repo.working[CURRENCY_FILE] !== undefined) this.repo.write(CURRENCY_FILE, null);
@@ -32936,6 +33116,8 @@ export class Kernel {
     // What stands asked of the ambience (T774): what is past its end, or of a module that is no more, is not kept.
     this.ambience.prune(this.time, (by) => this.moduleGone(by));
     const ambient = this.ambience.toSave();
+    // What the modules asked to be called back for (T854), those said and not heard yet among them.
+    const timers = this.timers.toSave();
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
@@ -32951,6 +33133,7 @@ export class Kernel {
       ...(wrecks.length ? { wrecks } : {}),
       ...(Object.keys(switches).length ? { switches } : {}),
       ...(asks.length ? { asks } : {}),
+      ...(timers.length ? { timers } : {}),
       ...(ambient.length ? { ambient } : {}),
       // What the wanderers see is marked from the first session (T819).
       ...(this.sightsKept ? { sights: true } : {}),
@@ -33192,7 +33375,7 @@ export class Kernel {
   }
 
   /** Notes at most `MAX_MISSING` gaps self-reported by an agent (`missing` of the Engineer, T776). */
-  private noteReportedGaps(gaps: readonly ReportedGap[] | undefined, ctx: { request: string; who?: string; agent: AgentId; task: string; seen?: Set<string> }): void {
+  private noteReportedGaps(gaps: readonly ReportedGap[] | undefined, ctx: { request: string; who?: string; agent: AgentId; task: string; module?: string; seen?: Set<string> }): void {
     for (const g of (gaps ?? []).slice(0, MAX_MISSING)) {
       const k = `${g.kind}:${g.name.toLowerCase()}`;
       if (ctx.seen) {
@@ -33207,6 +33390,7 @@ export class Kernel {
         task: ctx.task,
         outcome: 'gap',
         needs: { kind: g.kind, name: g.name },
+        ...(ctx.module ? { module: ctx.module } : {}),
         reason: g.reason || `manca ${g.name}`,
       });
     }
@@ -33728,6 +33912,7 @@ export class Kernel {
       this.inNpcTick = false;
     }
     this.phaseTick();
+    this.timersTick();
     this.panelsTick();
     if (this.repo.backend && this.tickCount % (60 * 120) === 0) this.saveState();
     // Transcended: nothing is lost any more (needs stay full, no death).

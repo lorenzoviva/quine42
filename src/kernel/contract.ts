@@ -323,6 +323,20 @@ export const CUE_REASONS = {
 export type CueReason = keyof typeof CUE_REASONS;
 const cueReasons = (): string => Object.entries(CUE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
 
+/** Why `world.after` gives no ticket (T854, ADR-0465): what comes back beside `nil`, a closed list in English. */
+export const AFTER_REASONS = {
+  module: 'only a module asks',
+  listen: 'the module does not listen to `"timer"`',
+  seconds: 'no number, or too far',
+  name: 'no simple name',
+  data: 'no plain data, or too much',
+  often: 'asked too many times just now',
+  open: 'the module has as many waiting as it may',
+  full: 'the world has',
+} as const;
+export type AfterReason = keyof typeof AFTER_REASONS;
+const afterReasons = (): string => Object.entries(AFTER_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
 /** Why `world.posture` leaves a body as it was (T832, ADR-0451): what comes back beside `false`, a closed list in English. */
 export const POSTURE_REASONS = {
   gone: 'no such body, or no such thing',
@@ -469,6 +483,8 @@ export const LUA_PRIMITIVES = [
   { name: 'input.pressed', since: '0.14', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['pressed'], limits: `${PRESSES_KEPT} presses of an action wait their tick`, doc: 'Whether they pressed it now: true for one tick a press, however short, so ask it in `update`. F also calls `M.on_action` of the tool held.' },
   { name: 'input.aim', since: '0.14', args: 'id', returns: '`{x=, y=, dx=, dy=}`, or `nil` when that is no wanderer', for: 'engineer', section: 'input', host: ['aim'], limits: `${AIM_REACH} tiles from the body`, doc: `Where they point: \`x\`, \`y\` the point of the ground under their cursor, \`dx\`, \`dy\` the direction from their body, one tile long. Without a cursor, or while no module that reads it is in their hands, has a panel open to them or is the vehicle they steer, ${AIM_AHEAD} tiles where they face. They may say what they like: whether a wall is in between, ask \`world.los\`.` },
   { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '`true`, or `false` when the kernel does not take it', for: 'engineer', section: 'input', host: ['emit'], limits: '32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite', doc: 'Says an event: the kernel hears the ones it knows at once (see the events), and the modules that listen to `"lua:<name>"` hear it at the next tick, in the order the events were said, never inside this call. `data` (optional) is a table of plain data, which reaches them as a copy.' },
+  { name: 'world.after', since: '0.14', args: 'seconds, name, data', returns: 'a ticket (a text), or `nil, why`', for: 'engineer', section: 'input', host: ['after'], limits: '64 waiting for a module, 512 in the world; 8 asks a tick and 120 a minute of the world for a module; from one second (less is taken as that) to 7 days of the world; `data` at most 512 characters', doc: `Calls your module back once, when so many seconds of the world have passed: it hears the event \`"timer"\`, to it alone, with that \`name\` and \`data\`. Any module may (a thing, a tool, somebody), without \`update\`: a stove goes out, a dog stops following, a float goes under. It lasts when the world closes and opens again, and stands still while it is closed. Of what it speaks say \`thing = id\` in \`data\`: the kernel finds it again, also after an opening, and any other id you keep in \`data\` then names something else. Asking again adds one, it does not move the one before: take that back with \`world.after_cancel\`, or compare the hour when it rings. \`why\` is one of ${afterReasons()}.` },
+  { name: 'world.after_cancel', since: '0.14', args: 'ticket', returns: '`true`, or `false` when it was heard already or is not yours', for: 'engineer', section: 'input', host: ['after_cancel'], doc: 'Takes back what `world.after` was asked: it is never heard. Keep the ticket where you keep what it is about.' },
   // --- asking the Council
   { name: 'council.ask', since: '0.14', args: 'kind, data', returns: 'a ticket (a text), or `nil, why`', for: 'engineer', section: 'council', host: ['ask'], limits: '2 tickets open and 6 questions an hour of the world for a module; `data` at most 1 KB; one question may follow an answer, none after it', doc: 'Asks the Council one of the kinds of question below, with `data` a table of the fields of that kind. The module must name `"council:answer"` in its `events`: the answer comes there, at a later tick, with the ticket. `nil, why` when the question is not taken: `"kind"`, `"data"` (a field missing, unknown or too long: your fault says which), `"listen"` (the module does not listen to the answer), `"ref"` (a reference names nothing the world has now), `"open"` and `"hour"` (too many questions), `"hop"` (asked from the answer of a question that was itself asked from an answer). Who pays is the wanderer whose action or event your code is running for, else the world: you never say who. Never in `update` at every tick: ask when something happens, keep the ticket in the store or in a component, and do what you would have done without the Council when the answer says so.' },
   // --- panels
@@ -647,6 +663,18 @@ export const LUA_LIMITS = {
     title: limit(80, 'the characters of the title a `write` gives'),
     text: limit(600, 'the characters of the text a `write` gives'),
     same: limit(600, 'the seconds of the world the same question of a module takes the answer it had before, without a call'),
+  },
+  // What a module asks to be called back for (T854, ADR-0465).
+  timers: {
+    asks: limit(8, 'the `world.after` of a module in a tick, those refused too: beyond, `nil, "often"` and the module has the fault `module:<id>:after`'),
+    minute: limit(120, 'the same in a minute of the world: one that asks for the next each time it is heard is no hidden `update`'),
+    open: limit(64, 'the timers of a module still waiting: beyond, `nil, "open"`'),
+    universe: limit(512, 'the timers waiting in the whole universe: beyond, `nil, "full"`'),
+    near: limit(1, 'the seconds of the world the nearest may be away: less is taken as this'),
+    days: limit(7, 'how far one may be at most, in days of the world: beyond, `nil, "seconds"`'),
+    dataSize: limit(512, 'the characters of the `data` of a timer written as JSON: they are kept with the game'),
+    rings: limit(16, 'the timers said in a tick, in the order they are due: the others at the next'),
+    back: limit(10, 'the seconds of the world a timer of before an opening waits for its `thing` to be back with its place'),
   },
   // What the modules ask of the ambience, and what a client draws of it (T774, ADR-0427).
   ambient: {
@@ -910,6 +938,7 @@ export const LUA_EVENTS = [
   { name: 'ventures:day', since: '0.14', from: 'kernel', data: '{offer=, day=, candidates=, defaults=, time=}', doc: 'The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.choose(offer, ids)`, `candidates` a list of `{id=, kind="house"|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel\'s rules would start. Leave it unanswered to start `defaults`.' },
   { name: 'people:fork', since: '0.14', from: 'kernel', data: '{offer=, who=, job=, kind=, item=, day=, phase=, step=, options=, traits=, draw=, time=}', doc: 'An individual hit a fork at work: `offer` is a single-use token for `world.choose(offer, option)`, `options` the feasible options here and now, `traits` their eight axes (`-1..1`), `draw` the kernel\'s deterministic number in `[0, 1)`. The chosen option runs when no model chooses, and is the floor of `npc.decide`/`npc.choose` when one does. Leave it unanswered to keep the kernel\'s seed choice.' },
   { name: 'people:dress', since: '0.14', from: 'kernel', data: '{offer=, who=, job=, wears=, zones=, time=}', doc: 'An individual is being dressed: `offer` is a single-use token for `world.choose(offer, outfit)` where `outfit` is `{head=, torso=, back=}` (or `{}`/`"none"`/`false`), `wears` the garment ids named by the Narrator\'s card, `zones` the world\'s garment ids by zone (`head`, `torso`, `back`; inspect each with `items.def(id)`). Every chosen id must be in `zones[zone]`. Leave it unanswered to keep the kernel\'s choice.' },
+  { name: 'timer', since: '0.14', from: 'kernel', own: true, data: '{ticket=, name=, data=, who=, chi=, time=}', doc: 'What the module asked with `world.after` is due: `name` and `data` are what it said there (so `data.data.thing` is the thing it spoke of, by the id it has now: absent when it is gone, or its place is not here, and then there is nothing to do for it). `who` and `chi` when it was asked for a wanderer who acted and is still here: `world.say` reaches them.' },
   { name: 'council:answer', since: '0.14', from: 'kernel', own: true, data: '{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}', doc: 'The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it.' },
 ] as const satisfies readonly LuaEvent[];
 
@@ -993,7 +1022,7 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'container', fields: '{inv, loot, filled}', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container.' },
   { name: 'vehicle', fields: '{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}', owner: 'kernel', set: 'no', doc: 'A copy: ask with `world.vehicle_set`.' },
   { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail, seat}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`.' },
-  { name: 'signal', fields: '{x, y, left}', owner: 'module', set: 'yes', doc: 'A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `left`, the seconds until it changes. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`.' },
+  { name: 'signal', fields: '{x, y, expires}', owner: 'module', set: 'yes', doc: 'A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `expires`, the second of the world it changes at. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`.' },
   { name: 'spot', fields: '{name, about}', owner: 'kernel', set: 'yes', doc: 'A thing that stands along a street: its name and what one reads of it, as the list of the universe says.' },
   { name: 'status', fields: '{text}', owner: 'module', set: 'yes', doc: 'What a thing is doing now, a short line under its name for who looks at it (at most 80 characters, in the language of the world): "green for who goes north", "open until evening".' },
   { name: 'posture', fields: '{kind, up, long, yaw}', owner: 'kernel', set: 'no', doc: 'How a body is when it does not just stand: `kind` is `"sit"`, `"straddle"`, `"drive"` or `"lie"`, `up` how high over the floor what it rests on is; a copy, none for who stands: ask with `world.posture`.' },
@@ -1328,9 +1357,12 @@ export function engineerReference(): string {
   out.push(`Ready effects: the module \`core.effects\` applies \`{ type = "fire" | "light" | "shield" | "terrain" | ... }\`. The types: ${(Object.keys(EFFECTS) as EffectType[]).map((t) => `\`${t}\``).join(', ')}.`);
   out.push('### Events');
   out.push(
-    `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has the function \`on_event(name, data)\` (see above). Prefer an event to a count in \`update\`. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
+    `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has the function \`on_event(name, data)\` (see above). An event first; \`world.after\` for what happens a while later; \`update\`, of a system, only for what moves at every tick. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
   );
   for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}${'own' in e ? ' Heard only by the module it is for.' : ''}`);
+  out.push(
+    'Example, a lamp that goes out by itself: in `on_act(id, user, action)`, `ecs.get(id, "light").lit = true; world.after(60, "out", { thing = id })`; and in `on_event`, `if name == "timer" and data.name == "out" and data.data.thing then ecs.get(data.data.thing, "light").lit = false end`. What must also be right for who comes back later (a fire that burnt down meanwhile) keep in the store with its hour, and look at it in `on_spawn`.',
+  );
   out.push(
     `What a module says with \`bus.emit("alarm", { x = 3 })\` another hears as \`"${MODULE_EVENT}alarm"\`, with a copy of that table: say with it what the listener needs (\`who = user\`), in at most ${LUA_LIMITS.events.dataSize.value} characters and ${LUA_LIMITS.events.dataDepth.value} tables deep, numbers finite. A module says or causes at most ${LUA_LIMITS.events.emits.value} events a tick: never one at every tick for each entity. The events the kernel itself hears:`,
   );

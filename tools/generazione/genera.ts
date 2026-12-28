@@ -60,6 +60,10 @@
 // The money of a universe (T855, ADR-0463): `npm run genera -- <universo> --rigenera moneta` asks the Narrator once, in one light call, what people pay
 // with in a world that does not say it, and adds the coins it lacks; nothing where it is said. Tag of before `prima-della-rigenerazione-moneta`.
 //
+// The code of the modules that waited for something the kernel has now (T854, ADR-0465): `npm run genera -- <universo> --rigenera codice --mancanze timer,…`
+// asks the Engineer again for the modules that said they lacked it (`world/shortfalls.json`), `--moduli <id,…>` for those named. A module a step and a
+// commit; what does not hold stays as it was. Tag of before `prima-della-rigenerazione-codice`.
+//
 // Local only: it never runs on the production server (which does not have it) and never on a universe with a world lit.
 
 import { execFile } from 'node:child_process';
@@ -93,6 +97,7 @@ import { terrainRepairSteps } from '../../src/kernel/terrainrepair';
 import { libraryRoundSteps } from '../../src/kernel/libraryround';
 import { LIBRARY_GENRES, type LibraryGenre } from '../../src/kernel/library';
 import { itemRenameSteps } from '../../src/kernel/itemrename';
+import { codeSteps } from '../../src/kernel/coderound';
 import { GLANCE_EFFORT, GLANCE_MODEL, glanceSteps } from '../../src/kernel/glanceround';
 import { beforeTag, currencySteps, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, netRegenSteps, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
@@ -221,6 +226,9 @@ export interface RegenerateOptions extends CommonOptions {
   libreria?: number;
   /** The round of the library, only these genres of its director (T678, `--generi`). */
   generi?: LibraryGenre[];
+  /** The code asked again (T854): the modules named, and the words of what a module said it lacked. */
+  moduli?: string[];
+  mancanze?: string[];
 }
 
 /** The name of a run of its own (`--giro`): it goes into a file name beside the universes. */
@@ -455,7 +463,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : mode === 'testi' ? glanceSteps(k, { log: o.log }, done) : mode === 'moneta' ? currencySteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : mode === 'testi' ? glanceSteps(k, { log: o.log }, done) : mode === 'moneta' ? currencySteps(k, { log: o.log }, done) : mode === 'codice' ? codeSteps(k, { ...(o.moduli ? { modules: o.moduli } : {}), ...(o.mancanze ? { missing: o.mancanze } : {}), log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
@@ -510,6 +518,7 @@ const USAGE = [
   '     npm run genera -- <universo> --rigenera reti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera testi [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera moneta [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera codice [--mancanze <parola,…>] [--moduli <id,…>] [--giro <nome>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 
@@ -575,6 +584,10 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
       } else if (k === '--giro') {
         if (!RUN_NAME_RE.test(v)) return `giro: lettere minuscole, cifre e trattini, non ${v}`;
         o.giro = v;
+      } else if ((k === '--moduli' || k === '--mancanze') && mode === 'codice') {
+        const said = v.split(',').map((s) => s.trim()).filter(Boolean);
+        if (!said.length) return `${k.slice(2)}: uno o più, separati da virgole`;
+        o[k === '--moduli' ? 'moduli' : 'mancanze'] = said;
       } else if (k === '--libreria' && mode === 'libreria') {
         const n = Number(v);
         if (!Number.isInteger(n) || n < 0) return 'libreria: un numero intero, 0 o più';
@@ -586,6 +599,7 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
         o.generi = ids as LibraryGenre[];
       } else return `opzione sconosciuta con --rigenera: ${k}`;
     }
+    if (mode === 'codice' && !o.moduli && !o.mancanze) return 'codice: di chi? --mancanze <parola,…> (ciò che il modulo diceva di non avere) o --moduli <id,…>';
     return o;
   }
   const o: GenerateOptions = { name, dir };

@@ -261,6 +261,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `input.pressed(action, id)` | `true` or `false` | Ingegnere | 0.14 | 4 presses of an action wait their tick |
 | `input.aim(id)` | `{x=, y=, dx=, dy=}`, or `nil` when that is no wanderer | Ingegnere | 0.14 | 12 tiles from the body |
 | `bus.emit(name, data)` | `true`, or `false` when the kernel does not take it | Ingegnere | 0.1 | 32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite |
+| `world.after(seconds, name, data)` | a ticket (a text), or `nil, why` | Ingegnere | 0.14 | 64 waiting for a module, 512 in the world; 8 asks a tick and 120 a minute of the world for a module; from one second (less is taken as that) to 7 days of the world; `data` at most 512 characters |
+| `world.after_cancel(ticket)` | `true`, or `false` when it was heard already or is not yours | Ingegnere | 0.14 | — |
 
 **Chiedere al Concilio**
 
@@ -288,7 +290,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `lib.pick(list, r)` | one of the list, `nil` when it is empty | Ingegnere | 0.14 | — |
 | `lib.contents(bag)` | a list of `{item=, count=}` | Ingegnere | 0.14 | — |
 
-106 funzioni in 9 tabelle, 105 per l'Ingegnere.
+108 funzioni in 9 tabelle, 107 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### La moneta del mondo
@@ -495,10 +497,26 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `ventures:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, defaults=, time=}` | 0.14 | The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.choose(offer, ids)`, `candidates` a list of `{id=, kind="house"\|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel's rules would start. Leave it unanswered to start `defaults`. |
 | `people:fork` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, who=, job=, kind=, item=, day=, phase=, step=, options=, traits=, draw=, time=}` | 0.14 | An individual hit a fork at work: `offer` is a single-use token for `world.choose(offer, option)`, `options` the feasible options here and now, `traits` their eight axes (`-1..1`), `draw` the kernel's deterministic number in `[0, 1)`. The chosen option runs when no model chooses, and is the floor of `npc.decide`/`npc.choose` when one does. Leave it unanswered to keep the kernel's seed choice. |
 | `people:dress` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, who=, job=, wears=, zones=, time=}` | 0.14 | An individual is being dressed: `offer` is a single-use token for `world.choose(offer, outfit)` where `outfit` is `{head=, torso=, back=}` (or `{}`/`"none"`/`false`), `wears` the garment ids named by the Narrator's card, `zones` the world's garment ids by zone (`head`, `torso`, `back`; inspect each with `items.def(id)`). Every chosen id must be in `zones[zone]`. Leave it unanswered to keep the kernel's choice. |
+| `timer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, name=, data=, who=, chi=, time=}` | 0.14 | What the module asked with `world.after` is due: `name` and `data` are what it said there (so `data.data.thing` is the thing it spoke of, by the id it has now: absent when it is gone, or its place is not here, and then there is nothing to do for it). `who` and `chi` when it was asked for a wanderer who acted and is still here: `world.say` reaches them. |
 | `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-27 eventi del kernel, 1 che il kernel ascolta dai moduli.
+28 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
+
+### I richiami a tempo
+
+`world.after(seconds, name, data)` (T854, [ADR-0465](../adr/0465-un-modulo-si-fa-richiamare-piu-tardi.md); `src/kernel/timers.ts`, `Kernel.afterAsked`, `timersTick`): un modulo, di qualunque tipo, si fa richiamare fra tanti
+secondi del mondo. Ha un biglietto (o `nil` e il perché, `AFTER_REASONS`), e alla scadenza sente `timer` una volta, lui solo: `name` e `data` sono i suoi. `world.after_cancel(biglietto)` lo toglie.
+
+- **Dalla coda degli eventi**: suona nel tick in cui scade, si sente in quello dopo, al più 16 a tick e nell'ordine delle scadenze; quando la coda è mezza piena aspetta. Finché non è sentito è del
+  modulo (`Timers.say`): si può annullare, e si salva.
+- **Dura**: `world/state.json → timers`, letto senza fidarsi alla riapertura e a un ritorno (`readTimers`). Chi non ascolta in quel momento perché il suo codice è rotto lo trova dopo; il modulo tolto si
+  porta via i suoi (`prune`, in `applyFiles`). A un client non arriva niente.
+- **`thing`** nei dati è una cosa del mondo, o il corpo di un viandante: il kernel ne tiene l'origine (`timerThing`) e nell'evento mette l'id di adesso (`timerThingNow`). Se non c'è, il campo manca e basta.
+- **Come chi**: si sente come il viandante che agiva quando è stato chiesto, se c'è ancora (`who`, `chi`). Un richiamo chiesto da un richiamo (`chain`, `Pending.alone`) si sente ancora come lui, ma ciò che
+  il modulo chiede al Concilio lo paga il mondo; `hop` viaggia con lui.
+- **I tetti** in `LUA_LIMITS.timers` (V-087). Le richieste oltre la quota e i dati che non reggono sono il guasto `module:<id>:after`; i posti finiti una mancanza.
+- **Chi lo usa nel seme**: `sys.signals` (due richiami a giro, nessun `update`) e `sys.traffic` (l'ora in cui guardare di nuovo). Per il codice del Concilio `timer` in `events` lo scrive il kernel (`eventsOf`).
 
 ### I registri letti da Lua
 
@@ -806,6 +824,15 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `council.title` | 80 | the characters of the title a `write` gives |
 | `council.text` | 600 | the characters of the text a `write` gives |
 | `council.same` | 600 | the seconds of the world the same question of a module takes the answer it had before, without a call |
+| `timers.asks` | 8 | the `world.after` of a module in a tick, those refused too: beyond, `nil, "often"` and the module has the fault `module:<id>:after` |
+| `timers.minute` | 120 | the same in a minute of the world: one that asks for the next each time it is heard is no hidden `update` |
+| `timers.open` | 64 | the timers of a module still waiting: beyond, `nil, "open"` |
+| `timers.universe` | 512 | the timers waiting in the whole universe: beyond, `nil, "full"` |
+| `timers.near` | 1 | the seconds of the world the nearest may be away: less is taken as this |
+| `timers.days` | 7 | how far one may be at most, in days of the world: beyond, `nil, "seconds"` |
+| `timers.dataSize` | 512 | the characters of the `data` of a timer written as JSON: they are kept with the game |
+| `timers.rings` | 16 | the timers said in a tick, in the order they are due: the others at the next |
+| `timers.back` | 10 | the seconds of the world a timer of before an opening waits for its `thing` to be back with its place |
 | `ambient.asks` | 8 | the `world.ambient_set` of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:ambient` |
 | `ambient.entries` | 64 | what stands asked of the ambience in the whole universe, each a key of a region, of the land between them or of the world |
 | `ambient.module` | 24 | of it, what one module may have standing |
@@ -895,7 +922,7 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `container` | `{inv, loot, filled}` | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`, read with `lib.contents`; `inventory.add`, `remove` and `count` are for who carries, never for a container. |
 | `vehicle` | `{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` | solo il kernel | mai | A copy: ask with `world.vehicle_set`. |
 | `carrier` | `{by, lx, ly, lz, yaw, leave, trail, seat}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`. |
-| `signal` | `{x, y, left}` | un modulo | sì | A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `left`, the seconds until it changes. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`. |
+| `signal` | `{x, y, expires}` | un modulo | sì | A signal at a crossing, as `sys.signals` keeps it: what it says to who goes along `x` (east and west) and along `y` (north and south), `"go"`, `"wait"` (about to change) or `"stop"`, and `expires`, the second of the world it changes at. Who drives reads it on the nearest post: `world.net_spots(x, y, 9, "road.signal")`, `world.nearest(x, y, 9, "signal")`. |
 | `spot` | `{name, about}` | solo il kernel | sì | A thing that stands along a street: its name and what one reads of it, as the list of the universe says. |
 | `status` | `{text}` | un modulo | sì | What a thing is doing now, a short line under its name for who looks at it (at most 80 characters, in the language of the world): "green for who goes north", "open until evening". |
 | `posture` | `{kind, up, long, yaw}` | solo il kernel | mai | How a body is when it does not just stand: `kind` is `"sit"`, `"straddle"`, `"drive"` or `"lie"`, `up` how high over the floor what it rests on is; a copy, none for who stands: ask with `world.posture`. |
@@ -1194,7 +1221,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `forge.physics` | Fisico | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
 | `forge.code` | Ingegnere | Cose nuove nei luoghi (`entities`) | — | 32000 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
 | `forge.review` | Arbitro | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | — |
-| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | 32000 | JSON | `modules/*/*.lua` |
+| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | 32000 | JSON | `modules/*/*.lua`, `modules/*/manifest.json` |
 | `craft.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 8192 | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
 | `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | 32000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json`, `modules/world.currency/manifest.json` |
 | `content.physics` | Fisico | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/items.*/manifest.json` |

@@ -11070,7 +11070,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `societa.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T853`.
 - Dipende da: T813 (autore, 28/12: prima dei mondi nuovi, perché chi risponde all'offerta è un modulo del seme)
 
-### T854 · Un modulo si fa richiamare più tardi: `world.after` — `da fare`
+### T854 · Un modulo si fa richiamare più tardi: `world.after` — `fatto` (`4a66c647`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 26
 - Step: 46
 - Confine: kernel (K5 primitiva: solo un sistema ha `update`; una cosa, uno strumento o un abitante non può farsi richiamare. K2: i tetti) → espone: `world.after`, `world.after_cancel`, l'evento `timer`, nel Contratto
@@ -11089,6 +11089,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; ADR; `contratto.md`, `costi.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T854`.
 - Dipende da: T789 (autore, 28/12: prima dei mondi nuovi)
+- Esito: `world.after`, `world.after_cancel` e l'evento `timer` per ogni modulo, salvati in `world/state.json → timers`, coi tetti in `LUA_LIMITS.timers`; `timer` negli `events` del codice del Concilio lo scrive il kernel, anche in una riparazione; `sys.signals` senza `update` (campo `signal.left` → `expires`) e `sys.traffic` col suo orologio; `--rigenera codice` con `--mancanze` e `--moduli`, e le mancanze nuove dicono il loro modulo; in più gli id delle azioni del menu uguali fra manifest e codice, con la riparazione dei mondi già nati (32 cose nei tre di T743). Kernel 0.14.87, ADR-0465, V-087; `forge.code` 38 050 token, `forge.fix` 38 250, `prefix` 31 050. Prova dalla coda: 6 moduli su Opus 5.5 e 2 su Haiku 5.5, tutti validi alla prima; nessuna chiamata pagata. Non provato: la suite intera dopo il merge con T851 (typecheck e 99 file mirati verdi), una partita lunga coi moduli riscritti, `--mancanze` coi dati di una cosa (arrivano con T856).
 
 ### T855 · Ogni mondo dice qual è la sua moneta — `fatto` (`9873af16`)
 - Pipeline: claude · sforzo high · stima 1.5% · approvato · priorità 25

@@ -407,6 +407,8 @@ export class MockAiModels implements AiModels, DecisionModels {
       case 'forge.physics':
         return this.physics((d.concept ?? { name: 'Cosa', type: 'object', description: call.prompt, look: call.prompt, class: 'object' }) as Concept);
       case 'forge.code':
+        // The code of a module that is there, asked again (T854): the local models have nothing better.
+        if (d.rewrite) return { logic: String(d.logic ?? '') };
         return { logic: this.code((d.concept ?? { name: 'Cosa', type: 'object', description: call.prompt, look: call.prompt, class: 'object' }) as Concept), components_json: '{}' };
       case 'forge.fix':
         return { logic: `-- ${d.manifest?.name ?? 'modulo'}: riparato offline.\nlocal M = {}\n\nreturn M\n` };

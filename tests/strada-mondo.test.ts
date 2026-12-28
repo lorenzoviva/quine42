@@ -220,7 +220,11 @@ describe('una città col suo elenco (T835)', () => {
     for (const [x, y] of square(at[0], at[1], 1)) expect(place(again, `${x},${y}`), `${x},${y}`).toEqual(place(k, `${x},${y}`));
     await settle(again, at);
     const T = 12_345.5;
-    for (const w of [k, again]) ((w as unknown as { time: number }).time = T), w.tick(0.6);
+    // The hour jumps: who waits to be called back is called at the next tick, and heard at the one after (T854).
+    for (const w of [k, again]) {
+      (w as unknown as { time: number }).time = T;
+      for (let i = 0; i < 4; i++) w.tick(0.2);
+    }
     const says = (w: Kernel) => Object.fromEntries(ofModule(w, 'object.signal').map((id) => [w.ecs.get(id, 'origin').key, [w.ecs.get(id, 'signal').x, w.ecs.get(id, 'signal').y].join('/')]));
     const a = says(k), b = says(again), both = Object.keys(a).filter((o) => o in b);
     expect(both.length).toBeGreaterThan(1);

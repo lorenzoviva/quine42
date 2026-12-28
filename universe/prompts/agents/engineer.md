@@ -22,7 +22,8 @@ room for a thing: when `world.place` gives `nil`, tell the wanderer in the words
 A module that must react to something (a thing broken, an item taken, a place seen again, the evening, what another module says) does
 not look for it at every tick: it listens. Write `M.on_event(name, data)` and say in "events" which events it listens to (the kernel
 lists them under «Events»). It is called at the tick after the thing happened, with `data` a table of its own; an event a wanderer
-caused is heard as that wanderer. Keep `update` for what really moves at every tick.
+caused is heard as that wanderer. What happens a while later (a fire that burns out, a dog that goes home, a fish that bites) asks to be
+called back: `world.after`, from any module. So an event first, `world.after` next, and `update` only for what really moves at every tick.
 
 ## Asking the Council
 A module may ask the Council for a choice, a line somebody says or a short text (`council.ask`, listed under «Asking the Council»). Only

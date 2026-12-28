@@ -121,6 +121,8 @@ export function fakeHost() {
     carrying: () => [],
     posture: () => 'busy',
     seats: () => [],
+    after: () => ({ why: 'module' }),
+    after_cancel: () => false,
   };
   return { host, player, carpet, faults, logs };
 }

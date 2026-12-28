@@ -1087,6 +1087,13 @@ local function make_api()
     knob = function(name) return host.knob(name) end,
     store_get = function(key) return host.store_get(tostring(key)) end,
     store_set = function(key, value) return host.store_set(tostring(key), value) end,
+    -- To be called back later (T854, ADR-0465): a ticket, or nil and why; then the event "timer", to the module that asked.
+    after = function(seconds, name, data)
+      local r = host.after(seconds, name, data)
+      if r and r.ticket then return r.ticket end
+      return nil, r and r.why
+    end,
+    after_cancel = function(ticket) return host.after_cancel(ticket) == true end,
     -- The nature of the world (T437, ADR-0224): a copy each call, read only.
     nature = function() return host.nature() end,
     -- The hour of the world and its light (T774, ADR-0427): a copy, a number.

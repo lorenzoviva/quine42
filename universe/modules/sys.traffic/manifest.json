@@ -14,7 +14,8 @@
     "net:near",
     "net:arrived",
     "net:held",
-    "net:left"
+    "net:left",
+    "timer"
   ],
   "uses": ["lib.line"],
   "cases": [

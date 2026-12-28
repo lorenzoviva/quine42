@@ -15,7 +15,8 @@ import type { Manifest } from '../types';
 import { CLASSES, classOf, guessClass, LAND_KINDS, LANDCRAFT, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
 import { internalComponents, internalName, internalValues } from '../internalNames';
 import { readsAim } from '../aim';
-import { librariesIn } from '../libraries';
+import { librariesIn, stripLuaText } from '../libraries';
+import { eventsOf } from '../timers';
 import { saidEvents } from '../contract';
 import { PANELS_SCHEMA, saidPanels } from './panels';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
@@ -68,7 +69,7 @@ export interface ForgeRequest {
    */
   piece?: ForgePiece;
   /** Called with any missing primitives/schemas/tasks/limits the Engineer reported (at most 3, T776). */
-  onMissing?: (gaps: ReportedGap[]) => void;
+  onMissing?: (gaps: ReportedGap[], module?: string) => void;
   /** A car for a line of the world's rails the kernel asked for (T770, the director's `rides`): what it runs on, its class and its size are the kernel's. */
   line?: ForgeLine;
   /** The Engineer's model for this request and what it has spent (T777, the lobby's tier); without it, the Council's model. */
@@ -381,6 +382,12 @@ export function slug(name: string): string {
   );
 }
 
+/**
+ * The id of an action as the module's code will compare it (T854): what the Narrator wrote where it is simple (`warm_up`), else made so. Said the same to
+ * the Engineer and in the manifest: a `warm-up` beside a code that asks for `"warm_up"` was a menu that did nothing.
+ */
+const actionId = (raw: string): string => (/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/.test(raw) && raw.length <= 40 ? raw : slug(raw));
+
 export function moduleId(concept: Concept, existing: string[]): string {
   const prefix = concept.type === 'npc' ? 'npc' : concept.type === 'item' ? 'item' : 'obj';
   let id = `${prefix}.${slug(concept.name)}`;
@@ -436,6 +443,7 @@ export function internalConcept(raw: Concept): Concept {
   const interaction = internalName('interazioni', String(raw.interaction ?? ''));
   return {
     ...raw,
+    ...(Array.isArray(raw.actions) ? { actions: raw.actions.map((a) => ({ ...a, id: actionId(String(a?.id || a?.label || '')) })) } : {}),
     type: forgeKindOf(raw.type),
     interaction: (INTERACTIONS as readonly string[]).includes(interaction) ? (interaction as Interaction) : 'none',
     controls: (Array.isArray(raw.controls) ? raw.controls : []).map((c) => ({ ...c, action: internalName('comandi', String(c?.action ?? '')) })),
@@ -482,8 +490,8 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
     components: { ...extra },
     spawn: { tiles: tiles.length ? tiles : [paletteCodes[0] ?? 'g'], chance: clamp(concept.context?.rarity, 0.02, 0.5, 0.15), max: 1 },
   };
-  // The events its code listens to (T773): said by the Engineer beside the code, checked by the validator.
-  const events = saidEvents(code.events);
+  // The events its code listens to (T773): said by the Engineer beside the code, checked by the validator; the timer it asks for, by the kernel (T854).
+  const events = eventsOf(saidEvents(code.events), code.logic);
   if (events.length) m.events = events;
   // It reads where a wanderer points (T783): what the code does, the kernel says.
   if (readsAim(code.logic)) m.aim = true;
@@ -510,7 +518,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   } else if (concept.interaction === 'read') m.interaction = { type: 'read' };
   else if (concept.interaction === 'use' && !concept.actions?.length) m.interaction = { type: 'lua' };
   if (concept.type === 'object' && concept.actions?.length)
-    m.actions = concept.actions.slice(0, 6).map((a) => ({ id: slug(a.id || a.label), label: String(a.label).slice(0, 40), ...(a.requires ? { requires: String(a.requires) } : {}) }));
+    m.actions = concept.actions.slice(0, 6).map((a) => ({ id: actionId(a.id || a.label), label: String(a.label).slice(0, 40), ...(a.requires ? { requires: String(a.requires) } : {}) }));
   if (concept.type === 'object' && concept.container) m.container = { size: Math.round(clamp(concept.container.capacity, 2, 16, 6)), loot: slug(concept.container.loot || 'comune') };
   // A chest that cannot be opened is incoherent: furniture that holds things always does.
   else if (concept.type === 'object' && FURNITURE.test(concept.name)) m.container = { size: 8, loot: /credenz|madia|dispens|cucin|cupboard|pantry|kitchen/i.test(concept.name) ? 'cucina' : /banco|bottega|attrezz|counter|workshop|tool/i.test(concept.name) ? 'bottega' : 'cassa' };
@@ -675,6 +683,8 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
   };
   let code = await askCode(concept, physics);
   collectMissing(code.missing);
+  // The module it was missing to (T854): said once it is one.
+  let made: string | undefined;
   c.say('engineer', 'propone', `logic.lua, ${code.logic.split('\n').length} righe${code.note ? ` — ${code.note}` : ''}`);
 
   // The Arbiter checks that narrative, physics and code tell the same story.
@@ -723,6 +733,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       manifest = assemble();
     }
 
+    made = id;
     return {
       id,
       manifest,
@@ -732,7 +743,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       summary: `${concept.type === 'npc' ? 'Nuovo abitante' : concept.type === 'item' ? 'Nuovo strumento' : manifest.vehicle ? 'Nuovo mezzo' : 'Nuovo oggetto'} «${concept.name}» (${id})${manifest.takeable ? ', si può spostare' : ''}${manifest.vehicle ? `, si guida (${MEDIUM_SAID[manifest.vehicle.medium as VehicleMedium]})` : ''}`,
     };
   } finally {
-    if (reportedMissing.length) req.onMissing?.(reportedMissing);
+    if (reportedMissing.length) req.onMissing?.(reportedMissing, made);
   }
 }
 
@@ -768,6 +779,61 @@ export async function repairLogic(c: Council, manifest: Manifest, logic: string,
   const cleaned = internalCode(code);
   if (cleaned.missing?.length) onMissing?.(cleaned.missing);
   return cleaned.logic;
+}
+
+/** The functions the wanderer reaches a module by: a code written again still has those it had. */
+const REACHED = ['on_act', 'on_interact', 'on_use', 'on_action', 'on_slot', 'on_ui'] as const;
+const hasHook = (logic: string, h: string): boolean => new RegExp(`function\\s+M[.:]${h}\\b|M\\.${h}\\s*=`).test(stripLuaText(logic));
+export const lostHooks = (before: string, after: string): string[] => REACHED.filter((h) => hasHook(before, h) && !hasHook(after, h));
+
+/** The manifest of a module whose code was written again (T854): what the code says of itself (its events, its libraries, its aim), its components and panels where the answer has some; all the rest is as it was. */
+export function rewrittenManifest(m: Manifest, code: CodeSpec): Manifest {
+  const out: Manifest = { ...m };
+  const heard = hasHook(code.logic, 'on_event');
+  const events = eventsOf(heard ? (code.events === undefined ? (m.events ?? []) : saidEvents(code.events)) : [], code.logic);
+  if (events.length) out.events = events;
+  else delete out.events;
+  if (readsAim(stripLuaText(code.logic))) out.aim = true;
+  const uses = librariesIn(code.logic);
+  if (uses.length) out.uses = uses;
+  else delete out.uses;
+  try {
+    const more = code.components_json ? JSON.parse(code.components_json) : undefined;
+    if (more && typeof more === 'object' && !Array.isArray(more)) out.components = { ...(internalComponents(more) as Record<string, any>), ...m.components };
+  } catch {
+    /* no components to add */
+  }
+  const panels = code.panels === undefined || m.persona !== undefined ? [] : saidPanels(code.panels);
+  if (panels.length) out.ui = panels.length === 1 ? panels[0] : panels;
+  return out;
+}
+
+/** The code of a module that is there and works, asked again with the API of today (T854): `gaps` is what its Engineer said was missing. */
+export async function rewriteCode(c: Council, manifest: Manifest, logic: string, gaps: ReadonlyArray<{ name: string; reason: string }>, o: { feedback?: string; engineer?: EngineerRequest; worldContext?: string; onMissing?: (gaps: ReportedGap[]) => void } = {}): Promise<CodeSpec> {
+  const { id, name, description, tags, components, actions, item, events, ui, vehicle, container } = manifest;
+  const code = internalCode(
+    await c.ask<CodeSpec>(
+      'engineer',
+      'forge.code',
+      [
+        `The module ${id} is in the universe and works. It was written when the API of the kernel had less than it has now: write its logic.lua again, as you would today.`,
+        gaps.length ? `What was missing then, in the words of who wrote it:\n${gaps.map((g) => `- ${g.name}: ${g.reason}`).join('\n')}\nWhere the API has it now, use it and take away what went round it. What it still does not have, leave as it is.` : 'Look for what it does in a roundabout way (it looks for a coin by its name, it counts the time at another occasion) and the API now does.',
+        `Its manifest, which stays:\n${JSON.stringify({ name, description, tags, components, actions, item, events, ui, vehicle, container }, null, 1)}`,
+        `Its logic.lua:\n${logic}`,
+        o.worldContext ?? '',
+        'Keep all the rest: what it does, the texts it says, the ids of its actions, its components, the keys of its store and what is under them (the world has some already, and they must still read). Change nothing for its own sake: if the API has nothing better for it, give it back as it is.',
+        '"events" is the whole list of what it listens to from now on. "components_json" only for components it did not have. "panels" only if they change.',
+        `If the API is still missing a primitive, schema field, task or ceiling, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
+        o.feedback && `TO FIX: ${o.feedback}`,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      CODE_SCHEMA,
+      { ...o.engineer?.call(), data: { manifest, logic, rewrite: gaps }, temperature: 0.2 },
+    ),
+  );
+  if (code.missing?.length) o.onMissing?.(code.missing);
+  return code;
 }
 
 /**

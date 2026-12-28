@@ -127,7 +127,7 @@ describe('una città per mille secondi (T839)', () => {
           const axis = Math.abs(p.x - node.x) >= Math.abs(p.y - node.y) ? 'x' : 'y';
           for (const s of k.ecs.query('signal', 'pos')) {
             const at = k.ecs.get(s, 'pos'), says = k.ecs.get(s, 'signal');
-            if (Math.abs(at.x - node.x) < 7 && Math.abs(at.y - node.y) < 7 && says[axis] === 'stop' && says[`next_${axis}`] < 16 && says[`next_${axis}`] > 1.5) red.push(`${k.time.toFixed(1)}: ${a.id} lungo ${axis}`);
+            if (Math.abs(at.x - node.x) < 7 && Math.abs(at.y - node.y) < 7 && says[axis] === 'stop' && says[`next_${axis}`] - k.time < 16 && says[`next_${axis}`] - k.time > 1.5) red.push(`${k.time.toFixed(1)}: ${a.id} lungo ${axis}`);
           }
         }
         // On which side of its road it keeps, where that runs straight.

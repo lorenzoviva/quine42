@@ -6,6 +6,16 @@
   "description": "I segnali degli incroci cambiano da sé, a ritmo di mondo: chi va da est a ovest passa, poi aspetta, poi passa chi va da nord a sud. Tutti quelli di un incrocio dicono la stessa cosa, a chiunque guardi.",
   "logic": "logic.lua",
   "order": 46,
+  "events": [
+    "place:loaded",
+    "wanderer:joined",
+    "timer"
+  ],
+  "singleton": {
+    "signals_clock": {
+      "expires": 0
+    }
+  },
   "cases": [
     {
       "title": "Prima gli uni, poi gli altri",
@@ -28,20 +38,21 @@
       "watch": [
         "0:signal.x",
         "0:signal.y",
-        "0:signal.left",
+        "0:signal.expires",
         "0:status.text"
       ],
       "lines": [
-        33,
         35,
         36,
         37,
         38,
         39,
         40,
-        41,
         42,
-        43
+        50,
+        53,
+        54,
+        55
       ]
     },
     {
@@ -74,16 +85,17 @@
         "1:signal.y"
       ],
       "lines": [
-        33,
         35,
         36,
         37,
         38,
         39,
         40,
-        41,
         42,
-        43
+        50,
+        53,
+        54,
+        55
       ]
     }
   ]

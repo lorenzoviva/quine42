@@ -11,6 +11,7 @@ import { GLANCE_FIELD } from '../glance';
 import { internalComponents, internalValues } from '../internalNames';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { panelsOf } from '../modulepanel';
+import { eventsOf } from '../timers';
 import { knownLibrary, librariesIn, LIBRARY_PREFIX, type KnownLibrary } from '../libraries';
 import type { ReportedGap } from '../shortfalls';
 import { ITEM_CATEGORIES, type FileMap, type ItemDef, type LibraryExport, type Manifest, type UiPanel } from '../types';
@@ -290,7 +291,7 @@ function systemManifest(id: string, bundle: string, d: BundleDraft, logic: strin
     logic: 'logic.lua',
     order: 60,
     bundle,
-    ...(d.events.length ? { events: d.events } : {}),
+    ...(eventsOf(d.events, logic).length ? { events: eventsOf(d.events, logic) } : {}),
     ...(readsAim(logic) ? { aim: true } : {}),
     ...(librariesIn(logic).length ? { uses: librariesIn(logic) } : {}),
     ...(panel ? { ui: panel } : {}),

@@ -211,6 +211,12 @@ export interface Host {
    * the kernel decides who pays.
    */
   ask(kind: unknown, data: unknown): { ticket: string } | { why: string };
+  /**
+   * The module running asks to be called back in so many seconds of the world (T854, ADR-0465): `{ticket}`, and then it hears the event
+   * `timer` once with that name and that data; `{why}` (`AFTER_REASONS`) when not. `after_cancel` takes back one of its own.
+   */
+  after(seconds: unknown, name: unknown, data: unknown): { ticket: string } | { why: string };
+  after_cancel(ticket: unknown): boolean;
   describe(value: unknown): string;
   fault(key: string, message: string): void;
   speed_at(x: number, y: number): number;
@@ -965,6 +971,8 @@ function emptyHost(): Host {
     log: () => {},
     emit: () => false,
     ask: () => ({ why: 'module' }),
+    after: () => ({ why: 'module' }),
+    after_cancel: () => false,
     describe: () => '',
     fault: () => {},
     speed_at: () => 1,
