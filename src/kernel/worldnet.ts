@@ -256,7 +256,8 @@ export interface NetSpec {
   /** The section of a border it shares with a net before it (by the id of that net's module): the tram in the street. */
   shared?: Record<string, string | Strip[]>;
   /**
-   * The spots of its furniture, the supports of a net over the ground; the service of a line of rails on the ground (T738, ADR-0411; `trains.ts`):
+   * The spots of its furniture, the supports of a net over the ground; the service of a line of rails, on the ground (T738, ADR-0411; `trains.ts`) or
+   * in the galleries under it (T851, ADR-0464), where it says its platforms:
    * the module of its first car and of the others, how many, one every so many seconds, the seconds it stands at a stop; `ride` (T770, ADR-0420),
    * what runs on it as the people of the world call it and how it looks, in their language: what the Forge is asked where the library has none.
    */
@@ -452,8 +453,11 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
     const module = (v: unknown): boolean => v === undefined || (typeof v === 'string' && !!v && v.length <= NET_LIMITS.text);
     if (!isObj(s) || !isInt(s.every) || s.every < 30 || s.every > 86_400 || (s.stop !== undefined && (!isInt(s.stop) || s.stop < 0 || s.stop > 600)) || (s.cars !== undefined && (!isInt(s.cars) || s.cars < 1 || s.cars > NET_LIMITS.cars)) || !module(s.vehicle) || !module(s.coach) || (s.ride !== undefined && (typeof s.ride !== 'string' || !s.ride.trim() || s.ride.length > NET_LIMITS.ride)))
       out.push(`net.service: { vehicle, coach, ride, cars, every, stop }: il modulo della prima carrozza e quello delle altre, che cosa vi corre in parole (al più ${NET_LIMITS.ride} caratteri), quante (da 1 a ${NET_LIMITS.cars}), una corsa ogni quanti secondi (da 30 a 86400), quanti ne ferma (da 0 a 600)`);
-    // What runs at its hours runs on rails of the ground, from node to node (T738): elsewhere a service would say a thing that is not there.
-    if (!rails || level !== 'ground' || program || (route !== 'line' && route !== 'wards')) out.push('net.service: un servizio corre su binari a terra fra le contrade: una sezione con un binario, level ground, route line o wards');
+    // What runs at its hours runs on rails from node to node (T738), on the ground or in a gallery (T851) one gets on it in, on the platforms of its
+    // stations: elsewhere a service would say a thing that is not there.
+    const under = (level === 'under' || level === 'deep') && (isInt(raw.offset) ? raw.offset : NET_OFFSETS[level][2]) <= -BURIED_COVER;
+    if (!rails || (level !== 'ground' && !under) || program || (route !== 'line' && route !== 'wards')) out.push(`net.service: un servizio corre su binari fra le contrade, a terra o in galleria: una sezione con un binario, route line o wards, level ground, oppure under o deep con offset al più -${BURIED_COVER}`);
+    else if (under && !(raw.station !== undefined ? sectionOf(raw.station) : undefined)?.some((x) => x.strip === 'platform')) out.push('net.service: una linea servita sotto il suolo dice le banchine delle sue stazioni (station: station)');
   }
   return out;
 }
@@ -609,6 +613,9 @@ export interface NetSource {
 
 /** Whether a kind of net lies under the ground (T735): under the street, or deep. Its galleries are dug where its strips are walked (`netunder.ts`). */
 export const isBuried = (t: Pick<NetType, 'level'>): boolean => t.level === 'under' || t.level === 'deep';
+
+/** Whether what a kind of net lays under the ground is a gallery a body walks (T735): deep enough for one (`BURIED_COVER`). */
+export const inGallery = (t: Pick<NetType, 'level' | 'offset'>): boolean => isBuried(t) && t.offset <= -BURIED_COVER;
 
 /** Whether the route of a kind is searched between the nodes of two wards (`wards`, `line`): where it lies is known only by tracing its spans around. */
 const isSearched = (t: Pick<NetType, 'route'>): boolean => t.route === 'wards' || t.route === 'line';
@@ -1122,7 +1129,7 @@ export class WorldNets implements NetsView {
     const S = this.S, n = to - from, N = n * S;
     const g = new Int16Array(N), kind = new Uint8Array(N), held = new Uint8Array(N);
     // What a gallery under the ground keeps its vault under (T735): the street it follows, and a gallery of the layer over it.
-    const deep = isBuried(T) && T.offset <= -BURIED_COVER;
+    const deep = inGallery(T);
     const cap = deep ? new Float64Array(N).fill(Infinity) : undefined;
     const over = this.overHeld(T);
     for (let c = 0; c < n; c++) {

@@ -172,7 +172,7 @@ export interface NetAnswer {
   offset?: unknown;
   supports?: unknown;
   /**
-   * A line of rails on the ground: its trains (T738), one every so many seconds, of so many cars, and what runs there in the words of the world
+   * A line of rails, on the ground or in a gallery (T851): its trains (T738), one every so many seconds, of so many cars, and what runs there in the words of the world
    * (T770): the module is the library's, and the kernel's to write (`service.vehicle`, `service.coach`).
    */
   runs?: unknown;
@@ -258,6 +258,36 @@ export function netModuleFiles(s: SeedNet, origin: string, description?: string)
     [`${dir}manifest.json`]: JSON.stringify({ id: s.id, name: s.name, kind: 'data', version: '0.1.0', origin, description: (description ?? s.name).slice(0, 200), net: s.net }, null, 2) + '\n',
   };
   if (isObj(route) && typeof route.program === 'string' && s.xml) out[`${dir}${route.program}`] = s.xml;
+  return out;
+}
+
+/**
+ * The service the author's premises of a setting learnt to give a line under the ground (T851, ADR-0464), for the kinds a world already has: `was`, the
+ * module of the premises as the universe had it, `now`, as it is given it. Of the seed's kinds that run there since, the world's on the same way at the
+ * same level that says none has the same service (how often, how many cars, what runs there): nothing a place signed. Once, with the premises that bring
+ * it: a line born knowing them that says none has none, and one the master takes it away from stays without. The files that change.
+ */
+export function newServices(files: Readonly<Record<string, string>>, was: string | undefined, now: string | undefined, setting: string | undefined): Record<string, string> {
+  if (now === undefined || was === now) return {};
+  const lines = (text: string | undefined) => netPremisesOf(text === undefined ? {} : { [NET_PREMISES_PATH]: text }, setting).seed.filter((s) => isObj(s.net.service) && (s.net.level ?? 'ground') !== 'ground');
+  const same = (a: Record<string, unknown>, b: Record<string, unknown>) => a.level === b.level && premiseRouteOf(a.route) === premiseRouteOf(b.route);
+  const had = lines(was), news = lines(now).filter((s) => !had.some((h) => same(h.net, s.net)));
+  const out: Record<string, string> = {};
+  for (const id of news.length ? netIdsOf(files) : []) {
+    const path = `modules/${id}/manifest.json`;
+    let man: { net?: unknown } | undefined;
+    try {
+      man = JSON.parse(files[path]) as { net?: unknown };
+    } catch {
+      continue;
+    }
+    const net = man?.net;
+    if (!isObj(net) || net.service !== undefined) continue;
+    const from = news.find((s) => same(s.net, net));
+    const served = from && { ...net, service: { ...(from.net.service as Record<string, unknown>) } };
+    // Never one the validator would refuse (a line with no platforms: nobody would get on).
+    if (served && !netErrors(served).length) out[path] = JSON.stringify({ ...man, net: served }, null, 2) + '\n';
+  }
   return out;
 }
 

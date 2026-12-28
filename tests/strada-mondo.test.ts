@@ -281,7 +281,14 @@ describe('ogni mondo coi suoi (T835)', () => {
     await planAll(k, square(0, 0, 3));
     const boards = k.ecs.query('timetable');
     expect(boards.length).toBeGreaterThan(0);
-    for (const b of boards) expect(names('line').map((n) => n.name)).toContain(k.ecs.get(b, 'sign')?.text);
+    // Those of a line on the ground and those of one under it (T851). Where every name of the reserve is taken (offline it has two) a line goes by what it is, or says none.
+    const given = names('line').map((n) => n.name), kinds = k.netKinds().map((n) => n.name.toLowerCase());
+    for (const b of boards) {
+      const text = k.ecs.get(b, 'sign')?.text as string | undefined;
+      if (names('line').some((n) => !n.at)) expect(given).toContain(text);
+      else expect(text === undefined || given.includes(text) || kinds.some((n) => n.endsWith(text.toLowerCase())), text).toBe(true);
+    }
+    for (const under of [false, true]) expect(boards.some((b) => !!k.ecs.get(b, 'timetable').net === under && given.includes(k.ecs.get(b, 'sign')?.text)), String(under)).toBe(true);
     if (id === 'moderno') {
       const plates = ofModule(k, Kernel.SIGN_MODULE).filter((e) => recs(k).some(({ r }) => r.id === e && r.name === 'road.sign'));
       expect(plates.length).toBeGreaterThan(0);

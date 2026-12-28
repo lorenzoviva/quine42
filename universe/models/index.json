@@ -1679,6 +1679,11 @@
   "name": "Tabellone delle corse",
   "author": "a mano (T739, le stazioni)"
  },
+ "stazione-orario": {
+  "class": "furniture",
+  "name": "Orario della banchina",
+  "author": "a mano (Claude Code, T851)"
+ },
  "altare": {
   "class": "furniture",
   "name": "Altare di pietra",

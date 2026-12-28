@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T857 (aperta, numero 20):** quando si correggono i quattro difetti rimasti sotto il suolo dopo `T851` (chi ricarica si ritrova in strada, il menu dice la strada sopra, una bocca senza insegna, una faccia che manca)? A (consiglio) prima della run 6, accanto alle Genesi, dopo `T845`; B dopo la run 6; C no. `domande/T857.md`.
 - **D/T854 (chiusa, autore 28/12: C → `T854`, `T855` e `T856` tutti prima di `T840`, approvati dalla pagina: il richiamo a tempo, la moneta, i dati di una cosa portata):** `domande/T854.md`.
 - **D/T853 (chiusa, autore 27/12: A → `T853` approvato dalla pagina: quando piove forte si ripara anche chi non ha un mestiere a programma; dal 28/12 prima di `T840`, perché cambia il seme, e `T845` lo segue):** `domande/T853.md`.
 - **D/T852 (chiusa, autore 27/12: A → `T852` approvato dalla pagina: il kernel mette una regione sul terreno del suo ambiente; dal 28/12 prima di `T840`, perché cambia il seme):** `domande/T852.md`.

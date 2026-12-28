@@ -20,7 +20,7 @@ import { cellarOf } from './forms';
 import { LARGE_LOT, SMALL_LOT } from './stamps';
 import { readStrata, sampleLotStrata, strataDepthOf, type LotStratum } from './strata';
 import { sculptPlan } from './coefficients';
-import { classOf, growsByRules, isFortified, landmarkClassOf, SIZE_TIERS, sizeOf, sizeRank, STRUCTURE_VPT, TILE, tilesOf, type SizeTier } from '../mj/classes';
+import { classOf, growsByRules, isFortified, landmarkClassOf, RAILCAR_ROOM, SIZE_TIERS, sizeOf, sizeRank, STRUCTURE_VPT, TILE, tilesOf, type SizeTier } from '../mj/classes';
 import { SOUND_CLASS } from '../mj/sound';
 import { anthropicCost } from './ai/prices';
 import { vehicleSpecOf, type VehicleMedium } from './vehicle';
@@ -134,6 +134,8 @@ export interface Wearer {
   vehicle?: VehicleMedium;
   /** What goes by land (T833): its kind and the model that stands for it, as the `ModelDirector` asks. */
   land?: SculptRequest['land'];
+  /** How tall it may be at most, of a car of a line under the ground (T851). */
+  low?: number;
   /** An outdoor thing of the universe (T834), as its list says it: its measure, its places, whether it gives light. */
   prop?: WorldProp;
 }
@@ -154,7 +156,7 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
     const app = man.appearance;
     // A vehicle of the Council (T573); what is written by hand keeps the class its author gave it.
     const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
-    add(app?.model, { kind: 'module', name: man.name, ...(app?.look ?? man.description ? { look: app?.look ?? man.description } : {}), ...(man.context ? { context: man.context } : {}), ...(sizeOf(app?.size) ? { size: sizeOf(app?.size)!.id } : {}), ...(ride ? { vehicle: ride } : {}), ...(ride === 'land' ? { land: { kind: k.landKindOf(man), like: k.landStandIn(man) } } : {}) });
+    add(app?.model, { kind: 'module', name: man.name, ...(app?.look ?? man.description ? { look: app?.look ?? man.description } : {}), ...(man.context ? { context: man.context } : {}), ...(sizeOf(app?.size) ? { size: sizeOf(app?.size)!.id } : {}), ...(ride ? { vehicle: ride } : {}), ...(ride === 'land' ? { land: { kind: k.landKindOf(man), like: k.landStandIn(man) } } : {}), ...(ride === 'rail' && k.runsUnder(man.id) ? { low: RAILCAR_ROOM.low } : {}) });
   }
   for (const d of k.content.items.values()) add(d.model, { kind: 'item', name: d.name, ...(d.look ?? d.description ? { look: d.look ?? d.description } : {}) });
   const S = k.config.chunkSize;
@@ -246,7 +248,8 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
   const name = info.name ?? who[0]?.name ?? legacy?.name ?? id;
   const aspetto = who.length === 1 ? (who[0].look ?? who[0].name) : who.length > 1 ? `${name}: worn by ${who.slice(0, 8).map((w) => w.name).join(', ')}` : (legacy?.name ?? name);
   const context = who.length === 1 ? who[0].context : legacy?.place?.name || undefined;
-  return { id, nome: name, aspetto, classe: info.class, ...(taglia ? { taglia } : {}), ...(context ? { contesto: context } : {}), ...tinta };
+  const low = who.find((w) => w.low)?.low;
+  return { id, nome: name, aspetto, classe: info.class, ...(taglia ? { taglia } : {}), ...(context ? { contesto: context } : {}), ...(low ? { low } : {}), ...tinta };
 }
 
 /**

@@ -17,7 +17,8 @@ import { rgbOf } from '../src/render/materials';
 import { buildCut, chunkInput } from '../src/render/terrain';
 import { RAIL_RAMP, STEEL, chunkArrays, inputSource, railHeights, railPoint, stretchesOf, type RailPiece } from '../src/render/terrainmesh';
 import { wateredFiles } from './idrografia-mondo';
-import { planAll, townSite, withGrid, withNets, withTown } from './reti-luoghi-criteri';
+import { WORKS } from '../src/kernel/worldnet';
+import { netsOf, planAll, townSite, withGrid, withNets, withTown } from './reti-luoghi-criteri';
 import { NoComplexes } from './reti-sottosuolo-criteri';
 
 const S = 18;
@@ -177,6 +178,36 @@ describe('le rotaie disegnate, di luogo in luogo (T828)', () => {
     expect(mouths).toBeGreaterThan(0);
   }, 600_000);
 
+  it('il tunnel di una ferrovia a terra: nello scavo coperto le rotaie stanno sul suo pavimento e continuano fuori dai portali (T851)', async () => {
+    const k = await Kernel.boot({ files: withNets(wateredFiles('true', 1337, 'western'), ['net.rail']), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    const nets = netsOf(k);
+    const places = new Map<string, [number, number]>();
+    for (const s of nets.spansIn(-3, -3, 2, 2).filter((x) => x.net === 'net.rail' && x.made))
+      s.corners!.slice(1).forEach(([x, y], n) => {
+        const [ax, ay] = s.corners![n], b = { x: Math.min(ax, x), y: Math.min(ay, y), axis: (ay === y ? 0 : 1) as 0 | 1 };
+        if (!nets.seatsOn(b).some((seat) => seat.net === 'net.rail' && [...seat.works].some((w) => WORKS[w] === 'tunnel'))) return;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) places.set(`${b.x + dx},${b.y + dy}`, [b.x + dx, b.y + dy]);
+      });
+    expect(places.size).toBeGreaterThan(0);
+    k.carpet()!.active = false;
+    const list = [...places.values()].slice(0, 60);
+    await planAll(k, list);
+    const { ends, bars } = loose(k, list);
+    expect(bars).toBeGreaterThan(100);
+    const bore = (x: number, z: number) => k.worksAt(Math.floor(x), Math.floor(z))?.bore;
+    const under = list.flatMap(([x, y]) => rails(k, k.chunks.get(`${x},${y}`)!)).map(([a, b]) => a.map((v, i) => (v + b[i]) / 2)).filter(([x, , z]) => bore(x, z) !== undefined);
+    expect(under.length).toBeGreaterThan(40);
+    // On the floor of the dig, a ramp of the track at the most over it; never on the hill.
+    for (const [x, y, z] of under) {
+      expect(y).toBeGreaterThan(bore(x, z)! * LEVEL);
+      expect(y).toBeLessThan((bore(x, z)! + 1) * LEVEL + 0.1);
+      expect(k.groundAt(x, z) - y).toBeGreaterThan(1);
+    }
+    // No rail ends in the dig or at its mouth, but where the places looked at do.
+    const here = (x: number, z: number) => [-1, 1].every((dx) => [-1, 1].every((dz) => places.has(`${Math.floor((x + dx) / S)},${Math.floor((z + dz) / S)}`)));
+    expect(ends.filter(([x, , z]) => here(x, z) && [-0.6, 0.6].some((dx) => [-0.6, 0.6].some((dz) => bore(x + dx, z + dz) !== undefined)))).toEqual([]);
+  }, 900_000);
+
   it('la ferrovia delle colline: le rotaie salgono senza gradini, anche dove passano da un luogo all’altro', async () => {
     const k = await Kernel.boot({ files: withNets(wateredFiles('hills', 42), ['net.rail']), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
     const places: Array<[number, number]> = [];
@@ -193,7 +224,7 @@ describe('le rotaie disegnate, di luogo in luogo (T828)', () => {
     const over = [...pieces.values()].flatMap((p) => [[p.from, 0] as const, [p.to, p.len] as const].filter(([v]) => count.get(v) === 1).map(([, s]) => railPoint(p, s)));
     const switches = tracks.flatMap((t) => t.switches);
     const [lo, hi] = [-4 * S + 1, 5 * S - 1];
-    const left = ends.filter(([x, , z]) => x > lo && z > lo && x < hi && z < hi && !over.some((o) => Math.hypot(o.x - x, o.z - z) < 1.5) && !switches.some((s) => Math.hypot(s.x - x, s.y - z) < 2.5) && k.worksAt(Math.floor(x), Math.floor(z))?.bore === undefined);
+    const left = ends.filter(([x, , z]) => x > lo && z > lo && x < hi && z < hi && !over.some((o) => Math.hypot(o.x - x, o.z - z) < 1.5) && !switches.some((s) => Math.hypot(s.x - x, s.y - z) < 2.5));
     expect(left).toEqual([]);
   }, 600_000);
 });

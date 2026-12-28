@@ -101,6 +101,8 @@ export interface ServedNet extends LineService {
   /** What its module says it is, where it says more than its name. */
   about?: string;
   street: boolean;
+  /** Its rails lie in galleries under the ground (T851): its cars are as low as their vault leaves them. */
+  under?: true;
 }
 
 /** A car a line of the world lacks: what the Forge is asked, and which of the line's two cars it will be. */

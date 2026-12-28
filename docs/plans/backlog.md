@@ -10875,7 +10875,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
      - **Prima gli elenchi** che ogni mondo si scrive da sé: arredi e ornamenti (`T834`, `T836`: `--rigenera libreria --generi props`, una chiamata a mondo; quelli che `neapolis` e `orichalcum` si sono scritti nella prova sono in `docs/catture/T834/README.md`), mezzi, mobili e stanze (`T823`, ADR-0460: con `--giro elenchi` la stessa chiamata porta tutti gli elenchi che mancano; ciò che la libreria ha già scolpito resta nell'elenco; la risposta provata per `neapolis` è in `lab/banco/elenchi/neapolis.json`), la moneta (`T855`, ADR-0463: `--rigenera moneta`, una chiamata a mondo; `orichalcum` non ha nessun oggetto che lo sia e quelli che mancano si aggiungono; col modello predefinito, perché Haiku ad `aurora` ha contato come moneta una tacca dei debiti). Così si scolpisce una volta sola, e solo ciò che l'elenco tiene.
      - **I cinque arredi dell'autore a `neapolis`** (`T835`): prima di chiedere l'elenco si mette nelle sue direttive (`world/campaign.md`) la riga scritta in `docs/catture/T835/README.md`, «Per chi rifà i mondi»; se la risposta ne lascia fuori uno, lo si unisce da `lab/banco/strada/neapolis-cinque.json`.
      - **Le terre:** in questi mondi non ha giocato nessuno, quindi i luoghi già pianificati si ricompongono, senza chiamate, come in `T743`: così ogni regione sta sul terreno del suo ambiente (`T852`; ad `aurora` le «Sabbie di Kesh-Amar», `0,13`, sono in gran parte neve) e arrivano le insegne dei negozi, che stanno nel piano di un luogo. I nomi delle vie e delle linee si chiedono con `--generi names`. A `neapolis` anche le fogne.
-     - **La libreria:** le famiglie che mancano (circa 40), mobili e vagoni generici, gli arredi in strada e nei complessi, i mezzi della classe nuova, quello di linea (`T839`) e quelli che `T850` dice da rifare, la carrozza della metropolitana (`T851`).
+     - **La libreria:** le famiglie che mancano (circa 40), mobili e vagoni generici, gli arredi in strada e nei complessi, i mezzi della classe nuova, quello di linea (`T839`) e quelli che `T850` dice da rifare, la carrozza della metropolitana di `neapolis` (`T851`, ADR-0464: il servizio arriva da sé all’apertura; quella nuova si chiede alta al più 1,25 caselle, quanto la volta, e fino ad allora corre la generica del seme). `orichalcum` non ha una linea sotto il suolo, e la sua via del tram non ha ancora un servizio: la tabella dice se glielo si chiede.
      - **I nomi dei mezzi** di `neapolis` che dicono dove sono lasciati (bicicletta, moto, motorino, utilitaria e Vespa: «Utilitaria parcheggiata lungo il marciapiede») si cambiano a mano nel manifest, solo il nome che si legge, mai l’id: da `T839` quei mezzi vanno per strada.
      - **Le grandi opere** (`T846`, ADR-0462): le premesse arrivano da sé all'apertura e le chiede `--rigenera libreria --generi works`, una chiamata l'una: `aurora` un santuario e un porto, `neapolis` e `orichalcum` un porto. Il santuario di Spigadoro è già scritto da un modello vero e valido (`lab/banco/grandi-opere/aurora-worship.json`); una risposta vera per un porto, che sta su un blocco, non c'è ancora: la prima si guarda, col motivo se è rimandata. Un'opera nuova fa ritessere una volta i complessi del mondo: va chiesta prima di guardarli.
      - **Gli impianti e gli ipogei** che il mondo chiede (`T795`, ADR-0454: al più uno suo per famiglia più quelli che una terra o una promessa nominano). Nessun modello vero ha ancora risposto a `library.precinct` e `library.delve`: la prima risposta di ognuno si guarda, col motivo se è rimandata, prima di andare avanti. `orichalcum` riceve la pista in «Ippodromo delle Mura». A `neapolis` in «Ippodromo delle Mimose» passa un fiume e nessuna impronta ci sta: o la pista va dove un 3 × 3 libero e mai visto c'è e il nome la segue, o quella terra prende un nome che non promette un ippodromo; la tabella dice quale.
@@ -11011,12 +11011,12 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   4. **I nomi:** le richieste dei mezzi nel seme (`rides` di `world.settings`, tutti i temi) dicono dove il mezzo è lasciato («moto parcheggiata sul cavalletto lungo il marciapiede», «carrozza … ferma davanti a un portone»), e chi scrive la cosa lo mette nel nome: a `neapolis` tutti e cinque i mezzi da strada si chiamano così, e adesso si legge «Utilitaria parcheggiata lungo il marciapiede» su un’auto in corsa. La richiesta dice che cosa è e a che serve; dove sta di solito, se serve, lo dice a parte. Il compito che dà il nome a una cosa ha la regola in una riga: un nome dice che cosa è, mai che cosa sta facendo né dove si trova. Le parole che riconoscono un mezzo già fatto (`isRide`) restano quelle.
 - Test: le ruote di ogni generico trovate; l'angolo dalla strada fatta, uguale a 30 e a 60 fotogrammi al secondo; un modello senza segni che resta com'è; quanto costa un fotogramma con dieci mezzi in moto (`costi.md`). Suite intera e typecheck nei loro turni.
 - Browser: sì — carrozza, carro, auto e bicicletta in moto, in rettilineo e in curva, su copie dei mondi; foto in `docs/catture/T850/`.
-- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
+- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi. `T854`, alla suite finale accanto a te, ha già presi kernel 0.14.87, ADR-0465 e V-087: non usarli, qualunque dei due chiuda prima.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `markovjunior-modelli.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T850`.
 - Dipende da: T839, T851 (gli stessi file: `entities.ts`; autore, 28/12: prima dei mondi nuovi)
 
-### T851 · La metropolitana corre: i treni di linea sotto il suolo — `da fare`
+### T851 · La metropolitana corre: i treni di linea sotto il suolo — `fatto` (`6f03d21b`)
 - Pipeline: claude · sforzo extra · stima 2.5% · approvato · browser · priorità 23
 - Step: 47
 - Confine: kernel (K1 autorità e K2 invariante: il moto di un mezzo su rotaia e la regola 10, lo stesso codice dei treni a terra) e seme (il servizio delle linee sotto il suolo in `world.nets`) → espone: `net.service` anche per un tipo di rete sotto il suolo, nel Contratto
@@ -11033,6 +11033,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `reti-del-mondo.md`, `veicoli.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T851`.
 - Dipende da: T839 (gli stessi file: le carrozze a schermo, i mezzi di linea; autore, 28/12: prima dei mondi nuovi)
+- Esito: i treni di linea corrono nelle gallerie sotto il suolo, da soli e in molti, col servizio nel seme e nei mondi già nati, l'orario sulle banchine e le rotaie nei tunnel delle ferrovie a terra
 
 ### T852 · Una terra calda non nasce sulla neve: la regione dell'atlante sta sul terreno del suo ambiente — `da fare`
 - Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 27
@@ -11125,6 +11126,25 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `contratto.md`, `multigiocatore.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T856`.
 - Dipende da: T789 (autore, 28/12: prima dei mondi nuovi)
+
+### T857 · Quattro difetti rimasti sotto il suolo: chi ricarica, il menu, l'insegna, una faccia — `da fare`
+- Pipeline: claude · sforzo high · stima 1% · browser · priorità 33
+- Step: 47
+- Confine: kernel (K1 autorità: dove rientra un viandante; K4 derivazione: il terreno che il menu dice, l'insegna di una bocca) e a schermo (la faccia) → espone: niente
+- Contesto: lasciati aperti da `T851` (ADR-0464, «Resta»; `dossier T851`), che li ha visti nella metropolitana di `neapolis` e nel tunnel di una ferrovia. Nessuno rompe una corsa, tutti si vedono.
+- Cosa fare:
+  1. **Chi ricarica la pagina da sotto il suolo rientra dov'era.** Oggi la quota di un viandante non si salva e si ritrova in strada. Vale per galleria e banchina; si controlla anche in cantina, cripta e miniera. Se quel posto non c'è più o non ci si può stare vale il rientro sicuro di ADR-0391, in strada come oggi. In molti lo stesso per chi esce e rientra e per una caduta di rete.
+  2. **L'intestazione del menu** sotto il suolo dice il terreno di dove si è, non quello della strada sopra.
+  3. **L'insegna di una bocca** c'è anche in un luogo senza una sede a terra.
+  4. **La faccia che manca** fra il binario e la banchina, nella stazione in tunnel di una ferrovia a terra.
+- Test: una riapertura in galleria, in cantina e in miniera, e in un posto che non c'è più; un salvataggio di prima; il terreno del menu a ogni quota; una bocca senza strada; la faccia. Suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata.
+- Browser: sì — i quattro casi su una copia di `neapolis` di `T743` (mai l'originale) e nel tunnel del mondo western, col banco `lab/banco/metropolitana`; foto in `docs/catture/T857/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; `reti-del-mondo.md`, `partita-viandanti.md`; righe `CONFINE:` e Sicurezza; commit su `task/T857`.
+- Dipende da: T851
+- Domande per l'autore: quando si fa (`docs/pipeline/domande/T857.md`, numero 20).
 
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1

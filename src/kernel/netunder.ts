@@ -314,6 +314,25 @@ export function placeUnder(o: UnderInput): PlaceUnder | undefined {
   return out.bores || Object.keys(out.pits).length ? out : undefined;
 }
 
+/**
+ * Where the board of the runs stands on a platform under the ground (T851, ADR-0464): on the row away from the rails (the one beside them is of who waits),
+ * as near `along` tiles from the node as it can, `half` tiles from the border its row; never where the stair of a mouth comes down, nor by its landing. The
+ * tile and the level of the platform there; undefined where the platform leaves no room. `first`: whether the node is at the first tile of the side.
+ */
+export function platformBoard(u: PlaceUnder, level: 'under' | 'deep', side: NetSide, half: number, first: boolean, along = 14): { tile: number; level: number } | undefined {
+  const S = u.size, [floor, kind] = level === 'under' ? [u.upper, u.upperKind] : [u.lower, u.lowerKind];
+  const code = (k: UnderKind) => UNDER_KINDS.indexOf(k) + 1;
+  const at = (t: number, k: number) => tileOn(S, side, first ? t : S - 1 - t, k);
+  const plain = (t: number): boolean => {
+    if (t < 0 || t >= S) return false;
+    const i = at(t, half - 1), front = at(t, half - 2), behind = at(t, half);
+    return kind[i] === code('platform') && kind[front] === code('platform') && Math.abs(floor[i] - floor[front]) <= STEP && ![u.upperKind[i], u.upperKind[front], u.upperKind[behind]].includes(code('stair')) && kind[behind] !== code('link') && u.upperKind[behind] !== code('link');
+  };
+  let best: number | undefined;
+  for (let t = 1; t < S - 1; t++) if (plain(t) && plain(t - 1) && plain(t + 1) && (best === undefined || Math.abs(t - along) < Math.abs(best - along))) best = t;
+  return best === undefined ? undefined : { tile: at(best, half - 1), level: floor[at(best, half - 1)] };
+}
+
 /** The tiles of a place its nets under the ground keep from the lots: those over a bore, the pits and the tiles before them. */
 export function underKept(u: PlaceUnder | undefined): Set<number> {
   const out = new Set<number>();

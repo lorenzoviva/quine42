@@ -3,7 +3,7 @@
   "name": "Le premesse delle reti",
   "kind": "data",
   "version": "0.1.0",
-  "description": "The author's premises for the kinds of net of every setting (T732, ADR-0398): levels, routes and strips allowed, how many kinds at most, and the seed's kinds of the setting the Genesis writes when the Council's do not hold. Under the ground (T735, ADR-0404): the sewers under the streets and the underground railway under them, where the setting has them. `always` (T831): a world of the setting has that kind also where its Cartographer left it out.",
+  "description": "The author's premises for the kinds of net of every setting (T732, ADR-0398): levels, routes and strips allowed, how many kinds at most, and the seed's kinds of the setting the Genesis writes when the Council's do not hold. Under the ground (T735, ADR-0404): the sewers under the streets and the underground railway under them, where the setting has them, with its trains (T851, ADR-0464: its `service`, which a world born before takes too). `always` (T831): a world of the setting has that kind also where its Cartographer left it out.",
   "netPremises": {
     "aurora": {
       "types": 4,
@@ -26,7 +26,7 @@
         { "id": "net.street", "name": "la via", "net": { "rank": 3, "route": "grid", "section": "street", "slope": 0.5, "works": { "bridge": 8 } } },
         { "id": "net.riverside", "name": "il lungofiume", "net": { "rank": 4, "support": "field", "route": "bank", "along": "settled", "section": "footpath", "slope": 0.5, "spots": [{ "spot": "jetty", "name": "bank.jetty" }] } },
         { "id": "net.sewer", "name": "le fogne", "always": true, "net": { "rank": 5, "level": "under", "route": "grid", "section": "sewer", "slope": 0.5, "offset": -7 } },
-        { "id": "net.metro", "name": "la metropolitana", "net": { "rank": 6, "level": "deep", "route": "line", "section": "subway", "station": "station", "slope": 0.125, "radius": 6, "every": 2, "offset": -14 } },
+        { "id": "net.metro", "name": "la metropolitana", "net": { "rank": 6, "level": "deep", "route": "line", "section": "subway", "station": "station", "slope": 0.125, "radius": 6, "every": 2, "offset": -14, "service": { "every": 180, "cars": 3, "ride": "convoglio basso della metropolitana, alluminio graffiato e una fascia arancione, le panche di plastica e i pali lucidi di mani" } } },
         { "id": "net.power", "name": "l'elettrodotto", "net": { "rank": 7, "level": "above", "route": "line", "every": 3, "section": "tube", "slope": 1, "offset": 16, "supports": { "every": 9 } } }
       ]
     },
@@ -40,7 +40,7 @@
         { "id": "net.road", "name": "la strada maestra", "net": { "rank": 2, "support": "field", "route": "wards", "section": "highroad", "slope": 0.5, "works": { "bridge": 18 } } },
         { "id": "net.street", "name": "la via", "net": { "rank": 3, "route": "grid", "section": "street", "slope": 0.5, "works": { "bridge": 8 } } },
         { "id": "net.sewer", "name": "le fogne", "always": true, "net": { "rank": 5, "level": "under", "route": "grid", "section": "sewer", "slope": 0.5, "offset": -7 } },
-        { "id": "net.metro", "name": "la sotterranea", "net": { "rank": 6, "level": "deep", "route": "line", "section": "subway", "station": "station", "slope": 0.125, "radius": 6, "every": 2, "offset": -14 } },
+        { "id": "net.metro", "name": "la sotterranea", "net": { "rank": 6, "level": "deep", "route": "line", "section": "subway", "station": "station", "slope": 0.125, "radius": 6, "every": 2, "offset": -14, "service": { "every": 180, "cars": 3, "ride": "vagoncini bassi della sotterranea, ghisa e ottone, tirati da un cavo, le lampade a olio agli angoli e le panche di legno scuro" } } },
         { "id": "net.pipes", "name": "i tubi d'oricalco", "net": { "rank": 7, "level": "above", "route": "grid", "section": "tube", "slope": 1, "offset": 12, "supports": { "every": 6 } } }
       ]
     }

@@ -49,11 +49,7 @@ describe('il registro delle vulnerabilità', () => {
 
   it('ha le voci, con numeri in ordine e senza buchi', () => {
     expect(list.length).toBeGreaterThanOrEqual(19);
-    // A number a task under way has taken in its branch may be missing until that is in: the registry names it.
-    const taken = new Set([...(/^Numeri presi da un task in corso: (.*)$/m.exec(REGISTER)?.[1] ?? '').matchAll(/V-[0-9]{3}/g)].map((m) => m[0]));
-    const ids = new Set(list.map((e) => e.id));
-    const all = Array.from({ length: list.length + [...taken].filter((v) => !ids.has(v)).length }, (_, i) => `V-${String(i + 1).padStart(3, '0')}`);
-    expect(list.map((e) => e.id)).toEqual(all.filter((v) => ids.has(v) || !taken.has(v)));
+    list.forEach((e, i) => expect(e.id).toBe(`V-${String(i + 1).padStart(3, '0')}`));
   });
 
   it('ogni voce ha tutti i campi e uno stato ammesso', () => {

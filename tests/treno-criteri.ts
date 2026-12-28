@@ -10,6 +10,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { pointAt, type TrackIndex } from '../src/kernel/track';
 import { lineWay, nextAt, runAt, stretchKey, stretchOf } from '../src/kernel/trains';
 import { turnBetween } from '../src/kernel/vehicle';
+import type { NetLevel } from '../src/kernel/worldnet';
 import { SessionServer } from '../src/session/server';
 import type { ThinClient } from '../src/session/thin';
 import { DT, thin } from './fleet';
@@ -80,11 +81,11 @@ export const stander = (k: Kernel, settle: (n: number) => Promise<void>) => asyn
  * What a train is checked for at a step: every car's middle on the track, its bow along it (never across: a car off the rails), each at its
  * distance from the one before along the track (none parts). The worst of each, in tiles and radians.
  */
-export function trainCheck(k: Kernel, index: TrackIndex, cars: readonly number[], trail = TRAIL): { off: number; askew: number; apart: number } {
+export function trainCheck(k: Kernel, index: TrackIndex, cars: readonly number[], trail = TRAIL, layer: NetLevel = 'ground'): { off: number; askew: number; apart: number } {
   let off = 0, askew = 0, apart = 0;
   const at = cars.map((id) => {
     const p = k.ecs.get(id, 'pos') as { x: number; y: number }, heading = k.ecs.get(id, 'vehicle').heading as number;
-    const got = index.locate(p.x, p.y, { heading, layer: 'ground' });
+    const got = index.locate(p.x, p.y, { heading, layer });
     if (!got) {
       off = Infinity;
       return undefined;
