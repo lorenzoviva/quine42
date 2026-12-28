@@ -471,6 +471,7 @@ export class Renderer {
       this.runes.update(this.t);
     }
     if (interior) this.syncCut(undefined);
+    this.wanderer.rise = interior || k.zone !== 'sim' ? undefined : this.entities.riseUnder(k.wandererEntity, { ...k.wandererCarpet(), z: k.wandererPos().z });
     this.wanderer.update(k, dt, this.t);
     this.wanderer.view.root.visible = !watch;
     if (watch) this.wanderer.hideShadow();

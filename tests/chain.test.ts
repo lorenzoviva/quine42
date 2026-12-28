@@ -26,12 +26,13 @@ describe('the chain of the Systems Room', () => {
     const f = k.corona.building('sistemi')!.storeys[0];
     const stations = f.items.filter((i) => i.kind === 'station');
     expect(stations.map((s) => s.target)).toEqual(k.systems.map((m) => m.manifest.id));
-    expect(stations.map((s) => s.target)).toEqual(['core.movement', 'core.carpet', 'sys.physics', 'sys.work', 'sys.wander', 'sys.follow', 'sys.needs', 'sys.fire', 'sys.signals', 'sys.weather']);
+    expect(stations.map((s) => s.target)).toEqual(['core.movement', 'core.carpet', 'sys.physics', 'sys.work', 'sys.wander', 'sys.follow', 'sys.needs', 'sys.fire', 'sys.signals', 'sys.weather', 'sys.traffic']);
     expect(new Set(stations.map((s) => s.y - f.oy))).toEqual(new Set([WALL_Y]));
     for (let j = 1; j < stations.length; j++) expect(stations[j].x).toBe(stations[j - 1].x + (stations[j - 1].w ?? 1));
     // Centred on the exit's column, inside the walls, off the stairs.
     const left = stations[0].x - f.ox, right = stations.at(-1)!.x + stations.at(-1)!.w! - f.ox;
-    expect(left + right).toBe(ROOM_W);
+    // On the exit's own cell when the chain is of an odd width, across the middle of the room when it is even (`chainSlots`).
+    expect(left + right).toBe(ROOM_W + ((right - left) % 2));
     expect(left).toBeGreaterThanOrEqual(CHAIN.x0);
     expect(right - 1).toBeLessThanOrEqual(CHAIN.x1);
     expect(stations.find((s) => s.target === 'sys.fire')?.label).toBe('la catena dei sistemi: Fuoco e cose che passano');

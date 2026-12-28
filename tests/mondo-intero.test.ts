@@ -22,7 +22,7 @@ import { netsOf } from './reti-luoghi-criteri';
 
 const S = 18;
 const RUNNER_SPOT = 'race.runner';
-const SPOT_THINGS = ['npc.cavallo', 'object.mine-cart', 'object.mouth-sign', 'object.ore-vein', 'object.sarcophagus', 'object.shelter', 'object.signal', 'object.signpost', 'object.timetable', 'object.wall-torch'];
+const SPOT_THINGS = ['npc.cavallo', 'npc.driver', 'object.mine-cart', 'object.mouth-sign', 'object.ore-vein', 'object.road-stop', 'object.sarcophagus', 'object.shelter', 'object.signal', 'object.signpost', 'object.timetable', 'object.wall-torch', 'vehicle.bus', 'vehicle.coach', 'vehicle.omnibus'];
 
 const boot = (files: FileMap, chunks = new MemoryChunks(), seed?: FileMap, ai: MockAiModels = new MockAiModels()) => Kernel.boot({ files, seed, store: memoryStore(), ai, chunks });
 const without = (files: FileMap, ...dirs: string[]): FileMap => Object.fromEntries(Object.entries(files).filter(([p]) => !dirs.some((d) => p.startsWith(`modules/${d}/`))));

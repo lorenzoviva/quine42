@@ -33,6 +33,7 @@ describe('V-066 · i registri letti da Lua', () => {
       people: ['name', 'kind', 'job', 'home', 'stage', 'alive'],
       ventures: ['id', 'title', 'type', 'state', 'place', 'phase', 'progress', 'x', 'y'],
       precincts: ['id', 'name', 'x', 'y', 'width', 'height', 'ring', 'lane', 'runs', 'count', 'speed', 'laps'],
+      rides: ['id', 'name', 'medium', 'kind', 'length', 'width', 'speed', 'line'],
     });
     for (const never of ['memories', 'sheet', 'family', 'said', 'story', 'persona', 'opinions', 'traits', 'chronicle', 'repertoire', 'wandererBond', 'team', 'born_from', 'concept', 'card'])
       for (const [r, fields] of Object.entries(LUA_REGISTRY_FIELDS)) expect(Object.keys(fields), `${r}.${never}`).not.toContain(never);
@@ -41,6 +42,7 @@ describe('V-066 · i registri letti da Lua', () => {
     expect(L.people.value).toBeLessThanOrEqual(64);
     expect(L.ventures.value).toBeLessThanOrEqual(64);
     expect(L.precincts.value).toBeLessThanOrEqual(32);
+    expect(L.rides.value).toBeLessThanOrEqual(48);
     expect(L.lines.value).toBeLessThanOrEqual(4);
     expect(L.text.value).toBeLessThanOrEqual(200);
   });

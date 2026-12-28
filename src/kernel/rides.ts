@@ -36,9 +36,12 @@ export interface SettingRide {
    * it. Without them any vehicle of its medium is it (a theme written by hand: the Narrator names its own).
    */
   words?: WordsByLanguage;
-  /** What carries people along the main roads by the hour (T839): a bus, an omnibus, a stagecoach. At most one of a setting. */
+  /** What carries people along the main roads by the hour (T839, ADR-0461): a bus, an omnibus, a stagecoach. At most one of a setting. */
   line?: true;
 }
+
+/** The spot of the seed's examples that stand for the vehicle of a world's line until its library has its own (T839). */
+export const LINE_SPOT = 'road.line';
 
 /** The vehicles of the settings, by the id of their theme; `own`, those of a world whose theme is written by hand. */
 export type RidesBySetting = Readonly<Record<string, readonly SettingRide[]>>;

@@ -936,6 +936,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/librerie.test.ts`, `tests/librerie.test.ts`
 - Esito: chiusa alla nascita da T789 (ADR-0457), 27/12/2026, branch `task/T789`. Da sapere: una libreria a cui un modulo passa un componente o una tabella dell'API può scriverci e chiamarla, perché è il modulo a dargliela; e può tenere uno stato fra due chiamate dello stesso modulo, come lo può un modulo
 
+### V-084 · Chi va da sé per le strade: un modulo che guida il mezzo di un altro, che manda un mezzo addosso a qualcuno, che riempie il mondo
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `world.net_drive` (`Kernel.netDrive`, `readWheelOptions`, `readRoadWay`), `world.net_roads`, `world.rides`, gli eventi `net:near`, `net:arrived`, `net:held`, `net:left`, «Sali» su ciò che va da sé (`seatBeside`)
+- Proprietà violata: un modulo non dispone di ciò che non è suo (regola 1): il mezzo di chi gioca, uno parcheggiato, quello di un altro modulo, un viandante messo alla guida; un giocatore o un modulo solo non consuma il mondo (8e); il corpo di qualcuno non è mai sotto uno scafo (regola 10); ciò che arriva da Lua si legge senza fidarsi (regola 7)
+- Prova: test (T839)
+- Contromisura: si manda solo un mezzo di terra che il modulo in corso ha fatto con `world.spawn` (`Made.of`), che nessuno guida né porta; alla guida solo un corpo suo, mai un viandante. Al più 16 in tutto l'universo, 4 vie ciascuno, 64 punti e 256 caselle una via, solo sulle strade dei luoghi caricati; `net_roads` al più 54 caselle e 96 tratti; un'opzione fuori elenco o fuori misura è un no col suo motivo. Lo guida il kernel: il passo che lo porterebbe addosso a qualcuno non si fa, qualunque velocità chieda il modulo; non si salva, e quando il modulo non c'è più resta un mezzo come gli altri; che uno vada da sé lo dice solo il kernel, e un mezzo di terra con `run` scritto da altri è un mezzo che si guida (`saneVehicle`). Gli eventi arrivano solo a chi lo ha mandato. A un client arriva un veicolo coi campi di sempre. Chi vi sale scende dove è fermo; un mezzo con qualcuno a bordo il traffico non lo toglie
+- Task: T839
+- Test: `tests/sicurezza/traffico.test.ts`
+- Esito: chiusa alla nascita da T839 (ADR-0461), 28/12/2026, branch `task/T839`. Da sapere: un modulo può togliere dal mondo (`ecs.destroy`) un suo mezzo con un viandante seduto sopra, che resta in piedi dov'era, come per ogni cosa sua su cui ci si siede
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -1025,6 +1036,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-081 | — | — | `pose.test.ts` | le pose e i posti si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/pose.test.ts |
 | V-082 | — | — | `strada.test.ts` | ciò che sta lungo le strade si prova sul kernel, nella sandbox, sul validatore e sul server di sessione coi collegamenti finti: tests/sicurezza/strada.test.ts |
 | V-083 | — | — | `librerie.test.ts` | le librerie si provano nella sandbox con un `Host` che conta chi lo chiama, sul validatore e su un kernel intero: tests/sicurezza/librerie.test.ts |
+| V-084 | — | — | `traffico.test.ts` | chi va da sé per le strade si prova sul kernel, con una città e un modulo che ci prova: tests/sicurezza/traffico.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

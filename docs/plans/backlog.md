@@ -10845,7 +10845,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T830, T788 (gli stessi file: `hoverAt`, la Fucina, `contract.ts`)
 - Esito: ciò che si legge nel gioco è un testo suo (`glance`) per persone, cose, oggetti, regioni e ambienti, scritto nella stessa risposta degli altri e controllato (`glanceFault`: lungo, quarta parete, gergo); etichetta, borsa, luogo in alto ed «Esamina» non mostrano più aspetto né descrizione; ai client esce solo quello, più nome, mestiere e la frase di `Npc.doing`; regola locale per i mondi di prima e giro `npm run genera -- <u> --rigenera testi` (compito `library.glance`, anche nel generatore della pipeline). Kernel 0.14.79, ADR-0458, `concilio.md`, `contratto.md`, `costi.md`, `abbonamenti.md`, glossario. Prova sull'abbonamento su una copia di neapolis: 205 testi su 205, 11 chiamate di Haiku 5.5, 0,014 $ al listino, venti testi prima e dopo in `lab/banco/testi/README.md`. Sicurezza: nessuna superficie nuova (al client escono meno testi, i quattro di una persona si leggono dal filo tagliati e a elenco; test in `tests/cio-che-si-vede.test.ts`). Test: typecheck verde; suite intera dopo il merge 6938 passati e 3 falliti che si aspettavano la descrizione, aggiornati e verdi; dopo quei ritocchi e due righe della vetrina, 13 file mirati verdi, suite intera non rilanciata. Manca: le regioni nate da un impianto, un ipogeo o una promessa non hanno il campo e usano la regola locale finché non passa un giro; il giro non è stato fatto sugli universi veri. Non provato: a schermo (T840) e la scrittura del campo da parte di Fucina, Narratore e Cartografo coi modelli veri (solo offline).
 
-### T839 · Per le strade girano auto guidate dalla gente, e passa l'autobus — `da fare`
+### T839 · Per le strade girano auto guidate dalla gente, e passa l'autobus — `fatto` (`613cb278`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 20
 - Step: 47
 - Confine: seme (un modulo a eventi su `world.net_ride` e sui posti delle reti, come `world.precinct-service`); nel kernel solo la primitiva che manca per fermarsi dietro chi sta davanti (K5); il punto 4 è a schermo → espone: quella, se serve
@@ -10861,6 +10861,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `reti-del-mondo.md`; righe `CONFINE:` e Sicurezza; commit su `task/T839`.
 - Dipende da: T833, T835
+- Esito: traffico guidato dalla gente e linea dell'autobus con fermate e orario, cambi di livello graduali a schermo, kernel 0.14.84, ADR-0461; suite intera e typecheck verdi con `3d` e T846 fusi. Manca: al capolinea l'autobus non inverte finché qualcuno guarda, i nomi «parcheggiata» di alcuni mezzi. Non provato: due schede in molti (solo test)
 
 ### T840 · I tre mondi nuovi al posto dei vecchi, con tutto ciò che il seme ha cambiato — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 30

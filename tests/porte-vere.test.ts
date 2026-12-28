@@ -505,8 +505,12 @@ describe('nel mondo: una casa dello Scultore', () => {
       const sp = kk.doorSpotsOf(kk.solidOwners.get(sid))[0];
       expect(sp.key).toBe('model');
       expect(sp.open).toBe(false);
-      // Outside a tile from the door, inside as far as the house lets one stand (a piece of furniture may be behind it).
+      // Outside a tile from the door, inside as far as the house lets one stand.
       const at = (s: number, d: number) => ({ x: sp.x + sp.nx * s * d, y: sp.y + sp.ny * s * d });
+      // What the seed puts in it falls elsewhere with every system more (the ids count): a cupboard beside the door is out of the way here.
+      const inside = at(-1, 1);
+      for (const e of k.ecs.query('module', 'pos')) if (((p) => Math.hypot(p.x - inside.x, p.y - inside.y) < 1.5)(k.ecs.get(e, 'pos')) && !k.ecs.has(e, 'mind') && e !== k.wandererEntity) k.ecs.destroy(e);
+      k.tick(DT);
       const free = (q: { x: number; y: number }) => (k as unknown as { freeAsWay(x: number, y: number, r: number, z?: number): boolean }).freeAsWay(q.x, q.y, 0.35, k.floorAt(q.x, q.y, sp.floor));
       const ends = [1, -1].map((s) => [1.0, 0.95, 0.9].map((d) => at(s, d)).find(free));
       if (!ends[0] || !ends[1]) continue;

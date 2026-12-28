@@ -197,8 +197,8 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     reach: ['disco', 'lua'],
     lang: 'en',
     step: 'T307a',
-    // The sails of the seed's vessel (T440), the phases of a signal and the boards of a signpost (T835) were born English: the Italian words only say what they are.
-    names: { ascolta: 'listen', attingi: 'draw', dormi: 'sleep', fruga: 'search', moneta: 'coin', raccogli: 'gather', apri: 'open', chiudi: 'close', ammaina: 'furl', issa: 'hoist', leggi: 'read', 'accendi-spegni': 'toggle', scava: 'dig', 'avanti-x': 'go-x', 'attesa-x': 'wait-x', 'avanti-y': 'go-y', 'attesa-y': 'wait-y', nord: 'north', est: 'east', sud: 'south', ovest: 'west' },
+    // The sails of the seed's vessel (T440), the phases of a signal and the boards of a signpost (T835), the hours of a stop (T839) were born English: the Italian words only say what they are.
+    names: { ascolta: 'listen', attingi: 'draw', dormi: 'sleep', fruga: 'search', moneta: 'coin', raccogli: 'gather', apri: 'open', chiudi: 'close', ammaina: 'furl', issa: 'hoist', leggi: 'read', 'accendi-spegni': 'toggle', scava: 'dig', 'avanti-x': 'go-x', 'attesa-x': 'wait-x', 'avanti-y': 'go-y', 'attesa-y': 'wait-y', nord: 'north', est: 'east', sud: 'south', ovest: 'west', orario: 'hours' },
     note: 'le azioni che il Concilio ha scritto negli universi salvati restano: le legge solo il loro modulo',
   }),
   d({

@@ -1,5 +1,5 @@
 -- The proof of the Contract (T771, ADR-0417) for the vehicles and for «carried by»: a module asks, the kernel checks and does. A capsule
--- of the seed is made, read, asked and struck; two bare things carry one another and let go. No module of the seed calls these yet.
+-- of the seed is made, read, asked and struck; two bare things carry one another and let go. The seed only reads one (`world.vehicle`).
 local M = {}
 
 local function list(v) return type(v) == "table" or type(v) == "userdata" end
@@ -16,11 +16,11 @@ function M.probe()
 
   local capsule = world.spawn("vehicle.capsule", p.x + 3, p.y)
   local v = capsule and world.vehicle(capsule)
-  out["world.vehicle"] = nothing and v ~= nil and v.medium == "void" and type(v.speed) == "number" and list(v.aboard)
+  local read = nothing and v ~= nil and v.medium == "void" and type(v.speed) == "number" and list(v.aboard)
   -- A copy: what a module writes on it is its own.
   if v then v.speed = 99 end
   local again = capsule and world.vehicle(capsule)
-  out["world.vehicle_set"] = capsule ~= nil and world.vehicle_set(capsule, { power = 0.5, anchored = true }) == true and world.vehicle_set(capsule, "full ahead") == false and again ~= nil and again.speed ~= 99
+  out["world.vehicle_set"] = read and world.vehicle_set(capsule, { power = 0.5, anchored = true }) == true and world.vehicle_set(capsule, "full ahead") == false and again ~= nil and again.speed ~= 99
   local left = capsule and world.vehicle_damage(capsule, 10)
   out["world.vehicle_damage"] = type(left) == "number" and left < 100 and left >= 0 and world.vehicle_damage(capsule, "hard") == nil
   if capsule then ecs.destroy(capsule) end

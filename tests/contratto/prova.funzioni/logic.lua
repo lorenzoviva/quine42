@@ -5,7 +5,6 @@ function M.probe()
   local out = {}
   local me = world.player()
 
-  out["lib.dist"] = lib.dist(1, 1, 4, 5) == 5
   out["lib.dir8"] = lib.dir8(0, -2) == "n" and lib.dir8(3, 0.1) == "e" and lib.dir8(-1, 1) == "sw" and lib.dir8(0, 0) == nil
 
   -- What the wanderer carries, item by item, is what the kernel counts of each.

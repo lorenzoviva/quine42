@@ -145,6 +145,19 @@ function signal(): string {
   });
 }
 
+/** The post of a stop: the plate that is seen from the road, on both its faces what stops there; the table of the hours under it. */
+function stop(): string {
+  const s = new Street(24, 20, 60).note('The post on its foot, a plate high up, the table of the hours at the height of the eyes.');
+  s.box(8, 6, 0, 15, 13, 2, 'S').box(10, 8, 3, 13, 11, 55, 'I').box(10, 8, 56, 13, 11, 57, 'P');
+  s.box(1, 8, 40, 22, 11, 54, 'P').box(2, 7, 41, 21, 7, 53, 'F').box(2, 12, 41, 21, 12, 53, 'F');
+  s.note('On each face of the plate a body on its two wheels, no writing.');
+  for (const y of [7, 12]) s.box(5, y, 45, 18, y, 50, 'P').box(7, y, 48, 16, y, 49, 'F').box(6, y, 43, 8, y, 44, 'I').box(15, y, 43, 17, y, 44, 'I');
+  s.box(5, 7, 20, 18, 12, 34, 'I').box(6, 13, 21, 17, 13, 33, 'F');
+  s.note('Its rows, a column of hours beside each.');
+  for (const z of [31, 28, 25, 22]) s.box(7, 13, z, 11, 13, z, 'I').box(13, 13, z, 16, 13, z, 'P');
+  return s.paint('P', 'abc').text('The post of a stop of the main roads (T839): what stands there until the world has its own.', 'Palina della fermata', { S: { color: STONE, name: 'pietra' }, I: { color: IRON, name: 'ferro' }, F: { color: 'efe6cf', name: 'smalto chiaro' }, ...PAINTS });
+}
+
 function mouth(): string {
   const s = new Street(26, 26, 104).note('A tall post; a lantern of four panes on its top, seen from every street, with the sign of a stair that goes down.');
   s.box(8, 8, 0, 17, 17, 3, 'S').box(11, 11, 4, 14, 14, 79, 'I').box(10, 10, 40, 15, 15, 41, 'I');
@@ -166,6 +179,7 @@ const THINGS: Readonly<Record<string, { make: () => string; class: string; name:
   'street-signpost': { make: signpost, class: 'monument', name: 'Palo dei cartelli' },
   'street-signal': { make: signal, class: 'monument', name: 'Segnale di incrocio' },
   'street-mouth': { make: mouth, class: 'monument', name: 'Insegna della stazione sotto la strada' },
+  'street-stop': { make: stop, class: 'monument', name: 'Palina della fermata', seeds: 3 },
 };
 
 /** The programs of the street things and the seed's index with their entries. */

@@ -27,7 +27,7 @@ const LEAD = String.raw`(?:(?:l['’]|un['’])\s*|(?:la|il|lo|una|un|uno|le|i|g
 const IT_HEADS: Record<VehicleMedium, string> = {
   water: 'barca|barche|barchetta|barchette|barcone|barconi|barcaccia|chiatta|chiatte|chiattone|chiattoni|zattera|zattere|canoa|canoe|piroga|piroghe|kayak|gondola|gondole|battello|battelli|traghetto|traghetti|piroscafo|piroscafi|vaporetto|vaporetti|nave|navi|veliero|velieri|scialuppa|scialuppe|peschereccio|pescherecci|gozzo|gozzi|brigantino|brigantini|galeone|galeoni|caravella|caravelle|vascello|vascelli|goletta|golette|feluca|feluche|giunca|giunche|catamarano|catamarani|motoscafo|motoscafi|rimorchiatore|rimorchiatori|sandolo|sandoli|imbarcazione|imbarcazioni|natante|natanti|drakkar',
   // What rolls on its own wheels with an engine or pedals (T512: the «motorino» of `neapolis`): a rider in the saddle steers it.
-  land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|fuoristrada|rover|trattore|trattori|velocipede|velocipedi',
+  land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|fuoristrada|rover|trattore|trattori|velocipede|velocipedi|autobus|omnibus|corriera|filobus|pullman|torpedone|torpedoni',
   void: 'capsula|capsule|navetta|navette|astronave|astronavi',
   // What runs on the rails of the nets (T737): its track carries it and turns it.
   rail: String.raw`tram|tramvai|treno|treni|trenino|trenini|locomotiva|locomotive|locomotore|locomotori|vagone|vagoni|vagoncino|vagoncini|vaporiera|vaporiere|littorina|littorine|automotrice|automotrici|elettromotrice|elettromotrici|draisina|draisine|funicolare|funicolari|carrello\s+(?:da\s+miniera|minerario)|carrelli\s+(?:da\s+miniera|minerari)`,
@@ -36,7 +36,7 @@ const IT_HEADS: Record<VehicleMedium, string> = {
 /** The same in English (a model may slip into it), anywhere in the first words of a name: «Steam barge», «Old fishing boat». */
 const EN_WORDS: Record<VehicleMedium, string> = {
   water: 'boats?|barges?|rafts?|canoes?|kayaks?|gondolas?|ferry|ferries|steamboats?|steamers?|ships?|sailboats?|rowboats?|dinghy|dinghies|skiffs?|punts?|sloops?|schooners?|galleons?|brigs?|brigantines?|caravels?|longships?|catamarans?|tugboats?|lifeboats?|riverboats?|houseboats?|keelboats?',
-  land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?|rovers?|velocipedes?',
+  land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?|rovers?|velocipedes?|omnibus(?:es)?|(?:trolley)?bus(?:es)?',
   void: 'capsules?|shuttles?|spaceships?|starships?|landers?',
   rail: String.raw`trams?|tramcars?|streetcars?|trolleys?|trolley\s+cars?|trains?|locomotives?|railcars?|rail\s+cars?|railbus(?:es)?|handcars?|draisines?|minecarts?|mine\s+carts?|funiculars?|cable\s+cars?`,
 };
@@ -302,6 +302,8 @@ export interface SpotGround {
    * Absent, it does not park (a boat).
    */
   street?(col: number, row: number): 0 | 1 | 2;
+  /** How far a tile is from the middle of the nearest crossing of the roads (T839, tiles): by the road one rather parks out of its mouths (`CORNER`). Absent, there is none near. */
+  crossing?(col: number, row: number): number;
   /** The border of the place, where nothing parks but a hull goes out by (T833): it parks only where it could have come. Absent, not checked. */
   border?(col: number, row: number): boolean;
   /**
@@ -340,6 +342,12 @@ export const SPOT_MARGIN = 0.25;
 
 /** How wide a way what is parked leaves on one side of it, for its whole length (T833), in tiles: what another car or cart goes by on. */
 export const PASSAGE = 2.5;
+
+/**
+ * How far from the middle of a crossing one parks by the road (T839, tiles), or as far as there is room: nearer is where those who drive wait for it, and beside what is parked they would
+ * wait in the lane of who comes out of it.
+ */
+export const CORNER = 12;
 
 /** How much of a road may be left between what is parked and its kerb (tiles): by the kerb, not in the middle of the way. */
 const BY_KERB = 0.5;
@@ -416,7 +424,7 @@ function outWays(S: number, wide: number, free: (c: number, r: number) => boolea
  * Where in a place a vehicle comes in (T487, point 3): a middle where its whole box (`box`: across, along its bow, in tiles) stands on what
  * carries it, inside the place, the bow along a side of it, never on what is taken (T678: a lot, a door, the border, another vehicle); of
  * those, first the ones a wanderer boards from the ground (a tile of the hull within `BOARD_REACH` of one that is walked), then, for one that
- * parks (T678, `street`), the ones on the road along it and by its kerb, then the nearest to `near` (the tile the plan gave it), then the first
+ * parks (T678, `street`), the ones on the road along it and by its kerb, out of the mouths of its crossings first (T839, `CORNER`), then the nearest to `near` (the tile the plan gave it), then the first
  * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10). What parks never shuts
  * the street to another, and stands only where it could have come (T833, `parking`, `outWays`).
  * Undefined if nowhere: a barge in a place without water does not come into it. Deterministic, no random draw.
@@ -455,7 +463,13 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (out![c + r * S] && c + wide - 1 <= c1 && r + wide - 1 <= r1) return true;
     return false;
   };
-  type Candidate = { spot: VehicleSpot; boards: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
+  type Candidate = { spot: VehicleSpot; boards: boolean; corner: number; park: number; d: number; n: number; box: [number, number, number, number] };
+  /** How far by the road from the mouths of its crossings, as far as it matters; 0 off the road. */
+  const corner = (park: number, c0: number, c1: number, r0: number, r1: number): number => {
+    let near = g.crossing && park >= 2 ? CORNER : 0;
+    for (let r = r0; near && r <= r1; r++) for (let c = c0; c <= c1; c++) near = Math.min(near, Math.floor(g.crossing!(c, r)));
+    return near;
+  };
   const found: Candidate[] = [];
   for (const heading of [0, Math.PI / 2]) {
     const hx = (heading ? along : across) / 2 + SPOT_MARGIN, hy = (heading ? across : along) / 2 + SPOT_MARGIN;
@@ -477,11 +491,11 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
       const d = near ? Math.hypot(x - (near[0] + 0.5), y - (near[1] + 0.5)) : 0;
       const park = g.street ? parking(g, open, { x, y, heading }, across, along, [c0, c1, r0, r1]) : 0;
       if (park === undefined) continue;
-      found.push({ spot: { x, y, heading }, boards, park, d, n: found.length, box: [c0, c1, r0, r1] });
+      found.push({ spot: { x, y, heading }, boards, corner: corner(park, c0, c1, r0, r1), park, d, n: found.length, box: [c0, c1, r0, r1] });
     }
   }
   // Boarded from the ground, parked as it would be, the nearest, the first: the same order as before T678 where nothing parks.
-  found.sort((a, b) => Number(b.boards) - Number(a.boards) || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
+  found.sort((a, b) => Number(b.boards) - Number(a.boards) || b.corner - a.corner || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
   if (!g.way || !found.length) return found[0]?.spot;
   // The way (rule 10): the tiles one walks, each part of them still one part without the hull's tiles.
   const way = new Uint8Array(S * S);

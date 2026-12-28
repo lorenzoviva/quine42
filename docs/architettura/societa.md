@@ -146,6 +146,7 @@
   `sys.work`, il luogo è `job.chunk`, `placeDeposit`), `produce` consuma `con` e fa un pezzo al banco, `use` chiama l'`on_act`
   di una cosa con l'individuo come chi la usa (`world.act`, solo azioni senza effetti, entro 2,5 caselle). La via vede le forme dei
   modelli (`free`); chi è fermo a meno di tre caselle dalla meta è arrivato, chi è fermo lontano per otto secondi lascia il compito.
+- **Nessuno si ferma in mezzo a una strada** (T839, [ADR-0461](../adr/0461-chi-va-da-se-per-le-strade.md)): `Places.placeFor` dà come piazza, campo, lavoro all'aperto e giaciglio una casella fuori dalle strade delle ruote (`NpcHost.wheelsGo`: carreggiata, ciglio, binari in strada), finché nel luogo ce n'è una; chi ci cammina la attraversa come prima.
 - **Al coperto quando viene giù forte** (T813, [ADR-0455](../adr/0455-il-tempo-che-fa-e-un-modulo-del-seme.md)): `sys.work` legge `weather_now` di `sys.weather`; chi ora dovrebbe solo stare in piazza (`chat`, o `go` verso `square` per una `chat`: non chi ci porta qualcosa) va a casa e
   aspetta lì (`work.riparo`), e quando smette ricomincia la sua fase; chi lavora continua. Chi non ha un programma resta fuori: la sua giornata la decide `npc/walks.ts`. Che tempo fa
   sopra di loro la gente lo sa: `NpcHost.weatherAt`, una riga in `npc.reply` e `npc.dialogue` (→ [`fisica.md`](fisica.md#il-tempo-che-fa)).
