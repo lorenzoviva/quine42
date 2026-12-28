@@ -30,7 +30,7 @@ export type HullBox = readonly [number, number, number, number];
 
 /**
  * The numbers of who drives by itself: how often it looks (`look`, seconds) and how finely (`step`, tiles); how much it leaves before what it stops for (`room`) and beside what it goes by
- * (`beside`, `apart` for another hull, `wide` where it thinks of how two go by each other: a little more than it needs when it is there); how long it carries on in its mind the steps of who walks (`foresee`) and how much later it thinks they may be there (`late`), under what pace they
+ * (`beside`, `apart` for another hull, `wide` where it thinks of how two go by each other: more than it needs when it is there, as between two places it looks at a hull that turns comes nearer); how long it carries on in its mind the steps of who walks (`foresee`) and how much later it thinks they may be there (`late`), under what pace they
  * stand (`stands`, tiles a second); how long it stands behind something before it goes round it (`patience`), and how long one must mean to stay there to be gone round, not waited for (`stays`); how finely the places where two ways meet are looked for (`meet`), and up to what
  * angle two ways are one (`along`, radians), how near such a place one is in it (`near`) and how
  * long one is that nobody stops in the middle of (`across`, tiles: a crossing); how long who should go first may stay there without going (`yield`), how often after that one looks for a way out of
@@ -44,7 +44,7 @@ export const RIDE = {
   room: 0.8,
   beside: 0.04,
   apart: 0.08,
-  wide: 0.1,
+  wide: 0.14,
   foresee: 2,
   late: 0.6,
   stands: 0.15,
@@ -230,6 +230,8 @@ export interface RideAsk {
   stand: number;
   /** When this way may be taken, where that comes and goes (a light, a bridge that opens): so many seconds from when it is asked, for so many (`open`), every so many, before then too. */
   gate?: { from: number; open: number; every: number };
+  /** So many tiles of it, from its beginning, are over a crossing: it does not stop there for who stands past it, but where the way begins. */
+  across?: number;
   /** How long it stands behind something before it goes round it, and before the module hears of it (seconds). */
   patience: number;
   /** Where it stands at the end its doors are open: people get on and off. */
@@ -549,7 +551,6 @@ export class WheelRides {
       way.course = course;
       way.rails = this.world.rails(r.id, course);
       if (!k) Object.assign(r, { s: 0, look: -Infinity });
-      // One that has just come in, where who is there already could not go by it any more, was put in a bad place.
       if (r.fresh && [...this.rides.values()].some((o) => o !== r && this.faces(r, o))) (r.ways = []), this.say(r, 'net:left', { why: 'taken' });
       return;
     }
@@ -560,7 +561,7 @@ export class WheelRides {
   /** It has waited for long, and there is no way round: its module hears of it, and it goes on waiting. */
   private hold(r: Ride): void {
     r.held = 0;
-    this.say(r, 'net:held', { ...(r.by !== undefined ? { by: r.by } : {}), still: Math.round(r.still) });
+    this.say(r, 'net:held', { ...(r.by !== undefined ? { by: r.by } : {}), still: Math.round(r.still), ...(this.ringOf(r) ? { tied: true } : {}) });
   }
 
   // --- Along them ------------------------------------------------------------------------------------------------------------------------
@@ -581,6 +582,8 @@ export class WheelRides {
     // Not before its hour (a red light, a stop).
     // Held a hair past where it begins, it is still before what the light is for.
     if (!c || ((r.s === 0 || (way.gate !== undefined && r.v < 0.05 && r.s < RIDE.room)) && opensIn(way, now) > 0)) return this.stand(r, got);
+    // One just put there goes once the whole of what it was given is known: where it could not get by who is there already it was put in a bad place.
+    if (r.fresh && r.ways.some((w) => !w.course)) return this.stand(r, got);
     if (now >= r.look || r.look - now > 2 * RIDE.look) this.lookAhead(r, got, now);
     if (r.back !== undefined) return this.backs(r, got, c, dt);
     if (now < (r.stay ?? 0)) return this.stand(r, got);
@@ -667,7 +670,7 @@ export class WheelRides {
     const rest = this.rest(r, got);
     const queue = !!o && !this.stays(o) && Math.abs(turnBetween(got.pose.heading, this.here.get(o.id)?.pose.heading ?? 0)) < RIDE.along;
     if (r.why !== 'there' || queue || lineLength(rest) < 1) return this.hold(r);
-    r.round = { ask: { ...r.ways[0].ask, line: rest, start: false }, from: 0, rails: [], ...(r.ways[0].told ? { told: true as const } : {}) };
+    r.round = { ask: { ...r.ways[0].ask, line: rest, start: false, across: 0 }, from: 0, rails: [], ...(r.ways[0].told ? { told: true as const } : {}) };
   }
 
   /** What is left of the middle of the road on the way a rider is on, to be gone another way; nothing of a turn, which half done is not begun again. */
@@ -731,25 +734,31 @@ export class WheelRides {
   private goesBack(r: Ride, { tiles, past }: { tiles: number; past: boolean }): void {
     if (past) {
       // Along it again as it was done, not to be begun anew.
-      r.ways.unshift({ ask: { ...r.ways[0].ask, near: 0, service: false, turn: true }, again: true, from: 0, course: r.trail, rails: this.world.rails(r.id, r.trail!) });
+      r.ways.unshift({ ask: { ...r.ways[0].ask, near: 0, service: false, turn: true, across: 0 }, again: true, from: 0, course: r.trail, rails: this.world.rails(r.id, r.trail!) });
       (r.s += r.trail!.len), (r.trail = undefined);
     }
     (r.back = Math.max(0, r.s - tiles)), (r.round = undefined);
   }
 
+  /** Riders that stand and wait one for another in a ring, this one the first of them: undefined where it waits for somebody else. */
+  private ringOf(r: Ride): Ride[] | undefined {
+    const ring = [r];
+    for (let x = r; ; ) {
+      const o = x.by !== undefined ? this.rides.get(x.by) : undefined;
+      if (!o || o.v > 0.05 || ring.length > 8) return undefined;
+      if (o === r) return ring;
+      if (ring.includes(o)) return undefined;
+      ring.push((x = o));
+    }
+  }
+
   /**
-   * Riders that wait one for another in a ring, this one among them (each could go by the next, if that one could go): the one that has the least far to go back to be in no way of who waits for it
+   * Of riders that wait one for another in a ring, this one among them (each could go by the next, if that one could go), the one that has the least far to go back to be in no way of who waits for it
    * does, and then that goes first. Whether that is this one.
    */
   private unties(r: Ride): boolean {
-    const ring = [r], now = this.world.now();
-    for (let x = r; ; ) {
-      const o = x.by !== undefined ? this.rides.get(x.by) : undefined;
-      if (!o || o.v > 0.05 || o.back !== undefined || o.round || ring.length > 8) return false;
-      if (o === r) break;
-      if (ring.includes(o)) return false;
-      ring.push((x = o));
-    }
+    const ring = this.ringOf(r), now = this.world.now();
+    if (!ring || ring.some((x) => x.back !== undefined || x.round)) return false;
     let best: { x: Ride; before: Ride; room: { tiles: number; past: boolean } } | undefined;
     ring.forEach((x, k) => {
       const before = ring[(k + ring.length - 1) % ring.length], room = x.open || !x.ways.length || (x.shutBehind ?? 0) > now ? undefined : this.roomBack(x, before, true);
@@ -770,7 +779,7 @@ export class WheelRides {
     const size = (x: Rolling) => x.roller.width * x.roller.length;
     if ((r.firm ?? 0) > now) return false;
     if (o.by === r.id && (o.firm ?? 0) <= now && lineLength(this.rest(o, b)) >= 1 && (size(b) < size(a) - 1e-6 || (size(b) < size(a) + 1e-6 && o.id < r.id))) return false;
-    r.round = { ask: { ...r.ways[0].ask, line, start: false }, from: 0, rails: [], past: o.id, ...(r.ways[0].told ? { told: true as const } : {}) };
+    r.round = { ask: { ...r.ways[0].ask, line, start: false, across: 0 }, from: 0, rails: [], past: o.id, ...(r.ways[0].told ? { told: true as const } : {}) };
     return true;
   }
 
@@ -797,6 +806,11 @@ export class WheelRides {
       if (on) return whole(on);
     }
     return undefined;
+  }
+
+  /** Whether a rider stands and will not go on in a moment: held for a while, before its hour, at the end of what it was given. */
+  private stands(o: Ride): boolean {
+    return o.v < 0.05 && (o.still > RIDE.yield || !!o.open || !o.ways.length || (o.s === 0 && opensIn(o.ways[0], this.world.now()) > RIDE.yield));
   }
 
   /** Whether a rider stands where it is because it means to, for longer than one waits behind it: at a stop with its doors open, long before its hour, with no way ahead. */
@@ -853,6 +867,8 @@ export class WheelRides {
     // Whose way it meets near enough to matter: over a crossing it looks as far as the other side.
     const meets = [...this.rides.values()].flatMap((o) => ((v) => (v && o !== r ? (this.meets(r, got, o, v.box, need) ?? []) : []))(this.here.get(o.id)));
     for (const m of meets) if (m.from > RIDE.near && m.from <= need + 0.5 && m.to - m.from < RIDE.across) need = Math.max(need, m.to + RIDE.room);
+    const box = this.crossingAhead(r);
+    if (box && box[0] <= need + 0.5) need = Math.max(need, box[1] + RIDE.room + 0.5);
     const reach = need + long + 2, near = (p: { x: number; y: number }, more: number) => Math.abs(p.x - got.pose.x) < reach + more && Math.abs(p.y - got.pose.y) < reach + more;
     const walkers = this.walkers.filter((w) => near(w, 6)), drivers = this.drivers.filter((v) => near(v.pose, 12));
     const riders = [...this.rides.values()].flatMap((ride) => ((v) => (v && ride !== r && near(v.pose, 24) ? [{ ride, ...v }] : []))(this.here.get(ride.id)));
@@ -895,15 +911,30 @@ export class WheelRides {
         break;
       }
     // Where its way meets another's one of the two waits; and nobody goes where they could not go out again, across everybody's way.
-    const free = gap, before = who;
+    const free = gap, before = who, stood = before !== undefined ? this.rides.get(before) : undefined;
     for (const m of meets) {
       if (m.stop !== undefined) stops(m.stop, 'meets', m.o.id);
       if (free < m.to && before !== m.o.id && m.from > RIDE.near && m.to - m.from < RIDE.across) stops(m.from - RIDE.room / 2, 'there', before);
+      // Nor into a crossing, to wait in the middle of it for one who comes through a narrow road past it, or who does not move.
+      if (box && m.stop !== undefined && m.stop > box[0] && m.stop < box[1] && (m.to > box[1] || this.stands(m.o))) stops(box[0], 'meets', m.o.id);
     }
+    if (box && stood && this.stands(stood) && free > box[0] && free < box[1]) stops(box[0], 'there', before);
     // Before the rails, unless it gets off them on the other side before anybody comes.
     const on = r.ways.reduce((n, w) => n + (w.course?.len ?? 0), -r.s);
     if (crosses && (Math.min(gap, on) < rail[1] || this.trainComes(r, got, rail))) stops(rail[0] - RIDE.room / 2, 'rails', gap < rail[1] ? who : undefined);
     (r.gap = gap), (r.by = who), (r.why = why);
+  }
+
+  /** The next crossing on its way that it is not in yet (`across`): from, to, tiles from where it is. */
+  private crossingAhead(r: Ride): readonly [number, number] | undefined {
+    let from = -r.s;
+    for (const w of r.ways) {
+      if (!w.course) return undefined;
+      // Held a hair past where it begins it is not in it.
+      if (w.ask.across && (from >= 0 || (r.v < 0.05 && from > -RIDE.room))) return [Math.max(0, from), from + w.ask.across];
+      from += w.course.len;
+    }
+    return undefined;
   }
 
   /** The next rails of a line on its way (from, to, tiles from where it is; from is negative once it is on them). */

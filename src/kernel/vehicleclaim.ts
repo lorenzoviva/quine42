@@ -302,6 +302,8 @@ export interface SpotGround {
    * Absent, it does not park (a boat).
    */
   street?(col: number, row: number): 0 | 1 | 2;
+  /** How far a tile is from the middle of the nearest crossing of the roads (T839, tiles): by the road one rather parks out of its mouths (`CORNER`). Absent, there is none near. */
+  crossing?(col: number, row: number): number;
   /** The border of the place, where nothing parks but a hull goes out by (T833): it parks only where it could have come. Absent, not checked. */
   border?(col: number, row: number): boolean;
   /**
@@ -340,6 +342,12 @@ export const SPOT_MARGIN = 0.25;
 
 /** How wide a way what is parked leaves on one side of it, for its whole length (T833), in tiles: what another car or cart goes by on. */
 export const PASSAGE = 2.5;
+
+/**
+ * How far from the middle of a crossing one parks by the road, where there is room farther on (T839, tiles): nearer is where those who drive wait for it, and beside what is parked they
+ * would wait in the lane of who comes out of it.
+ */
+export const CORNER = 12;
 
 /** How much of a road may be left between what is parked and its kerb (tiles): by the kerb, not in the middle of the way. */
 const BY_KERB = 0.5;
@@ -416,7 +424,7 @@ function outWays(S: number, wide: number, free: (c: number, r: number) => boolea
  * Where in a place a vehicle comes in (T487, point 3): a middle where its whole box (`box`: across, along its bow, in tiles) stands on what
  * carries it, inside the place, the bow along a side of it, never on what is taken (T678: a lot, a door, the border, another vehicle); of
  * those, first the ones a wanderer boards from the ground (a tile of the hull within `BOARD_REACH` of one that is walked), then, for one that
- * parks (T678, `street`), the ones on the road along it and by its kerb, then the nearest to `near` (the tile the plan gave it), then the first
+ * parks (T678, `street`), the ones on the road along it and by its kerb, out of the mouths of its crossings first (T839, `CORNER`), then the nearest to `near` (the tile the plan gave it), then the first
  * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10). What parks never shuts
  * the street to another, and stands only where it could have come (T833, `parking`, `outWays`).
  * Undefined if nowhere: a barge in a place without water does not come into it. Deterministic, no random draw.
@@ -455,7 +463,13 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (out![c + r * S] && c + wide - 1 <= c1 && r + wide - 1 <= r1) return true;
     return false;
   };
-  type Candidate = { spot: VehicleSpot; boards: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
+  type Candidate = { spot: VehicleSpot; boards: boolean; clear: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
+  // By the road and out of the mouths of its crossings.
+  const clear = (park: number, c0: number, c1: number, r0: number, r1: number): boolean => {
+    if (!g.crossing || park < 2) return false;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (g.crossing(c, r) < CORNER) return false;
+    return true;
+  };
   const found: Candidate[] = [];
   for (const heading of [0, Math.PI / 2]) {
     const hx = (heading ? along : across) / 2 + SPOT_MARGIN, hy = (heading ? across : along) / 2 + SPOT_MARGIN;
@@ -477,11 +491,11 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
       const d = near ? Math.hypot(x - (near[0] + 0.5), y - (near[1] + 0.5)) : 0;
       const park = g.street ? parking(g, open, { x, y, heading }, across, along, [c0, c1, r0, r1]) : 0;
       if (park === undefined) continue;
-      found.push({ spot: { x, y, heading }, boards, park, d, n: found.length, box: [c0, c1, r0, r1] });
+      found.push({ spot: { x, y, heading }, boards, clear: clear(park, c0, c1, r0, r1), park, d, n: found.length, box: [c0, c1, r0, r1] });
     }
   }
   // Boarded from the ground, parked as it would be, the nearest, the first: the same order as before T678 where nothing parks.
-  found.sort((a, b) => Number(b.boards) - Number(a.boards) || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
+  found.sort((a, b) => Number(b.boards) - Number(a.boards) || Number(b.clear) - Number(a.clear) || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
   if (!g.way || !found.length) return found[0]?.spot;
   // The way (rule 10): the tiles one walks, each part of them still one part without the hull's tiles.
   const way = new Uint8Array(S * S);

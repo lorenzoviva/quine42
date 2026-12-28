@@ -84,6 +84,15 @@ describe('la traiettoria di un tratto', () => {
     expect(made(courseAlong(asked(CAR, lineStart(line, 1)!, line, [{ x: 0, y: 0, w: 1, h: 8 }])))).toBeUndefined();
   });
 
+  it('un autobus passa un palo e torna nella sua corsia prima della fermata', () => {
+    // Four tiles of road and one of verge a side, with the post of a crossing on it: eight tiles past it there is the stop, where it leaves the other lane to who comes.
+    const post: Solid = { x: 0, y: 2.27, w: 0.5, h: 0.5 }, line: Point[] = [[-20, 0], [12.7, 0]];
+    const c = made(courseAlong({ ...asked(BUS, lineStart(line, 1.5)!, line, [post], 1.5, SLOW), road: clearIn(boxOf(BUS), [post], (_x, y) => Math.abs(y) < 3) }))!;
+    sound(c, BUS, [post], SLOW);
+    expect(Math.min(...Array.from({ length: c.most.length }, (_, i) => c.at[3 * i + 1]))).toBeLessThan(0.6);
+    expect(courseEnd(c).y).toBeGreaterThan(1.2);
+  });
+
   it('torna indietro in tre manovre dove una non basta, e in una dove c’è posto', () => {
     const line: Point[] = [[-20, 0], [-6, 0]], c = made(courseAbout(asked(CAR, lineStart(line, 1)!, line)))!;
     sound(c, CAR, []);
@@ -315,8 +324,36 @@ describe('chi va da sé', () => {
     w.run(24, (r) => ((p) => p.x < 100 && (left = Math.min(left, p.y)))(r.at.get(2)!.pose));
     expect(w.at.get(2)!.pose.x).toBeLessThan(w.at.get(1)!.pose.x - CAR.length);
     expect(left).toBeGreaterThan(0.6);
+    // It says it waits, not that they wait for each other.
+    expect(w.of(2, 'net:held').length).toBeGreaterThan(0);
+    expect(w.of(2, 'net:held').some((h) => h.tied)).toBe(false);
     w.run(20);
     expect(w.at.get(1)!.pose.x).toBeCloseTo(30, 0);
+  });
+
+  it('non entra in un incrocio da cui non uscirebbe: aspetta dove comincia', () => {
+    for (const across of [0, 14]) {
+      const w = new Roads();
+      // Past the crossing one stands at its light, its tail a little out of it.
+      w.add(2, [[8, 0], [40, 0]], { wait: 14 });
+      w.add(1, [[-24, 0], [-7, 0]]);
+      w.add(1, [[-7, 0], [40, 0]], { after: true, start: false, across });
+      w.run(12);
+      const x = w.at.get(1)!.pose.x;
+      if (across) expect(x).toBeCloseTo(-7, 0);
+      else expect(x).toBeGreaterThan(1);
+      w.run(20);
+      expect(w.at.get(1)!.pose.x).toBeGreaterThan(20);
+    }
+    // Who goes on before it is no reason to wait.
+    const w = new Roads();
+    w.add(2, [[-7, 0], [40, 0]]);
+    w.add(1, [[-24, 0], [-7, 0]]);
+    w.add(1, [[-7, 0], [40, 0]], { after: true, start: false, across: 14 });
+    let stood = 0;
+    w.run(9, (r) => (stood += r.t > 4 && r.at.get(1)!.speed < 0.1 ? 1 : 0));
+    expect(stood).toBe(0);
+    expect(w.at.get(1)!.pose.x).toBeGreaterThan(5);
   });
 
   it('due che si incrociano dove c’è posto per uno: uno aspetta, passano tutti e due', () => {
@@ -358,6 +395,42 @@ describe('chi va da sé', () => {
     expect(back).toBeLessThan(-3);
     expect(w.at.get(2)!.pose.x).toBeCloseTo(-26, 0);
     expect(v.pose.x).toBeCloseTo(28, 0);
+  });
+
+  it('chi arriva aspetta di sapere tutta la sua via, e non arriva dove l’altro non passerebbe più', () => {
+    const narrow = () => {
+      const w = new Roads((x, y) => Math.abs(y) < 2 && Math.abs(x) < 40);
+      w.solids = [{ x: 4, y: 1.8, w: 14, h: 1.6 }];
+      w.add(1, [[-22, 0], [28, 0]]);
+      w.run(6);
+      expect(w.at.get(1)!.pose.x).toBeGreaterThan(-3);
+      return w;
+    };
+    // By the first of its ways alone it would go; with the next, into the narrow place somebody is coming through, it is not put there at all.
+    const w = narrow(), at = lineStart([[20, 0], [15, 0]], 1)!;
+    w.add(2, [[20, 0], [15, 0]]);
+    w.add(2, [[15, 0], [-26, 0]], { after: true, start: false });
+    w.run(1);
+    expect(w.of(2, 'net:left')).toMatchObject([{ why: 'taken' }]);
+    expect(w.at.get(2)!.pose).toMatchObject({ x: expect.closeTo(at.x, 3), y: expect.closeTo(at.y, 3) });
+    const u = narrow();
+    u.add(2, [[20, 0], [15, 0]]);
+    u.run(6);
+    expect(u.of(2, 'net:left')).toHaveLength(0);
+    expect(u.at.get(2)!.pose.x).toBeCloseTo(15, 0);
+  });
+
+  it('due che si aspettano a vicenda lo dicono, chi sta dietro a loro no', () => {
+    const w = new Roads((x, y) => Math.abs(y) < 1.2 && Math.abs(x) < 40), at = (id: Id, x: number, heading: number) => w.at.set(id, { spec: SPEC, roller: rollerOf(CAR), box: boxOf(CAR), pose: { x, y: 0, heading }, speed: 0 });
+    // In a lane of one, each with nothing behind it that it has done.
+    at(1, -6, Math.PI / 2), at(2, 6, -Math.PI / 2), at(3, -16, Math.PI / 2);
+    w.add(1, [[-6, 0], [30, 0]], { start: false, lane: 0 });
+    w.add(2, [[6, 0], [-30, 0]], { start: false, lane: 0 });
+    w.add(3, [[-16, 0], [30, 0]], { start: false, lane: 0 });
+    w.run(16);
+    for (const [id, by] of [[1, 2], [2, 1]]) expect(w.of(id, 'net:held').at(-1), String(id)).toMatchObject({ by, tied: true });
+    expect(w.of(3, 'net:held').at(-1)).toMatchObject({ by: 1 });
+    expect(w.of(3, 'net:held').some((h) => h.tied)).toBe(false);
   });
 
   it('due faccia a faccia dove nessuno ha dove tornare: il più stretto si fa da parte fra ciò che sta lungo la strada', () => {
@@ -481,7 +554,7 @@ describe('due che si incrociano, passo per passo', () => {
 describe('ciò che chiede un modulo si legge senza fidarsi', () => {
   it('le opzioni: solo quelle, entro i tetti', () => {
     expect(readWheelOptions(undefined)).toEqual({ speed: 6, lane: 0, after: false, turn: false, start: false, near: 0, wait: 0, stand: 0, service: false });
-    expect(readWheelOptions({ speed: 3, lane: -1, after: true, near: 8, wait: 20, stand: 9, patience: 4, service: true, driver: 7, gate: { from: 5, open: 14, every: 38 } })).toMatchObject({ speed: 3, lane: -1, driver: 7, gate: { from: 5, open: 14, every: 38 } });
+    expect(readWheelOptions({ speed: 3, lane: -1, after: true, near: 8, wait: 20, stand: 9, patience: 4, service: true, driver: 7, across: 12, gate: { from: 5, open: 14, every: 38 } })).toMatchObject({ speed: 3, lane: -1, driver: 7, across: 12, gate: { from: 5, open: 14, every: 38 } });
     for (const bad of [{ speed: 0 }, { speed: NaN }, { speed: 13 }, { lane: 4 }, { near: 25 }, { near: -1 }, { wait: 901 }, { stand: -1 }, { gate: 4 }, { gate: { from: 1, open: 2 } }, { gate: { from: 1, open: 0, every: 9 } }, { gate: { from: 1, open: 3, every: 0 } }, { gate: { from: NaN, open: 3, every: 9 } }, { gate: { from: 1, open: 3, every: 9, more: 1 } }, { patience: 0 }, { patience: 61 }, { turn: 1 }, { driver: 1.5 }, { strada: 1 }, [], 'x', 3]) expect(readWheelOptions(bad), JSON.stringify(bad)).toBeUndefined();
   });
   it('la via: punti finiti, pochi, non troppo lunga; come tabella di Lua o come elenco', () => {

@@ -18,7 +18,9 @@ window.T839 = (() => {
       log.most = Math.max(log.most, ids.length);
       const boxes = [];
       for (const id of ids) {
-        const p = k.ecs.get(id, 'pos'), near = Math.hypot(p.x - x, p.y - y) < r, s = K.wheels.seen(id);
+        const p = k.ecs.get(id, 'pos'), s = K.wheels.seen(id);
+        if (!p || !s) continue;
+        const near = Math.hypot(p.x - x, p.y - y) < r;
         if (!s.open) log.longest = Math.max(log.longest, s.still);
         if (near && !inside.has(id)) { inside.add(id); log.through++; const n = k.nameOf(id); log.kinds[n] = (log.kinds[n] ?? 0) + 1; }
         const h = K.rolling(id);

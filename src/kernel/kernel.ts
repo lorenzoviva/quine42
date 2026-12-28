@@ -21804,7 +21804,7 @@ export class Kernel {
    * Where a vehicle parks in a place laid out (T678, `SpotGround`): never on another vehicle's box nor on a solid thing of the place; on land
    * never on a lot (its floor, its walls, its doors and the doorway before them), the lot of a block, the border where the gates open, and on the
    * road of its street along it by the kerb (the sidewalk where the street has no road), leaving the way of the place (its network) joined as
-   * it was and room for another vehicle to go by (T833). On the water what carries it is water already.
+   * it was and room for another vehicle to go by (T833), rather out of the mouths of the crossings (T839). On the water what carries it is water already.
    */
   private parkingGround(ch: Chunk, spec: VehicleSpec, code: (c: number, r: number) => string): Partial<SpotGround> {
     const S = this.config.chunkSize;
@@ -21848,8 +21848,10 @@ export class Kernel {
     const reach = ch.network?.reach;
     const walks = (c: number, r: number) => crossingOf(this.palette[code(c, r)]) === 'walk';
     const border = (c: number, r: number) => c === 0 || r === 0 || c === S - 1 || r === S - 1;
+    const crossings = (this.placeRoadsOf(ch)?.nodes ?? []).filter((n) => n.ways > 2).map((n) => n.key.split(',').map((v, i) => Number(v) * S - (i ? y0 : x0)));
     return {
       taken: (c, r) => taken.has(c + r * S) || border(c, r),
+      crossing: (c, r) => Math.min(Infinity, ...crossings.map(([x, y]) => Math.hypot(Math.max(x - c - 1, 0, c - x), Math.max(y - r - 1, 0, r - y)))),
       border: (c, r) => border(c, r) && !taken.has(c + r * S),
       street: (c, r) => {
         const k = code(c, r);

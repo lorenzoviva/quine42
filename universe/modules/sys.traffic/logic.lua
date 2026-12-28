@@ -10,12 +10,15 @@
 -- What each is doing is in its component `on_road` (rule 4). A vehicle made here is gone when the world opens again, and others come.
 local M = {}
 
-local AHEAD = 8 -- how many tiles before the end of its way who drives looks where to go on
+local AHEAD = 16 -- how many tiles before the end of its way who drives looks where to go on: early enough for who comes the other way to know
+local FAR, POINTS = 48, 32 -- how much road at most who drives has before them, through what only bends (tiles, points of its middle): past that they look again as they go
 local SHORT = 0.3 -- how far before a crossing one stops
 local BEHIND = 16 -- how much of the road behind it one that comes about where it stands may use
 local TRIES = 4 -- how many places are looked at for one to come in, in a round
+local KERB = 0.1 -- how far from the kerb what is narrow keeps, as wide as its kind is
 local OFF = 3 -- for how long who stands about in the road walks off it, in seconds
 local SOON = 12 -- how long before its hour, at the most, the line comes in: it would stand in everybody's way
+local LATE = 20 -- by how much it may be late, where nobody could come in before
 local WARD_REACH = 16 -- how far from the node of a ward the stops around it are looked for
 local AGAIN, LINE_AGAIN = 3, 8 -- how long after one did not come in another is tried, in seconds
 local ENOUGH = 45 -- how long one stands behind something before it is no way for today
@@ -134,11 +137,11 @@ end
 
 -- --- The roads ---------------------------------------------------------------------------------------------------------------------
 
--- How far to the right of the middle of a road something so wide keeps: in the middle of its half of the carriageway, or of that and the verge beside it. Nil where it
--- would not pass by who comes the other way, or where trains run along it.
+-- How far to the right of the middle of a road something so wide keeps: in the middle of its half of the carriageway, or of that and the verge beside it; what is narrow
+-- nearer to the kerb, so what is wide goes by. Nil where it would not pass by who comes the other way, or where trains run along it.
 local function lane(road, wide)
   if road.served then return nil end
-  if wide <= road.half then return road.half / 2 end
+  if wide <= road.half then return math.max(road.half / 2, road.half - wide / 2 - KERB) end
   if wide <= road.verge then return road.verge / 2 end
   return nil
 end
@@ -210,38 +213,44 @@ end
 
 -- The way of a vehicle along a road, from one of its ends or from a point of it on, through what only bends, to where who drives has to do something: before a
 -- crossing (`node`), at a stop of the line (`stop`), where the road ends for it and it comes about (`turn`), or stands as the line does where it ends (`last`), where the
--- world is not here yet (`edge`).
+-- world is not here yet, or there is more road than one looks along (`edge`).
 local function way_on(v, road, key, start)
   local out, seen = nil, {}
-  for _ = 1, 8 do
+  while true do
     local far = other_end(road, key)
-    local p = points(road, key)
-    if start then p = from(p, (along(p, start.x, start.y))) end
+    local all = points(road, key)
+    local p = start and from(all, (along(all, start.x, start.y))) or all
     seen[road.id] = true
-    if #p < 2 then return nil end
-    if v.role == "line" then
-      local at, stop = stop_on(p, start and 1 or 0)
-      if at and stop ~= v.left then
-        p = upto(p, at)
-        if out then for i = 2, #p do out[#out + 1] = p[i] end else out = p end
-        return { points = out, kind = "stop", stop = stop, road = road.id, key = key, node = far }
+    -- Who starts at the very end of a stretch goes on with the next.
+    if #p >= 2 then
+      if v.role == "line" then
+        local at, stop = stop_on(p, start and 1 or 0)
+        if at and stop ~= v.left then
+          p = upto(p, at)
+          if out then for i = 2, #p do out[#out + 1] = p[i] end else out = p end
+          return { points = out, kind = "stop", stop = stop, road = road.id, key = key, node = far }
+        end
       end
+      if out then for i = 2, #p do out[#out + 1] = p[i] end else out = p end
     end
-    if out then for i = 2, #p do out[#out + 1] = p[i] end else out = p end
     start = nil
     local others, open = arms(far, road.id), {}
     for _, r in ipairs(others) do
       if lane(r, v.wide) then open[#open + 1] = r end
     end
     local on = far.here and #others == 1 and open[1] or nil
-    if on and on.laid and not seen[on.id] then
+    local more = on and on.laid and not seen[on.id]
+    if more and not (out and (#out > POINTS or length(out) > FAR)) then
       key, road = far.key, on
+    elseif not out then
+      return nil
     else
       local kind = "node"
       if not far.here then kind = "edge"
       elseif #others == 0 then kind = far.ways == 1 and "turn" or "edge"
       elseif #open == 0 then kind = "turn"
-      elseif v.role == "line" and not goes_on(far, out[#out - 1], v.net, others, v.wide) then kind = "turn"
+      elseif more then kind = "edge"
+      elseif v.role == "line" and not goes_on(far, all[#all - 1], v.net, others, v.wide) then kind = "turn"
       elseif on and not on.laid then kind = "edge" end
       if kind == "turn" and v.role == "line" then kind = "last" end
       local back, long = 0, length(out)
@@ -250,7 +259,7 @@ local function way_on(v, road, key, start)
       elseif kind == "last" then
         -- Before what it may not go through (a road the line does not take), or at the very end.
         back = #others > 0 and short_of(others, v.long) or SHORT + v.long / 2
-      elseif kind == "edge" then
+      elseif kind == "edge" and not more then
         -- What crosses there may be rails.
         back = widest(others, road.wide) + v.long / 2
       end
@@ -258,7 +267,6 @@ local function way_on(v, road, key, start)
       return { points = back > 0 and upto(out, long - back) or out, kind = kind, road = road.id, key = key, node = far }
     end
   end
-  return nil
 end
 
 -- --- Who is where ------------------------------------------------------------------------------------------------------------------
@@ -323,7 +331,8 @@ local function give(id, v, way, o)
     wait = o.wait or 0,
     stand = o.stand or 0,
     gate = o.gate,
-    near = (turns or way.kind == "last") and 0 or AHEAD,
+    across = o.across,
+    near = o.near or (turns or way.kind == "last") and 0 or AHEAD,
     turn = turns,
     service = way.kind == "stop" or way.kind == "last",
     start = o.start or false,
@@ -378,10 +387,11 @@ local function cross(id, v, after, o)
   end
   local way = on and way_on(v, on, v.node.key)
   if not way then return false end
-  -- From where the way it has ends, through the crossing.
+  -- From where the way it has ends, through the crossing: it is out of it past the widest road there, all of it.
   table.insert(way.points, 1, v.last)
   v.left = nil
-  return give(id, v, way, { after = after, wait = o and o.wait, stand = o and o.stand, gate = lights(v.node, v.came), lane = math.min(v.lane, lane(on, v.wide)) })
+  local across = lib.dist(v.last.x, v.last.y, v.node.x, v.node.y) + widest(others, 0) + v.long / 2
+  return give(id, v, way, { after = after, wait = o and o.wait, stand = o and o.stand, gate = lights(v.node, v.came), across = across, lane = math.min(v.lane, lane(on, v.wide)) })
 end
 
 -- The same from a point of a road where it already stands before the crossing, or a step from there; false where it is farther.
@@ -422,7 +432,9 @@ local function past_stop(id, v, after)
   local n, road = numbers().line, road_at(v)
   if not road then return false end
   v.left, v.way = v.stop, heading(v.came, v.last)
-  local due = lib.line.due(v.last.x, v.last.y, v.way, time, n)
+  -- The hour written on its post, which may stand in the ward beside: the main roads run between two.
+  local x, y = v.stop:match("^(-?%d+),(-?%d+)$")
+  local due = lib.line.due(tonumber(x), tonumber(y), v.way, time, n)
   local o = { after = after, stand = n.stand, wait = due <= n.hold and due or 0 }
   local way = way_on(v, road, v.key, v.last)
   -- Where the line ends the stop before is its last.
@@ -451,15 +463,25 @@ local function gives_up(id, v)
   ecs.set(id, "on_road", v)
 end
 
+-- After the way it has, by how that ends: false where there is none.
+local function next_way(id, v)
+  return (v.kind == "stop" and past_stop or v.kind == "edge" and past_edge or cross)(id, v, true)
+end
+
 -- --- Who comes in ------------------------------------------------------------------------------------------------------------------
 
+-- A vehicle just made on a way, with somebody at its controls; where that is short with the next at once, so nobody comes in where they could not go on.
 local function make(ride, v, way, wait)
   local at = way.points[1]
   local id = world.spawn(ride.id, at.x, at.y)
   if not id then return false end
   v.driver = world.spawn("road.driver", at.x, at.y)
   if v.driver then ecs.set(v.driver, "drives", { on = id }) end
-  if give(id, v, way, { start = true, driver = v.driver, wait = wait }) then return true end
+  local soon = way.kind ~= "turn" and way.kind ~= "last" and length(way.points) <= AHEAD
+  if give(id, v, way, { start = true, driver = v.driver, wait = wait, near = soon and 0 or nil }) then
+    if soon then next_way(id, v) end
+    return true
+  end
   remove(id, v.driver)
   return false
 end
@@ -513,11 +535,11 @@ local function bring(w, all, roads, rides, n)
   return false
 end
 
--- Along the main road from a node by `road` and on: the first places of it nobody sees. Of each the road it is on, the end it comes in by toward the node, the point, how far
--- it is from the node, how many crossings are between.
-local function places_along(node, road, wide, long, all, unseen)
+-- Along the main road from a node by `road` and on: the first places of it nobody sees, near enough to somebody to stay. Of each the road it is on, the end it comes in by toward
+-- the node, the point, how far it is from the node, how many crossings are between.
+local function places_along(node, road, wide, long, all, n)
   local at, by, done, crossings, out = node, road, 0, 0, {}
-  for _ = 1, 8 do
+  for _ = 1, 24 do
     if not by or not by.laid or not lane(by, wide) then break end
     local p = points(by, at.key)
     local far = other_end(by, at.key)
@@ -525,7 +547,8 @@ local function places_along(node, road, wide, long, all, unseen)
     for d = short_of(arms(at, by.id), long) + 1, length(p) - by.wide - 2, 2 do
       local h = upto(p, d)
       local e = h[#h]
-      if away(e.x, e.y, all) >= unseen then
+      local off = away(e.x, e.y, all)
+      if off >= n.unseen and off < n.near - 4 then
         out[#out + 1] = { road = by, key = far.key, at = { x = e.x, y = e.y }, far = done + d, crossings = crossings }
         if #out == TRIES then return out end
       end
@@ -556,10 +579,12 @@ local function bring_line(all, roads, ride, n, others)
             local ends = right < 0
             local way = ends and heading(p[2], p[1]) or heading(p[1], p[2])
             if lane(road, wide) and abs(right) > 1 and abs(off - abs(right)) < 0.5 and off < 7 and at > 1 and not there[way] then
-              local ups = places_along(node, ends and road or goes_on(node, p[2], road.net, arms(node, road.id), wide), wide, long, all, n.unseen)
+              local ups = places_along(node, ends and road or goes_on(node, p[2], road.net, arms(node, road.id), wide), wide, long, all, n)
               if ups[1] then
                 local far = ups[1].far + (ends and -at or at)
                 local wait = (lib.line.due(s.x, s.y, way, time, n.line) - far / speed - 6 - 9 * (ups[1].crossings + 1)) % n.line.every
+                -- Rather a little late than the run after.
+                if wait > n.line.every - LATE then wait = 0 end
                 if not best or wait < best.wait then best = { wait = wait, ups = ups, way = way, net = road.net } end
               end
             end
@@ -650,7 +675,7 @@ function M.on_event(name, d)
   local v = id and read(id)
   if not v or v.stays then return end
   if name == "net:near" then
-    if not vanish(id, v.driver, nil, numbers().near) then (v.kind == "stop" and past_stop or v.kind == "edge" and past_edge or cross)(id, v, true) end
+    if not vanish(id, v.driver, nil, numbers().near) then next_way(id, v) end
   elseif name == "net:arrived" then
     -- It goes on along the way it was given meanwhile.
     if d.on then
@@ -689,10 +714,12 @@ function M.on_event(name, d)
       gives_up(id, v)
     end
   elseif name == "net:held" then
+    -- Of those who wait for each other one goes, where nobody sees it.
+    if d.tied and d.by and ecs.get(d.by, "on_road") and vanish(id, v.driver, nil, numbers().unseen) then return round() end
     -- Behind another of these one waits: the first of them has to do something. Unless they all wait for each other.
     local o = d.by and ecs.get(d.by, "on_road")
     if d.by and not o then steps_off(d.by, id) end
-    if d.still >= ((not o or o.stays) and ENOUGH or 2 * ENOUGH) then gives_up(id, v) end
+    if d.still >= ((not o or o.stays or d.tied) and ENOUGH or 2 * ENOUGH) then gives_up(id, v) end
   end
   round()
 end

@@ -268,9 +268,11 @@ class Open {
  * (`from`). `smooth`, as a hand steers it; `plain`, as it was found. Undefined where no way is open.
  */
 function* aside(spots: readonly Spot[], roller: Roller, { clear, road, apart }: Pick<CourseAsk, 'clear' | 'road' | 'apart'>, grow: number, slant: number, from: number): Plan<{ smooth: Float64Array; plain: Float64Array } | undefined> {
-  const look = lookOf(roller), U = slant * look, J = Math.ceil(COURSE.aside / U), W = 2 * J + 1, n = spots.length, skew = Math.atan(slant);
-  const best = new Float64Array(n * W * 3).fill(Infinity), prev = new Int32Array(n * W * 3).fill(-1), price = new Float32Array(n * W * 3).fill(-1);
+  const look = lookOf(roller), U = slant * look, J = Math.ceil(COURSE.aside / U), W = 2 * J + 1, n = spots.length;
+  const best = new Float64Array(n * W * 3).fill(Infinity), prev = new Int32Array(n * W * 3).fill(-1), price = new Float32Array(n * W * 5).fill(-1);
   const rather = [[road, COURSE.kerb], [apart, COURSE.other]] as const;
+  // What a spot aside of its lane costs, for each unit: the farther apart its spots are the more of the road it is, or what is long would stay in the middle past what it went round.
+  const lean = U * Math.max(0.5, look);
   let looked = 0;
   /** Whether it is so (`is`) at a spot so far aside, its bow turned so (`g`, radians). */
   const at = (is: Clear, i: number, e: number, g: number, larger: number): boolean => {
@@ -287,10 +289,11 @@ function* aside(spots: readonly Spot[], roller: Roller, { clear, road, apart }: 
   };
   /** What a place where it stands costs over one on the road, out of everybody's way. */
   const costs = (i: number, e: number, g: number): number => rather.reduce((s, [is, cost]) => (is && !at(is, i, e, g, 0) ? s + cost : s), 0);
-  // The same of a state, each looked at once; infinite where it does not stand. `d`: which way it goes there (its bow turns against the heading, which grows to its left).
-  const priceOf = (i: number, j: number, d: number): number => {
-    const k = (i * W + j) * 3 + d + 1;
-    if (price[k] < 0) price[k] = stands(i, (j - J) * U, -d * skew) ? costs(i, (j - J) * U, -d * skew) : Infinity;
+  // The same of a place of it, each looked at once; infinite where it does not stand. `b`: how many units aside it goes from the spot before to the one after, by which its bow is turned there
+  // (against the heading, which grows to its left): half as much where it begins to go aside or ends, or what is long, whose bow is far from its axle, would never come back beside a kerb.
+  const priceOf = (i: number, j: number, b: number): number => {
+    const k = (i * W + j) * 5 + b + 2, g = -Math.atan((b * slant) / 2);
+    if (price[k] < 0) price[k] = stands(i, (j - J) * U, g) ? costs(i, (j - J) * U, g) : Infinity;
     return price[k];
   };
   // Best first over the spots of the line, a unit aside a spot at the most: a state is where it is aside and which way it is going.
@@ -311,7 +314,7 @@ function* aside(spots: readonly Spot[], roller: Roller, { clear, road, apart }: 
       const c = j + d;
       // Never one side and then the other at once.
       if (c < 0 || c >= W || d * way < 0) continue;
-      const to = ((i + 1) * W + c) * 3 + d + 1, sum = cost + 0.05 + Math.abs(c - J) * U * 0.5 + Math.abs(d) * U * 1.75 + Math.abs(d - way) * 0.15 + priceOf(i + 1, c, d);
+      const to = ((i + 1) * W + c) * 3 + d + 1, sum = cost + 0.05 + Math.abs(c - J) * lean + Math.abs(d) * U * 1.75 + Math.abs(d - way) * 0.15 + priceOf(i, j, way + d) + (i + 1 === n - 1 ? priceOf(i + 1, c, d) : 0);
       if (sum < best[to] - 1e-9) (best[to] = sum), (prev[to] = state), open.push(sum, to);
     }
     if (looked >= COURSE.slice) (looked = 0), yield;

@@ -18,7 +18,7 @@ import FIVE from '../lab/banco/strada/neapolis-cinque.json';
 
 type Files = Record<string, string>;
 type Id = number;
-interface OnRoad { role: 'own' | 'line'; driver?: Id; kind: string; stays?: number; way?: string; lane: number }
+interface OnRoad { role: 'own' | 'line'; driver?: Id; kind: string; stays?: number; way?: string; left?: string; lane: number }
 interface End { key: string; x: number; y: number; here: boolean; ways?: number; main?: true }
 interface Road { id: string; half: number; verge: number; wide: number; served: boolean; laid: boolean; points: Array<{ x: number; y: number }>; from: End; to: End }
 interface Inner {
@@ -193,18 +193,26 @@ describe('la linea delle strade maestre (T839)', () => {
     expect(k.actionsFor(post.id).map((a) => a.label)).toContain('Leggi la tabella delle corse');
     await k.perform(post.id, 'act:hours');
     expect(said.join(' ')).toMatch(/^Diligenza verso (est|sud|ovest|nord): la prossima corsa (adesso|fra)/);
-    // It comes within its interval, and stands there with its doors open as long as its manifest says.
-    const opened = new Map<Id, number>(), stood: number[] = [];
+    // It comes within its interval, and stands there with its doors open as long as its manifest says; it leaves at the hour written on the post, or a little late, never before. It has come in where
+    // nobody sees it, and near enough to stay.
+    const opened = new Map<Id, number>(), stood: number[] = [], late: number[] = [], born = new Map<Id, number>();
+    const { near, unseen, line: hours } = JSON.parse(files['modules/sys.traffic/manifest.json']).singleton.traffic;
     let coach: Id | undefined, going = '';
     await run(k, 230, () => {
       for (const id of lineOf(k)) {
-        const s = K.wheels.seen(id)!;
+        const s = K.wheels.seen(id)!, o = road(k, id)!, p = k.ecs.get(id, 'pos'), w = k.wandererAt('me')!;
+        if (!born.has(id)) born.set(id, Math.hypot(p.x - w.x, p.y - w.y));
         if (s.open && !opened.has(id)) opened.set(id, k.time);
-        if (!s.open && opened.has(id)) stood.push(k.time - opened.get(id)!), opened.delete(id);
+        if (s.open || !opened.has(id)) continue;
+        stood.push(k.time - opened.get(id)!), opened.delete(id);
+        const [x, y] = o.left!.split(',').map(Number), wards = Math.floor(x / 72) + Math.floor(y / 72), at = o.way === 'e' || o.way === 's' ? hours.first + wards * hours.between : hours.back - wards * hours.between;
+        late.push((((k.time - at) % hours.every) + hours.every) % hours.every);
       }
     });
     expect(stood.length).toBeGreaterThan(1);
     for (const s of stood) expect(s).toBeGreaterThan(8.9);
+    for (const s of late) expect(s, late.map((v) => v.toFixed(0)).join(' ')).toBeLessThan(45);
+    for (const d of born.values()) expect(d > unseen - 1 && d < near, d.toFixed(1)).toBe(true);
     // The next that stands at a stop: from beside it one gets on and is seated.
     for (let n = 0; n < 260 && coach === undefined; n++) {
       await run(k, 1);
@@ -242,7 +250,44 @@ describe('la linea delle strade maestre (T839)', () => {
   }, 900_000);
 });
 
+/** The same roads, those that meet at a crossing (`key`) in pieces of two tiles, as a way of the field is made: where two of them meet is no crossing. */
+const inPieces = (roads: Road[], key: string, x: number, y: number, r: number): Road[] =>
+  roads
+    .flatMap((q) => {
+      const a = q.points[0], b = q.points[q.points.length - 1], n = q.points.length === 2 && (q.from.key === key || q.to.key === key) ? Math.floor(Math.hypot(b.x - a.x, b.y - a.y) / 2) : 1;
+      const at = (i: number) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }), end = (i: number): End => (i === 0 ? q.from : i === n ? q.to : { key: `${q.id}#${i}`, ...at(i), here: true });
+      return n < 2 ? [q] : Array.from({ length: n }, (_, i) => ({ ...q, id: `${q.id}#${i}`, from: end(i), to: end(i + 1), points: [at(i), at(i + 1)] }));
+    })
+    .filter(({ points: p }) => p.some((c, i) => i && ((d) => d <= r)(((a, l) => ((t) => Math.hypot(a.x + (c.x - a.x) * t - x, a.y + (c.y - a.y) * t - y))(Math.max(0, Math.min(1, ((x - a.x) * (c.x - a.x) + (y - a.y) * (c.y - a.y)) / (l * l)))))(p[i - 1], Math.hypot(c.x - p[i - 1].x, c.y - p[i - 1].y)))));
+
 describe('altri mondi, altri numeri (T839)', () => {
+  it('una strada fatta di tanti pezzi è una strada sola: chi va arriva all’incrocio dopo', async () => {
+    const { files, at } = await town();
+    const k = await boot(files), K = inner(k), seen = K.netRoadsSeen.bind(K);
+    await planAll(k, square(at[0], at[1], 3));
+    stand(k, at[0] * k.config.chunkSize + 2, at[1] * k.config.chunkSize + 2);
+    k.tick(1 / 30);
+    const node = crossing(k, k.carpet()!.ox, k.carpet()!.oy), before = new Map<Id, boolean>(), lost = new Set<Id>();
+    const met = seen(node.x, node.y, 0.5), key = [met[0].from, met[0].to].find((e) => Math.hypot(e.x - node.x, e.y - node.y) < 0.1)!.key;
+    expect(Math.min(...met.map((r) => Math.hypot(r.points[1].x - r.points[0].x, r.points[1].y - r.points[0].y)))).toBeGreaterThan(17);
+    K.netRoadsSeen = (x, y, r) => inPieces(seen(x, y, r), key, x, y, r);
+    let through = 0, long = 0;
+    await run(k, 120, () => {
+      // One its module has just let go is a rider till the next tick.
+      for (const id of K.wheels.ids().filter((e) => k.ecs.has(e, 'pos'))) {
+        const p = k.ecs.get(id, 'pos'), inside = Math.max(Math.abs(p.x - node.x), Math.abs(p.y - node.y)) < node.wide, o = road(k, id);
+        if (inside && before.get(id) === false) through++;
+        before.set(id, inside);
+        // Nobody gives up between two of its pieces.
+        if (o?.stays !== undefined && Math.hypot(p.x - node.x, p.y - node.y) < 16) lost.add(id);
+        long = Math.max(long, ...K.wheels.courses(id).map((c) => c.len));
+      }
+    });
+    expect(long).toBeGreaterThan(16);
+    expect(through).toBeGreaterThan(1);
+    expect([...lost]).toEqual([]);
+  }, 600_000);
+
   it('ciò che scrive il manifest non passa i tetti del kernel, e in un mondo senza strade per le ruote non viene nessuno', async () => {
     // As many as one likes, and near: the world has room for sixteen that go by themselves.
     const crowd = await town(['bicycle', 'motorbike'], ['net.road', 'net.street'], { most: 99, near: 54, unseen: 8, hours: { dawn: 1, day: 1, dusk: 1, night: 1 }, themes: [{ id: 'moderno', most: 60, one: 6 }] });

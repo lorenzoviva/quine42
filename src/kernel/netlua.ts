@@ -351,6 +351,7 @@ export interface WheelOptions {
   wait: number;
   stand: number;
   gate?: { from: number; open: number; every: number };
+  across?: number;
   patience?: number;
   service: boolean;
   /** The body that sits at its controls, where it begins. */
@@ -362,7 +363,7 @@ export function readWheelOptions(raw: unknown): WheelOptions | undefined {
   const out: WheelOptions = { speed: NET_LUA.speed, lane: 0, after: false, turn: false, start: false, near: 0, wait: 0, stand: 0, service: false };
   if (raw === undefined || raw === null) return out;
   if (typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const most: Readonly<Record<string, readonly [number, number]>> = { speed: [0.2, NET_LUA.maxSpeed], lane: [-NET_LUA.maxLane, NET_LUA.maxLane], near: [0, ROADS.near.value], wait: [0, ROADS.wait.value], stand: [0, ROADS.wait.value], patience: [1, ROADS.patience.value] };
+  const most: Readonly<Record<string, readonly [number, number]>> = { speed: [0.2, NET_LUA.maxSpeed], lane: [-NET_LUA.maxLane, NET_LUA.maxLane], near: [0, ROADS.near.value], across: [0, ROADS.across.value], wait: [0, ROADS.wait.value], stand: [0, ROADS.wait.value], patience: [1, ROADS.patience.value] };
   for (const [k, v] of Object.entries(raw)) {
     if (k === 'after' || k === 'turn' || k === 'start' || k === 'service') {
       if (typeof v !== 'boolean') return undefined;
@@ -377,7 +378,7 @@ export function readWheelOptions(raw: unknown): WheelOptions | undefined {
       out.driver = v;
     } else if (Object.hasOwn(most, k)) {
       if (typeof v !== 'number' || !(v >= most[k][0] && v <= most[k][1])) return undefined;
-      out[k as 'speed' | 'lane' | 'near' | 'wait' | 'stand' | 'patience'] = v;
+      out[k as 'speed' | 'lane' | 'near' | 'across' | 'wait' | 'stand' | 'patience'] = v;
     } else return undefined;
   }
   return out;

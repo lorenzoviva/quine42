@@ -16,7 +16,7 @@ import { landcraftIn, landcraftSaidErrors } from '../src/kernel/settingsdata';
 import { instanceSeed } from '../src/kernel/rng';
 import type { Manifest } from '../src/kernel/types';
 import { helmCourse, newVehicle, turnBetween, vehicleSpecErrors, vehicleSpecOf, type VehicleState } from '../src/kernel/vehicle';
-import { PASSAGE, repairVehicleClaims, spotTiles, vehicleClaimErrors, vehicleFor, vehicleSpot, type SpotGround } from '../src/kernel/vehicleclaim';
+import { CORNER, PASSAGE, repairVehicleClaims, spotTiles, vehicleClaimErrors, vehicleFor, vehicleSpot, type SpotGround } from '../src/kernel/vehicleclaim';
 import { drive, landStep, newDriver, WHEELS, wheelsOf } from '../src/kernel/wheels';
 import { analyse } from '../src/mj/check';
 import { boxOf, LAND_KINDS, LANDCRAFT, landcraftOf, landKindOfBox, TILE, type LandKind } from '../src/mj/classes';
@@ -349,6 +349,17 @@ describe('dove si parcheggia', () => {
     // A bus has room on an avenue, and leaves the others theirs.
     const avenue = streetOf(3, 8), [w, l] = LANDCRAFT.bus.tiles, bus = vehicleSpot(avenue, [w, l])!;
     expect(passage(avenue, bus, w, l)).toBeGreaterThanOrEqual(PASSAGE);
+  });
+
+  it('alla bocca di un incrocio non si lascia niente, se più in là c’è posto lungo la strada (T839)', () => {
+    const g = streetOf(2, 4), from = (y: number): SpotGround => ({ ...g, crossing: (_c, r) => Math.max(0, y - r - 1, r - y) });
+    for (const kind of ['bicycle', 'car', 'cart'] as const) {
+      const [across, along] = LANDCRAFT[kind].tiles, spot = vehicleSpot(from(-4), [across, along], [9, 2])!;
+      expect(Math.min(...spotTiles(spot, [across, along], S).map((i) => Math.floor(i / S))) + 4, kind).toBeGreaterThanOrEqual(CORNER);
+      expect(passage(g, spot, across, along), kind).toBeGreaterThanOrEqual(PASSAGE);
+      // Where the whole street is by a crossing, as before.
+      expect(vehicleSpot(from(9), [across, along], [9, 2]), kind).toEqual(vehicleSpot(g, [across, along], [9, 2]));
+    }
   });
 
   it('in un vicolo un’auto non nasce, una bicicletta sì; né un’auto in un giardino dove non sarebbe potuta entrare', () => {
