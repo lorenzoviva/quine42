@@ -3,14 +3,14 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi: [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/12/2026 alle 2:50 CET, epoca 1314 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/12/2026 alle 3:11 CET, epoca 1315 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`**: Claude `week (all models)` **35 %** (reset 31/12 17:00 CET), 5h **99 %** alle 2:35 (reset **7:20 CET**); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12: **due task su Claude insieme, con parsimonia** («Regole attive»).
+- **Orchestratore su `claude`**: Claude `week (all models)` **35 %** (reset 31/12 17:00 CET), 5h **96 %** alle 3:08 (reset **7:20 CET**); `Gemini Models` settimana **2 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12: **due task su Claude insieme, con parsimonia** («Regole attive»).
 - **Il conto della settimana, dai consumi veri degli ultimi 26 task:** un punto vale 22-24 $. In media un task a `high` costa 0,55 punti e 2 ore, a `extra` 1 punto e 4 ore, a `max` 3 punti e 7 ore; due insieme, orchestratore compreso, circa 0,7 punti l'ora (1 se uno è `max`). A `T840` ne arrivano **26 circa**, più i 60 $ di credito API che ne valgono 2,5; con `T841` e `T842` ne chiede da 20 a 34. **Il margine dei 28 punti non è più una condizione** (autore, 28/12). Un turno dell'orchestratore costa 2-3 $: chiudilo presto. Niente task su `fable`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`. Il processo in moto non conosce `rigenera: testi` (`T838`): `riavvia --dopo` solo se serve dal generatore.
-- **Base `3d`:** kernel **0.14.80** (`T836`, ADR-0459). `T823` chiude prima di `T839`: ha preso 0.14.81 e ADR-0460, nessuna voce V. `T839` prende 0.14.82, ADR-0461 e V-084, e lo sa (messaggio delle 2:40: aspetta `T823` nel base, `git merge 3d`, poi la suite). Sotto carico vanno fuori tempo `themes` steampunk, `mj-pieces` e i 300 luoghi di `sidera`, e `abbonamenti` a volte prende un errore della CLI vera. Rossi noti solo in questo worktree: `docs/.tmp` (`documenti`) e «avvio.md d'esempio» (`pipeline`).
+- **Base `3d`:** kernel **0.14.81** (`T823`, ADR-0460). `T839` prende 0.14.82, ADR-0461 e V-084 e sa che `T823` è nel base (messaggio delle 3:09); `T846` sa che quei numeri non sono suoi. Chi chiude per secondo fa `git merge 3d` prima della suite. Sotto carico vanno fuori tempo `themes` steampunk, `mj-pieces` e i 300 luoghi di `sidera`, e `abbonamenti` a volte prende un errore della CLI vera. Rossi noti solo in questo worktree: `docs/.tmp` (`documenti`) e «avvio.md d'esempio» (`pipeline`).
 - **I mondi di `T743`** (fuori da git) sono in `.claude/worktrees/mondi-t743/universes/`: si leggono e si copiano, **mai si scrivono**. Quelle giocate dall'autore: `beta-run-5/universes/` (tag `prima-della-run-5`).
 - **Gli universi dell'autore in `universes/` si riaprono tutti**; il `neapolis` della run 4 non si apre col server di quella run.
 - **Il forte dell'autore** (`lab/mjx/models/handmade/forte-handmade-mj.xml`) e le sue copie precedenti non si toccano.
@@ -21,9 +21,9 @@ Aggiornato il 28/12/2026 alle 2:50 CET, epoca 1314 (claude). Crediti: vedi `stat
 
 - **Lo step 47 è la priorità** (`T828`-`T842` e i nati dopo, tutti approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`).
 - **Deciso dall'autore il 28/12: tutti i task che cambiano il seme passano prima di `T840`**, anche oltre il margine; la run 6, se serve, va a gennaio. `T840` li ha nelle dipendenze e il suo blocco dice già che cosa portare di ognuno nei mondi. Non riaprire la questione.
-- **Su Claude adesso:** `T839` (il traffico e l'autobus, `max`, dalle 21:06, fine verso le 5) e `T823` (mezzi, mobili e stanze di ogni universo, dall'1:26, manca solo la suite, fine verso le 3).
+- **Su Claude adesso:** `T839` (il traffico e l'autobus, `max`, dalle 21:06, alle 3 ancora sul codice: fine fra le 5 e le 6) e `T846` (la grande opera di una terra, `high`, dalle 3:10, fine verso le 6).
 - **Le due file, una per posto** (ogni lancio con `--rischio`):
-  - finita `T823`: `T846` (la grande opera di una terra) → `T855` (la moneta) → `T854` (il richiamo a tempo) → `T856` (i dati di una cosa portata);
+  - finita `T846`: `T855` (la moneta) → `T854` (il richiamo a tempo) → `T856` (i dati di una cosa portata);
   - finita `T839`: `T851` (la metropolitana corre) → `T850` (le ruote girano) → `T852` (una terra calda non nasce sulla neve) → `T853` (chi si ripara dalla pioggia).
   - Se una fila resta indietro, l'altra le prende `T854` o `T852`. Ogni file tiene insieme chi tocca gli stessi sorgenti: `T846` e `T855` la Genesi e il censimento, `T854` e `T856` `Host` e il preludio, `T851` e `T850` `entities.ts`, `T852` e `T853` `sys.weather`. Tutti toccano `contract.ts`: chi chiude per secondo fonde.
 - **Poi `T840`** (i tre mondi nuovi al posto dei vecchi), fra le 16 e le 20 del 28, con accanto `T845` (la gente sale le scale: solo kernel, non cambia il seme). Poi `T841` (le altre tre Genesi, 6 ore l'una) e `T842` (la run 6), pronta per la sera del 30 se tutto fila; se no si finisce col credito nuovo del 31/12 e la run va a gennaio.
@@ -31,8 +31,8 @@ Aggiornato il 28/12/2026 alle 2:50 CET, epoca 1314 (claude). Crediti: vedi `stat
 - **Lasciato aperto dai task finiti:** è tutto nei blocchi di `T840`-`T842`, `T845`, `T846` e `T850`-`T856`. I testi di `T838` a schermo non li ha visti nessuno (`T840`, in molti `T842`); alla Genesi nessun modello vero ha ancora scritto né quelli né gli ornamenti di `T836` (`T841`); `T842` guarda la prima libreria di un modello vero (`T789`). Da proporre dopo la run 6: il Referente chiede un impianto o un ipogeo; il Cartografo scrive una forma a programma.
 - **Gli arredi, i mezzi, i mobili e le stanze sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`.
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti.
-- **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T823`, `T854`-`T856`. Poi, della Fase I, restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
-- **Integrati di recente** (`dossier Txx`): `T836` (i segni sulle case, foto in `docs/catture/T836/`), `T838` (i testi che si leggono), `T789` (le librerie `lib.*`), `T835` (arredi di strada e cartelli), `T813` (il tempo che fa). Da far ascoltare all'autore: la pioggia (`docs/catture/T813/`) e gli effetti di `T817` (`lab/banco/effetti/`).
+- **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T854`-`T856`. Poi, della Fase I, restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
+- **Integrati di recente** (`dossier Txx`): `T823` (mezzi, mobili e stanze di ogni universo: in `T840` li chiede `--giro elenchi`), `T836` (i segni sulle case, foto in `docs/catture/T836/`), `T838` (i testi che si leggono), `T789` (le librerie `lib.*`), `T835` (arredi di strada e cartelli), `T813` (il tempo che fa). Da far ascoltare all'autore: la pioggia (`docs/catture/T813/`) e gli effetti di `T817` (`lab/banco/effetti/`).
 
 ## Attese dall'autore
 
@@ -50,5 +50,5 @@ Aggiornato il 28/12/2026 alle 2:50 CET, epoca 1314 (claude). Crediti: vedi `stat
 
 ## Ultime 2 epoche
 
-- **1313 (claude):** `T836` nel base (0.14.80), `T823` lanciata col campo `line` di `T839` nel suo blocco; le case da rifare coi segni sono nel blocco di `T840`.
 - **1314 (claude):** l'autore decide che tutto ciò che cambia il seme passa prima di `T840` e che il credito API può servire a generare: dipendenze, priorità e blocco di `T840` rifatti, domande 15, 16 e 19 chiuse.
+- **1315 (claude):** `T823` nel base (0.14.81), `T846` lanciata accanto a `T839`, i numeri di ognuna detti a entrambe.
