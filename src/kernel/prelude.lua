@@ -1266,7 +1266,8 @@ local function make_api()
     end,
     data = function(id, slot)
       if type(id) ~= "number" then return nil end
-      return host.inv_data(id, slot)
+      local d = host.inv_data(id, slot)
+      return d
     end,
     set_data = function(id, slot, data, show)
       if type(id) ~= "number" then return false, "gone" end

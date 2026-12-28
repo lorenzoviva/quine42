@@ -18168,7 +18168,7 @@ export class Kernel {
   private heldPlaces(id: unknown): Array<PlaceSeen & { held?: true }> {
     const inv = this.holdOf(id);
     if (!inv) return [];
-    return heldIn(inv).map((p) => (p.bag === undefined && inv.equipped === p.slot - 1 ? { ...p, held: true as const } : p));
+    return heldIn(inv).map((p) => (p.slot !== undefined && inv.equipped === p.slot - 1 ? { ...p, held: true as const } : p));
   }
 
   /** What has the data of one thing: its place (counted from 1), or the thing itself lying there. */
@@ -18243,9 +18243,8 @@ export class Kernel {
     const kept = s[KEPT];
     if (!kept || this.mirror || !this.events.hears('item:moved')) return;
     const inv: Inventory | undefined = this.ecs.get(to, 'inventory') ?? this.container(to)?.inv;
-    let at = inv?.slots.findIndex((x) => x?.[KEPT] === kept) ?? -1;
+    const at = inv?.slots.findIndex((x) => x?.[KEPT] === kept) ?? -1;
     const bag = at < 0 ? (inv?.slots.findIndex((x) => x?.inv?.slots.some((y) => y?.[KEPT] === kept)) ?? -1) : -1;
-    if (bag >= 0) at = inv!.slots[bag]!.inv!.slots.findIndex((y) => y?.[KEPT] === kept);
     // A wanderer with their own hands, or whoever the Lua running is the doing of.
     const chi = this.luaModule === undefined ? this.wanderer().id : this.doingOf(), who = chi !== undefined ? this.wanderersById.get(chi)?.entity : undefined;
     for (const by of this.events.listeners('item:moved'))

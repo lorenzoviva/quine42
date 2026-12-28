@@ -241,9 +241,12 @@ export const cloneInventory = (inv: Inventory): Inventory => restoredInventory(J
 /** What a bag shows of the thing in a place (T856): what its module said, or on a client what the server says it said. */
 export const shownOf = (s: Slot | null | undefined): ItemShow | undefined => s?.[KEPT]?.show;
 
-/** A place of a bag, or of a container, as Lua reads it (`inventory.list`, T856): counted from 1; `bag`, the place of the bag it is in. */
+/**
+ * A place of an inventory, or of a container, as Lua reads it (`inventory.list`, T856), counted from 1. What is inside a bag has no `slot` but `bag`, the
+ * place of the bag: a code that took its place there for one of the inventory would write on another thing.
+ */
 export interface PlaceSeen {
-  slot: number;
+  slot?: number;
   item: string;
   count: number;
   data?: ItemData;
@@ -253,7 +256,7 @@ export interface PlaceSeen {
 /** What is in an inventory, place by place, with what is in its bags after them. */
 export function heldIn(inv: Inventory, bag?: number): PlaceSeen[] {
   const out: PlaceSeen[] = [];
-  inv.slots.forEach((s, i) => s && out.push({ slot: i + 1, item: s.item, count: s.count, ...(s[KEPT] ? { data: s[KEPT].data } : {}), ...(bag !== undefined ? { bag } : {}) }));
+  inv.slots.forEach((s, i) => s && typeof s === 'object' && out.push({ ...(bag === undefined ? { slot: i + 1 } : { bag }), item: s.item, count: s.count, ...(s[KEPT] ? { data: s[KEPT].data } : {}) }));
   if (bag === undefined) inv.slots.forEach((s, i) => s?.inv && out.push(...heldIn(s.inv, i + 1)));
   return out;
 }
