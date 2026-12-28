@@ -4508,6 +4508,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «allarme», «sveglia», «timeout», «cron»; `update` per ciò che succede una volta
 - **Fermo**: `timers` e i suoi campi (`id`, `by`, `at`, `name`, `data`, `thing`, `chi`, `hop`, `chain`), i motivi di `world.after` (`AFTER_REASONS`).
 
+### Dati di una cosa
+- **Inglese**: `ItemData`, `Kept`, `KEPT`, `inventory.set_data`, `inventory.data`, l'evento `item:moved`
+- **Definizione**: ciò che una cosa sola, che non si impila, sa di sé: l'olio di questa lanterna, gli scatti di questa scheda (ADR-0467). Li scrive il suo modulo, li leggono tutti, vanno con lei ovunque vada. Ciò che la borsa ne **mostra** (`ItemShow`: una barra, una parola) è l'unica parte che un client conosce.
+- **Dove vive**: `src/kernel/itemdata.ts`, `src/kernel/inventory.ts`, `src/kernel/kernel.ts`; nel posto di una borsa o di un contenitore
+- **Da non usare**: «metadati», «istanza» (è quella di un programma), «durabilità»; «stato» dove si confonde con gli stati del viandante
+- **Fermo**: `data`, `show`, `bar`, `word` nei posti salvati e sul filo, i motivi di `inventory.set_data` (`DATA_REASONS`).
+
+### Contenitore chiuso
+- **Inglese**: `locked`, `LOCKED`, `world.lock`, `world.locked`, l'evento della pagina `ui:container:shut`
+- **Definizione**: una cassa, un armadietto, un baule che il suo modulo tiene chiuso (ADR-0467): nessun viandante lo apre, ne prende o ci mette finché quel modulo non lo riapre, da soli e in molti; dura alla riapertura e quando lo si porta altrove. Non è una porta: quelle dei complessi hanno la loro voce.
+- **Dove vive**: `src/kernel/kernel.ts`; `world/state.json → containers.<origine>.locked`
+- **Da non usare**: «bloccato», «sigillato» (un universo che si legge soltanto); «serratura» per il segno del kernel (è una cosa del mondo)
+- **Fermo**: `locked`.
+
 ### Testo libero di un modulo
 - **Inglese**: `freeText`, `hasFreeText`, `keepsNothing`, `KeptRoute`
 - **Definizione**: ciò che un modulo scrive di suo in una domanda al Concilio (la domanda di una scelta, il significato delle opzioni, `about`), diverso da ciò che nomina per **riferimento** (un'entità, un individuo, un oggetto, un luogo: lo cerca il kernel e lo dice lui) e da ciò che sceglie da un elenco chiuso. Il kernel non sa se l'ha scritto un viandante, quindi lo tratta come suo (regola 9, ADR-0426): passa dalla guardia, va fra «» come dato, e parte solo su una via che non conserva niente di ciò che legge; dove non c'è, la domanda è risposta senza un modello.

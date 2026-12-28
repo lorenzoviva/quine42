@@ -143,7 +143,21 @@ return M`;
 
 const manifestOf = (id: string, more: Record<string, unknown>): string => JSON.stringify({ id, name: id, version: '0.1.0', origin: 'agente', description: `${id}, di prova.`, logic: 'logic.lua', ...more });
 
+/** A locker one sees open and shut: a box, and a door on its front that an action takes away and another puts back. */
+const LOCKER_MODEL = `<sequence values="BPAL" size="16 16 32" origin="bottom">
+  <color symbol="P" value="8a9099" name="lamiera"/>
+  <color symbol="A" hidden="True" name="aria"/>
+  <color symbol="L" value="6b7078" name="sportello"/>
+  <box at="8 8 0" size="14 12 32" color="P"/>
+  <box at="8 15 0" size="14 2 30" color="L"/>
+  <action name="open" label="Apri lo sportello"><all><rule in="L" out="A"/></all></action>
+  <action name="close" label="Chiudi lo sportello"><all><rule in="A" out="L"/></all></action>
+</sequence>
+`;
+
 export function filesOf(base: FileMap = bundledFiles, more: Record<string, TestModule> = {}): FileMap {
+  const index = JSON.parse(base['models/index.json']);
+  index['prova-armadietto'] = { class: 'furniture', name: 'Armadietto di prova' };
   return {
     ...withModules(base, {
       [HANDS]: { logic: DOING },
@@ -151,6 +165,8 @@ export function filesOf(base: FileMap = bundledFiles, more: Record<string, TestM
       [BELT]: { ui: { id: 'belt', title: 'Cintura', elements: [{ type: 'slot', id: 'hook', label: 'Gancio', accepts: ['luce'] }] }, logic: 'return {}' },
       ...more,
     }),
+    'models/index.json': JSON.stringify(index, null, 1),
+    'models/prova-armadietto.xml': LOCKER_MODEL,
     [`modules/${LANTERN}/manifest.json`]: manifestOf(LANTERN, {
       name: 'Lanterna di prova',
       kind: 'item',
@@ -164,10 +180,10 @@ export function filesOf(base: FileMap = bundledFiles, more: Record<string, TestM
       name: 'Armadietto di prova',
       kind: 'entity',
       takeable: true,
-      appearance: { glyph: 'A', color: '#99aabb', class: 'furniture' },
+      appearance: { model: 'prova-armadietto', glyph: 'A', color: '#99aabb', class: 'furniture' },
       physics: { solid: true, radius: 0.35, pushable: false, mass: 20, friction: 0.7, speed: 0 },
       container: { size: 4, loot: 'comune' },
-      actions: [{ id: 'unlock', label: 'Apri il lucchetto' }, { id: 'try', label: 'Prova lo sportello' }, { id: 'shut', label: 'Chiudi col lucchetto' }],
+      actions: [{ id: 'unlock', label: 'Apri il lucchetto' }, { id: 'force', label: 'Forza il lucchetto', requires: 'coltello' }, { id: 'try', label: 'Prova lo sportello' }, { id: 'shut', label: 'Chiudi col lucchetto' }],
     }),
     [`modules/${LOCKER}/logic.lua`]: locker,
   };

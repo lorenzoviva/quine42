@@ -357,6 +357,11 @@ describe('un contenitore chiuso resta chiuso', () => {
     await k.perform(id, 'act:try');
     expect(said.at(-1)).toBe('È chiuso.');
     expect(opened).toEqual([]);
+    // What an action wants is a word of who wrote the module: the name of an item will do, as for the code that looks for it.
+    const force = () => k.actionsFor(id).find((o) => o.id === 'act:force')!;
+    expect(force()).toMatchObject({ enabled: false, reason: 'serve: coltello' });
+    k.give('item.coltello', 1);
+    expect(force().enabled).toBe(true);
     // One without actions of its own says it in the menu.
     const m = k.modules.get(LOCKER)!.manifest;
     const was = m.actions;
@@ -376,6 +381,24 @@ describe('un contenitore chiuso resta chiuso', () => {
     // Shut twice is shut once.
     await k.perform(id, 'act:shut');
     expect(shut).toEqual([id]);
+  });
+
+  it('il suo sportello si chiude con lui, e dal menu non si apre finché è chiuso', async () => {
+    const fc = () => k.ecs.get(id, 'form');
+    await k.forms.wait(fc().model, fc().seed, fc().tint);
+    run(k, 0.1);
+    const models = () => k.actionsFor(id).map((o) => o.id).filter((o) => o.startsWith('modello:'));
+    expect(k.locked(id)).toBe(true);
+    expect(models()).toEqual([]);
+    await k.perform(id, 'modello:open');
+    expect(fc().done ?? []).toEqual([]);
+    await k.perform(id, 'act:unlock');
+    expect(models()).toEqual(['modello:open']);
+    await k.perform(id, 'modello:open');
+    expect(models()).toEqual(['modello:close']);
+    await k.perform(id, 'act:shut');
+    expect(fc().done ?? []).toEqual([]);
+    expect(models()).toEqual([]);
   });
 
   it('dura: alla riapertura, portato altrove; uno mai aperto resta da riempire', async () => {

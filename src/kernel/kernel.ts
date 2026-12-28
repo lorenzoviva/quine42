@@ -3676,6 +3676,11 @@ export class Kernel {
     return out;
   }
 
+  /** Those a hand may do from the menu: the door of a container its module keeps shut (T856) does not open. */
+  private handActions(id: Id): ReadonlyArray<{ name: string; label: string }> {
+    return this.locked(id) ? this.modelActions(id).filter((a) => a.name !== 'open') : this.modelActions(id);
+  }
+
   /**
    * Does an action of an entity's model: the rule runs on its voxels (the door opens), and it is remembered. Whoever stood where it is solid
    * now goes to the nearest free floor (`freeBodies`, T775), whoever asked: the menu, what the wanderer wrote, a module, someone at a door.
@@ -18277,6 +18282,8 @@ export class Kernel {
     else if (!box[LOCKED]) {
       box[LOCKED] = true;
       this.bus.emit('ui:container:shut', { id });
+      // Its door, where somebody had opened it, shuts with it.
+      if ((this.ecs.get(id as Id, 'form') as FormComp | undefined)?.done?.includes('open')) this.formAsked(id, (e) => this.doModelAction(e, 'close'));
     }
     return true;
   }
@@ -26422,7 +26429,12 @@ export class Kernel {
     }
     const m = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest;
     const inv = this.inventory();
-    const has = (req: string) => countItem(inv, req) > 0 || inv.slots.some((s) => s && this.itemInfo(s.item).tags.includes(req));
+    // What an action wants is said in a word, by who wrote the module (T856): an id, a tag, or the name of an item, found as `items.find` finds it for its code.
+    const has = (req: string) => {
+      if (countItem(inv, req) > 0 || inv.slots.some((s) => s && this.itemInfo(s.item).tags.includes(req))) return true;
+      const named = this.content.byName(req)?.id;
+      return named !== undefined && countItem(inv, named) > 0;
+    };
     // A vehicle one stands on (T439): its helm and its anchor first.
     out.push(...this.vehicleActions(id));
     // Where one sits and lies on it (T832): first, but after its module's own «Siediti», where it has one.
@@ -26438,7 +26450,7 @@ export class Kernel {
     // One its module keeps shut (T856) opens by the actions of that module; without any, the menu says it does not.
     if (this.ecs.has(id, 'container') && !(this.locked(id) && m?.actions?.length)) out.push({ id: 'apri', label: this.ecs.has(id, 'wreck') ? 'Fruga' : 'Apri', enabled: !this.locked(id), ...(this.locked(id) ? { reason: 'non si apre' } : {}) });
     // What its model can do: rules on its voxels (a door that opens, a lid that lifts). Not a wreck's (T444): its sails are gone with it.
-    if (!this.ecs.has(id, 'wreck') && !this.ecs.get(id, 'vehicle')?.run) for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
+    if (!this.ecs.has(id, 'wreck') && !this.ecs.get(id, 'vehicle')?.run) for (const a of this.handActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
     // The shell of a promise (T667): its door is barred, and the menu says it, without a way to open it.
     if (this.ecs.get(id, 'structure')?.shut) out.push({ id: 'sbarrata', label: 'La porta è sbarrata', enabled: false });
     const pickupItem = this.ecs.get(id, 'pickup')?.item;
@@ -26850,7 +26862,7 @@ export class Kernel {
       }
       default:
         if (action.startsWith('modello:')) {
-          const a = this.modelActions(id).find((x) => `modello:${x.name}` === action);
+          const a = this.handActions(id).find((x) => `modello:${x.name}` === action);
           if (a && this.doModelAction(id, a.name)) this.message(`${a.label}.`);
           return;
         }
@@ -27040,7 +27052,7 @@ export class Kernel {
     const lacking = (esito: 'refusal' | 'invalid' | 'error' | 'gap', motivo: string, agente: AgentId = 'narrator', compito = 'action.judge', needs?: ShortfallNeed) =>
       this.noteShortfall({ request: `«${text}» su ${sub.name}`, who: me, agent: agente, task: compito, outcome: esito, reason: motivo, ...(needs ? { needs } : {}) });
     // What its model already knows how to do (an action of the program) happens without asking.
-    const own = sub.entity !== undefined && !sub.wanderer ? this.modelActions(sub.entity).find((a) => normName(a.label) === normName(text) || normName(a.name) === normName(text)) : undefined;
+    const own = sub.entity !== undefined && !sub.wanderer ? this.handActions(sub.entity).find((a) => normName(a.label) === normName(text) || normName(a.name) === normName(text)) : undefined;
     if (own && this.doModelAction(sub.entity!, own.name)) {
       say(`${own.label}.`);
       return own.label;

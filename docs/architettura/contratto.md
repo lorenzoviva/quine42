@@ -525,6 +525,29 @@ secondi del mondo. Ha un biglietto (o `nil` e il perché, `AFTER_REASONS`), e al
 - **I tetti** in `LUA_LIMITS.timers` (V-087). Le richieste oltre la quota e i dati che non reggono sono il guasto `module:<id>:after`; i posti finiti una mancanza.
 - **Chi lo usa nel seme**: `sys.signals` (due richiami a giro, nessun `update`) e `sys.traffic` (l'ora in cui guardare di nuovo). Per il codice del Concilio `timer` in `events` lo scrive il kernel (`eventsOf`).
 
+### I dati di una cosa portata
+
+Un posto della borsa è `{item, count}`, e due lanterne erano la stessa. Una cosa sola che non si impila ha i suoi dati (T856, [ADR-0467](../adr/0467-una-cosa-portata-ha-i-suoi-dati.md); `src/kernel/itemdata.ts`,
+`Kernel.writeData`): l'olio di questa lanterna, gli scatti di questa scheda. Li scrive il modulo di quella cosa con `inventory.set_data`, o un altro del suo pacchetto; tutti li leggono con `inventory.data`.
+
+- **Dove stanno**: nel posto che tiene la cosa, o in `pickup` se è a terra, sotto la chiave `KEPT`, un simbolo. Lua non la vede: un campo `data` scritto in un posto non è il dato. Su disco è `data` accanto a
+  `item` e `count`, scritto da `savedInventory` e riletto entro gli stessi tetti da `restoredInventory`. **`structuredClone` e JSON lo perdono**: una borsa si copia con `cloneInventory`.
+- **Vanno con la cosa**: `isWhole` dice che una cosa va intera, in un posto suo (uno zaino con ciò che ha dentro, una cosa del mondo, una coi suoi dati), `wholeOf` che cosa la segue, `Kernel.receive` la consegna a
+  chi agisce, `layDown` la posa. Un passaggio nuovo usa queste, e chiama `thingMoved`.
+- **`item:moved`** lo sente solo chi può scriverli: `from`, `to` e il posto (`slot`, o `bag` in uno zaino). Da Lua si passa una cosa con `inventory.move`, mai con `add` e `remove`.
+- **Ciò che si mostra** (`show`): `bar` e `word`, che il modulo dice a ogni scrittura. Nella barra rapida la barra, nella finestra della borsa anche la parola (`thingGauge`, `thingTitle` in `src/ui/hud.ts`). È testo di
+  un modulo che può venire da un viandante: si scrive come testo, e nessun compito del Concilio lo legge.
+- **I tetti** in `LUA_LIMITS.carried` (V-089); i dati che non reggono e le scritture oltre la quota sono il guasto `module:<id>:data`.
+- **Chi lo usa**: nessun modulo del seme ha ancora una cosa coi suoi dati; la prova è `tests/contratto/prova.borsa`, e nei mondi la lanterna e la scheda riscritte (`lab/banco/cose-con-dati`).
+
+### I contenitori da Lua
+
+Le funzioni di `inventory` valgono per chi porta e per un contenitore (`Kernel.holdOf`), entro la sua capienza; leggerne uno mai aperto lo riempie come la prima apertura. `inventory.list(id)` dice posto per posto che cosa c'è.
+
+**`world.lock(id)`** lo chiude (ADR-0467): lo dice il modulo della cosa, lo rispetta il kernel. `Kernel.locked` lo guardano il menu, `openContainer`, `takeFromContainer`, `putIntoContainer` e il server prima di rispondere; il segno
+sta sotto `LOCKED`, un simbolo come i dati, e in `world/state.json → containers` è `locked`. A un client arriva solo che è chiuso: lo specchio dimentica ciò che aveva visto dentro, e la finestra aperta si chiude
+(`ui:container:shut`). L'azione `open` del suo modello non si offre finché è chiuso. Il codice dei moduli lo legge e lo riempie lo stesso: è il mondo, non un viandante.
+
 ### I registri letti da Lua
 
 Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md); `src/kernel/registries.ts`, il kernel in

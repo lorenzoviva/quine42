@@ -83,6 +83,7 @@ src/
     fourthwall.ts       principi del Concilio (due tavoli) e filtro della quarta parete, una tabella per lingua (ADR-0165); le parole di chi scolpisce, che non si leggono nel mondo (`craftBreak`, ADR-0458)
     glance.ts           ciò che si vede di una persona, di una cosa, di un luogo (ADR-0458): perché non regge (`glanceFault`), la regola locale (`trimGlance`), ciò che si mostra (`glanceOf`, `glanceOfPerson`), ciò che esce di una persona (`PersonShown`)
     timers.ts           i richiami a tempo dei moduli (ADR-0465), puro: ciò che si chiede (`readAfter`), chi aspetta e i tetti (`Timers`), il salvataggio, `timer` nel manifest di chi lo chiede (`eventsOf`)
+    itemdata.ts         i dati di una cosa portata e ciò che la borsa ne mostra (ADR-0467), puro: come si leggono (`readData`, `readShow`, `keptFrom`), le chiavi che Lua non vede (`KEPT`, `LOCKED`)
     coderound.ts        il codice dei moduli di prima richiesto di nuovo (`--rigenera codice`, ADR-0465): quali (`codeTargets`), i passi (`codeSteps`), le azioni del menu con l'id del codice (`repairActionIds`)
     glanceround.ts      il giro dei testi su un universo di prima (`--rigenera testi`): chi non ne ha (`glanceTargets`), i file con quelli scritti (`withGlances`), i passi
     language.ts         la lingua del mondo (`universe.json → language`, `it` se manca), il blocco «Lingua» di ogni richiesta, il rilevatore (ADR-0165)
