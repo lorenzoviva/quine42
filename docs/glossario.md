@@ -1426,7 +1426,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: i nomi dei posti `station.shelter` e `station.board`, `station` in `net` e in `precinct.id`, il componente `timetable`.
 
 ### Orario della banchina
-- **Inglese**: `object.platform-board`, `metro.board` (`UNDER_BOARD_SPOT`), `platformBoard`, `underBoards`
+- **Inglese**: `metro.board` (`UNDER_BOARD_SPOT`), `platformBoard`, `underBoards`
 - **Definizione**: il leggio che su ogni banchina di una stazione sotto il suolo dice la prossima corsa della sua linea nei due versi. È ricavato come l'arredo di strada, mai scritto in un piano; un mondo può mettere al suo posto un modulo suo fatto per `metro.board` (T851, ADR-0464).
 - **Dove vive**: `src/kernel/netunder.ts`, `src/kernel/kernel.ts`, il modulo `object.platform-board`, il modello `stazione-orario`
 - **Da non usare**: «tabellone» (è quello di una fermata a terra, `station.board`)

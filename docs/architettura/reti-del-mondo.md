@@ -631,7 +631,8 @@ ADR-0464 (T851): la stessa corsa, una spola con lo stesso orario, nelle gallerie
   banchina ai binari (`onRailsAt`).
 - **L'orario** (`underBoards`, `platformBoard`, il posto `metro.board`, il modulo del seme `object.platform-board`): un leggio per banchina, a `along` caselle dal nodo o dove c'è posto,
   sulla fila lontana dai binari, mai allo sbocco di una scala; dice i due versi della sua linea. L'insegna di una bocca li dice in strada. Il componente `timetable` ha
-  `net`: ognuno le corse sue, il tabellone di una fermata a terra solo quelle a terra. Ricavato come tutto l'arredo di strada.
+  `net`: ognuno le corse sue, il tabellone di una fermata a terra solo quelle a terra. Ricavato come tutto l'arredo di strada. Il nome della linea viene dalla riserva dei
+  nomi, come sull'insegna di una bocca; finita quella dice il nome della rete.
 - **Il servizio** è nelle premesse del seme (`world.nets`: ogni 180 secondi, tre carrozze, e che cosa vi corre). **Un universo già nato** (`newServices`, in `upgradeFromSeed`): il suo tipo
   con la stessa rotta allo stesso livello, senza servizio, lo prende insieme alle premesse nuove, una volta; nessun luogo cambia.
 - **Che cosa non c'è ancora**: le persone in galleria e a bordo; la quota di chi ricarica la pagina da sotto il suolo (torna in strada); l'insegna di una bocca in un luogo
