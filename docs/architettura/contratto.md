@@ -949,12 +949,13 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `stamps` | data | `stampsErrors` | autore, `genesis.layouts`, `cartographer.environment` | The stamp shapes of the environments, a letter a role: fixed grids (`rows`), parametric houses (`house`), with the earlier generations (`at20`, `at16`) read from the bundled seed, or a drawing that follows the land of its place (`program`, the lines of a MarkovJunior program; `dug`, what one walks of it is dug in the rock; `least`, the box it has where the land is open). Of these the Cartographer writes `rows` only; a program is written by the author. |
 | `themes` | data (`world.settings`) | `themesErrors` | autore | The themes of the Genesis by id: `name`, `text` (its lines), `nature`, `hydro`. The first is the seed's own. |
 | `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
-| `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
+| `rides` | data (`world.settings`) | `ridesErrors` | `genesis.style`, `library.props`, autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name), `line` (`true` for the one that carries people along the main roads by the hour, at most one). The Artist writes those of its universe, whole. |
 | `props` | data (`world.settings`) | `propsByThemeErrors` | autore | The outdoor things a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor's), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`. |
 | `ornaments` | data (`world.settings`) | `ornamentsByThemeErrors` | autore | The signs of the houses a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A sign, here as in `world/ornaments.json`: `key`, `name` (the language of the world), `look` (the Sculptor's, with its size), `places` (`roof`, `front`, `wall`, `corner`, `foot`), `on` (`dwelling`, `public`), `weight` (1-5), `large` (only from the Large size up), `part` (the part of the library that makes it). |
 | `landcraft` | data (`world.settings`) | `landcraftSaidErrors` | autore | The kinds of what goes by land (`vehicle.kind`): `words` (whole words and stems by language, by which the name of a vehicle says its kind) and `model`, the one of the library it wears until the Sculptor has made its own. |
-| `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `seat` (what a body does on it, what it is for first: `sit`, `lie`), `words`. |
-| `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words; one said twice is drawn twice as often), `count`. |
+| `furniture` | data (`world.settings`) | `furnitureErrors` | `genesis.style`, `library.props`, autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `seat` (what a body does on it, what it is for first: `sit`, `lie`), `words`. The Artist writes those of its universe, whole. |
+| `rooms` | data (`world.settings`) | `roomsErrors` | `genesis.style`, `library.props`, autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words; one said twice is drawn twice as often), `count`. It is what the kernel puts where the Scenografo has not (`interior.design`); the Artist writes those of its universe with its furniture, whole. |
+| `whole` | data (`world.settings`) | `wholeErrors` | `genesis.style`, `library.props`, autore | Which of `rides`, `furniture`, `rooms` are this universe's own list, whole: nothing of the seed's is added to them, neither when they are read nor when the universe is opened. Without it a copy is read over the seed's, entry by entry. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
 | `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
 | `bricks` | data | `brickSetErrors` | autore, `set.brick` | A structural set: the bricks a complex is woven of, each its program in `bricks/`; its `roles` are letters of a massing: beside the rooms, the core and the open ground, a stair that winds in one bay (`i` on the ground, `I` above, `W` its top) and the passage of a gate through a building (`p`, `o` over it). |
@@ -982,7 +983,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-79 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+80 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -992,12 +993,9 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `fragments`: the canon of the runes is the kernel's language: the Council invents runes of magic (`rune.invent`), not lines of code
 - `themes`: the kernel reads them from the seed it is made of, before a universe exists; the theme of a world is its `prompts/theme.md`
 - `timeless`: only a Genesis reads them, from the seed the kernel is made of
-- `rides`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
 - `props`: a universe has its own list, `world/props.json`, which the Artist writes at the Genesis (`genesis.style`) and after (`library.props`); this is the example in the request, and what a world without one has
 - `ornaments`: a universe has its own list, `world/ornaments.json`, which the Artist writes at the Genesis (`genesis.style`) and after (`library.props`); this is the example in the request, and what a world without one has
 - `landcraft`: the kinds are measures of the kernel, a closed list; which words a world has for them is for its author to say, and a vehicle of the Council says its kind itself (`forge.concept`)
-- `furniture`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
-- `rooms`: the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
 - `premises`: the premises are the author's: the Council writes within them (ADR-0301)
 - `underPremises`: the premises are the author's: the Council writes within them (ADR-0317)
@@ -1132,7 +1130,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.names` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/names.json` |
 | `library.people` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.interiors` | Scenografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/interiors.json` |
-| `library.props` | Artista | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/props.json`, `world/ornaments.json` |
+| `library.props` | Artista | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/props.json`, `world/ornaments.json`, `modules/world.settings/manifest.json` |
 | `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `models/index.json` |
 | `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/net.*/**` |
 | `library.precinct` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `modules/precinct.*/**` |
@@ -1252,7 +1250,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 I cataloghi delle ambientazioni (`themes`, `timeless`, `rides`, `props`, `ornaments`, `furniture`, `rooms`, ADR-0443) stanno solo nel modulo dati `world.settings`: ovunque altrove il
 validatore li rifiuta (→ [`concilio.md`](concilio.md)). `props` è solo il punto di partenza: l'elenco di un universo è `world/props.json`, una voce per arredo nella stessa forma,
 scritto da `genesis.style` e `library.props` e controllato da `worldPropsFileErrors` (ADR-0450). Lo stesso `ornaments`: l'elenco di un universo è `world/ornaments.json`, scritto dagli stessi due compiti e controllato da
-`worldOrnamentsFileErrors` (ADR-0459).
+`worldOrnamentsFileErrors` (ADR-0459). `rides`, `furniture` e `rooms` invece un universo li ha lì, scritti dagli stessi due compiti: `whole` dice quali sono interi, e a quelli niente del seme si aggiunge (ADR-0460).
 
 ### L'API Lua
 

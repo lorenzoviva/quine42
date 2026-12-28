@@ -119,7 +119,9 @@ describe('il modulo delle ambientazioni nel seme (T778)', () => {
   it('è un modulo di base, coi cataloghi validi e i tetti che le stanze hanno', () => {
     expect(manifest).toMatchObject({ id: SETTINGS_MODULE, kind: 'data' });
     expect(manifest.origin).toBeUndefined();
-    for (const [field, errorsOf] of Object.entries(SETTINGS_FIELDS)) expect(errorsOf(manifest[field], manifest.furniture), field).toEqual([]);
+    for (const [field, errorsOf] of Object.entries(SETTINGS_FIELDS)) if (field !== 'whole') expect(errorsOf(manifest[field], manifest.furniture), field).toEqual([]);
+    // The seed's are where a universe starts from: no list of its own, whole (T823).
+    expect(manifest.whole).toBeUndefined();
     expect(new Validator({} as Sandbox).parseManifest(SETTINGS_FILE, bundledFiles[SETTINGS_FILE]).errors).toEqual([]);
     expect(SETTINGS_LIMITS.rooms).toBe(INTERIOR_LIMITS.rules);
     expect(Object.keys(manifest.rides)).toEqual([...WORLD_THEMES.map((t) => t.id), OWN_RIDES]);

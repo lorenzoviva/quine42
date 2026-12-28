@@ -10538,7 +10538,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: suite e typecheck verdi, righe `CONFINE:` e Sicurezza, commit su `task/T822`.
 - Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
-### T823 · I mezzi, i mobili e le stanze sono di ogni universo: li scrive il Concilio alla Genesi — `da fare`
+### T823 · I mezzi, i mobili e le stanze sono di ogni universo: li scrive il Concilio alla Genesi — `fatto` (`e1c3ebb3`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 21
 - Step: 46
 - Confine: compito del Concilio (dati dell'universo in `world.settings`, coi validatori di `T778`) e seme (l'elenco del tema, punto di partenza e ripiego) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
@@ -10562,6 +10562,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T823`.
 - Dipende da: T795, T834, T836 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi, e il compito di `T834` che scrive gli elenchi di un universo)
+- Esito: mezzi, mobili e stanze sono di ogni universo, scritti da `genesis.style` e `library.props` come differenza dall'elenco del tema, interi grazie a `whole` in `world.settings` (reggono a riapertura e client); un universo già nato li chiede una volta col generatore (`props:lists`) e tiene ciò che ha fatto; `line` nello schema e nel validatore, `RIDES_FLOOR` 6, tetto di `library.props` a 16 000 token; tolte le tre voci solo `author` dal Contratto; kernel 0.14.81, ADR-0460, `3d` fuso; aggiunte le impronte mancanti di tre parti di T836. Manca: T839 non era nel base, chi chiude per secondo rinumera versione e ADR; i mondi già nati chiedono i loro elenchi in T840. Non provato: una Genesi vera coi campi nuovi, un modello diverso da Opus, il gioco a schermo (non chiesto), la suite intera dopo le ultime correzioni ai soli test. Sicurezza: nessuna superficie nuova, V-078 aggiornata.
 
 ### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `fatto` (`51c517e4`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3

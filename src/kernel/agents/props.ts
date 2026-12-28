@@ -10,6 +10,8 @@ import { DEFAULT_LANGUAGE, languageOf, type WorldLanguage } from '../language';
 import { plainProp, PROP_CLASSES, PROP_PLACES, PROP_SPOTS, PROPS_LIMITS, SPOT_ACTS, worldPropsErrors, type PropPlace, type PropSpot, type WorldProp } from '../worldprops';
 import { ORNAMENTS_FIELD_SCHEMA, ornamentsAsk, ornamentsOfAnswer, ornamentsProblems } from './ornaments';
 import { plainOrnament, type WorldOrnament } from '../ornaments';
+import type { OwnLists } from '../settingsdata';
+import { listsAsk, listsFields, listsSaid, listsWhy, takeLists, type ListsStart } from './ownlists';
 import type { Bible, Council } from './council';
 
 /** How many answers a list has: the second with the reasons of the first. */
@@ -135,18 +137,21 @@ export interface PropsRequest {
   words: readonly string[];
   /** The ornaments of its houses too (T836), where it has none of its own: the seed's of its age, the parts of the library that make some. */
   ornaments?: { start: readonly WorldOrnament[]; parts: readonly string[] };
+  /** What its people ride and its furniture too (T823), where they are not its own yet: what it has now, to start from. */
+  lists?: ListsStart;
 }
 
 /** What the answers gave: each list that holds; `lacking`, why one that was asked does not. */
 export interface WrittenProps {
   props?: WorldProp[];
   ornaments?: WorldOrnament[];
-  lacking: { props?: string; ornaments?: string };
+  lists?: OwnLists;
+  lacking: { props?: string; ornaments?: string; lists?: string };
 }
 
 /**
  * The list of a world already born (`library.props`), or what is added to the one it has (`had`): the Artist's answer, checked, sent back once with
- * the reasons. With it the ornaments of its houses, where it has none (`ornaments`, T836); with `alone` those and nothing else. A list that holds is kept
+ * the reasons. With it the ornaments of its houses, where it has none (`ornaments`, T836), its vehicles and its furniture (`lists`, T823); with `alone` those and nothing else. A list that holds is kept
  * whatever the other does; one that does not hold the second time either is missing, with the reasons.
  */
 export async function writeProps(council: Council, req: PropsRequest, opts: { chi?: string; alone?: boolean } = {}): Promise<WrittenProps> {
@@ -170,16 +175,19 @@ export async function writeProps(council: Council, req: PropsRequest, opts: { ch
         req.sculpted?.length ? `These were sculpted already in this world: ${req.sculpted.map((p) => `${p.key} «${p.name}»`).join(', ')}. For those this world would have write the same key; leave out those it would not.` : '',
       ];
   if (req.ornaments) ask.push(ornamentsAsk(req.ornaments.start, req.ornaments.parts));
+  const lang = languageOf(council.files);
+  if (req.lists) ask.push(listsAsk(req.lists, lang));
   const whole = ask.filter(Boolean).join('\n');
   const schema: Schema = {
     type: 'OBJECT',
-    properties: { ...(opts.alone ? {} : { props: PROPS_FIELD_SCHEMA }), ...(req.ornaments ? { ornaments: ORNAMENTS_FIELD_SCHEMA } : {}) },
-    required: [...(opts.alone ? [] : ['props']), ...(req.ornaments ? ['ornaments'] : [])],
+    properties: { ...(opts.alone ? {} : { props: PROPS_FIELD_SCHEMA }), ...(req.ornaments ? { ornaments: ORNAMENTS_FIELD_SCHEMA } : {}), ...(req.lists ? listsFields(req.lists.asked) : {}) },
+    required: [...(opts.alone ? [] : ['props']), ...(req.ornaments ? ['ornaments'] : []), ...(req.lists?.asked.rides ? ['rides'] : []), ...(req.lists?.asked.furniture ? ['furniture'] : [])],
   };
-  const lang = languageOf(council.files);
+  // What of the lists is still asked: one that holds is kept whatever the others do.
+  let lists = req.lists;
   let prompt = whole;
   for (let round = 0; round < PROPS_ROUNDS; round++) {
-    const answer = await council.ask<unknown>('artist', PROPS_TASK, prompt, schema, { data: { places: req.places, start: req.start, had: req.had, ...(req.ornaments ? { ornaments: req.ornaments.start } : {}), ...(opts.alone ? { alone: true } : {}) }, ...(opts.chi ? { chi: opts.chi } : {}) });
+    const answer = await council.ask<unknown>('artist', PROPS_TASK, prompt, schema, { data: { places: req.places, start: req.start, had: req.had, ...(req.ornaments ? { ornaments: req.ornaments.start } : {}), ...(req.lists ? { lists: req.lists } : {}), ...(opts.alone ? { alone: true } : {}) }, ...(opts.chi ? { chi: opts.chi } : {}) });
     let errs: string[] = [];
     if (!opts.alone && !out.props) {
       const list = propsOfAnswer(answer);
@@ -206,6 +214,18 @@ export async function writeProps(council: Council, req: PropsRequest, opts: { ch
         delete out.lacking.ornaments;
         council.say('artist', 'propone', `gli ornamenti delle case di questo mondo: ${out.ornaments.map((o) => o.name).join(', ')}`, undefined, PROPS_TASK);
       }
+    }
+    if (lists) {
+      const last = round === PROPS_ROUNDS - 1;
+      const { why, ...took } = takeLists(answer, lists, req.words, lang, last);
+      const reasons = listsWhy(why);
+      if (reasons) council.say('kernel', 'scarta', `mezzi, mobili e stanze: ${reasons.slice(0, 600)}`, 'artist', PROPS_TASK);
+      if (listsSaid({ ...took, why })) council.say('artist', 'propone', `di questo mondo, ${listsSaid({ ...took, why })}`, undefined, PROPS_TASK);
+      out.lists = { ...out.lists, ...took };
+      if (reasons) out.lacking.lists = reasons;
+      else delete out.lacking.lists;
+      lists = reasons ? { ...lists, asked: { rides: !!why.rides, furniture: !!why.furniture || !!why.rooms } } : undefined;
+      if (reasons) errs = [...errs, reasons];
     }
     if (!errs.length) return out;
     prompt = `${whole}\n\nYour answer before did not hold: ${errs.join('; ')}. Write the whole answer again.`;

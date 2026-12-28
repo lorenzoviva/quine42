@@ -36,6 +36,8 @@ export interface SettingRide {
    * it. Without them any vehicle of its medium is it (a theme written by hand: the Narrator names its own).
    */
   words?: WordsByLanguage;
+  /** What carries people along the main roads by the hour (T839): a bus, an omnibus, a stagecoach. At most one of a setting. */
+  line?: true;
 }
 
 /** The vehicles of the settings, by the id of their theme; `own`, those of a world whose theme is written by hand. */
@@ -54,7 +56,7 @@ export const SEED_RIDES: RidesBySetting = (seedManifest as unknown as { rides: R
 export const SETTING_RIDES = Object.fromEntries(WORLD_THEMES.map((t) => [t.id, SEED_RIDES[t.id] ?? []])) as unknown as Readonly<Record<WorldTheme['id'], readonly SettingRide[]>>;
 
 /** The most vehicles a setting asks the library for (T678): beyond, the world has enough of them, whatever their names. */
-export const RIDES_FLOOR = 5;
+export const RIDES_FLOOR = 6;
 
 /** The vehicles of its setting a Genesis asks the Forge for (T678), the most common first: the director of the library asks for the rest. */
 export const GENESIS_RIDES = 3;

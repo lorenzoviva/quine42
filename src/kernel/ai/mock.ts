@@ -21,6 +21,18 @@ import { vehicleMediumIn } from '../vehicleclaim';
 import { saysDrift } from '../windborne';
 import { STRATA_EXAMPLE } from '../strata';
 import type { WorldProp } from '../worldprops';
+import type { ListsStart } from '../agents/ownlists';
+
+/** The vehicles and the furniture of a universe (T823): offline those its age starts from, each by its key; and what carries people along its main roads, where the start says none. */
+function plainLists(s: ListsStart | undefined): Record<string, unknown> {
+  if (!s) return {};
+  const coach = { key: 'coach', medium: 'land', line: true, request: 'corriera coperta, coi sedili in fila, che passa a orario per le strade maestre', words: ['corriera', 'corriere'], words_en: ['coach', 'coaches'] };
+  const rides: Array<Record<string, unknown>> = s.rides.map((r) => ({ key: r.key }));
+  return {
+    ...(s.asked.rides ? { rides: s.roads && !s.rides.some((r) => r.line) ? [...rides.slice(0, 5), coach] : rides.slice(0, 6) } : {}),
+    ...(s.asked.furniture ? { furniture: Object.entries(s.furniture).flatMap(([key, k]) => (k.request !== undefined ? [{ key }] : [])) } : {}),
+  };
+}
 
 /** The plainest precinct (T795), of any size its land holds: buildings of the world on a yard, called as its kind is. */
 function plainPrecinct(d: { kind?: { key?: string; names?: string[] }; sizes?: Array<[number, number]>; tiles?: string[]; structures?: string[] }): Record<string, unknown> {
@@ -434,9 +446,9 @@ export class MockAiModels implements AiModels, DecisionModels {
         return this.interior((d.catalogue ?? []) as string[]);
       // The outdoor things of a universe (T834): the local models know those its age starts from.
       case 'library.props':
-        // Its ornaments too (T836), where they are asked: those its age starts from.
-        if (d.alone) return { ornaments: (d.ornaments ?? []) as unknown[] };
-        return { ...(d.ornaments ? { ornaments: d.ornaments as unknown[] } : {}), props: (Array.isArray(d.had) ? (d.start as WorldProp[]).filter((x) => !(d.had as WorldProp[]).some((h) => h.key === x.key) && x.places.some((q) => (d.places as string[]).includes(q))).slice(0, 4) : (d.start ?? [])) as unknown[] };
+        // Its ornaments too (T836), where they are asked: those its age starts from. And its vehicles and its furniture (T823), the start's as they are.
+        if (d.alone) return { ...(d.ornaments ? { ornaments: d.ornaments as unknown[] } : {}), ...plainLists(d.lists as ListsStart | undefined) };
+        return { ...plainLists(d.lists as ListsStart | undefined), ...(d.ornaments ? { ornaments: d.ornaments as unknown[] } : {}), props: (Array.isArray(d.had) ? (d.start as WorldProp[]).filter((x) => !(d.had as WorldProp[]).some((h) => h.key === x.key) && x.places.some((q) => (d.places as string[]).includes(q))).slice(0, 4) : (d.start ?? [])) as unknown[] };
       // A precinct or a delve (T795): offline the seed's voice its kind is like (`sample`); of a kind the seed has none of, the plainest ground there is.
       case 'genesis.precincts':
       case 'library.precinct':

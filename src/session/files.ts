@@ -59,6 +59,7 @@ const LADDER_FIELDS = ['reach'];
  */
 const FURNITURE_FIELDS = ['words', 'essential', 'used', 'once', 'seat'];
 const ROOM_FIELDS = ['use', 'zone', 'things', 'count'];
+const WHOLE_SHOWN = ['furniture', 'rooms'];
 /**
  * What a client reads of the outdoor things of the universe (T834, `world/props.json`): it weaves the complexes they stand in, and says what each is
  * under the cursor. What the Sculptor is told of their look stays home; the lists the seed starts from the client has with its own kernel.
@@ -137,6 +138,8 @@ function manifestShown(m: Fields, logic: boolean, lang: WorldLanguage): Fields {
     ['spells', eachValue(m.spells, (s) => only(s, SPELL_FIELDS))],
     ['furniture', eachValue(m.furniture, (k) => only(k, FURNITURE_FIELDS))],
     ['rooms', eachValue(m.rooms, (r) => only(r, ROOM_FIELDS))],
+    // Which of the two are the universe's own, whole (T823): without it a client would add the seed's to them, and furnish other rooms.
+    ['whole', Array.isArray(m.whole) ? WHOLE_SHOWN.filter((f) => (m.whole as unknown[]).includes(f)) : undefined],
     ['vehicle', m.vehicle === undefined ? undefined : only(m.vehicle, VEHICLE_FIELDS)],
     ['ladder', m.ladder === true ? true : m.ladder === undefined ? undefined : only(m.ladder, LADDER_FIELDS)],
   ];
