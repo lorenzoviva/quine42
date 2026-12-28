@@ -47,8 +47,9 @@ E una casa Media aveva un seme solo nel mondo: la casa comune, che veste ogni lo
 
 ## Conseguenze
 
-- `genesis.style` risponde circa 700 token in più, `library.props` anche; la richiesta di una casa cresce di 350-450 token, più 150-200 per ogni parte nominata (`costi.md`).
-- La prova coi modelli veri, prima e dopo, con le foto e i voti: `docs/catture/T836/README.md`.
+- `genesis.style` risponde circa 700 token in più, `library.props` anche; la richiesta di una casa cresce di 450-550 token, più 150-200 per ogni parte nominata (`costi.md`).
+- La prova coi modelli veri su sei case (`docs/catture/T836/README.md`): alla cieca il mondo si riconosce di più in cinque su sei, di un punto in media; il voto di qualità non sale; i token in uscita
+  crescono di tre quinti.
 - Una casa Media nuova costa fino a quattro forme invece di una, condivise da tutte le istanze.
 - Sicurezza: nessuna superficie nuova. `world/ornaments.json` è un percorso del Concilio scritto solo dai due compiti (`writes`), passa dal validatore (testi piani, valori
   chiusi, tetti) e dalla quarta parete sul nome; non esce verso i client (regola 8f); il testo di un viandante non ci entra mai.

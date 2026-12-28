@@ -181,8 +181,7 @@ For each, 0-10: how much one tells at a glance, from the game's view, that it is
       console.log(JSON.stringify(row));
     }
   }
-  fs.writeFileSync(path.join(HERE, 'confronto.json'), JSON.stringify(rows, null, 1) + '
-');
+  fs.writeFileSync(path.join(HERE, 'confronto.json'), JSON.stringify(rows, null, 1) + '\n');
 }
 
 /** Pictures one beside the other, bottom aligned. */
