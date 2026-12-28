@@ -199,15 +199,20 @@ export interface SculptRequest {
    */
   land?: { kind: LandKind; like?: string };
   /**
+   * How tall it may be at most, in tiles, where its line runs under the ground (T851, `RAILCAR_ROOM.low`): a car on rails is written in a box as tall.
+   */
+  low?: number;
+  /**
    * The signs of its world a building one enters wears (T836, ADR-0459), two or three: absent, `sculpt` draws them from the universe's list by who the
    * building is (`ornamentsFor`); an empty list, none.
    */
   ornaments?: readonly WorldOrnament[];
 }
 
-/** The class of a request, in the box the request says where it says one (`tiles`, T834; its kind's, of what goes by land, T833): everything reads the box from the class. */
-const classFor = (req: Pick<SculptRequest, 'classe' | 'tiles' | 'land'>): AssetClass => {
+/** The class of a request, in the box the request says where it says one (`tiles`, T834; its kind's, of what goes by land, T833; the height its gallery leaves a car, T851): everything reads the box from the class. */
+export const classFor = (req: Pick<SculptRequest, 'classe' | 'tiles' | 'land' | 'low'>): AssetClass => {
   const cls = classOf(req.classe) ?? classOf('object')!;
+  if (isRailcar(cls) && req.low) return { ...cls, tiles: [cls.tiles[0], cls.tiles[1], Math.min(cls.tiles[2], req.low)] };
   if (isLandcraft(cls)) return landcraftOf(req.land?.kind);
   return req.tiles && cls.id !== 'structure' ? { ...cls, tiles: [...req.tiles] } : cls;
 };
@@ -1186,7 +1191,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
-    isRailcar(cls) && railcarLine(cls, req.taglia),
+    isRailcar(cls) && railcarLine(cls, req.taglia, !!req.low),
     isLandcraft(cls) && landcraftLine(req.land?.kind ?? PLAIN_LAND),
     cls.id === 'cover' && COVER_LINE,
     cls.id === 'arm' && ARM_LINE,
@@ -1389,11 +1394,12 @@ function vesselNotes(xml: string, result: RunResult, palette: Record<string, Pal
  * What a railcar's request says (T770, ADR-0420): the body at its density, the height of the platforms, the gates and the numbers the kernel
  * checks (`railcarErrors`), in the box it is sculpted in. The prompt's «Railcars» says how; this says how much.
  */
-function railcarLine(cls: AssetClass, taglia?: string): string {
+function railcarLine(cls: AssetClass, taglia?: string, low = false): string {
   const vpt = densityFor(cls, taglia);
-  const [X, Y] = boxOf(cls, taglia);
+  const [X, Y, Z] = boxOf(cls, taglia);
   const step = Math.round(0.2 * vpt);
   const lines = [`A car on rails: a tile is ${vpt} voxels, a person ${Math.ceil(1.5 * vpt)} tall, a step ${step}. The bow toward large y; the box is all its track leaves it: never past ${X} × ${Y}.`];
+  if (low) lines.push(`It runs in a gallery under the ground, its vault ${Z} voxels over the rails: the box is ${X} × ${Y} × ${Z}, write size="${X} ${Y} ${Z}" on the root. No roof, no post, no wire over the people: low sides, benches, rails to hold on to, all under z=${Z}; who rides it stands taller than it.`);
   if (carriesLine(cls, taglia))
     lines.push(
       `Fill at least ${Math.round(RAILCAR_LEAST.fill * 100)}% of the box along y and ${Math.ceil(2 * (RAILCAR_ROOM.half - SILL) * vpt - 1e-6)} voxels across: the next car of its train is coupled where the box ends, and the platforms begin ${Math.round((RAILCAR_ROOM.half - tilesOf(cls, taglia)[0] / 2) * vpt)} voxels past its sides. The floor people stand on covers z=0 to z=${step - 1} (its top ${step} voxels over the rails, the height of the platforms), the underframe and the wheels solid under it, no air down to z=0.`,

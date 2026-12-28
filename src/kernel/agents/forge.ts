@@ -104,12 +104,12 @@ export function lineManifest(m: Manifest, line: ForgeLine | undefined): Manifest
 function lineLine({ net, behind }: ForgeLine): string {
   const train = net.cars > 1 ? `trains of ${net.cars} cars` : 'cars that run alone';
   return [
-    `It runs on the rails of «${net.name}»${net.about ? ` (${net.about})` : ''}, a line that carries the people of this world from town to town${net.street ? ', its rails laid in the streets' : ', on a way of its own'}: ${train}, one every ${Math.round(net.every / 60) || 1} minutes, that stop beside the platforms.`,
+    `It runs on the rails of «${net.name}»${net.about ? ` (${net.about})` : ''}, a line that carries the people of this world from town to town${net.under ? ', in galleries under the ground' : net.street ? ', its rails laid in the streets' : ', on a way of its own'}: ${train}, one every ${Math.round(net.every / 60) || 1} minutes, that stop beside the platforms.`,
     net.ride ? `What runs there, as its people say it: ${net.ride}.` : 'What runs there is what the age of this world has on its rails.',
     behind
       ? `This is the car that follows «${behind.name}» in its train${behind.look ? ` («${behind.look}»)` : ''}: of the same make, materials and colours, for the people only, with no engine and no controls; its name says it is a car of that train.`
       : `This is ${net.cars > 1 ? 'the first car of the train, that draws the others: its engine, if it has one, is in it,' : 'the whole of it: its engine, if it has one, is in it,'} the controls at the bow, room for the people behind them; its name is what its people call it.`,
-    '"vehicle" is "rail". One car, not the whole train nor the rails nor a station: about 3.5 metres long, 1.5 wide and 2 tall; its floor at the height of the platforms, a gate in the middle of each long side, places to sit and to stand, low sides, at most a roof over one end: the world is seen from above, and who rides it must be seen. Say all of this in "look". "actions" empty: one gets on and off when it stops, and the gates open by themselves.',
+    `"vehicle" is "rail". One car, not the whole train nor the rails nor a station: about 3.5 metres long, 1.5 wide and ${net.under ? 'little more than 1 tall, since the vault is low' : '2 tall'}; its floor at the height of the platforms, a gate in the middle of each long side, places to sit and to stand, low sides, ${net.under ? 'no roof and nothing over the heads' : 'at most a roof over one end'}: the world is seen from above, and who rides it must be seen. Say all of this in "look". "actions" empty: one gets on and off when it stops, and the gates open by themselves.`,
   ].join(' ');
 }
 

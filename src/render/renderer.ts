@@ -467,7 +467,7 @@ export class Renderer {
       // The world's wind (T484): what the grass and the trees bend with, where it lies from the whole part of the scroll.
       this.syncWind(ix, iy);
       if (cut) U.cutTile.value.set(cut.tile.x - ix, cut.tile.y - iy);
-      this.entities.update(dt, this.t, inside);
+      this.entities.update(dt, this.t, inside, feet, cut?.cut);
       this.runes.update(this.t);
     }
     if (interior) this.syncCut(undefined);

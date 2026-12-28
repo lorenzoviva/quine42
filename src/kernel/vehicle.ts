@@ -193,7 +193,13 @@ export interface VehicleState {
    * shut. Only the kernel writes it; nobody drives, holds or breaks it.
    */
   run?: RunDoors;
+  /** On rails in a gallery (T851, ADR-0464): the level its track lies at; on the ground's it says none. Only the kernel writes it. */
+  layer?: UnderLayer;
 }
+
+/** The levels under the ground the tracks of a line may lie at (T851), as the nets call them. */
+export type UnderLayer = 'under' | 'deep';
+export const isUnderLayer = (v: unknown): v is UnderLayer => v === 'under' || v === 'deep';
 
 /** The doors of a run of a line (T738): open while it stands at a stop, shut on its way. */
 export type RunDoors = 'open' | 'shut';
@@ -219,6 +225,7 @@ export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, 
   if (typeof v.helm !== 'string' || !v.helm) delete v.helm;
   if (v.bumped !== true) delete v.bumped;
   if (v.run !== undefined && (!isRun(v.run) || !(spec.medium === 'rail' || (rides && spec.medium === 'land')))) delete v.run;
+  if (v.layer !== undefined && !(isUnderLayer(v.layer) && spec.medium === 'rail' && v.run !== undefined)) delete v.layer;
   const tr = spec.medium === 'void' ? saneTransit(v.transit, bands) : undefined;
   if (tr) v.transit = Object.assign(v.transit as Transit, tr);
   else delete v.transit;
@@ -426,6 +433,8 @@ export interface VehicleView {
   transit?: Transit;
   /** A car of a run of a line (T738): its doors, which make its menu there (one gets on and off where it stands). */
   run?: RunDoors;
+  /** In a gallery (T851): the level of its track, which its mirror looks for it on. */
+  layer?: UnderLayer;
 }
 
 /** The longest helm a client takes from the wire: a wanderer's id is shorter. */
@@ -446,6 +455,7 @@ export function readVehicleView(raw: unknown): VehicleView | undefined {
     // A voyage (T449): bands within the most a world has, a time within its length.
     ...((t) => (t ? { transit: t } : {}))(saneTransit(r.transit, MAX_PLANETS)),
     ...(isRun(r.run) ? { run: r.run } : {}),
+    ...(isUnderLayer(r.layer) ? { layer: r.layer } : {}),
   };
 }
 

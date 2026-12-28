@@ -1027,23 +1027,26 @@ function railsOver(track: TrackDraw | undefined, x: number, z: number, level: nu
  * that points the way the switch leads, white for the straight and yellow for a branch that turns off. Every half tile of a piece is drawn
  * by the place its middle lies in (a track runs on the border of two places, an arc through four): once, whoever has the piece. Where the
  * track climbs a level its rails and sleepers slope to it (`railHeights`, T828), on a bed as wide as they are that fills what is under them.
- * On a deck the rails lie on its walkway; in the bore of a seat of the ground they are in the earth's column, and nothing is drawn. The track
- * of a gallery of the nets (T828: the underground railway) lies on the floor of its bore, where there is one: the cut of who stands in it
- * opens it.
+ * On a deck the rails lie on its walkway, in the tunnel of a seat of the ground on the floor of its bore (T851). The track of a gallery of the
+ * nets (T828: the underground railway) lies on the floor of its own, where there is one: the cut of who stands in either opens it.
  */
 function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: number, Z0: number, S: number, partOf: (code: string) => number, lit: (c: string | undefined, k?: number) => number[]): void {
   const steel = lit(STEEL), wood = lit(SLEEPER), iron = lit(IRON), white = lit(FENCE_WHITE), yellow = lit(PLATFORM_EDGE);
   const mine = (x: number, z: number) => x >= X0 && z >= Z0 && x < X0 + S && z < Z0 + S;
   const at = railPoint;
-  /** The height the rails lie at over a point of a piece: on the ground of its tile, on the walkway of a deck; undefined in a bore. */
+  /** The height the rails lie at over a point of a piece: on the ground of its tile, on the walkway of a deck, on the floor of a bore. */
   const lie = (x: number, z: number, level: number): number | undefined => {
     const cx = Math.floor(x), cz = Math.floor(z);
     const code = src.tileAt(cx, cz);
     if (code === undefined) return undefined;
     const g = src.groundAt(cx, cz) + groundY(src.terrain(code));
     if (level === NO_LEVEL || Math.abs(level * LEVEL - g) <= STEP * LEVEL) return g;
-    return src.works?.bore(cx, cz) !== undefined && level * LEVEL < g ? undefined : level * LEVEL;
+    // In the covered dig of a line of the ground (T851) on the floor of its bore: the cut of who stands in the tunnel shows it.
+    const bore = src.works?.bore(cx, cz);
+    return bore !== undefined && Math.abs(bore - level) <= STEP ? bore * LEVEL : level * LEVEL;
   };
+  /** Whether a tile has a deck or a bore of a seat of the ground: what the rails lie on there is paved by the seat, not by the ground. */
+  const offGround = (cx: number, cz: number): boolean => src.works?.deck(cx, cz) !== undefined || src.works?.bore(cx, cz) !== undefined;
   /** The floor of the gallery a piece under the ground runs in at a point (T828): undefined where none is dug (a seat of the ground took its place). */
   const boreFloor = (x: number, z: number, level: number): number | undefined => {
     const u = src.works?.under?.(Math.floor(x), Math.floor(z));
@@ -1095,7 +1098,7 @@ function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: numbe
       const floor = high.floor[i];
       if (floor === undefined) continue;
       const y0 = high.at[i]!, y1 = high.at[i + 1]!, y = (y0 + y1) / 2, rise = y1 - y0;
-      if (y0 > floor + 1e-6 || y1 > floor + 1e-6) bed(p, s0, s1, floor, y0, y1, buried(p) ? undefined : (src.works?.deck(Math.floor(m.x), Math.floor(m.z)) !== undefined ? src.works.top(Math.floor(m.x), Math.floor(m.z)) : undefined) ?? src.tileAt(Math.floor(m.x), Math.floor(m.z)));
+      if (y0 > floor + 1e-6 || y1 > floor + 1e-6) bed(p, s0, s1, floor, y0, y1, buried(p) ? undefined : (offGround(Math.floor(m.x), Math.floor(m.z)) ? src.works!.top(Math.floor(m.x), Math.floor(m.z)) : undefined) ?? src.tileAt(Math.floor(m.x), Math.floor(m.z)));
       const nx = -m.tz, nz = m.tx;
       // The sleeper across the track, then the two rails over it, from one end of the stretch to the other.
       bar(m.x - nx * SLEEPER_HALF, m.z - nz * SLEEPER_HALF, m.x + nx * SLEEPER_HALF, m.z + nz * SLEEPER_HALF, 0.2, y, y + 0.035, wood, 0, (-rise * 0.2) / (s1 - s0) || 0);
@@ -1114,7 +1117,7 @@ function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: numbe
       const m = at(p, i + 0.5);
       const nx = -m.tz, nz = m.tx;
       const rail = lie(m.x + nx * 0.5, m.z + nz * 0.5, m.level);
-      if (rail === undefined) continue;
+      if (rail === undefined || src.works?.bore(Math.floor(m.x + nx * 0.5), Math.floor(m.z + nz * 0.5)) !== undefined) continue;
       for (const hand of [-1, 1]) {
         const x = m.x + nx * 1.5 * hand, z = m.z + nz * 1.5 * hand;
         if (!mine(x, z)) continue;
@@ -1339,7 +1342,9 @@ function drawUnder(
     });
     if (kind === 'stair') {
       // Two treads: the half toward the step above at its floor, the half toward the step below a level lower.
-      const down = sides.find((s) => s.f !== undefined && s.f < yF - 1e-6);
+      // It goes on down away from the step above (T851): the last one stands beside a platform too, and turned to it left a hole behind its lower tread.
+      const above = sides.find((s) => s.f !== undefined && s.f > yF + 1e-6), lower = sides.filter((s) => s.f !== undefined && s.f < yF - 1e-6);
+      const down = lower.find((s) => above && s.dx === -above.dx && s.dz === -above.dz) ?? lower[0];
       if (!down) b.box(x, yF - 0.5, z, x + 1, yF, z + 1, floor);
       else {
         const [hx, hz] = [down.dx, down.dz];

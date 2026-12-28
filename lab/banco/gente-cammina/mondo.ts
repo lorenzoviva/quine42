@@ -44,7 +44,9 @@ export interface World {
 }
 
 /** `many`: a game of many, whose master is `me` (the client that joins it), instead of the game alone of the copy. */
-export async function open(dir: string, cx: number, cy: number, hz = 60, many = false): Promise<World> {
+/** The kernel of a universe on the disk, read and never written: its files as the page opens them, its places as they were composed. `edit`: what is changed of its files before. */
+export async function boot(dir: string, o: { many?: boolean; edit?: (files: FileMap) => void } = {}): Promise<{ k: Kernel; updated: string[] }> {
+  const { many } = o;
   sharedForms.backing = diskForms(path.join(process.cwd(), 'node_modules/.cache/quine-forms', engineVersion()));
   const raw: FileMap = {};
   const walk = (d: string, base: string): void => {
@@ -96,7 +98,13 @@ export async function open(dir: string, cx: number, cy: number, hz = 60, many = 
     },
     async reset() {},
   };
-  const k = await Kernel.boot({ files: prepareUniverse(raw, bundledFiles).files, store: memoryStore(), ai: new MockAiModels(), chunks, backend, past });
+  o.edit?.(raw);
+  const up = prepareUniverse(raw, bundledFiles);
+  return { k: await Kernel.boot({ files: up.files, store: memoryStore(), ai: new MockAiModels(), chunks, backend, past }), updated: up.updated };
+}
+
+export async function open(dir: string, cx: number, cy: number, hz = 60, many = false): Promise<World> {
+  const { k } = await boot(dir, { many });
   const S = k.config.chunkSize;
   const turn = () => new Promise<void>((r) => setImmediate(r));
   const keep = (): void => {

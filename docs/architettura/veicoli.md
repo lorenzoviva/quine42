@@ -170,8 +170,12 @@
   cancelletti aperti (`measureRailcar`, `railcarErrors`, `src/kernel/railcar.ts`): dalla Grande in su il pianale, alto un passo del corpo (un quinto
   di casella), si raggiunge a piedi da tutti e due i fianchi e ha 1,2 caselle² per il mezzo di un corpo, con una persona di altezza libera;
   niente aria sotto (chi sta a terra vi camminerebbe dentro); la scatola piena al 90 % lungo il binario (la carrozza dopo si aggancia lì) e larga
-  almeno 1,4 (il vuoto dalla banchina non oltre `SILL`); al più un terzo del pianale sotto un tetto; `open` vuole `close`. Chi la chiede e che cosa le
+  almeno 1,4 (il vuoto dalla banchina non oltre `SILL`); al più un terzo del pianale sotto un tetto; `open` vuole `close`. Quella di una linea **sotto il suolo** è alta al più
+  1,25 caselle, la volta della galleria (ADR-0464, T851: `RAILCAR_ROOM.low`, `SculptRequest.low`, `classFor`): niente tetto né pali, e dalla libreria se ne prende solo una che ci sta (`lowEnough`). Chi la chiede e che cosa le
   si chiede: [`reti-del-mondo.md`](reti-del-mondo.md#ciò-che-corre-su-una-linea).
+- **Un veicolo su un altro piano del suolo** (ADR-0464, T851, kernel 0.14.86): il binario può stare in una galleria (`vehicle.layer`, `under` o `deep`, scritto solo dal kernel per una corsa di linea) o su un impalcato. Allora la sua
+  forma è `apart`, in un indice a parte dei solidi (`apartForms`): chi chiede il pian terreno non la incontra, chi dice una quota sì. Si sale solo dallo stesso piano (`onItsStorey`), e di là dalla volta non si vede (`outOfSight`):
+  [`reti-del-mondo.md`](reti-del-mondo.md#sotto-il-suolo).
 - **I mezzi di terra** <a id="mezzi-di-terra"></a> (ADR-0453, T833, kernel 0.14.75): fino ad allora un mezzo su terra era un mobile di una o due caselle, scolpito col fronte dove un armadio ha le ante.
   - **Il genere** (`LANDCRAFT` in `src/mj/classes.ts`, un elenco chiuso): la scatola in caselle (largo, lungo lungo la prua, alto) e come ci sta chi guida. `bicycle` e `motorbike` 1 × 2 × 1,5 a cavalcioni,
     `handcart` 1 × 2,5 × 1,25 a piedi dietro, `cart` 2 × 4,5 × 2 e `carriage` 2 × 5 × 2,5 a cassetta, `car` 2 × 4 × 2, `van` 2,5 × 6 × 2,75 e `bus` 3 × 8 × 3 dentro. La classe è una, `landcraft`,

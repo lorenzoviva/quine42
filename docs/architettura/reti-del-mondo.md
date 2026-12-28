@@ -27,7 +27,8 @@ servizio di una linea come funzione dell'ora;
 [ADR-0412](../adr/0412-le-stazioni-e-le-banchine-sui-binari.md) (C17, T739) per **le stazioni**;
 [ADR-0413](../adr/0413-le-vie-del-campo-i-tracciati-fuori-griglia.md) (C22, T744) per **le vie del campo**: fuori città le maestre e le
 ferrovie lasciano i confini su rettilinei e archi ampi;
-[ADR-0420](../adr/0420-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) (T770) per **ciò che corre su una linea**: chi lo chiede, com'è fatto.
+[ADR-0420](../adr/0420-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) (T770) per **ciò che corre su una linea**: chi lo chiede, com'è fatto;
+[ADR-0464](../adr/0464-i-treni-di-linea-nelle-gallerie-sotto-il-suolo.md) (T851) per **le corse di linea sotto il suolo**.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
@@ -58,6 +59,7 @@ luoghi sono d'accordo è il **pezzo** della sua linea ([Le vie del campo](#le-vi
 | `tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts`, `tests/tram-criteri.ts`, `tests/sicurezza/binario.test.ts` | i binari: il percorso puro sui due rilievi di prova (nessun gomito, tangente continua, i pezzi sulle rotaie posate, ogni tratta un percorso, gli scambi, il filo); un tram su una linea di più di sei luoghi con la curva ampia e lo scambio, da soli e in molti; lo scambio a mano, il disegno, il salvataggio; V-061 |
 | `src/kernel/trains.ts` | i treni e il servizio (T738), puro: il servizio di un tipo di rete (`lineService`), l'orario (`timetable`, `runAt`, `nextAt`, `turnedBack`, `lateness`), le percorrenze (`stretchOf`, `spanServed`, `stretchesOn`) e la loro via con le fermate (`lineWay`), i tetti e le parole (`TRAIN_WORDS`) |
 | `tests/treno.test.ts`, `tests/corsa.test.ts`, `tests/treno-molti.test.ts`, `tests/treno-criteri.ts`, `tests/sicurezza/treno.test.ts`, [`lab/banco/treno/`](../../lab/banco/treno/README.md) | i treni e le corse: la curva con tre carrozze, da una fermata all'altra, l'ostacolo, in molti, ciò che un client non può (V-062), la prova nel browser |
+| `tests/metropolitana.test.ts`, `tests/metropolitana-molti.test.ts`, `tests/metropolitana-criteri.ts`, `tests/sicurezza/metropolitana.test.ts`, [`lab/banco/metropolitana/`](../../lab/banco/metropolitana/README.md) | le corse sotto il suolo (T851): dalla banchina alla fermata dopo per gli archi della galleria, due linee che si incrociano, in molti, i leggii, il servizio in un mondo già nato, V-086; le gallerie e i tunnel misurati su un universo, il costo, la prova nel browser |
 | `src/kernel/rides.ts` (`lineCarsLacking`, `lineRequest`), `src/kernel/railcar.ts`, `tests/treno-libreria.test.ts`, [`lab/banco/treno-concilio/`](../../lab/banco/treno-concilio/README.md) | ciò che corre su una linea (T770): che cosa manca a una linea servita, la richiesta alla Fucina, ciò che il kernel misura di una carrozza; la prova coi modelli veri |
 | `src/kernel/stations.ts`, `tests/stazioni.test.ts`, [`lab/banco/stazioni/`](../../lab/banco/stazioni/README.md) | le stazioni (T739): che cosa lo è dal nome (`railStop`), i lati con una banchina (`stopSides`), il luogo dell'edificio (`stationRivals`) e il suo lotto (`stationLot`), i posti (`stationSpots`), il tabellone (`departures`, `boardText`); i test, la prova nel browser |
 | `src/kernel/netlua.ts` | le primitive per Lua: le caselle di una sede (`seatTiles`), il punto più vicino (`nearestOn`), la via lungo la rete (`routeOn`), i punti di un viaggio (`readPoints`), le tratte chieste (`askErrors`, `readAsks`), i tetti (`NET_LUA`) |
@@ -103,7 +105,7 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `shared` | la sezione di un confine che divide con una rete di rango più alto (per id): la via col tram | al più 4 |
 | `spots` | le regole dei posti dell'arredo: `{ spot, name, every }` (dove, sull'asse chiuso `SPOT_PLACES`; il nome del posto; ogni quante caselle); un tipo che non ne dice ha quelle del kernel ([I posti](#i-posti-la-segnaletica-la-sosta)); i posti della riva (`mill`, `wash`, `jetty`) solo e soli di una rete lungo i fiumi; `manhole` (i tombini) solo di una rete sotto il suolo | `NET_LIMITS.spots` |
 | `supports` | i sostegni di una rete aerea: uno ogni quante caselle, su quale fascia | 2-18 |
-| `service` | il servizio di una linea ([I treni e le corse](#i-treni-e-le-corse-di-linea)), solo per binari a terra con `route` `line` o `wards`: `vehicle` (il modulo della prima carrozza; senza, uno su rotaia della libreria), `coach` (quello delle altre; senza, il primo), `ride` (che cosa vi corre, nella lingua del mondo: il nome, poi l'aspetto; ciò che si chiede alla Fucina dove la linea non ha un mezzo), `cars` (3), `every` (una corsa ogni quanti secondi, per verso), `stop` (12, i secondi a una fermata, almeno 5) | `cars` 1-8, `every` 30-86400, `stop` 0-600, `ride` 160 caratteri |
+| `service` | il servizio di una linea ([I treni e le corse](#i-treni-e-le-corse-di-linea)), solo per binari con `route` `line` o `wards`, a terra o in galleria (`under`, `deep` con `offset` ≤ −`BURIED_COVER` e le banchine in `station`): `vehicle` (il modulo della prima carrozza; senza, uno su rotaia della libreria), `coach` (quello delle altre; senza, il primo), `ride` (che cosa vi corre, nella lingua del mondo: il nome, poi l'aspetto; ciò che si chiede alla Fucina dove la linea non ha un mezzo), `cars` (3), `every` (una corsa ogni quanti secondi, per verso), `stop` (12, i secondi a una fermata, almeno 5) | `cars` 1-8, `every` 30-86400, `stop` 0-600, `ride` 160 caratteri |
 
 Le **sezioni per nome** (`SECTIONS`, lo studio § 6.1: le strade larghe il doppio, come ha chiesto l'autore): `street` 2 · 4 · 2 (marciapiede,
 carreggiata, marciapiede), `tramway` 2 · 1 · 2 · 1 · 2, `avenue` 2 · 1 · 6 · 1 · 2, `highroad` 1 · 4 · 1, `footpath` 2, `railway` 1 · 2 · 1,
@@ -483,6 +485,7 @@ mancare, mai qualcosa deciso a mondo acceso.
   archi e di luogo in luogo, T828; una sezione coi binari non a cavallo del confine ha la rotaia casella per casella), la banchina con la riga verso il binario,
   le pedate, le pareti, la volta, il parapetto dei pozzi, l'architrave, il coperchio e i pioli di un tombino; il taglio di chi sta sotto
   il suolo apre lo scavo in cui sta (`Kernel.boreAt`).
+- **I treni**: le corse della metropolitana sono in [Sotto il suolo](#sotto-il-suolo) (T851).
 - **I tipi del seme** (`world.nets`): `neapolis` le fogne e la metropolitana, lo steampunk le fogne e la sotterranea
   (`under`/`grid`/`sewer`/−7 e `deep`/`line`/`subway` con `station`/−14); la Genesi chiede fino a sei tipi.
 
@@ -563,8 +566,10 @@ ADR-0410 (lo studio di T679 § 8; la riga C15 della catena; **la decisione dell'
 - **In galleria** (T828): i pezzi degli strati `under` e `deep` posano sul pavimento del loro scavo, dove c'è. Nel taglio di chi ci sta, dove una galleria
   prosegue oltre il disco la terra sopra finisce alla volta (`buildCut`): si vede la bocca in cui le rotaie continuano. Fra due volte a
   quote diverse la più alta prosegue sopra l'altra: una faccia fra le due sarebbe una striscia attraverso le rotaie. Nello scavo coperto di una
-  sede **a terra** (il tunnel di una ferrovia) le rotaie non si disegnano ancora.
-- **Che cosa non c'è ancora**: i treni sotto il suolo, i binari doppi.
+  sede **a terra** (il tunnel di una ferrovia) le rotaie posano sul pavimento dell'opera, alla quota che il binario ha lì, senza l'orlo giallo
+  (`offGround`, T851).
+- **Che cosa non c'è ancora**: i binari doppi. Dove una stazione sta in un tunnel e la banchina accanto è a terra, un livello più su, nel taglio fra le due manca
+  una faccia.
 
 ## I treni e le corse di linea
 
@@ -605,7 +610,33 @@ ADR-0411 (lo studio di T679 § 8; la riga C16 della catena; D6 A: a orario, guid
 - **In molti**: `carrier.trail` e `vehicle.run` sul filo; lo specchio mette le carrozze agganciate dietro la prima come la ha lui
   (`trailHere`); quelle di una corsa vanno avanti ognuna sulle sue rotaie (`railFollow`), e a un deviatoio prendono il ramo su cui il server lo ha
   girato, senza aspettare di sentirlo (ADR-0416; un veicolo guidato aspetta: il ramo lo sceglie il timoniere passando).
-- **Che cosa non c'è ancora**: i treni sotto il suolo, i treni in deposito, le persone del mondo a bordo, il gancio disegnato.
+- **Che cosa non c'è ancora**: i treni in deposito, le persone del mondo a bordo, il gancio disegnato.
+
+### Sotto il suolo
+
+ADR-0464 (T851): la stessa corsa, una spola con lo stesso orario, nelle gallerie degli strati `under` e `deep`.
+
+- **Chi può averla** (`mayServe`, `inGallery`, `netErrors`): una linea scavata che dice le banchine delle sue stazioni. `lineWay` cerca i pezzi della rete al suo
+  strato (`TrackIndex.through(mids, layer)`); dove due linee si incrociano ognuna va dritto, e chi arriva dopo aspetta.
+- **Lo strato è del veicolo** (`vehicle.layer`, `Kernel.railLayer`; sul filo `VehicleView.layer`): lo scrive solo il kernel in `bringCar`. Da lì la quota (`railHeight`, `pos.z`) e
+  il binario su cui lo specchio di un client lo porta avanti (`railFollow`, `trailHere`).
+- **Due piani che non si toccano** (`SolidForm.apart`, `apartForms`, `solidsAt`): una carrozza a più di `RAIL_APART` dal suolo della sua casella (in galleria, su un impalcato) sta in
+  un indice suo. Chi chiede il pian terreno (dove si posa una cosa, la gente, il traffico, l'arredo) non la incontra; chi dice una quota sì. Così `onItsStorey` per
+  salire (menu, `E`, l'azione di un client), `pushAside` e `overDeck` nelle due direzioni: un tram in strada non sposta chi aspetta sotto.
+- **La volta** (`underVault`, `outOfSight`): le carrozze scolpite per la terra sono alte fino a due caselle e la volta è a una e un quarto. Ciò che la passa sta nella terra: non
+  tocca nessuno, e il treno si disegna solo per chi sta sotto la stessa volta. Nel taglio di chi ci sta, chi è a bordo si vede intero.
+- **Mai per la terra** (`dugAlong`): dove a terra una trincea o un tunnel ha preso il posto della galleria (`placeUnder`) la corsa si ferma prima, tarda e torna indietro. Con qualcuno a
+  bordo aspetta tutto il treno.
+- **A bordo e fuori**: `carryAboard` non guarda le pareti della galleria (in una curva il fianco si affaccia sulla terra), solo ciò che sta sulla carrozza. «Scendi» preferisce la
+  banchina ai binari (`onRailsAt`).
+- **L'orario** (`underBoards`, `platformBoard`, il posto `metro.board`, il modulo del seme `object.platform-board`): un leggio per banchina, a `along` caselle dal nodo o dove c'è posto,
+  sulla fila lontana dai binari, mai allo sbocco di una scala; dice i due versi della sua linea. L'insegna di una bocca li dice in strada. Il componente `timetable` ha
+  `net`: ognuno le corse sue, il tabellone di una fermata a terra solo quelle a terra. Ricavato come tutto l'arredo di strada. Il nome della linea viene dalla riserva dei
+  nomi, come sull'insegna di una bocca; finita quella dice il nome della rete.
+- **Il servizio** è nelle premesse del seme (`world.nets`: ogni 180 secondi, tre carrozze, e che cosa vi corre). **Un universo già nato** (`newServices`, in `upgradeFromSeed`): il suo tipo
+  con la stessa rotta allo stesso livello, senza servizio, lo prende insieme alle premesse nuove, una volta; nessun luogo cambia.
+- **Che cosa non c'è ancora**: le persone in galleria e a bordo; la quota di chi ricarica la pagina da sotto il suolo (torna in strada); l'insegna di una bocca in un luogo
+  senza sede a terra; l'intestazione del menu, che sotto il suolo dice il terreno della strada sopra.
 
 ## Ciò che corre su una linea
 
@@ -622,7 +653,7 @@ ADR-0420 (T770): una linea servita senza un mezzo suo è una **mancanza della li
   le parole, la fisica e il codice: classe, taglia, niente azioni né comparsa sono suoi (`lineConcept`, `lineManifest`).
 - **Il tipo di rete lo nomina** (`nameLineCar`): `service.vehicle` o `coach`, nello stesso commit del modulo.
 - **Com'è fatta** (la classe `railcar`, `RAILCAR_ROOM`, `railcarFits` in `src/mj/classes.ts`; `railcar.ts`): 1,5 × 3,5 × 2 caselle, la più lunga i cui
-  spigoli restano nel binario sulla curva di raggio sei; i controlli in [`veicoli.md`](veicoli.md).
+  spigoli restano nel binario sulla curva di raggio sei, **alta 1,25 per una linea sotto il suolo** (`low`, `SculptRequest.low`, `Kernel.runsUnder`, T851); i controlli in [`veicoli.md`](veicoli.md).
 - **Dalla banchina al pianale** (`Kernel.sillOf`, `SILL`): il vuoto fra i due, un quarto di casella, si scavalca: il pianale di una carrozza ferma
   arriva lì, per chi ha i piedi entro un gradino. A una fermata il binario può cambiare livello: una carrozza a cavallo sta al più alto
   (`railHeight`), un quinto sopra la banchina del lato basso, e vi si sale lo stesso; dai binari di quel lato il fianco ferma (`underHull`).
@@ -699,7 +730,7 @@ linea su rotaia passa per il nodo di una contrada c'è una **fermata**; **nessun
 - **Sempre arredate** (T831, ADR-0448): pensilina e tabellone del seme restano alla Genesi finché il mondo non ha i suoi; una banchina già scritta senza li riceve in coda ai suoi posti (`stopIsBare`, `furnishStop`). Insegne e nomi delle vie non vanno mai sul tabellone (`signModule`).
 - **Il tabellone** (il componente `timetable`, `departures`, `boardText`): «Leggi» dice la linea e la prossima corsa di ogni verso.
 - **La stazione promessa** (`stationPromise`): non si lega (`bindPromise`) finché non si compone una fermata, e quella ne prende il nome.
-- **Che cosa non c'è ancora**: i treni in deposito, i binari doppi, l'arredo delle stazioni sotto il suolo, la pensilina di un tram in strada, chi
+- **Che cosa non c'è ancora**: i treni in deposito, i binari doppi, l'arredo delle stazioni sotto il suolo oltre al leggio dell'orario ([Sotto il suolo](#sotto-il-suolo)), la pensilina di un tram in strada, chi
   aspetta.
 
 ## Le vie del campo
@@ -1173,8 +1204,7 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   le barche; le transenne le disegna il kernel (non sono un modello della libreria); i posti di un luogo rivisto si arredano quando tutti
   i suoi cantieri sono finiti; nessuna demolizione, nemmeno del master (D1 B non è scelta).
 - **Dopo il sottosuolo** (ADR-0404): gli scavi li disegna il kernel coi suoi colori (il set dell'universo li vestirà); la pendenza
-  «sempre in discesa» delle fogne; le persone nelle gallerie (la rete del luogo vede il terreno); i treni e i nomi delle stazioni
-  (C15-C17); le luci; l'allaccio delle cantine delle case; niente sotto la terra già vista; una stazione le cui bocche non trovano posto
+  «sempre in discesa» delle fogne; le persone nelle gallerie (la rete del luogo vede il terreno); i nomi delle stazioni; le luci; l'allaccio delle cantine delle case; niente sotto la terra già vista; una stazione le cui bocche non trovano posto
   (acqua, un lotto, un ponte) si raggiunge solo dalle gallerie; miniere e dungeon (C14).
 - **Dopo le reti aeree** (ADR-0405): nessun sostegno nei nodi (la campata attraversa il quadrato del nodo); i sostegni tessuti dal set
   dell'universo (li disegna il kernel); la rete di un luogo visto non sa dei sostegni (li sa la collisione); i varchi dei blocchi non sono fra

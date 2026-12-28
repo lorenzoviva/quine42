@@ -31,6 +31,8 @@ export const BOARD_MODULE = 'object.timetable';
 /** The names of the spots of a platform (`SpotRule.name`). */
 export const SHELTER_SPOT = 'station.shelter';
 export const BOARD_SPOT = 'station.board';
+/** The board of the runs on a platform under the ground (T851): lower than who reads it, since who stands there sees nothing over the head (`CUT_ABOVE`). */
+export const UNDER_BOARD_SPOT = 'metro.board';
 /** The tiles of the platform a shelter takes along it. */
 export const SHELTER_TILES = 3;
 

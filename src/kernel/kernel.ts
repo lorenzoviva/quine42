@@ -32,9 +32,9 @@ import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWI
 import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, DECK_THICK, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
-import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
+import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, platformBoard, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { DELVE_LIMITS, DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
-import { BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, railStop, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
+import { UNDER_BOARD_SPOT, BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, railStop, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
 import { bankSeatSpots, cornerWork, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, standTiles, type CrossingArms, type PlanSpot, type SeatSpot, type SpotComp, type SpotTile } from './netspots';
 import { boardsOf, bareName, signLines, signText, SIGN_WORDS, waysKnown, type Landmark } from './signposts';
 import { crossingArms, drawThing, endQuadrant, footBox, guessedFoot, kerbHolds, kerbPoint, kerbRow, roadEnds, streetOrigin, streetStandIn, STREET_SALTS, tilesTaken, waysideTile, type FootBox } from './streetthings';
@@ -210,7 +210,7 @@ import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, o
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneTrail, saneVehicle, SWITCH_WORDS, toWorld, TRAIL_LIMITS, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, vehicleWords, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, isUnderLayer, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneTrail, saneVehicle, SWITCH_WORDS, toWorld, TRAIL_LIMITS, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, vehicleWords, type UnderLayer, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_REACH, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -241,6 +241,8 @@ interface SolidForm extends Ground {
   stand?: number;
   /** A vehicle's (T439): its hull meets another's with all of itself, not only with what stops a body. */
   vehicle?: true;
+  /** A car on another floor than the ground there (T851: in a gallery, on a deck): in the index of those (`apartForms`). */
+  apart?: true;
 }
 
 /** A vehicle's deck (T439), as the solids are made: its form's floors, or the disc of its body while its form is not ready (or it is not solid). */
@@ -330,6 +332,8 @@ interface LinePlan {
   offsets: number[];
   lens: number[];
   sig: string;
+  /** The level its track lies at where it is a gallery (T851). */
+  layer?: UnderLayer;
 }
 
 /** A run of a line (T738): its plan, the hour its own clock says, how fast that goes, how long it has been held; its cars in the world. */
@@ -511,6 +515,9 @@ interface StreetRec {
   own?: boolean;
   /** Tiles of the lots it may stand on (T839), the best first, until the buildings there are seen: before those of a street all built along. */
   yards?: number[];
+  /** The line under the ground whose runs are read on it (T851); and the level of the platform it stands on, where it is down there. */
+  runs?: string;
+  floor?: number;
 }
 
 export interface Chunk {
@@ -1031,6 +1038,7 @@ const HELD_ACTIONS: ReadonlySet<string> = new Set(INPUT_ACTIONS);
 const BY_THE_BODY = 0.75;
 const ITS_OWN = 0.05;
 const NO_FORMS: readonly SightForm[] = [];
+const NO_SOLIDS: readonly SolidForm[] = [];
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry', 'posture', 'venture']);
@@ -1175,6 +1183,35 @@ export class Kernel {
   /** The places in the window changed (T483): the levels the springs keep are read again from the plans at the next water tick. */
   private flowRestStale = false;
   private solidForms = new Map<string, Array<SolidForm>>();
+  /**
+   * The cars on another floor than the ground (T851, ADR-0464): in the galleries, on the decks. Whoever asks for the ground storey, as most of who asks
+   * the solids does (where one stands, where a thing goes, the ways of the people, the traffic), never meets them: who says a height does.
+   */
+  private apartForms = new Map<string, Array<SolidForm>>();
+  /** The solids that reach a tile, on whatever floor (T851): for who says how high. */
+  private solidsAt(key: string): readonly SolidForm[] {
+    const here = this.solidForms.get(key), apart = this.apartForms.size ? this.apartForms.get(key) : undefined;
+    return apart?.length ? (here?.length ? [...here, ...apart] : apart) : (here ?? NO_SOLIDS);
+  }
+  /** Files a solid in the index of its floor, in every cell its form may reach; and takes it out of there. */
+  private fileSolid(s: SolidForm): void {
+    const index = s.apart ? this.apartForms : this.solidForms;
+    for (let cy = Math.floor(s.y - s.form.reach); cy <= Math.floor(s.y + s.form.reach); cy++)
+      for (let cx = Math.floor(s.x - s.form.reach); cx <= Math.floor(s.x + s.form.reach); cx++) {
+        const key = `${cx},${cy}`;
+        (index.get(key) ?? index.set(key, []).get(key)!).push(s);
+      }
+  }
+  private unfileSolid(s: SolidForm): void {
+    const index = s.apart ? this.apartForms : this.solidForms;
+    for (let cy = Math.floor(s.y - s.form.reach); cy <= Math.floor(s.y + s.form.reach); cy++)
+      for (let cx = Math.floor(s.x - s.form.reach); cx <= Math.floor(s.x + s.form.reach); cx++) {
+        const key = `${cx},${cy}`, list = index.get(key), i = list ? list.indexOf(s) : -1;
+        if (i < 0) continue;
+        list!.splice(i, 1);
+        if (!list!.length) index.delete(key);
+      }
+  }
   /**
    * The seams the next blocks feed (T635, U3b; the rule by network), by the origin of a complex's lot, in the world's sides: the kernel's, from
    * the underpasses whose other end its own stairs reach (`knitUnderground`). Not saved: a load finds them again as the forms are ready.
@@ -3734,10 +3771,11 @@ export class Kernel {
     // The box in the model's own frame (exact for quarter turns, a little larger otherwise). A model wholly under the
     // feet (a sign on the ground under the floor above, T70; its voxels, not its box: a chest in a cellar under its stair, T417) does not
     // stop who walks over it; nor one wholly over the head (T417: a chest on the floor over a cellar, for who walks in the cellar).
-    const under = this.formsUnder(x, y, r);
+    const under = this.formsUnder(x, y, r, z !== undefined && Number.isFinite(z));
     return under.some(({ s, box }) => {
       // The ways of the people see every door open (T726): who walks there opens it.
       const g = this.wayView ? this.wayGroundOf(s) : s;
+      if (s.apart && this.underVault(s, z!)) return false;
       const at = this.levelIn(s, z);
       const beside = under.length > 1 || this.boresNear(x, y, r) ? (vx: number, vy: number) => this.floorBeside(s, vx, vy, z, under) : undefined;
       if (at < 0 && s.vehicle && this.onRails(s.id) && underHull(s.form, g.levels, ...box, at)) return true;
@@ -3829,7 +3867,7 @@ export class Kernel {
         }
         return out;
       },
-      forms: (col, row) => (this.solidForms.size ? (this.solidForms.get(`${col},${row}`)?.map(formOf) ?? NO_FORMS) : NO_FORMS),
+      forms: (col, row) => ((list) => (list.length ? list.map(formOf) : NO_FORMS))(this.solidsAt(`${col},${row}`)),
     };
   }
 
@@ -5806,6 +5844,8 @@ export class Kernel {
       // The sign over the mouth of a station under the ground: at the end of its stairwell, where nobody comes down.
       this.mouthSigns(ch, seat, nets, open, taken, add);
     }
+    // The boards of the runs on the platforms under it (T851).
+    if (nets) out.push(...this.underBoards(ch, nets));
     // The stops of what carries people along the main roads (T839), at the nodes of the wards.
     if (this.lineRide()) this.lineStops(ch, at, open, clear, taken, add);
     // The posts where no crossing of the nets has one: where a road ends, at the start of the world, in a village without streets.
@@ -5831,8 +5871,27 @@ export class Kernel {
       if (end === k) return;
       const last = u.mouths[end], step = u.mouths[k + 1] - a, across = Math.abs(step) === 1 ? S : 1;
       const tile = [last + step, last + across, last - across, last + step + across, last + step - across].find((i) => free(i) && (Math.abs(i % S - last % S) <= 1));
-      if (tile !== undefined) add({ tile, tiles: [tile], name: 'metro.sign', place: 'corner', net: under.net, dx: 0, dy: 0, sign: text });
+      if (tile !== undefined) add({ tile, tiles: [tile], name: 'metro.sign', place: 'corner', net: under.net, dx: 0, dy: 0, sign: text, ...(kind && lineService(kind) ? { runs: under.net } : {}) });
     });
+  }
+
+  /** The board of the runs on each platform of the stations under a place (T851, ADR-0464), of the lines that say a service: a line without trains has none. */
+  private underBoards(ch: Chunk, nets: SignedNets): StreetRec[] {
+    const u = ch.under, out: StreetRec[] = [];
+    if (!u) return out;
+    for (const side of [0, 1, 2, 3] as const) {
+      const border = sideBorder(ch.cx, ch.cy, side);
+      for (const seat of nets.seatsOn(border)) {
+        const kind = seat.station && isUnderLayer(seat.level) ? this.netKinds().find((t) => t.id === seat.net) : undefined;
+        if (!kind || !isUnderLayer(seat.level) || !lineService(kind)) continue;
+        const [a, b] = borderCorners(border).map(([x, y]) => !!nets.node(x, y)?.master);
+        const at = a || b ? platformBoard(u, seat.level, side, seat.half, a) : undefined;
+        if (!at) continue;
+        const [dx, dy] = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const)[side], line = this.netName('line', seat.net, border);
+        out.push({ tile: at.tile, tiles: [], name: UNDER_BOARD_SPOT, place: 'platform', net: seat.net, dx, dy, sign: line ?? bareName(kind.name), origin: `${ch.key}#u${at.tile}`, runs: seat.net, floor: at.level });
+      }
+    }
+    return out;
   }
 
   /**
@@ -5966,7 +6025,7 @@ export class Kernel {
     }
     // What the kernel makes work: a module of the seed, in the look the world gave it.
     const plain = r.post?.plain, sign = r.post ? r.post.text : r.sign;
-    const module = sign !== undefined && (plain || r.name.endsWith('.sign')) && r.name !== 'metro.sign' ? (pickWeighted(this.madeFor(r.name === 'line.sign' ? 'line.sign' : 'road.sign', (m) => this.spotFits(m) && m.interaction?.type === 'read'), hash32(this.config.seed, X + (r.tile % S), Y + Math.floor(r.tile / S), SPOT_SALTS.pick))?.id ?? this.signModule()) : pickWeighted(this.madeFor(r.name, (m) => m.kind === 'entity'), r.tile)?.id;
+    const module = sign !== undefined && (plain || r.name.endsWith('.sign')) && r.name !== 'metro.sign' && r.floor === undefined ? (pickWeighted(this.madeFor(r.name === 'line.sign' ? 'line.sign' : 'road.sign', (m) => this.spotFits(m) && m.interaction?.type === 'read'), hash32(this.config.seed, X + (r.tile % S), Y + Math.floor(r.tile / S), SPOT_SALTS.pick))?.id ?? this.signModule()) : pickWeighted(this.madeFor(r.name, (m) => m.kind === 'entity'), r.tile)?.id;
     const m = module ? this.modules.get(module) : undefined;
     if (!m) return;
     if (id !== undefined && this.ecs.get(id, 'module')?.id !== m.manifest.id) (this.ecs.destroy(id), (id = undefined));
@@ -5980,6 +6039,14 @@ export class Kernel {
       const about = this.glanceText(m.manifest);
       this.ecs.set(id, 'spot', { name: m.manifest.name, ...(about ? { about } : {}) } satisfies SpotComp);
       if (own) this.wearOwn(id, own.spot!, own);
+      // The runs of a line under the ground (T851): read on its board and on the sign of its mouth; the board on the floor of its platform.
+      if (r.runs !== undefined) this.ecs.set(id, 'timetable', { net: r.runs });
+      if (r.floor !== undefined) {
+        const z = r.floor * LEVEL, at = this.ecs.get(id, 'pos');
+        if (at) at.z = z;
+        this.ecs.set(id, 'below', { z });
+        if (fc) fc.yaw = towardRails(r);
+      }
       r.id = id;
     }
     if (sign !== undefined && (this.ecs.get(id, 'sign') as SignComp | undefined)?.text !== sign) this.ecs.set(id, 'sign', { text: sign } satisfies SignComp);
@@ -12029,6 +12096,11 @@ export class Kernel {
     return out;
   }
 
+  /** Whether a module is the car of a line that runs under the ground (T851), by what the kinds of net say: then its model is as low as its gallery (`RAILCAR_ROOM.low`). */
+  runsUnder(id: string): boolean {
+    return this.netKinds().some((t) => isUnderLayer(t.level) && (t.service?.vehicle === id || t.service?.coach === id));
+  }
+
   /** What the served lines of this world lack to run (T770, ADR-0420; `lineCarsLacking`): none in a world without rails, in a mirror, on the bench. */
   lineCarsLacking(): LineCar[] {
     if (!this.netsWorld()) return [];
@@ -12036,7 +12108,7 @@ export class Kernel {
       const s = lineService(t);
       if (!s) return [];
       const about = this.modules.get(t.id)?.manifest.description?.trim();
-      return [{ ...s, name: t.name, ...(about && about !== t.name ? { about: about.slice(0, 200) } : {}), street: t.section.some((x) => x.strip === 'roadway') }];
+      return [{ ...s, name: t.name, ...(about && about !== t.name ? { about: about.slice(0, 200) } : {}), street: t.section.some((x) => x.strip === 'roadway'), ...(isUnderLayer(t.level) ? { under: true as const } : {}) }];
     });
     return lines.length ? lineCarsLacking(lines, this.lineCars()) : [];
   }
@@ -17011,8 +17083,10 @@ export class Kernel {
    * the ground storey. Over a cellar (T52b) the terrain is not there: its floors may be under the ground.
    */
   floorAt(x: number, y: number, z?: number): number {
-    let h = -Infinity, cellar = false, above = Infinity;
-    for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
+    let h = -Infinity, cellar = false, above = Infinity, carried = false;
+    const tile = `${Math.floor(x)},${Math.floor(y)}`;
+    for (const s of z !== undefined && Number.isFinite(z) ? this.solidsAt(tile) : (this.solidForms.get(tile) ?? NO_SOLIDS)) {
+      if (s.apart && this.underVault(s, z!)) continue;
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
       const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
@@ -17020,7 +17094,10 @@ export class Kernel {
       const out = vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y;
       if (s.vehicle && z !== undefined && Number.isFinite(z) && (out || gnd.levels.z[levelAt(gnd.levels, vx + vy * g.X, 0)] <= s.form.base)) {
         const sill = this.sillOf(s, vx, vy, this.levelIn(s, z));
-        if (sill !== undefined) h = Math.max(h, this.standOf(s) + (sill - s.form.base) / s.form.vpt);
+        if (sill !== undefined) {
+          h = Math.max(h, this.standOf(s) + (sill - s.form.base) / s.form.vpt);
+          carried ||= this.carriedUnder(s, sill, this.levelIn(s, z));
+        }
       }
       if (out) continue;
       const i = vx + vy * g.X;
@@ -17035,11 +17112,30 @@ export class Kernel {
       }
       // A model stands on the ground under its middle.
       if (hole || f > s.form.base) h = Math.max(h, this.standOf(s) + (f - s.form.base) / s.form.vpt);
+      carried ||= f > s.form.base && this.carriedUnder(s, f, at);
     }
     // Over a cellar with no floor under the feet (T612: from a terrain lower than the edge of a complex onto a column dug under its lane, the
     // feet in its slab) the nearest floor over them, as the ground is elsewhere: never no floor at all (rule 7).
     if (cellar && h === -Infinity) return Number.isFinite(above) ? above : this.groundAt(x, y);
-    return cellar ? h : Math.max(h, this.worksGround(x, y, z));
+    const g = cellar ? h : this.worksGround(x, y, z);
+    // On the floor of a car in a gallery (T851) the earth its side leans over on a curve is a wall, never the ground over the vault.
+    return carried && g > z! + STEP * LEVEL ? h : Math.max(h, g);
+  }
+
+  /** Whether the vault of a gallery is between a car in it and feet `z` high (T851): nothing of it reaches who is over the vault, nor is seen from there. */
+  private underVault(s: Pick<SolidForm, 'x' | 'y' | 'stand' | 'apart'>, z: number): boolean {
+    return s.apart === true && z - s.stand! >= (BORE_CLEAR + 1) * LEVEL && s.stand! < this.groundAt(s.x, s.y);
+  }
+
+  /** Whether a car in a gallery is out of the sight of whoever stands at a height over the ground or under it (T851): over its vault, in the street, in another gallery. For who draws it. */
+  outOfSight(id: Id, z: number): boolean {
+    const s = this.railOn.has(id) ? this.decks.find((d) => d.id === id)?.s : undefined;
+    return !!s && this.underVault(s, z);
+  }
+
+  /** Whether feet `at` high (voxels up its grid) stand on a floor of a car that is under the ground (T851), within a step of it. */
+  private carriedUnder(s: SolidForm, floor: number, at: number): boolean {
+    return s.apart === true && Math.abs(floor - at) <= stepOf(s.form.vpt) + 1 && this.standOf(s) < this.groundAt(s.x, s.y);
   }
 
   /**
@@ -17364,7 +17460,7 @@ export class Kernel {
         if (floors.length) h = Math.max(...floors) * LEVEL;
       }
     }
-    for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
+    for (const s of this.solidsAt(`${Math.floor(x)},${Math.floor(y)}`)) {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
       const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
@@ -17785,7 +17881,9 @@ export class Kernel {
     if (this.ecs.has(id, 'structure')) return true;
     const p = this.ecs.get(id, 'pos');
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
-    const h = typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : this.ecs.has(id, 'remote') ? feet : this.floorAt(p.x, p.y);
+    // A car in a gallery, on a deck (T851), where its track is.
+    const high = this.railOn.has(id) ? this.railApart(id, p) : undefined;
+    const h = high ?? (typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : this.ecs.has(id, 'remote') ? feet : this.floorAt(p.x, p.y));
     return h - feet > -FLOOR_UNDER && h - feet < FLOOR_ABOVE;
   }
 
@@ -18302,6 +18400,8 @@ export class Kernel {
     let decked = false;
     // The works of the nets (T734): on the deck of a viaduct or of a high bridge, in a tunnel, what is under does not count.
     const works = under ? undefined : this.worksBox(x, y, r, z);
+    // On the floor of a car in its gallery, on its deck (T851): the walls and the ground around do not count, only what stands on it.
+    if (!under && this.onCarApart(x, y, z)) return !this.formBlocks(x, y, r, z);
     if (works?.blocked) return false;
     // On a vehicle's deck (T439) the water under it does not count: the hull carries the body.
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
@@ -18312,6 +18412,13 @@ export class Kernel {
     if (!decked && !works && this.acrossRise(x, y, r)) return false;
     if (!decked && from && this.fallStopsAt(from, x, y)) return false;
     return !this.formBlocks(x, y, r, z);
+  }
+
+  /** Whether the middle of a body `z` high is on the floor of a car on another floor than the ground (T851, `SolidForm.apart`). */
+  private onCarApart(x: number, y: number, z?: number): boolean {
+    if (!this.apartForms.size || z === undefined || !this.apartForms.has(`${Math.floor(x)},${Math.floor(y)}`)) return false;
+    const deck = this.deckAt(x, y, z, DECK_STEP);
+    return deck !== undefined && this.decks.find((d) => d.id === deck)?.s?.apart === true;
   }
 
   /** Real-space collision of the wanderer (`world.free_real`): carpet inside the circle (where they swim, T438), corona walkable, nothing beyond it. */
@@ -18327,6 +18434,7 @@ export class Kernel {
     const under = this.ecs.has(this.wandererEntity, 'dive');
     // The works of the nets (T734): on a deck or in a bore what is under does not count.
     const works = under ? undefined : this.worksBox(x + ox, y + oy, r, z);
+    const apart = !under && this.onCarApart(x + ox, y + oy, z);
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
       const px = x + dx;
       const py = y + dy;
@@ -18337,11 +18445,11 @@ export class Kernel {
         continue;
       }
       sim++;
-      if (!under && this.deckAt(px + ox, py + oy, z, DECK_STEP) !== undefined) decked = true;
+      if (!under && (apart || this.deckAt(px + ox, py + oy, z, DECK_STEP) !== undefined)) decked = true;
       else if (works?.lifted.has(`${Math.floor(px + ox)},${Math.floor(py + oy)}`)) decked = true;
       else if (!this.bodyTile(Math.floor(px + ox), Math.floor(py + oy), (heavy ??= this.tooLoaded()), under)) return false;
     }
-    if (sim === 4 && works?.blocked) return false;
+    if (sim === 4 && works?.blocked && !apart) return false;
     // A rise of the ground the body does not walk (T474): where the box is all in the simulation and on no deck.
     if (sim === 4 && !decked && !works && this.acrossRise(x + ox, y + oy, r)) return false;
     // A fall (T703, ADR-0379), from where the wanderer is: the walk of Lua asks a step at a time.
@@ -18349,13 +18457,13 @@ export class Kernel {
     return !sim || !this.formBlocks(x + ox, y + oy, r, z);
   }
 
-  /** The models under a box (carpet space, half-size r), each with the box in its own frame. */
-  private formsUnder(x: number, y: number, r: number): Array<{ s: SolidForm; box: [number, number, number, number] }> {
+  /** The models under a box (carpet space, half-size r), each with the box in its own frame; `apart` (T851), those on another floor than the ground too: for who says a height. */
+  private formsUnder(x: number, y: number, r: number, apart = false): Array<{ s: SolidForm; box: [number, number, number, number] }> {
     const corners = [[-r, -r], [r, -r], [-r, r], [r, r]];
     const seen = new Set<SolidForm>();
     const out: Array<{ s: SolidForm; box: [number, number, number, number] }> = [];
     for (const [dx, dy] of corners)
-      for (const s of this.solidForms.get(`${Math.floor(x + dx)},${Math.floor(y + dy)}`) ?? []) {
+      for (const s of apart ? this.solidsAt(`${Math.floor(x + dx)},${Math.floor(y + dy)}`) : (this.solidForms.get(`${Math.floor(x + dx)},${Math.floor(y + dy)}`) ?? NO_SOLIDS)) {
         if (seen.has(s)) continue;
         seen.add(s);
         let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -18375,7 +18483,7 @@ export class Kernel {
   private heightOver(x: number, y: number, r: number, base: number): number {
     const up = this.jumpUp();
     let h = this.groundAt(x, y);
-    for (const { s, box } of this.formsUnder(x, y, r)) {
+    for (const { s, box } of this.formsUnder(x, y, r, true)) {
       const t = topUnder(s.form, s.levels, ...box, this.levelIn(s, base), up * s.form.vpt);
       if (t !== undefined) h = Math.max(h, this.standOf(s) + t);
     }
@@ -21109,7 +21217,13 @@ export class Kernel {
   /** Whether the feet at (x, y) carpet space, `z` high, stand on the deck of this vehicle (`deckAt`). */
   private overDeck(d: Deck, x: number, y: number, z: number | undefined, slack: number): boolean {
     const s = d.s;
-    if (!s) return Math.hypot(x - d.x, y - d.y) <= d.r;
+    if (!s) {
+      if (Math.hypot(x - d.x, y - d.y) > d.r) return false;
+      // In a gallery, on a deck (T851) only for who is on its floor: nobody in the street over a train stands on it.
+      const high = this.railOn.has(d.id) ? this.railApart(d.id, d) : undefined;
+      const feet = typeof z === 'number' && Number.isFinite(z) ? z : undefined;
+      return high === undefined ? feet === undefined || !this.worksUnder(x, y) || feet >= this.groundAt(x, y) - RAIL_APART : feet !== undefined && Math.abs(feet - high) <= RAIL_APART;
+    }
     if (typeof z !== 'number' || !Number.isFinite(z) || Math.abs(x - s.x) > s.form.reach || Math.abs(y - s.y) > s.form.reach) return false;
     const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
     const g = s.form.result!.grid;
@@ -21266,7 +21380,7 @@ export class Kernel {
         hits++;
         continue;
       }
-      for (const s of this.solidForms.get(key) ?? []) {
+      for (const s of high !== undefined ? this.solidsAt(key) : (this.solidForms.get(key) ?? NO_SOLIDS)) {
         if (ignore.has(s.id)) continue;
         if (high !== undefined && Math.abs(this.standOf(s) - high) > RAIL_APART) continue;
         const g = s.form.result!.grid;
@@ -21331,19 +21445,10 @@ export class Kernel {
 
   /** The solids and the decks of the vehicles that moved, where they are now (T439): the rest stays as the last `rebuildSolids` made it. */
   private reindexVehicles(moved: ReadonlySet<Id>): void {
-    const cells = (s: SolidForm, fn: (key: string) => void) => {
-      for (let cy = Math.floor(s.y - s.form.reach); cy <= Math.floor(s.y + s.form.reach); cy++)
-        for (let cx = Math.floor(s.x - s.form.reach); cx <= Math.floor(s.x + s.form.reach); cx++) fn(`${cx},${cy}`);
-    };
     for (const d of this.decks) {
       if (!moved.has(d.id)) continue;
       const old = d.s;
-      if (old)
-        cells(old, (key) => {
-          const list = this.solidForms.get(key);
-          const i = list ? list.indexOf(old) : -1;
-          if (i >= 0) list!.splice(i, 1);
-        });
+      if (old) this.unfileSolid(old);
       const p = this.ecs.get(d.id, 'pos');
       d.x = p.x;
       d.y = p.y;
@@ -21354,11 +21459,18 @@ export class Kernel {
         const high = this.railHeight(d.id, p);
         if (high === undefined) delete s.stand;
         else s.stand = high;
+        if (this.isApart(s)) s.apart = true;
+        else delete s.apart;
       }
       d.s = s;
       this.solidOwners.set(d.id, s);
-      cells(s, (key) => (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s));
+      this.fileSolid(s);
     }
+  }
+
+  /** Whether a car stands on another floor than the ground there (T851): farther from it than two floors of who is in the way of whom (`RAIL_APART`). */
+  private isApart(s: Pick<SolidForm, 'x' | 'y' | 'stand' | 'vehicle'>): boolean {
+    return s.vehicle === true && s.stand !== undefined && Math.abs(s.stand - this.groundAt(s.x, s.y)) > RAIL_APART;
   }
 
   /** A vehicle that goes out of the world is in nobody's way from now (T839): its hull and its deck go with it, not when the solids are all made again. */
@@ -21367,13 +21479,7 @@ export class Kernel {
     if (!d) return;
     this.decks = this.decks.filter((e) => e !== d);
     this.solidOwners.delete(id);
-    if (!d.s) return;
-    const { x, y } = d.s, { reach } = d.s.form;
-    for (let cy = Math.floor(y - reach); cy <= Math.floor(y + reach); cy++)
-      for (let cx = Math.floor(x - reach); cx <= Math.floor(x + reach); cx++) {
-        const list = this.solidForms.get(`${cx},${cy}`), i = list ? list.indexOf(d.s) : -1;
-        if (i >= 0) list!.splice(i, 1);
-      }
+    if (d.s) this.unfileSolid(d.s);
   }
 
   private driveVehicle(id: Id, dt: number): VehicleMove[] {
@@ -21485,6 +21591,7 @@ export class Kernel {
   private carryAboard(m: VehicleMove): void {
     // Nor is another vehicle in a mirror (T767): where two of them are is a guess between two words of the server, which has them apart.
     const own = new Set<Id>(this.mirror ? this.decks.map((d) => d.id) : [m.id]);
+    const apart = this.decks.find((d) => d.id === m.id)?.s?.apart === true;
     for (const w of m.aboard)
       this.as(w, () => {
         // Who is carried by something (T511) goes with it, not with the deck under them.
@@ -21496,7 +21603,8 @@ export class Kernel {
         if (m.lift && typeof p.z === 'number' && Number.isFinite(p.z)) p.z += m.lift;
         // The deck that carries them is no wall to them (T744): they stand where they stood on it, and a box turned with it is a little
         // larger in its frame (`formsUnder`), which on a way askew of the lattice would leave behind whoever stands near its side.
-        if (!this.withoutSolids(own, () => this.bodyFree(x, y, r, p.z))) return;
+        // Nor are the walls of its gallery (T851): on a curve its side leans over the earth, and who stood there was left behind.
+        if (!this.withoutSolids(own, () => (apart ? !this.formBlocks(x, y, r, p.z) : this.bodyFree(x, y, r, p.z)))) return;
         this.shiftWanderer(x - c.x, y - c.y);
         // A jump on the deck goes with it too.
         const j: JumpComp | undefined = this.ecs.get(this.wandererEntity, 'jump');
@@ -21558,6 +21666,8 @@ export class Kernel {
         // A vehicle on a deck or in a bore (T737): who walks the ground under it, or over it, is not in its way.
         const high = this.railOn.has(m.id) ? this.railApart(m.id, m.to) : undefined;
         if (high !== undefined && Math.abs((typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : this.groundAt(c.x, c.y)) - high) > RAIL_APART) return;
+        // Nor who is in a gallery under a cart in the street (T851): who waited for the train was pushed along by the traffic over the station.
+        if (high === undefined && this.worksUnder(c.x, c.y) && Number.isFinite(p.z) && p.z! < this.groundAt(c.x, c.y) - RAIL_APART) return;
         const [hx, hy] = carried(c.x, c.y, m.from, m.to);
         let dx = hx - c.x, dy = hy - c.y;
         if (Math.hypot(dx, dy) < 1e-6) [dx, dy] = [c.x - m.to.x, c.y - m.to.y];
@@ -21613,10 +21723,15 @@ export class Kernel {
     const c = this.wandererCarpet(), p = this.wandererPos();
     const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
     let spot: { x: number; y: number; z: number } | undefined;
-    for (let d = 0.5; d <= LEAVE_REACH + 1e-9 && !spot; d += 0.25)
+    const high = this.railOn.has(id) ? this.railApart(id, this.ecs.get(id, 'pos')) : undefined;
+    // From a train one gets off on the platform (T851), where there is one, before on the rails: between two of its cars, in a hand's breadth beside it.
+    for (const side of got.spec.medium === 'rail' ? [true, false] : [false]) for (let d = 0.5; d <= LEAVE_REACH + 1e-9 && !spot; d += 0.25)
       for (let i = 0; i < 16 && !spot; i++) {
         const x = c.x + Math.cos((i * Math.PI) / 8) * d, y = c.y + Math.sin((i * Math.PI) / 8) * d;
-        const z = this.groundAt(x, y);
+        // In a gallery, on a deck (T851): the floor beside it there, never the ground over it or under it.
+        const z = high === undefined ? this.groundAt(x, y) : this.floorAt(x, y, high + STEP * LEVEL);
+        if (high !== undefined && Math.abs(z - high) > RAIL_APART) continue;
+        if (side && this.onRailsAt(x, y, high === undefined ? undefined : z)) continue;
         if (this.deckAt(x, y, z) === undefined && !this.overHull(id, x, y, r) && this.bodyFree(x, y, r, z)) spot = { x, y, z };
       }
     // In the saddle (T512): off it, always (nobody is carried where they do not want to go), beside it if there is room, else where they are.
@@ -21648,6 +21763,8 @@ export class Kernel {
     const c = this.wandererCarpet();
     const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
     const s = d.s;
+    // Its floor where its track is off the ground (T851): in a gallery the ground is over it.
+    const high = this.railOn.has(id) ? this.railApart(id, d) : undefined, feet = high === undefined ? undefined : high + STEP * LEVEL;
     const ranks: Array<Array<[number, number]>> = [[], []];
     const g = s?.form.result?.grid;
     if (!s || !g) ranks[1].push([d.x, d.y]);
@@ -21665,7 +21782,7 @@ export class Kernel {
       for (const [x, y] of list) {
         const dist = Math.hypot(x - c.x, y - c.y);
         if (dist > reach + 1e-9 || dist >= far) continue;
-        const z = this.floorAt(x, y);
+        const z = this.floorAt(x, y, feet);
         if (this.deckAt(x, y, z) !== id || !this.bodyFree(x, y, r, z)) continue;
         [best, far] = [{ x, y, z }, dist];
       }
@@ -21679,7 +21796,16 @@ export class Kernel {
    * of the world drives along the roads (T839).
    */
   canBoard(id: Id): boolean {
-    return !!this.vehicleOf(id) && this.aboard() === undefined && (this.boardingSpot(id) !== undefined || this.saddleNear(id) !== undefined || this.seatBeside(id));
+    return !!this.vehicleOf(id) && this.aboard() === undefined && this.onItsStorey(id) && (this.boardingSpot(id) !== undefined || this.saddleNear(id) !== undefined || this.seatBeside(id));
+  }
+
+  /** Whether the wanderer acting is on the storey a vehicle is on (T851): not in the street over a train in its gallery, nor in the gallery under a cart in the street. */
+  private onItsStorey(id: Id): boolean {
+    const p = this.ecs.get(id, 'pos'), c = this.wandererCarpet(), z = this.wandererPos()?.z;
+    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return false;
+    const mine = typeof z === 'number' && Number.isFinite(z) ? z - this.groundAt(c.x, c.y) : 0;
+    const high = this.railOn.has(id) ? this.railApart(id, p) : undefined;
+    return high === undefined ? mine > -RAIL_APART : Math.abs(high - this.groundAt(p.x, p.y) - mine) <= RAIL_APART;
   }
 
   /** Whether the wanderer acting is beside something that goes along the roads by itself with a free seat for who travels (T839), of which nobody stands on the floor: they get on it on that. */
@@ -21726,7 +21852,7 @@ export class Kernel {
    */
   boardDeck(id: Id): boolean {
     const got = this.vehicleOf(id);
-    if (!got || this.mirror || this.aboard() !== undefined || got.v.transit) return false;
+    if (!got || this.mirror || this.aboard() !== undefined || got.v.transit || !this.onItsStorey(id)) return false;
     const words = vehicleWords(got.spec), no = this.boardsNot(got.v, got.spec);
     if (no) return void this.message(no, 'warn'), false;
     const spot = this.boardingSpot(id);
@@ -22438,13 +22564,13 @@ export class Kernel {
 
   /**
    * Where a vehicle on rails is on its track (T737): where it was put the last time, if it still stands there with its bow that way, else
-   * the track nearest to where it stands (`TrackIndex.locate`), on the ground. Undefined off the rails.
+   * the track nearest to where it stands (`TrackIndex.locate`), at its level (`railLayer`). Undefined off the rails.
    */
   private railPlace(id: Id, p: { x: number; y: number }, heading: number, index: TrackIndex): RailAt | undefined {
     const hit = this.railOn.get(id);
     const pose = hit ? index.pose(hit) : undefined;
     if (hit && pose && Math.hypot(pose.x - p.x, pose.y - p.y) < 1e-3 && Math.abs(turnBetween(pose.heading, heading)) < 0.01) return hit;
-    const at = index.locate(p.x, p.y, { heading, layer: 'ground' });
+    const at = index.locate(p.x, p.y, { heading, layer: this.railLayer(id) });
     if (!at) return void this.railOn.delete(id), undefined;
     const out: RailAt = { piece: at.piece, s: at.s, fwd: at.fwd };
     this.railOn.set(id, out);
@@ -22474,6 +22600,12 @@ export class Kernel {
       }
     const high = top * LEVEL;
     return Math.abs(high - this.groundAt(p.x, p.y)) > 1e-6 ? high : undefined;
+  }
+
+  /** The level of the nets the track of a vehicle lies at (T851): the ground's, but for a run of a line in the galleries. */
+  private railLayer(id: Id): NetLevel {
+    const v = this.ecs.get(id, 'vehicle');
+    return v?.run !== undefined && isUnderLayer(v.layer) ? v.layer : 'ground';
   }
 
   /** Whether an entity is a vehicle put on its track (T737): it stands where its track is. */
@@ -22921,12 +23053,13 @@ export class Kernel {
 
   /** The plan of a stretch (T738): its way along the track and its timetable; undefined where its track is not whole or too short. */
   private planLine(nets: WorldNets, line: ServedLine, s: Stretch): LinePlan | undefined {
-    const radius = this.netKinds().find((t) => t.id === s.net)?.radius ?? 0;
-    const way = lineWay(nets, s, line.long, radius);
+    const kind = this.netKinds().find((t) => t.id === s.net);
+    const layer = isUnderLayer(kind?.level) ? kind!.level : undefined;
+    const way = lineWay(nets, s, line.long, kind?.radius ?? 0, layer);
     const tt = way && timetable(way.stops, { speed: line.speed, accel: line.accel, stop: line.service.stop, every: line.service.every, phase: phaseOf(this.config.seed, s) });
     if (!way || !tt) return undefined;
     const cars = line.offsets.map((_, k) => (k ? line.coach : line.lead).manifest.id);
-    return { way, tt, cars, offsets: line.offsets, lens: line.lens, sig: JSON.stringify([way.path.sig, way.stops, tt.cycle, tt.speed, tt.accel, tt.phase, cars, line.offsets]) };
+    return { way, tt, cars, ...(layer ? { layer } : {}), offsets: line.offsets, lens: line.lens, sig: JSON.stringify([way.path.sig, way.stops, tt.cycle, tt.speed, tt.accel, tt.phase, cars, line.offsets]) };
   }
 
   /** The run of a stretch as its plan is now (T738): the one that runs, if it is the same; one with somebody aboard goes on as it was. */
@@ -23006,15 +23139,18 @@ export class Kernel {
       }
       return true;
     });
+    // Under the ground (T851) nobody is taken through the earth where its gallery is not dug: the whole train waits before it, and goes back.
+    const dug = spots.map((_, k) => !here[k] || !run.plan.layer || this.dugAlong(path, now.s + offsets[k], run.plan.lens[k] / 2));
+    const ridden = !dug.every(Boolean) && run.cars.some((id) => id !== undefined && this.wanderersAboard(id).length > 0);
     let hold = false;
     const cars: Array<{ id: Id; v: VehicleState; spec: VehicleSpec; p: { x: number; y: number }; aboard: string[]; things: Id[]; at: RailAt; to: Pose }> = [];
     run.cars.forEach((id, k) => {
       const got = id !== undefined ? this.vehicleOf(id) : undefined;
       if (id === undefined || !got) return void (run.cars[k] = undefined);
       const aboard = this.wanderersAboard(id);
-      if (!here[k]) {
+      if (!here[k] || !dug[k]) {
         // The place it goes to is not in the world: with somebody aboard the train waits for it, else the car goes.
-        if (!aboard.length) {
+        if (!aboard.length && !(ridden && here[k])) {
           this.dropCar(id);
           run.cars[k] = undefined;
           return;
@@ -23075,8 +23211,21 @@ export class Kernel {
       run.said = said;
     }
     // The cars that are not in the world while their place is: they come in where they are due.
-    if (this.time >= run.retry) run.cars.forEach((id, k) => id === undefined && here[k] && this.bringCar(run, k, spots[k], now));
+    if (this.time >= run.retry) run.cars.forEach((id, k) => id === undefined && here[k] && dug[k] && this.bringCar(run, k, spots[k], now));
     return out;
+  }
+
+  /**
+   * Whether the gallery is dug under the whole length of a car (T851, rule 10): where something of the ground took its place (a deep cutting, the tunnel
+   * of a railway; `placeUnder`) a line has its rails and no gallery, and no train goes through the earth.
+   */
+  private dugAlong(path: LineWay['path'], s: number, half: number): boolean {
+    const S = this.config.chunkSize;
+    for (let d = -half; ; d = Math.min(half, d + 1)) {
+      const q = path.pose(s + d), col = Math.floor(q.x + 0.01), row = Math.floor(q.y + 0.01), ch = this.chunkAt(col, row);
+      if (!boresAt(ch?.under, ch ? (row - ch.cy * S) * S + (col - ch.cx * S) : 0).some((b) => Math.abs(b.level - q.level) <= STEP)) return false;
+      if (d >= half) return true;
+    }
   }
 
   /** Whether the hull of a car fits at a place farther along its way (T738), on the floor its track has there; true where the world is not there to say. */
@@ -23125,7 +23274,7 @@ export class Kernel {
       return this.dropCar(id);
     }
     const heading = ((spot.to.heading % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    Object.assign(v, { heading, anchored: true, run: 'shut', speed: now.speed * run.pace } satisfies Partial<VehicleState>);
+    Object.assign(v, { heading, anchored: true, run: 'shut', speed: now.speed * run.pace, ...(run.plan.layer ? { layer: run.plan.layer } : {}) } satisfies Partial<VehicleState>);
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (fc) {
       fc.yaw = heading;
@@ -23176,13 +23325,16 @@ export class Kernel {
 
   /**
    * What is written on the board of a stop (T739, `boardText`): the name of its line, and of every run that stops around it the next time it
-   * stands there, each way, by its own clock (a run late is late on the board). Read from the timetables, without a call.
+   * stands there, each way, by its own clock (a run late is late on the board). Read from the timetables, without a call. The board of a line under the
+   * ground (T851), on its platform or at the mouth of its station, says that line's runs; every other those of the ground.
    */
   stopBoard(id: Id): string {
     const p = this.ecs.get(id, 'pos');
     const line = (this.ecs.get(id, 'sign') as SignComp | undefined)?.text;
     const rows: BoardRow[] = [];
+    const net: unknown = this.ecs.get(id, 'timetable')?.net, mouth = typeof net === 'string' && !this.ecs.has(id, 'below');
     for (const r of this.runs.values()) {
+      if (typeof net === 'string' ? !r.key.startsWith(`${net}:`) : r.plan.layer) continue;
       // Which way its line runs (`stretchKey`): east and west, or south and north.
       const south = r.key.split(':')[1] === '1' ? 2 : 0;
       r.plan.way.stops.forEach((s, k) => {
@@ -23191,7 +23343,7 @@ export class Kernel {
         // Its own platform: beside the track where the train stands, not on another arm of the node.
         const [off, along] = Kernel.BOARD_OWN;
         const own = Math.abs(dx * Math.cos(at.heading) - dy * Math.sin(at.heading)) <= off && Math.abs(dx * Math.sin(at.heading) + dy * Math.cos(at.heading)) <= along;
-        for (const x of departures(r.plan.tt, k, r.clock)) rows.push({ toward: south + (x.way > 0 ? 0 : 1), wait: x.wait, ...(own ? {} : { beyond: true }) });
+        for (const x of departures(r.plan.tt, k, r.clock)) rows.push({ toward: south + (x.way > 0 ? 0 : 1), wait: x.wait, ...(own || mouth ? {} : { beyond: true }) });
       });
     }
     // Its line not read yet (`pumpLines`): nobody says there is no run.
@@ -23263,7 +23415,7 @@ export class Kernel {
 
   /** Whether something on rails stands on a switch (T737): it does not turn under its wheels. */
   private switchBusy(sw: TrackSwitch): boolean {
-    for (const d of this.decks) if (Math.hypot(d.x - sw.x, d.y - sw.y) <= SWITCH_BUSY && this.vehicleSpec(d.id)?.medium === 'rail') return true;
+    for (const d of this.decks) if (Math.hypot(d.x - sw.x, d.y - sw.y) <= SWITCH_BUSY && this.vehicleSpec(d.id)?.medium === 'rail' && this.railLayer(d.id) === sw.layer) return true;
     return false;
   }
 
@@ -23369,7 +23521,7 @@ export class Kernel {
   railFollow(id: Id, said: VehiclePose, there: VehiclePose, speed: number, dt: number, settle: number, jump: number, jumpTurn: number): VehiclePose | undefined {
     if (!this.mirror || this.vehicleSpec(id)?.medium !== 'rail' || ![said.x, said.y, said.heading, there.x, there.y, speed, dt].every(Number.isFinite)) return undefined;
     const index = this.rails();
-    const last = index.size ? index.locate(said.x, said.y, { heading: said.heading, layer: 'ground' }) : undefined;
+    const last = index.size ? index.locate(said.x, said.y, { heading: said.heading, layer: this.railLayer(id) }) : undefined;
     const p = this.ecs.get(id, 'pos'), v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
     if (!last || !v || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
     const at = this.railPlace(id, p, v.heading, index);
@@ -23637,6 +23789,7 @@ export class Kernel {
       anchored: v.anchored,
       ...(v.helm !== undefined ? { helm: v.helm } : {}),
       ...(v.run ? { run: v.run } : {}),
+      ...(v.layer ? { layer: v.layer } : {}),
       // A voyage (T449): where from and to, how far it has gone; the client shows it, the server moves it.
       ...(tr ? { transit: { from: tr.from, to: tr.to, t: r(tr.t, 1e2), total: tr.total, ...(tr.jumped ? { jumped: true } : {}) } } : {}),
     };
@@ -23792,7 +23945,7 @@ export class Kernel {
 
   /** Runs `fn` with the solids of `ids` out of the index of solids (T511), put back after whatever `fn` does: what goes together does not stop itself. */
   private withoutSolids<T>(ids: ReadonlySet<Id>, fn: () => T): T {
-    const forms: Array<[string, SolidForm]> = [];
+    const forms: SolidForm[] = [];
     const tiles: string[] = [];
     for (const id of ids) {
       const o = this.solidOwners.get(id);
@@ -23801,27 +23954,21 @@ export class Kernel {
         if ((this.tileOwners.get(o) ?? []).every((e) => ids.has(e)) && this.solidTiles.delete(o)) tiles.push(o);
         continue;
       }
-      for (let cy = Math.floor(o.y - o.form.reach); cy <= Math.floor(o.y + o.form.reach); cy++)
-        for (let cx = Math.floor(o.x - o.form.reach); cx <= Math.floor(o.x + o.form.reach); cx++) {
-          const key = `${cx},${cy}`;
-          const list = this.solidForms.get(key);
-          const i = list ? list.indexOf(o) : -1;
-          if (i < 0) continue;
-          list!.splice(i, 1);
-          forms.push([key, o]);
-        }
+      this.unfileSolid(o);
+      forms.push(o);
     }
     try {
       return fn();
     } finally {
       for (const t of tiles) this.solidTiles.add(t);
-      for (const [key, s] of forms) (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s);
+      for (const s of forms) this.fileSolid(s);
     }
   }
 
   /** Whether the body of someone of the world, or a solid thing, is free at a point (T511): as `free` (they do not swim), but a deck under it carries it. */
   private bodyFreeOf(x: number, y: number, r: number, z?: number): boolean {
     if (![x, y, r].every(Number.isFinite)) return false;
+    if (this.onCarApart(x, y, z)) return !this.formBlocks(x, y, r, z);
     let decked = false;
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
       if (this.decks.length && this.deckAt(x + dx, y + dy, z, DECK_STEP) !== undefined) decked = true;
@@ -24103,7 +24250,7 @@ export class Kernel {
     const index = this.rails();
     const lead = this.railOn.get(by);
     if (!lead || !index.pieces.has(lead.piece)) return said;
-    const last = said ? index.locate(said.x, said.y, { heading: said.heading, layer: 'ground' })?.piece : undefined;
+    const last = said ? index.locate(said.x, said.y, { heading: said.heading, layer: this.railLayer(id) })?.piece : undefined;
     const mine = this.railOn.get(id)?.piece;
     const got = index.tail(lead, trail, undefined, (sw) => {
       for (const piece of [last, mine]) {
@@ -25411,6 +25558,14 @@ export class Kernel {
     return on;
   }
 
+  /** Whether a point is on the rails: of a seat of the ground, or, `z` high, of a gallery (T851). */
+  private onRailsAt(x: number, y: number, z?: number): boolean {
+    const col = Math.floor(x), row = Math.floor(y);
+    if (z === undefined) return this.stripAt(col, row) === 'track';
+    const S = this.config.chunkSize, ch = this.chunkAt(col, row);
+    return !!ch && boresAt(ch.under, (row - ch.cy * S) * S + (col - ch.cx * S)).some((b) => b.kind === 'track' && Math.abs(b.level * LEVEL - z) <= STEP * LEVEL);
+  }
+
   private hullOnRails(box: HullBox, at: Pose): boolean {
     if (!this.runs.size) return false;
     for (let ly = box[2]; ; ly = Math.min(box[3], ly + 1)) {
@@ -25436,9 +25591,9 @@ export class Kernel {
     return out;
   }
 
-  /** The cars of the runs here, where their timetable has them so many seconds from now (T839). */
+  /** The cars of the runs on the ground here, where their timetable has them so many seconds from now (T839). */
   private trainsAt(after: number): Array<{ box: HullBox; pose: VehiclePose }> {
-    return [...this.runs.values()].flatMap((run) => {
+    return [...this.runs.values()].filter((run) => !run.plan.layer).flatMap((run) => {
       const now = runAt(run.plan.tt, run.clock + after);
       return run.cars.flatMap((id, k) => (id !== undefined && this.ecs.alive.has(id) ? [{ box: this.hullOf(id).box, pose: run.plan.way.path.pose(now.s + run.plan.offsets[k]) }] : []));
     });
@@ -26145,7 +26300,7 @@ export class Kernel {
     const pc = this.wandererCarpet();
     if (Math.hypot(col + 0.5 - pc.x, row + 0.5 - pc.y) > 2.6) {
       // What is long is at hand where its side is (T839): a bus clicked on the face one sees, from the sidewalk on its other side.
-      const ride = this.ecs.query('vehicle').find((id) => this.hullAway(id, rx + ox, ry + oy) === 0 && this.hullAway(id, pc.x, pc.y) <= BOARD_REACH);
+      const ride = this.ecs.query('vehicle').find((id) => this.hullAway(id, rx + ox, ry + oy) === 0 && this.hullAway(id, pc.x, pc.y) <= BOARD_REACH && this.onItsStorey(id));
       if (ride !== undefined) return this.openTileMenu(Math.floor(pc.x), Math.floor(pc.y), ride), true;
       this.message('Troppo lontano: avvicinati.');
       return false;
@@ -33757,6 +33912,7 @@ export class Kernel {
   private rebuildSolids(): void {
     this.solidTiles.clear();
     this.solidForms.clear();
+    this.apartForms.clear();
     this.solidStamps.clear();
     this.solidOwners.clear();
     this.tileOwners.clear();
@@ -33796,13 +33952,10 @@ export class Kernel {
       // turned (T612: the server sends no `yaw` of 0, and a mirror read NaN in every floor, wall and hole of such a form).
       const s: SolidForm = { id, x: p.x, y: p.y, yaw: Number.isFinite(fc.yaw) ? fc.yaw : 0, form: f, ...this.groundOf(id, fc, f), ...(stand !== undefined ? { stand } : {}), ...(this.ecs.has(id, 'vehicle') ? { vehicle: true as const } : {}) };
       if (s.vehicle) decks.set(id, s);
+      if (this.isApart(s)) s.apart = true;
       if (s.hole) this.cellars.push(s);
       this.solidOwners.set(id, s);
-      for (let cy = Math.floor(p.y - f.reach); cy <= Math.floor(p.y + f.reach); cy++)
-        for (let cx = Math.floor(p.x - f.reach); cx <= Math.floor(p.x + f.reach); cx++) {
-          const key = `${cx},${cy}`;
-          (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s);
-        }
+      this.fileSolid(s);
     }
     // The runes on the ground (T545): the cover never hides one (`runeTiles`); their tiles in the stamps of their places.
     const S = this.config.chunkSize;
@@ -33854,7 +34007,8 @@ export class Kernel {
   private settleHeights(): void {
     // On a deck or in a bore of the nets (T734) the height is kept too: who walks a viaduct or a tunnel stays on it, or in it.
     const settle = (p: { x: number; y: number; z?: number }, x: number, y: number) => {
-      if (!this.solidForms.has(`${Math.floor(x)},${Math.floor(y)}`) && !this.worksUnder(x, y)) delete p.z;
+      const tile = `${Math.floor(x)},${Math.floor(y)}`;
+      if (!this.solidForms.has(tile) && !this.worksUnder(x, y) && !(this.apartForms.has(tile) && Number.isFinite(p.z))) delete p.z;
       else p.z = this.floorAt(x, y, Number.isFinite(p.z) ? p.z : undefined);
     };
     const wanderers = new Set<Id>();
@@ -33894,8 +34048,14 @@ export class Kernel {
         continue;
       }
       // What stands along a street (T835) stands on it, however tall: never on its own top.
-      if (this.ecs.has(id, 'spot')) {
+      if (this.ecs.has(id, 'spot') && !this.ecs.has(id, 'below')) {
         p.z = this.groundAt(p.x, p.y);
+        continue;
+      }
+      // A car in a gallery, on a deck (T851) where its track is.
+      const rails = this.railOn.has(id) ? this.railApart(id, p) : undefined;
+      if (rails !== undefined) {
+        p.z = rails;
         continue;
       }
       // What lies on furniture rests on the highest floor no higher than where it was put (T291): its shelf, or, if the furniture is

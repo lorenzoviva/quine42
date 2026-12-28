@@ -11016,7 +11016,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `markovjunior-modelli.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T850`.
 - Dipende da: T839, T851 (gli stessi file: `entities.ts`; autore, 28/12: prima dei mondi nuovi)
 
-### T851 · La metropolitana corre: i treni di linea sotto il suolo — `da fare`
+### T851 · La metropolitana corre: i treni di linea sotto il suolo — `fatto` (`6f03d21b`)
 - Pipeline: claude · sforzo extra · stima 2.5% · approvato · browser · priorità 23
 - Step: 47
 - Confine: kernel (K1 autorità e K2 invariante: il moto di un mezzo su rotaia e la regola 10, lo stesso codice dei treni a terra) e seme (il servizio delle linee sotto il suolo in `world.nets`) → espone: `net.service` anche per un tipo di rete sotto il suolo, nel Contratto
@@ -11033,6 +11033,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `reti-del-mondo.md`, `veicoli.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T851`.
 - Dipende da: T839 (gli stessi file: le carrozze a schermo, i mezzi di linea; autore, 28/12: prima dei mondi nuovi)
+- Esito: i treni di linea corrono nelle gallerie sotto il suolo, da soli e in molti, col servizio nel seme e nei mondi già nati, l'orario sulle banchine e le rotaie nei tunnel delle ferrovie a terra
 
 ### T852 · Una terra calda non nasce sulla neve: la regione dell'atlante sta sul terreno del suo ambiente — `da fare`
 - Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 27

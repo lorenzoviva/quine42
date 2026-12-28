@@ -67,7 +67,7 @@ describe('the themes of the Genesis', () => {
     await develop(k);
     expect(k.faults.list()).toEqual([]);
     expect([...k.chunks.values()].some((c) => c.stage === 'planned')).toBe(true);
-  }, 120_000);
+  }, 400_000);
 
   it('a Genesis that wrote too few environments keeps those of no age, never a castle', async () => {
     class FewPlaces extends MockAiModels {

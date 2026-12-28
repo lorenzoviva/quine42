@@ -13,10 +13,11 @@ import { runsOnThisKernel } from './version';
 import { lackingExamples } from './seedthings';
 import { migrateUniverse, MIGRATIONS } from './migrations';
 import { internalPath } from './internalNames';
-import { SEED_SETTING, seedAged, settingsOf } from './themes';
+import { SEED_SETTING, seedAged, settingsOf, themeOfText } from './themes';
 import { wholeOf } from './settingsdata';
 import { ASKED_TAGS, BRICK_LIMITS } from './bricks';
-import { COMPLEX_LIMITS } from './complex';
+import { COMPLEX_LIMITS, complexModuleOf } from './complex';
+import { NET_PREMISES_PATH, newServices } from './netgenesis';
 import type { ChunkRecord, ChunkStore } from './chunks';
 import type { BringAnswer, BringRef, KinView } from './bring';
 
@@ -123,6 +124,11 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
     out[p] = changes[p] = content;
     if (!updated.includes(p)) updated.push(p);
   }
+  // The lines under the ground of a world born before they had trains (T851, ADR-0464): the service its premises bring.
+  for (const [p, content] of Object.entries(newServices(out, files[NET_PREMISES_PATH], out[NET_PREMISES_PATH], settingOf(out)))) {
+    out[p] = changes[p] = content;
+    updated.push(p);
+  }
   // The library's index the Sculptor rewrote still receives the kernel's new models (the corona's buildings), and the entry of a program
   // just taken from the seed follows the seed's (T430: the generic thing's density came with its new program).
   const index = 'models/index.json';
@@ -163,6 +169,16 @@ export function prepareUniverse(files: FileMap, seed: FileMap): { files: FileMap
   const changes: Record<string, string | null> = {};
   for (const p of new Set([...Object.keys(files), ...Object.keys(up.files)])) if (files[p] !== up.files[p]) changes[p] = up.files[p] ?? null;
   return { files: up.files, changes, updated: up.updated, applied: ported.applied };
+}
+
+/** The setting of a universe, as its kernel reads it (`Kernel.netsSetting`): the one it says, else its module of complexes'. */
+function settingOf(files: FileMap): string | undefined {
+  try {
+    const { setting, theme } = JSON.parse(files['universe.json'] ?? '{}') as { setting?: unknown; theme?: unknown };
+    return typeof setting === 'string' ? setting : complexModuleOf(files, themeOfText(files[typeof theme === 'string' ? theme : 'prompts/theme.md'] ?? '')?.id)?.setting;
+  } catch {
+    return undefined;
+  }
 }
 
 const KEYED = ['tiles', 'layouts', 'runes', 'spells', 'stamps', 'themes', 'rides', 'props', 'ornaments', 'furniture', 'rooms'] as const;

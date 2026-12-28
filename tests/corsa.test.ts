@@ -21,7 +21,7 @@ import { CARROZZA, lineWorld, LONG, MOTRICE, SERVICE, stander, TRAIL, trainCheck
 const RAIL = REFERENCE.find((r) => r.id === 'net.rail')!.net;
 
 describe('il servizio di una linea, come dato (T738)', () => {
-  it('`net.service` dice il mezzo, quante carrozze e ogni quanto: solo per binari a terra fra le contrade; il resto si rifiuta', () => {
+  it('`net.service` dice il mezzo, quante carrozze e ogni quanto: solo per binari fra le contrade (sotto il suolo: tests/metropolitana.test.ts); il resto si rifiuta', () => {
     expect(netErrors({ ...RAIL, service: SERVICE })).toEqual([]);
     expect(lineService(readNet('net.rail', 'la ferrovia', { ...RAIL, service: SERVICE })!)).toEqual({ net: 'net.rail', vehicle: MOTRICE, coach: CARROZZA, cars: 3, every: 160, stop: 10 });
     // What it does not say is the kernel's: three cars, twelve seconds at a stop, a vehicle on rails of the library.
@@ -30,9 +30,8 @@ describe('il servizio di una linea, come dato (T738)', () => {
     expect(lineService(readNet('net.rail', 'la ferrovia', RAIL)!)).toBeUndefined();
     for (const service of [{}, { every: 5 }, { every: 240, cars: 0 }, { every: 240, cars: 9 }, { every: 240, cars: 2.5 }, { every: 240, coach: '' }, { every: 240, vehicle: 7 }, 'spesso']) expect(netErrors({ ...RAIL, service }).join(), JSON.stringify(service)).toMatch(/net\.service: \{ vehicle/);
     const road = REFERENCE.find((r) => r.id === 'net.road')!.net;
-    expect(netErrors({ ...road, service: SERVICE }).join()).toMatch(/un servizio corre su binari a terra/);
-    expect(netErrors({ ...RAIL, level: 'deep', offset: -14, service: SERVICE }).join()).toMatch(/un servizio corre su binari a terra/);
-    expect(netErrors({ ...RAIL, route: 'grid', service: SERVICE }).join()).toMatch(/un servizio corre su binari a terra/);
+    expect(netErrors({ ...road, service: SERVICE }).join()).toMatch(/un servizio corre su binari fra le contrade/);
+    expect(netErrors({ ...RAIL, route: 'grid', service: SERVICE }).join()).toMatch(/un servizio corre su binari fra le contrade/);
   });
 
   it('una tratta va da ferma a ferma: accelera, corre, frena; la posizione è continua e la velocità mai oltre quella del mezzo', () => {

@@ -174,7 +174,9 @@ describe('la Genesi e il direttore della libreria la chiedono (T770)', () => {
     expect(await k.runGenesis(theme('moderno'))).toBe(true);
     expect(k.netsSetting()).toBe('neapolis');
     const rails = railsOf(k);
-    expect(rails.map((m) => m.name)).toEqual(['Elettrotreno', 'Carrozza elettrotreno']);
+    // The railway's, and the underground's (T851).
+    expect(rails.map((m) => m.name).sort()).toEqual(['Carrozza convoglio', 'Carrozza elettrotreno', 'Convoglio', 'Elettrotreno']);
+    const id = (name: string) => rails.find((m) => m.name === name)!.id;
     for (const m of rails) {
       expect(m).toMatchObject({ origin: 'genesi', kind: 'entity', appearance: { class: 'railcar' }, physics: { solid: true, pushable: false } });
       // Nobody parks it, takes it nor opens it: the line runs it.
@@ -182,10 +184,21 @@ describe('la Genesi e il direttore della libreria la chiedono (T770)', () => {
       expect(vehicleClaimErrors(m, ['rail', 'water', 'land'])).toEqual([]);
     }
     // The kind of net says which of them it runs, in the same history.
-    const net = JSON.parse(k.repo.working['modules/net.rail/manifest.json']).net;
-    expect(net.service).toMatchObject({ vehicle: rails[0].id, coach: rails[1].id, cars: 3, every: 240 });
+    const lines = [
+      ['net.metro', id('Convoglio'), id('Carrozza convoglio'), 3],
+      ['net.rail', id('Elettrotreno'), id('Carrozza elettrotreno'), 3],
+    ] as const;
+    for (const [line, vehicle, coach, cars] of lines) expect(JSON.parse(k.repo.working[`modules/${line}/manifest.json`]).net.service).toMatchObject({ vehicle, coach, cars });
     expect(k.validator.validateFile('modules/net.rail/manifest.json', k.repo.working['modules/net.rail/manifest.json'])).toEqual([]);
-    expect(served(k).map((l) => [l.service.net, l.lead.manifest.id, l.coach.manifest.id, l.service.cars])).toEqual([['net.rail', rails[0].id, rails[1].id, 3]]);
+    expect(served(k).map((l) => [l.service.net, l.lead.manifest.id, l.coach.manifest.id, l.service.cars]).sort()).toEqual(lines);
+    // What runs in the galleries is sculpted as low as their vault leaves it, what runs on the ground in its class's box.
+    expect(lines.map(([, vehicle]) => k.runsUnder(vehicle))).toEqual([true, false]);
+    expect(k.sculpting.missing(true).filter((r) => r.classe === 'railcar').map((r) => [r.nome, r.low ?? 0]).sort()).toEqual([
+      ['Carrozza convoglio', RAILCAR_ROOM.low],
+      ['Carrozza elettrotreno', 0],
+      ['Convoglio', RAILCAR_ROOM.low],
+      ['Elettrotreno', 0],
+    ]);
     // Three cars of the class, half a tile between two.
     expect(served(k)[0].long).toBeCloseTo(3 * tilesOf(RAILCAR)[1] + 1, 6);
     const land = [...k.modules.values()].filter((m) => m.manifest.vehicle && m.manifest.vehicle.medium !== 'rail' && COUNCIL_ORIGINS.has(m.manifest.origin ?? ''));
