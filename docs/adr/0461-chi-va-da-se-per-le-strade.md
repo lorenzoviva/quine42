@@ -38,16 +38,16 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
 7. **La luce è un tempo della via** (`gate`): da quando, per quanto, ogni quanto si può prendere. Il segnale lo dice (`signal.open`, `signal.every`), il modulo lo passa, il kernel aspetta: chi arriva tardi
    aspetta il verde dopo, senza che nessuno conti. Dove non ci sono segnali (`orichalcum`, `aurora`) basta la tabella.
 8. **La linea** è una voce `line` dei mezzi del tema (`world.settings → rides`, ADR-0460): diligenza, omnibus, autobus. La Genesi, l'arricchimento e il generatore la chiedono come gli altri
-   (`ridesLacking`); finché manca va un generico del seme (`road.line`). Percorre le strade maestre, dritta o dove piegano. L'**orario è una somma** (`lib.line`): ogni contrada una corsa passa tanto dopo quella
+   (`ridesLacking`); finché manca va un generico del seme del suo tempo (`road.line`: una diligenza, un omnibus col suo cavallo, un autobus). Percorre le strade maestre, dritta o dove piegano. L'**orario è una somma** (`lib.line`): ogni contrada una corsa passa tanto dopo quella
    prima, in un verso e nell'altro; lo legge chi guida e chi guarda la palina, ed è lo stesso a una riapertura. Una palina sta dopo ogni nodo di contrada, a destra di chi se ne va; dove la linea finisce, di chi
    arriva; davanti alle case, se sono lungo tutta la strada; mai dove la linea non passa. I cartelli la dicono come le fermate dei treni. Una corsa che non è potuta entrare in tempo entra in ritardo di poco, non tre
    minuti dopo.
 9. **Si sale quando le porte sono aperte**, e si va a sedere («Sali»): un mezzo di linea generico non ha un pavimento dove stare in piedi. In marcia non si scende; di un mezzo del mondo nessuno prende la guida, e
    chi va per i fatti suoi non prende a bordo. Il menu di un mezzo lungo si apre dovunque ci si clicchi, da accanto al suo fianco: dal marciapiede se ne vede quello lontano.
 10. **Sulla strada maestra non si parcheggia** (K2): ci passa la linea, che riempie la sua corsia; i mezzi di un luogo si lasciano nelle altre vie, e a dodici caselle da un incrocio dove c'è posto (`CORNER`): alla sua
-    bocca chi aspetta il verde aspetterebbe nella corsia di chi ne esce. Dove le banchine di una stazione attraversano la strada le ruote non passano: la strada finisce lì, da una parte e dall'altra.
+    bocca chi aspetta il verde aspetterebbe nella corsia di chi ne esce. I pali di un incrocio lasciano libero il ciglio della maestra (`offVerge`): ci passa l'autobus. Dove le banchine di una stazione attraversano la strada le ruote non passano: la strada finisce lì, da una parte e dall'altra.
 11. **Chi sta fermo in mezzo alla strada si scansa** quando chi guida lo ha aspettato: sulle sue gambe (`sys.wander`), dal lato dove è. E **nessuno ha il suo posto in mezzo a una strada** (K2, `Places.placeFor`): a leggere, a
-    parlare, a mangiare si va altrove, finché c'è un altrove; prima un vecchio del quartiere leggeva il giornale sulla carreggiata, e ci restava. Chi gioca va dove vuole.
+    parlare, a mangiare si va altrove, finché c'è un altrove; prima il capocantiere del quartiere leggeva sulla carreggiata, e ci restava. Chi gioca va dove vuole.
 12. **Chi cambia livello non scatta**, solo a schermo (`rise`, `entities.ts`): un mezzo, un treno, chi è sopra e la camera ci arrivano in tre decimi di secondo, senza spigoli all'inizio né in fondo. Le quote del
     kernel restano quelle.
 
@@ -63,9 +63,12 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
 
 ## Conseguenze
 
-- Nelle copie di T743, mille secondi di mondo in `neapolis` con duecento mezzi: nessuno tocca nessuno, nessun ingorgo che duri (`lab/banco/traffico/`); nei test una città per mille secondi, con chi gioca che
+- Nelle copie di T743 (`lab/banco/traffico/`), attorno a sei incroci di `neapolis` per settecento secondi ciascuno, da settanta a centoventi mezzi per volta: nessuno tocca nessuno, chi aspetta di più aspetta da venti a
+  trenta secondi, che è un rosso. Nel gioco, dieci minuti a un incrocio: cinquantadue mezzi, nessun ingorgo ([`docs/catture/T839/`](../catture/T839/README.md)). Nei test una città per mille secondi, con chi gioca che
   attraversa. Al più dodici insieme (il manifest), sedici per tutto l'universo (il kernel).
-- Costa 0,3-0,6 ms a tick con sette-nove mezzi, Lua 0,06-0,11 (`costi.md`). In molti li muove il server; i client li vedono come ogni mezzo, con chi li guida seduto dentro.
+- **La prova nel browser ha insegnato più del banco**: il banco guardava chi si ferma accanto a un incrocio solo, e per mille secondi non vedeva niente. Da lì vengono il ritorno in corsia, l'incrocio in cui non si aspetta, i
+  parcheggi lontani dalle bocche, chi leggeva in mezzo alla strada, l'indietreggiare. Un banco del traffico guarda più posti, e dice quanto aspetta chi aspetta di più.
+- Costa 0,4-0,75 ms a tick con sette-nove mezzi a macchina carica, Lua 0,08 (`costi.md`). In molti li muove il server; i client li vedono come ogni mezzo, con chi li guida seduto dentro.
 - Confine: K5 (`world.net_roads`, `world.net_drive`, `world.rides`, `net:near`, `net:held`, `nature().theme`), K2 (addosso a nessuno, due che possono sempre passare, la strada maestra libera), K3 (le traiettorie a
   fette, i tetti `LUA_LIMITS.roads`), K4 (le strade di un luogo dalla sua firma, `roads.ts`; le paline). Il traffico, la linea, l'orario, la palina, i generici sono seme. Sicurezza: V-084.
 - Kernel 0.14.82, il contratto non cambia. Un modulo del seme in più (`sys.traffic`) sposta gli id delle cose di un mondo nuovo.

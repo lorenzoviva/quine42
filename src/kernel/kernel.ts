@@ -11790,7 +11790,7 @@ export class Kernel {
 
   /**
    * The vehicle that carries people along the main roads by the hour (T839, ADR-0461): of the ride of this world's setting that says so (`SettingRide.line`), the world's own if its library has
-   * it, else the example of the seed of its kind, on the spot of the line. Undefined in a world whose people have none.
+   * it, else the example of the seed on the spot of the line that is named as it is (an omnibus with its horse is no motor bus), or of its kind. Undefined in a world whose people have none.
    */
   private lineRide(): string | undefined {
     const files = this.files, had = this.lineRead;
@@ -11801,7 +11801,7 @@ export class Kernel {
       const land = [...this.modules.values()].map((e) => e.manifest).filter((m) => this.vehicleSpecFor(m)?.medium === ride.medium);
       const own = land.find((m) => COUNCIL_ORIGINS.has(m.origin ?? '') && isRide(ride, { name: m.name, medium: ride.medium }));
       const kind = landKindIn(ride.request, landcraftIn(files)), like = land.filter((m) => m.origin === EXAMPLE_ORIGIN && spotsOf(m).includes(LINE_SPOT));
-      id = (own ?? like.find((m) => this.vehicleSpecFor(m)?.kind === kind) ?? like[0])?.id;
+      id = (own ?? (ride.words && like.find((m) => isRide(ride, { name: m.name, medium: ride.medium }))) ?? like.find((m) => this.vehicleSpecFor(m)?.kind === kind) ?? like[0])?.id;
     }
     this.lineRead = { modules: this.modules, files, id };
     return id;

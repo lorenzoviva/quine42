@@ -28,6 +28,7 @@ interface Inner {
   vehicleSpec(id: Id): { kind?: string } | undefined;
   netRoadsSeen(x: number, y: number, r: number): Road[];
   wheelsGoOn(place: unknown, tile: number): boolean;
+  lineRide(): string | undefined;
   npc: { places: { placeFor(id: Id, who: { name: string }, where: string, activity: string): { x: number; y: number } | undefined } };
 }
 const inner = (k: Kernel) => k as unknown as Inner;
@@ -197,6 +198,13 @@ const stopsOf = (k: Kernel) => k.ecs.query('module', 'pos').filter((id) => k.ecs
 const lineOf = (k: Kernel): Id[] => inner(k).wheels.ids().filter((id) => road(k, id)?.role === 'line');
 
 describe('la linea delle strade maestre (T839)', () => {
+  it('finché il mondo non ha la sua va quella del seme che è del suo tempo: una diligenza, un omnibus a cavallo, un autobus', async () => {
+    const of = async (theme: 'medievale' | 'steampunk' | 'moderno') => ((k) => [inner(k).lineRide(), k.modules.get(inner(k).lineRide()!)?.manifest.name])(await boot(wateredFiles('hills', 1337, theme)));
+    expect(await of('medievale')).toEqual(['vehicle.coach', 'Diligenza']);
+    expect(await of('steampunk')).toEqual(['vehicle.omnibus', 'Omnibus']);
+    expect(await of('moderno')).toEqual(['vehicle.bus', 'Autobus']);
+  }, 120_000);
+
   it('passa a orario, si ferma alla fermata, ci si sale e ci si siede, si riparte, si scende alla fermata dopo', async () => {
     const { files, at } = await town([], ['net.road', 'net.street'], ONLY_LINE, 3, 'medievale');
     const k = await boot(files), K = inner(k);
