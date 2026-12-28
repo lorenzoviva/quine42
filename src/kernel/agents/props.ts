@@ -8,6 +8,8 @@ import type { Schema } from '../ai/models';
 import { craftBreak, metaBreak } from '../fourthwall';
 import { DEFAULT_LANGUAGE, languageOf, type WorldLanguage } from '../language';
 import { plainProp, PROP_CLASSES, PROP_PLACES, PROP_SPOTS, PROPS_LIMITS, SPOT_ACTS, worldPropsErrors, type PropPlace, type PropSpot, type WorldProp } from '../worldprops';
+import { ORNAMENTS_FIELD_SCHEMA, ornamentsAsk, ornamentsOfAnswer, ornamentsProblems } from './ornaments';
+import { plainOrnament, type WorldOrnament } from '../ornaments';
 import type { Bible, Council } from './council';
 
 /** How many answers a list has: the second with the reasons of the first. */
@@ -131,17 +133,31 @@ export interface PropsRequest {
   /** Its own list, where it has one: only what is missing is asked. */
   had?: readonly WorldProp[];
   words: readonly string[];
+  /** The ornaments of its houses too (T836), where it has none of its own: the seed's of its age, the parts of the library that make some. */
+  ornaments?: { start: readonly WorldOrnament[]; parts: readonly string[] };
+}
+
+/** What the answers gave: each list that holds; `lacking`, why one that was asked does not. */
+export interface WrittenProps {
+  props?: WorldProp[];
+  ornaments?: WorldOrnament[];
+  lacking: { props?: string; ornaments?: string };
 }
 
 /**
  * The list of a world already born (`library.props`), or what is added to the one it has (`had`): the Artist's answer, checked, sent back once with
- * the reasons. Undefined where the second does not hold either (the reasons are in what the kernel said last).
+ * the reasons. With it the ornaments of its houses, where it has none (`ornaments`, T836); with `alone` those and nothing else. A list that holds is kept
+ * whatever the other does; one that does not hold the second time either is missing, with the reasons.
  */
-export async function writeProps(council: Council, req: PropsRequest, opts: { chi?: string } = {}): Promise<WorldProp[] | undefined> {
+export async function writeProps(council: Council, req: PropsRequest, opts: { chi?: string; alone?: boolean } = {}): Promise<WrittenProps> {
   const room = L.most - (req.had?.filter((p) => !p.spot).length ?? 0);
-  if (room < 1) return undefined;
+  const out: WrittenProps = { lacking: {} };
+  if (room < 1 && !opts.alone) return out;
   const world = req.bible ? `The world: «${req.bible.title}». Tone: ${req.bible.tone}\nSummary: ${req.bible.summary}\nPlaces: ${req.bible.places.join('; ')}` : '';
-  const ask = req.had
+  const theme = req.theme ? `Theme: ${req.theme}` : '';
+  const ask = opts.alone
+    ? [world, theme]
+    : req.had
     ? [
         world,
         `This world has its outdoor things already: ${req.had.map((p) => `${p.name} [${brief(p)}]`).join(', ')}. Its towns now have places with too few of them: write in "props" only the new things, 2 to ${Math.min(6, room)}, that stand ${req.places.map((p) => PLACE_WORDS[p]).join(', ')}, at least ${L.eachPlace} for each of: ${req.places.join(', ')}; as this age and this land have them, none like those it has. No people, no animals, nothing one rides, nothing one enters, no writing.`,
@@ -149,23 +165,50 @@ export async function writeProps(council: Council, req: PropsRequest, opts: { ch
       ]
     : [
         world,
-        req.theme ? `Theme: ${req.theme}` : '',
+        theme,
         propsAsk(req.places, req.start),
         req.sculpted?.length ? `These were sculpted already in this world: ${req.sculpted.map((p) => `${p.key} «${p.name}»`).join(', ')}. For those this world would have write the same key; leave out those it would not.` : '',
       ];
-  let prompt = ask.filter(Boolean).join('\n');
+  if (req.ornaments) ask.push(ornamentsAsk(req.ornaments.start, req.ornaments.parts));
+  const whole = ask.filter(Boolean).join('\n');
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: { ...(opts.alone ? {} : { props: PROPS_FIELD_SCHEMA }), ...(req.ornaments ? { ornaments: ORNAMENTS_FIELD_SCHEMA } : {}) },
+    required: [...(opts.alone ? [] : ['props']), ...(req.ornaments ? ['ornaments'] : [])],
+  };
+  const lang = languageOf(council.files);
+  let prompt = whole;
   for (let round = 0; round < PROPS_ROUNDS; round++) {
-    const answer = await council.ask<unknown>('artist', PROPS_TASK, prompt, { type: 'OBJECT', properties: { props: PROPS_FIELD_SCHEMA }, required: ['props'] }, { data: { places: req.places, start: req.start, had: req.had }, ...(opts.chi ? { chi: opts.chi } : {}) });
-    const list = propsOfAnswer(answer);
-    const whole = req.had && Array.isArray(list) ? [...req.had, ...list] : list;
-    const errs = req.had && Array.isArray(list) && list.length > room ? [`props: al più ${room} cose in più`] : propsProblems(whole, req.places, req.words, languageOf(council.files));
-    if (!errs.length) {
-      const said = (list as WorldProp[]).map(plainProp);
-      council.say('artist', 'propone', `gli arredi all’aperto di questo mondo: ${said.map((p) => p.name).join(', ')}`, undefined, PROPS_TASK);
-      return said;
+    const answer = await council.ask<unknown>('artist', PROPS_TASK, prompt, schema, { data: { places: req.places, start: req.start, had: req.had, ...(req.ornaments ? { ornaments: req.ornaments.start } : {}), ...(opts.alone ? { alone: true } : {}) }, ...(opts.chi ? { chi: opts.chi } : {}) });
+    let errs: string[] = [];
+    if (!opts.alone && !out.props) {
+      const list = propsOfAnswer(answer);
+      const all = req.had && Array.isArray(list) ? [...req.had, ...list] : list;
+      errs = req.had && Array.isArray(list) && list.length > room ? [`props: al più ${room} cose in più`] : propsProblems(all, req.places, req.words, lang);
+      if (errs.length) {
+        out.lacking.props = errs.join('; ');
+        council.say('kernel', 'scarta', `arredi all’aperto: ${errs.slice(0, 6).join('; ')}`, 'artist', PROPS_TASK);
+      } else {
+        out.props = (list as WorldProp[]).map(plainProp);
+        delete out.lacking.props;
+        council.say('artist', 'propone', `gli arredi all’aperto di questo mondo: ${out.props.map((p) => p.name).join(', ')}`, undefined, PROPS_TASK);
+      }
     }
-    council.say('kernel', 'scarta', `arredi all’aperto: ${errs.slice(0, 6).join('; ')}`, 'artist', PROPS_TASK);
-    prompt = `${ask.filter(Boolean).join('\n')}\n\nYour answer before did not hold: ${errs.join('; ')}. Write the whole answer again.`;
+    if (req.ornaments && !out.ornaments) {
+      const list = ornamentsOfAnswer(answer, req.ornaments.parts);
+      const why = ornamentsProblems(list, req.words, lang);
+      if (why.length) {
+        out.lacking.ornaments = why.join('; ');
+        council.say('kernel', 'scarta', `ornamenti delle case: ${why.slice(0, 6).join('; ')}`, 'artist', PROPS_TASK);
+        errs = [...errs, ...why];
+      } else {
+        out.ornaments = (list as WorldOrnament[]).map(plainOrnament);
+        delete out.lacking.ornaments;
+        council.say('artist', 'propone', `gli ornamenti delle case di questo mondo: ${out.ornaments.map((o) => o.name).join(', ')}`, undefined, PROPS_TASK);
+      }
+    }
+    if (!errs.length) return out;
+    prompt = `${whole}\n\nYour answer before did not hold: ${errs.join('; ')}. Write the whole answer again.`;
   }
-  return undefined;
+  return out;
 }

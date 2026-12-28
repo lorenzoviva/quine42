@@ -164,7 +164,7 @@ export function prepareUniverse(files: FileMap, seed: FileMap): { files: FileMap
   return { files: up.files, changes, updated: up.updated, applied: ported.applied };
 }
 
-const KEYED = ['tiles', 'layouts', 'runes', 'spells', 'stamps', 'themes', 'rides', 'props', 'furniture', 'rooms'] as const;
+const KEYED = ['tiles', 'layouts', 'runes', 'spells', 'stamps', 'themes', 'rides', 'props', 'ornaments', 'furniture', 'rooms'] as const;
 const KEPT_PLACE_MAPS = ['layouts', 'stamps'] as const;
 
 /**

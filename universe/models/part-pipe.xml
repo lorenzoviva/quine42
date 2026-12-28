@@ -1,0 +1,38 @@
+<!--
+A pipe with its flanges (part-pipe), included after the walls and the roof: lay the pipe yourself with #75, 2 or 3 cells thick, against a
+wall, along the eaves or up to the roof, in straight runs with square bends, away from doors and windows; the first slice of every run, the
+whole of its section, is #74 instead of #75. A flange #76 goes round every #74 and round the run every 8 cells after it, one cell out, only
+in the air. Give #75 and #76 your colours.
+
+Alone it builds a wall from its origin, a pipe up it and one along its top, so that it is validated on its own. Written by lab/banco/taglie/parti.mjs (T836; ADR-0182, ADR-0459).
+-->
+<sequence values="BS#74#75#76#90" size="27 17 34" symmetry="(xy)" origin="bottom">
+  <color symbol="#74" hidden="True" name="inizio del tubo"/><color symbol="#75" value="b0673a" name="tubo"/><color symbol="#76" value="8a7a3c" name="flangia"/>
+  <color symbol="S" value="8b8478" name="muro di prova"/><color symbol="#90" hidden="True"/>
+  <!-- 0. Alone (an include has no origin, so from S nothing happens there): a wall of 21 × 5 × 26, a pipe up its front and one along its top. -->
+  <all in="SB" out="*S" symmetry="(x)" steps="27"/>
+  <all in="S/B" out="*/S" symmetry="(y)" steps="17"/>
+  <all in="B S" out="S *" steps="34"/>
+  <box at="13 8 0" size="21 5 26" color="#90" on="S"/>
+  <box at="6.5 11.5 0" size="2 2 1" color="#74" on="S"/>
+  <box at="6.5 11.5 1" size="2 2 25" color="#75" on="S"/>
+  <box at="3 8.5 26" size="1 2 2" color="#74" on="S"/>
+  <box at="13 8.5 26" size="19 2 2" color="#75" on="S"/>
+  <prl in="S" out="B"/>
+  <prl in="#90" out="S"/>
+
+  <!-- 1. From the start of a run the slices a flange goes round, one every 8. -->
+  <all>
+    <rule in="#74#75#75#75#75#75#75#75#75" out="********#74"/>
+    <rule in="#74 #75 #75 #75 #75 #75 #75 #75 #75" out="* * * * * * * * #74" symmetry="()"/>
+    <rule in="#75 #75 #75 #75 #75 #75 #75 #75 #74" out="#74 * * * * * * * *" symmetry="()"/>
+  </all>
+  <!-- 2. The flange: the air round those slices, its corners after. -->
+  <prl steps="1"><rule in="#74B" out="*#76"/><rule in="B #74" out="#76 *"/><rule in="#74 B" out="* #76"/></prl>
+  <prl steps="1">
+    <rule in="#74#76/#76B" out="**/*#76"/>
+    <rule in="#76B #74#76" out="*#76 **"/>
+    <rule in="#74#76 #76B" out="** *#76"/>
+  </prl>
+  <prl in="#74" out="#75"/>
+</sequence>

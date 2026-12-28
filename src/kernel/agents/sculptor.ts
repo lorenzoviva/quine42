@@ -38,7 +38,9 @@ import { carriesLine, measureRailcar, RAILCAR_LEAST, railcarErrors, SILL } from 
 import { hash32, hashStr, instanceSeed } from '../rng';
 import { KERB_DEPTH } from '../streetthings';
 import { HELM_REACH } from '../vehicle';
+import { ornamentsFor, ornamentsOf, type WorldOrnament } from '../ornaments';
 import type { Council } from './council';
+import { ornamentsLine, signsLacking } from './ornaments';
 
 export type ModelCategory = 'simple' | 'figure' | 'structure';
 
@@ -196,6 +198,11 @@ export interface SculptRequest {
    * meanwhile (`like`), written by hand in that box, which is its first example.
    */
   land?: { kind: LandKind; like?: string };
+  /**
+   * The signs of its world a building one enters wears (T836, ADR-0459), two or three: absent, `sculpt` draws them from the universe's list by who the
+   * building is (`ornamentsFor`); an empty list, none.
+   */
+  ornaments?: readonly WorldOrnament[];
 }
 
 /** The class of a request, in the box the request says where it says one (`tiles`, T834; its kind's, of what goes by land, T833): everything reads the box from the class. */
@@ -243,6 +250,8 @@ export interface SculptResult {
   calls: number;
   /** The cellar it has (T417): the request's, if the program holds it; absent if none was asked or it came in without. */
   cellar?: number;
+  /** The seeds a small house holds in the world (T836), where they are more than one: its entry says them. */
+  seeds?: number;
 }
 
 const CRITIQUE_SCHEMA: Schema = {
@@ -659,7 +668,7 @@ export interface Checked {
   model?: MjxModel;
   result?: RunResult;
   /** Other seeds of a procedural structure at its own size (T354): the views show their plans beside the one shown. */
-  others?: Array<{ seed: number; result: RunResult }>;
+  others?: Array<{ seed: number; result: RunResult; /** Of a thing in one box (T836): why that seed would not pass; it comes in with its first alone. */ error?: string }>;
   /** What a procedural structure contains at this size (T338): a larger size must contain more. */
   composition?: Composition;
   error?: string;
@@ -728,11 +737,11 @@ function libraryIndex(files: FileMap): Record<string, Partial<ModelInfo> | undef
  * each with its contract for the program that includes it, the first paragraph of the comment at its top. One line per part, in the order
  * of their names, at most `MAX_PARTS`; empty if the universe has none for that trade. Without `fortified` (T434), not the parts of a fort
  * (`FORT_PARTS`). The architect gets the parts one lives in and the windows; the mason the windows and the leaves; the joiner the leaves and
- * the wheel; the coachbuilder the wheel.
+ * the wheel; the coachbuilder the wheel. The parts of the ornaments (`ornament` in their entry, T836) come only where the request names one (`asked`).
  */
-export function partResources(files: FileMap, specialty: SculptorSpecialty = 'architect', fortified = true): string[] {
+export function partResources(files: FileMap, specialty: SculptorSpecialty = 'architect', fortified = true, asked: readonly string[] = []): string[] {
   const index = libraryIndex(files);
-  const out: string[] = [];
+  const out: string[] = [], signs: string[] = [];
   for (const [path, text] of Object.entries(files)) {
     const name = /^models\/(part-[a-z0-9-]+)\.xml$/.exec(path);
     if (!name || typeof text !== 'string') continue;
@@ -740,9 +749,20 @@ export function partResources(files: FileMap, specialty: SculptorSpecialty = 'ar
     if (isWorldPart(name[1], entry) || !partSpecialties(entry).includes(specialty)) continue;
     // The parts of a fort only to a fortification (T434): offered to a cathedral or a station, the Sculptor crowned them with merlons (T153).
     if (!fortified && (FORT_PARTS as readonly string[]).includes(name[1])) continue;
-    out.push(`- <import file="${name[1]}"/>: ${partContract(text) || 'a part of the seed (no contract written at its top)'}`);
+    // The part of an ornament (T836) only where the request names it: every other request would carry it for nothing.
+    if (entry?.ornament && !asked.includes(name[1])) continue;
+    (entry?.ornament ? signs : out).push(`- <import file="${name[1]}"/>: ${partContract(text) || 'a part of the seed (no contract written at its top)'}`);
   }
-  return out.sort().slice(0, MAX_PARTS);
+  // The parts one lives in first: the ceiling never takes a stair for a chimney.
+  return [...out.sort(), ...signs.sort()].slice(0, MAX_PARTS);
+}
+
+/** The parts of the library that make an ornament (T836): what the Artist may name in the list of a universe (`WorldOrnament.part`). */
+export function ornamentPartsOf(files: FileMap): string[] {
+  return Object.entries(libraryIndex(files))
+    .filter(([id, e]) => /^part-[a-z0-9-]+$/.test(id) && e?.ornament === true && files[`models/${id}.xml`] !== undefined)
+    .map(([id]) => id)
+    .sort();
 }
 
 /**
@@ -799,8 +819,8 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
     const c = checkOnce(xml, cls, taglia, 1, files, opts);
     if (c.error || !mustVary(cls)) return c;
     // One run more (T537): the second seed, only to see whether it is another thing.
-    const second = checkOnce(xml, cls, taglia, 2, files).result;
-    return second ? withVariance(c, [[1, c.result!], [2, second]], cls, taglia) : c;
+    const { result: second, error } = checkOnce(xml, cls, taglia, 2, files, opts);
+    return second ? { ...withVariance(c, [[1, c.result!], [2, second]], cls, taglia), others: [{ seed: 2, result: second, ...(error ? { error } : {}) }] } : c;
   }
   // A procedural structure (ADR-0160): every seed the world shows at its size, and the first at the next size, which shares it.
   xml = withoutSize(xml);
@@ -1103,6 +1123,27 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
   }
 }
 
+/** How many voxels of another letter make another house of one program (T836): a door, a window, a sign elsewhere; they fill no more than `VARIANCE_CHECK` sees. */
+const OTHER_HOUSE = 60;
+
+/**
+ * The seeds a small house may have in the world (T836): a Medium structure had one, so the houses of a street were copies of each other. Those of its
+ * program that pass its checks, in a row from the first, up to `STRUCTURE_SEEDS`, where one of them is another house (`OTHER_HOUSE`); undefined for one
+ * alone, and for what grows by rules, whose seeds are all checked already.
+ */
+function seedsHeld(xml: string, cls: AssetClass, req: SculptRequest, files: FileMap, c: Checked): number | undefined {
+  if (cls.id !== 'structure' || procedural(cls, req.taglia) || !c.model || !c.result) return undefined;
+  let n = 1, other = false;
+  while (n < STRUCTURE_SEEDS) {
+    const next = checkOnce(xml, cls, req.taglia, n + 1, filesOf(xml, files), { dwelling: dwellingOf(req) });
+    if (next.error || !next.result) break;
+    const cells = next.result.grid.cells;
+    other ||= c.result.grid.cells.reduce((n, v, i) => n + (v === cells[i] ? 0 : 1), 0) >= OTHER_HOUSE;
+    n++;
+  }
+  return other ? n : undefined;
+}
+
 /** The four photographs the Artist looks at (front, right, back, left), as one image, as the world draws them (ADR-0093). */
 export function views(c: Checked): string {
   const shoot = (o: RenderOptions) => [0, 1, 2, 3].map((v) => render(c.result!.grid, c.model!.program.palette, v, o));
@@ -1141,6 +1182,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     fromMetre(cls, req.taglia) && mediumLine(cls, req.taglia),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     styleLine(req, cls),
+    cls.id === 'structure' && req.ornaments && ornamentsLine(req.ornaments, densityFor(cls, req.taglia), box[0]),
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
@@ -1170,6 +1212,10 @@ export const accentAllowed = (nome: string): boolean => hash32(hashStr(nome.trim
 /** What the Artist judges of the style (T688), in the request of `model.judge`. */
 const JUDGE_STYLE =
   'its materials and colours are those the guide names for this world, a rare accent only where the request allows one and never by default, its doors, windows and roofs as the age and the land of this world build them; inStyle false if it looks grafted from another age or place';
+
+/** What the Artist judges of the signs of a building that wears some (T836): one tells its world at a glance, by few large things. */
+const JUDGE_SIGNS =
+  '. Say too whether one tells at a glance of which world it is: at least one of the signs the request names is there, as large as it asks and seen from the front; none of them, one too small or hidden, or one lost in small details is the first of the problems, and too many are one too';
 
 /**
  * What a building's request says of the style (T688): the guide's materials, its doors, windows and roofs of the world's age and land, and
@@ -1574,7 +1620,7 @@ export function modelFor(req: SculptRequest, cls: AssetClass, m: SculptorAiModel
 
 export async function judge(c: Council, req: SculptRequest, cls: AssetClass, checked: Checked, artist: string): Promise<Critique | undefined> {
   try {
-    const raw = await c.ask<Partial<Critique>>('artist', 'model.judge', `${describe(req, cls)}\nThe image shows the model from four sides (front, right, back, left), as it looks in the world: flat bands of light and a dark outline where the part changes. Judge it, also by how its parts read as outlines, and by the style guide: ${JUDGE_STYLE}.`, CRITIQUE_SCHEMA, {
+    const raw = await c.ask<Partial<Critique>>('artist', 'model.judge', `${describe(req, cls)}\nThe image shows the model from four sides (front, right, back, left), as it looks in the world: flat bands of light and a dark outline where the part changes. Judge it, also by how its parts read as outlines, and by the style guide: ${JUDGE_STYLE}${req.ornaments?.length ? JUDGE_SIGNS : ''}.`, CRITIQUE_SCHEMA, {
       images: [views(checked)],
       model: artist,
       temperature: 0.3,
@@ -1585,6 +1631,16 @@ export async function judge(c: Council, req: SculptRequest, cls: AssetClass, che
     c.say('artist', 'errore', `non riesce a guardare «${req.nome}»: ${(e as Error).message}`, undefined, 'model.judge');
     return undefined;
   }
+}
+
+/** What a building that passes its checks lacks of the signs it was asked (T836, `signsLacking`), at the seeds it was run with, and why its second seed does not hold; nothing of the local models, whose houses are the seed's. */
+function lackingSigns(c: Council, req: SculptRequest, cls: AssetClass, k: Checked): string[] {
+  if (!req.ornaments?.length || c.ai.name === 'offline' || !k.model || !k.result) return [];
+  const palette = k.model.program.palette;
+  const runs = [k.result, ...(k.others ?? []).map((o) => o.result)].map((r) => ({ grid: r.grid, palette, ...(r.unused ? { unused: r.unused } : {}) }));
+  // The other houses of its street: a seed that does not pass keeps the program at one house everywhere (`seedsHeld`).
+  const street = procedural(cls, req.taglia) ? [] : (k.others ?? []).flatMap((o) => (o.error ? [`al seme ${o.seed}, un'altra casa della stessa via: ${o.error}`] : []));
+  return [...street, ...signsLacking(req.ornaments, runs, densityFor(cls, req.taglia), k.xml, Object.fromEntries(req.ornaments.flatMap((o) => (o.part ? [[o.part, c.files[`models/${o.part}.xml`]]] : []))))];
 }
 
 /**
@@ -1615,7 +1671,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
   if (resources.length) prompt += `\n\nFiles of models/ the program may read (wfc tileset or sample, convchain sample, rules with file/fin/fout):\n${resources.join('\n')}`;
   // The parts of the trade (ADR-0182, ADR-0241), with their contracts: a structure includes the parts one lives in instead of writing them
   // (T354); every other trade the parts of its own, where the thing has one (T471: the windows, the leaves and lids, the wheel).
-  const parts = partResources(c.files, specialty, fortifiedOf(req));
+  const parts = partResources(c.files, specialty, fortifiedOf(req), req.ornaments?.flatMap((o) => o.part ?? []) ?? []);
   if (parts.length)
     prompt += proc
       ? `\n\nParts of the seed the program includes with <import file="…"/> (each says what it reads and writes; never use S nor #90-#97):\n${parts.join('\n')}`
@@ -1647,6 +1703,8 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     } else first = plan;
   }
   let last: Checked | undefined;
+  // The first that passed the checks without the signs of its world (T836): it comes in if no later one is better.
+  let held: Checked | undefined;
   for (let i = 0; i <= retries; i++) {
     let xml: string;
     if (i === 0 && first !== undefined) xml = first;
@@ -1656,12 +1714,20 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     }
     last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}), ...(req.tiles ? { measured: true } : {}), ...(req.light ? { light: true } : {}), ...(req.kerb ? { kerb: true } : {}), ...(req.acts ? { acts: Object.keys(req.acts) } : {}) });
     if (!last.error) {
+      const signs = i < retries ? lackingSigns(c, req, cls, last) : [];
+      if (signs.length) {
+        held ??= last;
+        last = { ...last, error: signs.join('; ') };
+        c.say('kernel', 'scarta', `«${req.nome}»: ${last.error!.slice(0, 160)}`, 'sculptor', 'model.sculpt');
+        continue;
+      }
       // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
       if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');
       return { checked: last, calls, ...(by ? { by } : {}) };
     }
     c.say('kernel', 'scarta', `«${req.nome}»: ${last.error.slice(0, 160)}`, 'sculptor', 'model.sculpt');
   }
+  if (held) return { checked: held, calls, ...(by ? { by } : {}) };
   // A structure whose cellar does not hold comes in without it (ADR-0091 point 3): the same program, nothing under the ground, if it passes so.
   if (last?.cellarOnly) {
     const without = checkProgram(last.xml, cls, req.taglia, filesOf(last.xml, c.files), { dwelling: dwellingOf(req), ...(req.storeys ? { storeys: req.storeys.max } : {}) });
@@ -1683,6 +1749,8 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
  */
 export async function sculpt(c: Council, req: SculptRequest, m: SculptorAiModels = DEFAULT_SCULPTORS, plan = { semplici: 2, revisione: true, giudizio: true }): Promise<SculptResult | undefined> {
   const cls = classFor(req);
+  // The signs of its world (T836), here once for every way a building is asked: the Sculptor reads them, and the Artist who judges it.
+  if (cls.id === 'structure' && !req.ornaments) req = { ...req, ornaments: ornamentsFor(ornamentsOf(c.files), { id: req.id, dwelling: dwellingOf(req), large: procedural(cls, req.taglia) }) };
   const model = modelFor(req, cls, m);
   const cat = categoryOf(cls);
   c.say('sculptor', 'propone', `«${req.nome}» (${cls.name}, ${SPECIALTY_NAMES[specialtyOf(cls, req)]}, ${model})`, undefined, 'model.sculpt');
@@ -1714,7 +1782,8 @@ export async function sculpt(c: Council, req: SculptRequest, m: SculptorAiModels
   const xml = `<!-- ${req.nome}: sculpted by ${by} (step 9)${score !== undefined ? `, the Artist's vote ${score}/10` : ''} -->\n${place(best.checked.xml.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))}\n`;
   // Its cellar (T417): the request's, unless the program came in without it.
   const cellar = cellarOfRequest(cls, req.taglia, req.cellar) && !best.checked.cellarless ? req.cellar : undefined;
-  return { xml, model, by, score, calls, ...(cellar ? { cellar } : {}) };
+  const seeds = seedsHeld(xml, cls, req, c.files, best.checked);
+  return { xml, model, by, score, calls, ...(cellar ? { cellar } : {}), ...(seeds ? { seeds } : {}) };
 }
 
 // Actions as rules (ADR-0044): what the wanderer does to an entity that changes its shape (it opens, cracks,

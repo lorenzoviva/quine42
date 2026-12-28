@@ -10779,7 +10779,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T834, T831
 - Esito: arredo di strada di ogni universo, semaforo in Lua, cartelli con direzione e passi, targhe, insegne e nomi delle linee nei mondi nuovi; kernel 0.14.77, ADR-0456; suite intera prima della fusione con `T813`, test mirati dopo
 
-### T836 · Le case singole portano il segno del loro mondo — `da fare`
+### T836 · Le case singole portano il segno del loro mondo — `fatto` (`d7b21a06`)
 - Pipeline: claude · sforzo high · stima 1.5% · approvato · priorità 10
 - Step: 47
 - Confine: Concilio (gli ornamenti li scrive con l'elenco degli arredi, nei dati dell'universo; il Capomastro e l'Architetto li chiedono) e seme (quelli di partenza di ogni tema, i pezzi condivisi come programmi) → espone: la voce degli ornamenti, nel Contratto
@@ -10797,6 +10797,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
 - Quando è fatto: test e typecheck verdi, le foto in `docs/catture/T836/`; `lotti.md`, `markovjunior-modelli.md`; righe `CONFINE:` e Sicurezza; commit su `task/T836`.
 - Dipende da: T834 (gli stessi file: `world.settings`, `settingsdata.ts`)
+- Esito: ornamenti delle case per ogni universo (`world/ornaments.json`, scritti da `genesis.style` e `library.props`, punto di partenza per tema in `world.settings → ornaments`); due o tre nella richiesta di ogni `structure`, letti anche dall'Artista che giudica; segni mancanti o piccoli rimandati allo Scultore (`signsLacking`); parti `part-chimney`, `part-pipe`, `part-clock`; fino a quattro semi per una casa Media nuova; classi mancanti in `confine-censimento.mjs`; kernel 0.14.80, ADR-0459, `3d` fuso. Prova coi modelli veri: alla cieca il mondo si riconosce di più in cinque case su sei, il voto non sale (5,0 → 4,7), i token in uscita crescono di circa il 60 % (da contare in T840 e T841). Manca: le case già scolpite non cambiano finché non si rifanno con `--rigenera modelli`. Non provato: una Genesi vera col campo nuovo (solo `library.props` dalla coda), il rinvio per il secondo seme che non regge (scritto dopo la prova, senza un test suo), il gioco a schermo, la suite intera (non chiesta). Sicurezza: nessuna superficie nuova (percorso scritto solo dai due compiti, controllato dal validatore, mai ai client).
 
 ### T837 · Il castello: il forte dell'autore come massa, mura e mastio del set medievale — `fatto` (`b6dcedb4`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 7

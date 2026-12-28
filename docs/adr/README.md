@@ -463,5 +463,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0456](0456-l-arredo-di-strada-di-ogni-mondo-e-i-cartelli.md) | L'arredo di strada è di ogni mondo, il segnale funziona, i cartelli dicono dove si va | accettato |
 | [0457](0457-le-librerie-lib.md) | Le librerie `lib.*`: sei funzioni pure nel preludio, il tipo di modulo `library` senza Host, `uses` ed `exports`, una copia per ogni modulo che la usa | accettato |
 | [0458](0458-cio-che-si-legge-nel-gioco-e-un-testo-suo.md) | Ciò che si legge nel gioco è un testo suo: aspetto, storia, descrizione e ciò che si vede (`glance`), ognuno col suo lettore | accettato |
+| [0459](0459-gli-ornamenti-delle-case-sono-di-ogni-universo.md) | Gli ornamenti delle case sono di ogni universo (`world/ornaments.json`), scritti con gli arredi; la richiesta di una casa ne nomina due o tre, le parti del seme che li fanno, i semi di una casa piccola | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

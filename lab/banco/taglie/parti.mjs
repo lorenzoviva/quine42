@@ -510,7 +510,141 @@ ante"><all><rule in="L" out="${SHUT}"/><rule in="${SWUNG}" out="${SHOWN}"/></all
 `;
 }
 
-export const PARTS = { 'part-stair': stair(), 'part-door': door(), 'part-battlements': battlements(), 'part-slits': slits(), 'part-cellar': cellar(), 'part-wheel': wheel(), 'part-window': windows(), 'part-leaf': leaf() };
+// ---------------------------------------------------------------- the signs of the houses (T836)
+// The parts of the ornaments (ADR-0459): written by hand like those of the trades, but offered only where an ornament of the world names one
+// (`ornament: true` in the index, `partResources`). Their letters are numbered (#64-#76): the program that includes one says its colours.
+
+const SIGNS = 'T836; ADR-0182, ADR-0459';
+
+/** The scene of such a part: S fills the box, the things of the scene are painted on it (`on="S"`: nothing where there is no S), the rest is air again. */
+const scene = (size, what, boxes) => `
+  <!-- 0. Alone (${SCENE_NOTE}): ${what}. -->
+  <all in="SB" out="*S" symmetry="(x)" steps="${size[0]}"/>
+  <all in="S/B" out="*/S" symmetry="(y)" steps="${size[1]}"/>
+  <all in="B S" out="S *" steps="${size[2]}"/>
+${boxes.map(([at, box, color]) => `  <box at="${at}" size="${box}" color="${color}" on="S"/>`).join('\n')}
+  <prl in="S" out="B"/>
+  <prl in="#90" out="S"/>`;
+
+function chimney() {
+  const [TOP, SHAFT, CAP, MOUTH] = ['#70', '#71', '#72', '#73'];
+  return `${note(
+    `A chimney with its cap (part-chimney), included after the roof is closed: mark with ${TOP} the square where it ends, 3 to 8 cells a side
+and one layer thick, in the air as high over the roof as it should stand, a cell of air round it and one over it. The shaft ${SHAFT} comes down
+from it through the air to whatever is under it (a roof of any slope, or the ground: a stack outside a wall, away from doors and windows);
+round its top the cap ${CAP}, one cell out and three high, in it the dark mouth ${MOUTH}. Give ${SHAFT}, ${CAP} and ${MOUTH} your colours.`,
+    'Alone it builds a block with a step from its origin and a chimney on it, so that it is validated on its own.',
+    SIGNS,
+  )}
+<sequence values="BS${TOP}${SHAFT}${CAP}${MOUTH}#90" size="19 19 30" symmetry="(xy)" origin="bottom">
+  <color symbol="${TOP}" hidden="True" name="dove finisce il comignolo"/><color symbol="${SHAFT}" value="7a3b2c" name="canna del comignolo"/>
+  <color symbol="${CAP}" value="4a4a4c" name="cappello del comignolo"/><color symbol="${MOUTH}" value="1c1a1a" name="bocca del comignolo"/>
+  <color symbol="S" value="8b8478" name="tetto di prova"/><color symbol="#90" hidden="True"/>${scene([19, 19, 30], 'a block of 13 × 13 × 8 with a step on half of it, the square 12 over it', [['9 9 0', '13 13 8', '#90'], ['6 9 8', '7 13 3', '#90'], ['9 9 22', '5 5 1', TOP]])}
+
+  <!-- 1. The shaft comes down from the square to what is under it. -->
+  <all in="${TOP} B" out="* ${SHAFT}"/>
+  <all in="${SHAFT} B" out="* ${SHAFT}"/>
+  <!-- 2. The cap round the square, its corners, then one down and one up. -->
+  <prl in="${TOP}B" out="*${CAP}" steps="1"/>
+  <prl in="${TOP}${CAP}/${CAP}B" out="**/*${CAP}" steps="1"/>
+  <all in="${CAP} B" out="* ${CAP}" steps="1"/>
+  <all in="B ${CAP}" out="${CAP} *" steps="1"/>
+  <prl in="${TOP}" out="${MOUTH}"/>
+</sequence>
+`;
+}
+
+/** A flange every so many cells of a pipe. */
+const FLANGE_EVERY = 8;
+
+function pipe() {
+  const [START, PIPE, FLANGE] = ['#74', '#75', '#76'];
+  const run = rep(PIPE, FLANGE_EVERY);
+  const kept = rep('*', FLANGE_EVERY);
+  const col = (s) => s.match(/#\d+|\*/g).join(' ');
+  return `${note(
+    `A pipe with its flanges (part-pipe), included after the walls and the roof: lay the pipe yourself with ${PIPE}, 2 or 3 cells thick, against a
+wall, along the eaves or up to the roof, in straight runs with square bends, away from doors and windows; the first slice of every run, the
+whole of its section, is ${START} instead of ${PIPE}. A flange ${FLANGE} goes round every ${START} and round the run every ${FLANGE_EVERY} cells after it, one cell out, only
+in the air. Give ${PIPE} and ${FLANGE} your colours.`,
+    'Alone it builds a wall from its origin, a pipe up it and one along its top, so that it is validated on its own.',
+    SIGNS,
+  )}
+<sequence values="BS${START}${PIPE}${FLANGE}#90" size="27 17 34" symmetry="(xy)" origin="bottom">
+  <color symbol="${START}" hidden="True" name="inizio del tubo"/><color symbol="${PIPE}" value="b0673a" name="tubo"/><color symbol="${FLANGE}" value="8a7a3c" name="flangia"/>
+  <color symbol="S" value="8b8478" name="muro di prova"/><color symbol="#90" hidden="True"/>${scene([27, 17, 34], 'a wall of 21 × 5 × 26, a pipe up its front and one along its top', [
+  ['13 8 0', '21 5 26', '#90'],
+  ['6.5 11.5 0', '2 2 1', START],
+  ['6.5 11.5 1', '2 2 25', PIPE],
+  ['3 8.5 26', '1 2 2', START],
+  ['13 8.5 26', '19 2 2', PIPE],
+])}
+
+  <!-- 1. From the start of a run the slices a flange goes round, one every ${FLANGE_EVERY}. -->
+  <all>
+    <rule in="${START}${run}" out="*${kept.slice(1)}${START}"/>
+    <rule in="${START} ${col(run)}" out="* ${col(kept.slice(1))} ${START}" symmetry="()"/>
+    <rule in="${col(run)} ${START}" out="${START} ${col(kept.slice(1))} *" symmetry="()"/>
+  </all>
+  <!-- 2. The flange: the air round those slices, its corners after. -->
+  <prl steps="1"><rule in="${START}B" out="*${FLANGE}"/><rule in="B ${START}" out="${FLANGE} *"/><rule in="${START} B" out="* ${FLANGE}"/></prl>
+  <prl steps="1">
+    <rule in="${START}${FLANGE}/${FLANGE}B" out="**/*${FLANGE}"/>
+    <rule in="${FLANGE}B ${START}${FLANGE}" out="*${FLANGE} **"/>
+    <rule in="${START}${FLANGE} ${FLANGE}B" out="** *${FLANGE}"/>
+  </prl>
+  <prl in="${START}" out="${PIPE}"/>
+</sequence>
+`;
+}
+
+/** The dial of a clock of a radius, as the rows of two layers of depth (the dial, and the rim one cell before it), from the top down. */
+function dial(r, letters) {
+  const { MARK, RIM, FACE, HAND } = letters;
+  const marks = r === 5 ? 1 : 2;
+  const ins = [], outs = [];
+  for (let z = r; z >= -r; z--) {
+    let a = '', b = '', front = '';
+    for (let x = -r; x <= r; x++) {
+      const d = Math.round(Math.hypot(x, z));
+      const hour = (x === 0 || z === 0) && d === r - 1;
+      // Three o'clock: the long hand up, the short one along.
+      const hand = (x === 0 && z >= 0 && z <= r - 2) || (z === 0 && x >= 0 && x <= Math.ceil(r / 2));
+      a += z === 0 && Math.abs(x) <= marks ? MARK : '*';
+      b += d > r ? '*' : d === r ? RIM : hour || hand ? HAND : FACE;
+      front += d === r ? RIM : '*';
+    }
+    const before = rep('*', r) + (z === 0 ? 'B' : '*') + rep('*', r);
+    ins.push(`${a}/${before}`);
+    outs.push(`${b}/${front}`);
+  }
+  return `<all in="${layers(...ins)}" out="${layers(...outs)}"/>`;
+}
+
+function clock() {
+  const [MARK, RIM, FACE, HAND] = ['#64', '#65', '#66', '#67'];
+  const letters = { MARK, RIM, FACE, HAND };
+  return `${note(
+    `A clock on a wall (part-clock), included after the walls and the windows: mark with ${MARK} a level row of 3 cells along the wall, in the air just
+before it, where the middle of the dial goes: a dial 11 cells across; a row of 5: 17 across. Leave that much bare wall round the mark, flat, over
+the door or high on a gable, no window in it, and two cells of air before it. The rim ${RIM}, the face ${FACE}, the hours and the hands ${HAND}: give
+them your colours (the face light, the hands dark).`,
+    'Alone it builds a wall from its origin and a clock on each side of it, so that it is validated on its own.',
+    SIGNS,
+  )}
+<sequence values="BS${MARK}${RIM}${FACE}${HAND}#90" size="29 15 30" symmetry="(xy)" origin="bottom">
+  <color symbol="${MARK}" hidden="True" name="centro del quadrante"/><color symbol="${RIM}" value="b08d3c" name="cornice dell’orologio"/>
+  <color symbol="${FACE}" value="ece6d2" name="quadrante"/><color symbol="${HAND}" value="2a2522" name="ore e lancette"/>
+  <color symbol="S" value="8b8478" name="muro di prova"/><color symbol="#90" hidden="True"/>${scene([29, 15, 30], 'a wall of 25 × 5 × 26, a small dial on its front, a large one on its back', [['14 7 0', '25 5 26', '#90'], ['14 10 14', '3 1 1', MARK], ['14 4 14', '5 1 1', MARK]])}
+
+  <!-- 1. The large dial, then the small one: before the wall, the air before it. -->
+  ${dial(8, letters)}
+  ${dial(5, letters)}
+</sequence>
+`;
+}
+
+export const PARTS = { 'part-stair': stair(), 'part-door': door(), 'part-battlements': battlements(), 'part-slits': slits(), 'part-cellar': cellar(), 'part-wheel': wheel(), 'part-window': windows(), 'part-leaf': leaf(), 'part-chimney': chimney(), 'part-pipe': pipe(), 'part-clock': clock() };
 
 const dir = new URL('../../../universe/models/', import.meta.url);
 for (const [id, xml] of Object.entries(PARTS)) fs.writeFileSync(new URL(`${id}.xml`, dir), xml);

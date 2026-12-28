@@ -527,6 +527,8 @@ export interface Manifest {
   furniture?: Record<string, import('./furniture').FurnitureSpec>;
   props?: Record<string, import('./worldprops').WorldProp[]>;
   rooms?: Record<string, import('./furniture').RoomSpec>;
+  /** Of `world.settings` (T836, ADR-0459): by theme, the signs of the houses a universe's own list starts from (`world/ornaments.json`). */
+  ornaments?: Record<string, import('./ornaments').WorldOrnament[]>;
   /**
    * The distributions of the weights (data modules, T661, ADR-0345; `src/kernel/distributions.ts`): each one the weights of the roles of the
    * structures and of the things of a region, by its id (`region.distribution`); never changed once written.
