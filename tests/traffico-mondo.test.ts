@@ -262,6 +262,18 @@ describe('la linea delle strade maestre (T839)', () => {
     // Its menu opens wherever on it one clicks, at its far corner too.
     const menus: Array<{ id: Id; options: Array<{ label: string }> }> = [], { ox, oy } = k.carpet()!, side = v.box[1] - 0.3, back = v.box[2] + 0.4;
     k.bus.on('ui:actions', (m: (typeof menus)[number]) => menus.push(m));
+    // Who waits at the post, facing it: E is for what has come, and for the post again once that is gone.
+    const waits = stopsOf(k).sort((a, b) => Math.hypot(a.x - v.pose.x, a.y - v.pose.y) - Math.hypot(b.x - v.pose.x, b.y - v.pose.y))[0], to = Math.hypot(waits.x - v.pose.x, waits.y - v.pose.y);
+    stand(k, waits.x + ((waits.x - v.pose.x) / to) * 0.8, waits.y + ((waits.y - v.pose.y) / to) * 0.8);
+    await run(k, 0.1);
+    expect(k.targetInFront(), `la palina a ${to.toFixed(1)}`).toBe(coach);
+    await k.interact();
+    expect(menus.splice(0)).toMatchObject([{ id: coach }]);
+    k.ecs.get(coach!, 'vehicle').run = 'shut';
+    expect(k.targetInFront()).toBe(waits.id);
+    k.ecs.get(coach!, 'vehicle').run = 'open';
+    stand(k, v.pose.x - Math.cos(h) * (v.box[1] + 0.8), v.pose.y + Math.sin(h) * (v.box[1] + 0.8));
+    await run(k, 0.1);
     expect(k.contextAt(v.pose.x + Math.cos(h) * side + Math.sin(h) * back - ox, v.pose.y - Math.sin(h) * side + Math.cos(h) * back - oy)).toBe(true);
     expect(menus).toMatchObject([{ id: coach }]);
     expect(menus[0].options.map((o) => o.label).join(' ')).toContain('Sali');

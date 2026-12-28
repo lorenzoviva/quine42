@@ -43,7 +43,8 @@ le bici lasciate a cavallo del ciglio. Un autobus e un'auto si incrociano con un
    arriva; davanti alle case, se sono lungo tutta la strada; mai dove la linea non passa. I cartelli la dicono come le fermate dei treni. Una corsa che non è potuta entrare in tempo entra in ritardo di poco, non tre
    minuti dopo.
 9. **Si sale quando le porte sono aperte**, e si va a sedere («Sali»): un mezzo di linea generico non ha un pavimento dove stare in piedi. In marcia non si scende; di un mezzo del mondo nessuno prende la guida, e
-   chi va per i fatti suoi non prende a bordo. Il menu di un mezzo lungo si apre dovunque ci si clicchi, da accanto al suo fianco: dal marciapiede se ne vede quello lontano.
+   chi va per i fatti suoi non prende a bordo. Il menu di un mezzo lungo si apre dovunque ci si clicchi, da accanto al suo fianco: dal marciapiede se ne vede quello lontano. E per chi aspetta alla palina `E` è
+   di chi è arrivato, finché ha le porte aperte: la palina c'è sempre, lui riparte.
 10. **Sulla strada maestra non si parcheggia** (K2): ci passa la linea, che riempie la sua corsia; i mezzi di un luogo si lasciano nelle altre vie, e a dodici caselle da un incrocio dove c'è posto (`CORNER`): alla sua
     bocca chi aspetta il verde aspetterebbe nella corsia di chi ne esce. I pali di un incrocio lasciano libero il ciglio della maestra (`offVerge`): ci passa l'autobus. Dove le banchine di una stazione attraversano la strada le ruote non passano: la strada finisce lì, da una parte e dall'altra.
 11. **Chi sta fermo in mezzo alla strada si scansa** quando chi guida lo ha aspettato: sulle sue gambe (`sys.wander`), dal lato dove è. E **nessuno ha il suo posto in mezzo a una strada** (K2, `Places.placeFor`): a leggere, a

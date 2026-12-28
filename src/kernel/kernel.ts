@@ -21490,6 +21490,11 @@ export class Kernel {
     return !!at && !this.corona.isInterior(at.x) && !this.ecs.has(this.wandererEntity, 'carrier') && this.hullAway(id, c.x, c.y) <= BOARD_REACH && this.seatsAt(id).some((s) => !DRIVES.has(s.posture) && s.taken === undefined);
   }
 
+  /** What stands at its stop with its doors open and a free seat beside the wanderer acting (T839). */
+  private openRide(): Id | undefined {
+    return this.ecs.query('vehicle', 'pos').find((id) => this.ecs.get(id, 'vehicle').run === 'open' && this.canBoard(id));
+  }
+
   /**
    * The place of who drives a vehicle (T832, ADR-0451): the one its model says (`area="driver"`, `"saddle"`), else, of a vehicle whose deck holds no body
    * anywhere (T512, ADR-0300: a scooter, a bicycle, a canoe, a car as small as they are sculpted), the one its shape gives: its box, astride of what is
@@ -26017,6 +26022,9 @@ export class Kernel {
     // Only what is on the storey one stands on (T431): upstairs, not the chest on the floor under it.
     const feet = this.feetNow();
     const ahead = this.nearest(pc.x + dx * 0.6, pc.y + dy * 0.6, 1.4, undefined, [], feet);
+    // What carries people along the roads, with its doors open beside them (T839), goes before the post they wait at and what else is always there: it leaves in a moment. Not before somebody, nor what is picked up.
+    const ride = ahead !== undefined && (this.ecs.has(ahead, 'mind') || this.ecs.has(ahead, 'pickup') || this.otherWanderer(ahead) !== undefined) ? undefined : this.openRide();
+    if (ride !== undefined) return tileOf(ride);
     if (ahead !== undefined) return tileOf(ahead);
     const col = Math.floor(pc.x + dx), row = Math.floor(pc.y + dy);
     // A piece of an interior just ahead (T514), by its box: its middle may be far (a bed); it is voxels of the building found next.

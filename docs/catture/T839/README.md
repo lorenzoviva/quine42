@@ -40,4 +40,5 @@ Otto minuti: 25 per l'incrocio, al più 12 secondi di attesa; altri nove, con l'
 - **Il capocantiere leggeva in mezzo alla carreggiata**, per minuti: era il suo posto di quell'ora. Altri ci parlavano, ci mangiavano.
 - **Una strada fatta di tanti pezzi** (la maestra che curva per i campi) fermava l'autobus alla prima palina.
 - In `orichalcum` passava un autobus moderno; in `aurora` la diligenza non c'era, perché al nodo della contrada si incontrano solo vie del campo.
-- Un livello del terreno, un quarto di casella: a schermo un mezzo ci sale al più sette centesimi di casella per fotogramma.
+- **Chi aspettava accanto alla palina, con `E`, leggeva la tabella** mentre l'autobus gli apriva le porte davanti. Ora `E` è dell'autobus, e il segno sopra lo dice; la palina torna quando è ripartito.
+- Un livello del terreno, un quarto di casella: a schermo un mezzo ci sale al più sette centesimi di casella per fotogramma. Il tram, che sui suoi binari sale o scende fino a un terzo di casella in un colpo solo: meno di tre centesimi.

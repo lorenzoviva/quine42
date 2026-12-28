@@ -101,6 +101,8 @@ describe('il traffico in molti (T839)', () => {
     await run(0.7);
     const his = carIn(k, bruno, coach);
     expect(bruno.k.actionsFor(his)[0]).toMatchObject({ id: 'board', enabled: true });
+    // On his screen too E is for what has come.
+    expect(bruno.k.targetInFront()).toBe(his);
     await ask(server, all, bruno.k.perform(his, 'board') as Promise<void>);
     expect(k.as('bruno', () => k.aboard())).toBe(coach);
     const from = { ...K.rolling(coach)!.pose };
