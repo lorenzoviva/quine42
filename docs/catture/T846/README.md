@@ -12,4 +12,4 @@
 
 ## A piedi
 
-Coi passi del kernel, aperte le porte di casa. Il santuario: navata 27 caselle da fuori, refettorio, dormitorio, granaio, porta, chiostro, i due camminatoi, le quattro cime. Il porto: @PORTO@. Nessun guasto.
+Coi passi del kernel, aperte le porte di casa. Il santuario: navata 27 caselle da fuori, refettorio, dormitorio, granaio, porta, chiostro, i due camminatoi, le quattro cime. Il porto: venticinque posti su ventotto percorsi uno dopo l’altro (dormitori, magazzini, refettorio, i tre piani della casa, porta, corte, i dieci camminatoi e terrazze, cinque cime su otto: le altre tre non le ho camminate; due posti presi al secondo giro, col passo fermato una prima volta a metà). Nessun guasto.
