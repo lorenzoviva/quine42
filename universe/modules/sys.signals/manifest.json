@@ -8,6 +8,7 @@
   "order": 46,
   "events": [
     "place:loaded",
+    "day:phase",
     "timer"
   ],
   "singleton": {
@@ -40,7 +41,19 @@
         "0:signal.expires",
         "0:status.text"
       ],
-      "lines": []
+      "lines": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        50,
+        53,
+        54,
+        55
+      ]
     },
     {
       "title": "I pali di un incrocio dicono la stessa cosa",
@@ -71,7 +84,19 @@
         "0:signal.y",
         "1:signal.y"
       ],
-      "lines": []
+      "lines": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        50,
+        53,
+        54,
+        55
+      ]
     }
   ]
 }

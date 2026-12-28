@@ -19,6 +19,8 @@ Modello di una voce:
 - Esito: commit e data, per una voce chiusa; il motivo, per una accettata (facoltativo altrimenti)
 ```
 
+Numeri presi da un task in corso: V-086 (T851).
+
 ## Le voci
 
 ### V-001 · `/api/universe` senza autenticazione

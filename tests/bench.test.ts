@@ -171,8 +171,8 @@ function M.update(dt)
 end
 return M`;
     const run = await k.runBenchCase(manifest, logic, { title: 'Tutto', story: '', duration: 0.2, watch: ['tried.bad', 'tried.places', 'tried.kind', 'tried.n'] });
-    // Asked so many times in a tick, the registries say so (T785), and the sounds (T784): nothing else does.
-    expect(run.errori.filter((e) => !e.startsWith('registries: ') && !e.startsWith('cue: '))).toEqual([]);
+    // Asked so many times in a tick, the registries say so (T785), and the sounds (T784), and `world.after` of what is no name (T854): nothing else does.
+    expect(run.errori.filter((e) => !e.startsWith('registries: ') && !e.startsWith('cue: ') && !e.startsWith('after: '))).toEqual([]);
     expect(run.dopo).toMatchObject({ 'tried.bad': '', 'tried.places': 0, 'tried.kind': 'table' });
     expect(run.dopo['tried.n'] as number).toBeGreaterThan(200);
   });

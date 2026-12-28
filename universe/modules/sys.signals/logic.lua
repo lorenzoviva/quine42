@@ -45,7 +45,7 @@ local function say()
   return any
 end
 
--- A place came with its signals, or it is time for them to change.
+-- A place came with its signals, the world opened with some, or it is time for them to change.
 function M.on_event(name, data)
   if not say() then return end
   -- One call waits for all of them: a place that comes finds it asked already.

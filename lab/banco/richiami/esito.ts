@@ -57,7 +57,7 @@ for (const after of [false, true]) {
   const me = k.wandererEntity, seen: string[] = [];
   (k as unknown as { sandbox: { host: { tile(x: number, y: number): string } } }).sandbox.host.tile = () => 'w';
   const speak = k.speak.bind(k);
-  k.speak = ((e: number, text: string, ...r: never[]) => (seen.push(`${(k.time - t2).toFixed(1)} s «${text}»`), speak(e, text, ...r))) as typeof k.speak;
+  k.speak = ((e: number, text: string) => (seen.push(`${(k.time - t2).toFixed(1)} s «${text}»`), speak(e, text))) as typeof k.speak;
   k.bus.on('wanderer:told', (d: { text: string }) => seen.push(`${(k.time - t2).toFixed(1)} s «${d.text}»`));
   let t2 = k.time;
   console.log('  canna:', String(k.runModule(ROD, 'on_action', me, undefined, ROD).value).slice(0, 90));
