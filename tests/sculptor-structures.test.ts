@@ -152,7 +152,7 @@ describe('the prompt of the structures without a skeleton (T354)', () => {
       return JSON.stringify({ voto: 8, riconoscibile: true, problemi: [], consigli: [] });
     });
     const c = new Council(m, () => ({ files: bundledFiles, palette: {}, catalog: [] }));
-    const r = await sculpt(c, { id: structureModel('una villetta', 'huge'), nome: 'una villetta', aspetto: 'una villetta con il giardino', classe: 'structure', taglia: 'huge' });
+    const r = await sculpt(c, { id: structureModel('una villetta', 'huge'), nome: 'una villetta', aspetto: 'una villetta con il giardino', classe: 'structure', taglia: 'huge', ornaments: [] });
     expect(r).toBeDefined();
     const calls = m.calls.filter((x) => x.task === 'model.sculpt');
     expect(calls).toHaveLength(3);

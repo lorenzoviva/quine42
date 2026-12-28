@@ -3,7 +3,7 @@
   "name": "Le ambientazioni del mondo",
   "kind": "data",
   "version": "0.1.0",
-  "description": "I cataloghi delle ambientazioni: i temi della Genesi, i mezzi che la gente di ogni ambientazione guida, gli arredi all’aperto da cui ogni mondo parte, i mobili di ogni stanza e le parole con cui si riconoscono in una libreria.",
+  "description": "I cataloghi delle ambientazioni: i temi della Genesi, i mezzi che la gente di ogni ambientazione guida, gli arredi all’aperto e gli ornamenti delle case da cui ogni mondo parte, i mobili di ogni stanza e le parole con cui si riconoscono in una libreria.",
   "themes": {
     "medievale": {
       "name": "Medievale",
@@ -546,6 +546,76 @@
       { "key": "planter", "name": "pianta in vaso", "description": "Una pianta in vaso, annaffiata da qualcuno.", "look": "a plant in a pot", "class": "furniture", "places": ["street", "yard", "roof"], "tiles": [1, 1, 1], "weight": 2 },
       { "key": "laundry", "name": "panni stesi", "description": "Panni messi ad asciugare.", "look": "clothes of this age hung on a line between two poles", "class": "furniture", "places": ["yard", "roof"], "tiles": [1.5, 0.5, 1.5], "weight": 2 },
       { "key": "tank", "name": "serbatoio", "description": "Il serbatoio della casa.", "look": "a water tank as this age makes it", "class": "furniture", "places": ["roof"], "tiles": [1, 1, 1.5], "weight": 2 }
+    ]
+  },
+  "ornaments": {
+    "medievale": [
+      { "key": "chimney", "name": "comignolo di pietra", "look": "a stout chimney of rough stone with a flat cap, as wide as a door and standing a person high over the roof", "places": ["roof"], "on": ["dwelling", "public"], "weight": 3, "part": "part-chimney" },
+      { "key": "gable", "name": "assi incrociate sul colmo", "look": "two crossed boards carved like horse heads on the end of the ridge, darker than the thatch, a child high", "places": ["roof"], "on": ["dwelling"], "weight": 2 },
+      { "key": "jetty", "name": "sporto con le mensole", "look": "the upper part of the front leaning out over the door on three thick carved brackets of dark timber", "places": ["front"], "on": ["dwelling", "public"], "weight": 2 },
+      { "key": "lantern", "name": "lanterna di ferro", "look": "a big iron lantern with a warm pane hung on a bracket beside the door, as large as a bucket", "places": ["front"], "on": ["dwelling", "public"], "weight": 2 },
+      { "key": "banner", "name": "stendardo", "look": "one long cloth pennant on a slanted pole over the door, in the accent of the guide, with a plain band across it", "places": ["front", "corner"], "on": ["public"], "weight": 2 },
+      { "key": "buttress", "name": "contrafforte", "look": "a sloping buttress of squared stone at a corner, as high as the door and three voxels proud of the wall", "places": ["corner", "wall"], "on": ["public"], "weight": 2 },
+      { "key": "bell", "name": "campana sotto il tettuccio", "look": "a bronze bell under a small gabled canopy of timber astride the ridge, a person high", "places": ["roof"], "on": ["public"] }
+    ],
+    "steampunk": [
+      { "key": "stack", "name": "ciminiera di ferro", "look": "a stack of riveted dark iron with a flared cap and one brass band, twice a person high over the roof", "places": ["roof"], "on": ["public"], "weight": 3, "part": "part-chimney" },
+      { "key": "chimney", "name": "comignolo col cappello", "look": "a tall chimney of soot-dark brick with an iron cap that juts out, standing a person and a half over the roof", "places": ["roof"], "on": ["dwelling"], "weight": 4, "part": "part-chimney" },
+      { "key": "pipe", "name": "tubo del vapore", "look": "one thick copper pipe with iron flanges that climbs the wall from the ground, bends at the eaves and goes into the roof", "places": ["wall", "corner"], "on": ["dwelling", "public"], "weight": 4, "part": "part-pipe" },
+      { "key": "clock", "name": "orologio di ottone", "look": "a large round clock with a brass rim, a pale face and dark hands, as wide as the door is high", "places": ["front"], "on": ["public"], "weight": 3, "part": "part-clock" },
+      { "key": "gear", "name": "ruota dentata", "look": "one brass cogwheel as wide as the door, flat on the wall, eight square teeth and a dark hub", "places": ["wall", "front"], "on": ["public"], "weight": 2 },
+      { "key": "boiler", "name": "caldaia a ridosso", "look": "a fat riveted boiler of dark iron lying against the foot of the wall, a small firebox door and a round gauge, waist high", "places": ["foot"], "on": ["dwelling", "public"], "weight": 2 },
+      { "key": "cowl", "name": "sfiatatoio girevole", "look": "a bent copper ventilation cowl on the roof, its round dark mouth turned aside, as high as a person", "places": ["roof"], "on": ["dwelling"], "weight": 2 },
+      { "key": "water-tower", "name": "torretta dell’acqua", "look": "a round riveted water tank on four iron legs astride the roof, twice a person high", "places": ["roof"], "on": ["public"], "large": true }
+    ],
+    "moderno": [
+      { "key": "aerial", "name": "antenna della televisione", "look": "a television aerial on a thin mast, a comb of five bars, a person and a half high over the roof", "places": ["roof"], "on": ["dwelling"], "weight": 4 },
+      { "key": "dish", "name": "parabola", "look": "a white satellite dish as wide as a person is tall, tilted to the sky on a short grey arm", "places": ["roof", "wall"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "air-box", "name": "condizionatore", "look": "a white air conditioner box on two brackets with a dark round grille, half as high as the door", "places": ["wall"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "awning", "name": "tenda a strisce", "look": "a striped awning sloping out over the shop front, two colours in broad bands, a person deep", "places": ["front"], "on": ["public"], "weight": 4 },
+      { "key": "sign", "name": "insegna luminosa", "look": "a plain lit panel over the door as wide as the front, one solid colour in a dark frame, no letters", "places": ["front"], "on": ["public"], "weight": 3 },
+      { "key": "shutters", "name": "tapparelle a mezz’asta", "look": "broad roller shutters with pale slats, each half down over its window, in one row", "places": ["front", "wall"], "on": ["dwelling"], "weight": 2 },
+      { "key": "tank", "name": "serbatoio sul tetto", "look": "a grey concrete water tank on a low plinth on the roof, with a ladder up one side", "places": ["roof"], "on": ["dwelling", "public"], "weight": 2 },
+      { "key": "hood", "name": "canna fumaria di lamiera", "look": "a shiny square flue of sheet metal climbing the back wall and passing the roof by a person, with a flat hat", "places": ["wall"], "on": ["public"], "weight": 2, "part": "part-chimney" }
+    ],
+    "futuristico": [
+      { "key": "neon", "name": "tubo al neon", "look": "one thick neon tube that runs along the edge of the front and turns over the door, glowing", "places": ["front"], "on": ["dwelling", "public"], "weight": 4 },
+      { "key": "duct", "name": "condotto d’aria", "look": "a square duct of pale metal climbing a corner and bending over the roof edge, a dark grille at its mouth", "places": ["corner", "wall"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "condenser", "name": "unità di raffreddamento", "look": "a big cooling unit on the roof with two round fans, half as wide as the roof", "places": ["roof"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "mast", "name": "pilone delle antenne", "look": "a mast with three flat antenna plates and a red light on top, two persons high", "places": ["roof"], "on": ["public"], "weight": 2 },
+      { "key": "screen", "name": "schermo", "look": "a large glowing screen on the front, broad bands of two colours and no letters, wider than the door", "places": ["front"], "on": ["public"], "weight": 3 },
+      { "key": "planter", "name": "serra a sbalzo", "look": "a glazed box of green plants jutting from the wall, as wide as a door is high", "places": ["wall"], "on": ["dwelling"], "weight": 2 }
+    ],
+    "western": [
+      { "key": "false-front", "name": "falso fronte", "look": "a tall square front of planks standing a person higher than the roof behind it, with a plain cornice", "places": ["front"], "on": ["public"], "weight": 4 },
+      { "key": "stovepipe", "name": "tubo della stufa", "look": "a black sheet-iron stovepipe with a cone hat out of the roof, a person high and four voxels thick", "places": ["roof"], "on": ["dwelling", "public"], "weight": 4, "part": "part-chimney" },
+      { "key": "barrel", "name": "botte dell’acqua", "look": "a rain barrel with two iron hoops at the corner under a short wooden spout", "places": ["foot", "corner"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "horns", "name": "corna sul portone", "look": "a wide pair of pale longhorns over the door, as wide as the door", "places": ["front"], "on": ["dwelling"], "weight": 3 },
+      { "key": "sign", "name": "insegna di assi", "look": "a big board hung on two chains over the door, its edge dark, no letters", "places": ["front"], "on": ["public"], "weight": 2 },
+      { "key": "bell", "name": "campana sul palo", "look": "an iron bell in a small open frame on the ridge, a person high", "places": ["roof"], "on": ["public"] }
+    ],
+    "pirates": [
+      { "key": "jack", "name": "albero con la bandiera", "look": "a short ship’s mast with a yard and one plain flag in the accent of the guide, rising two persons over the roof", "places": ["roof"], "on": ["public"], "weight": 3 },
+      { "key": "figurehead", "name": "polena", "look": "a carved figurehead of an old ship under the eaves over the door, as large as a person, one bright colour", "places": ["front"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "nets", "name": "reti stese", "look": "a fishing net hung in a broad swag along the wall with five round floats on its edge", "places": ["wall"], "on": ["dwelling"], "weight": 3 },
+      { "key": "anchor", "name": "ancora", "look": "a big iron anchor leaning on the wall beside the door, as high as the door", "places": ["foot", "front"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "lantern", "name": "fanale di poppa", "look": "a ship’s stern lantern of brass with warm panes on a bracket at a corner, as large as a barrel", "places": ["corner", "front"], "on": ["dwelling", "public"], "weight": 2 },
+      { "key": "hull", "name": "chiglia sul tetto", "look": "the upturned hull of a boat as the ridge of the roof, its keel along the top, tarred dark", "places": ["roof"], "on": ["dwelling"], "weight": 2 }
+    ],
+    "space": [
+      { "key": "dish", "name": "antenna parabolica", "look": "a white dish as wide as a person is tall on a short jointed arm, a dark spike in its middle", "places": ["roof"], "on": ["dwelling", "public"], "weight": 4 },
+      { "key": "tank", "name": "serbatoio d’aria", "look": "a pale round-ended tank in two dark cradles against the wall, longer than a person, one coloured band", "places": ["foot", "roof"], "on": ["dwelling", "public"], "weight": 3 },
+      { "key": "pipe", "name": "condotta dell’aria", "look": "a thick pale pipe with dark flanges climbing the wall and going into the roof", "places": ["wall", "corner"], "on": ["dwelling", "public"], "weight": 3, "part": "part-pipe" },
+      { "key": "panel", "name": "pannello solare", "look": "a dark blue solar panel in a pale frame, tilted, half as wide as the roof", "places": ["roof"], "on": ["dwelling"], "weight": 3 },
+      { "key": "beacon", "name": "luce di attracco", "look": "a tall post with an amber beacon that glows, a person high over the roof", "places": ["roof", "corner"], "on": ["public"], "weight": 2 },
+      { "key": "hatch-ring", "name": "anello del portello", "look": "a heavy ring of hazard-striped metal round the door, three voxels proud of the wall", "places": ["front"], "on": ["dwelling", "public"], "weight": 2 }
+    ],
+    "own": [
+      { "key": "chimney", "name": "comignolo", "look": "a stout chimney with a cap that juts out, standing a person high over the roof", "places": ["roof"], "on": ["dwelling", "public"], "weight": 3, "part": "part-chimney" },
+      { "key": "emblem", "name": "insegna del mestiere", "look": "one large object of what is done inside hung over the door, plain and without letters, as wide as the door", "places": ["front"], "on": ["public"], "weight": 3 },
+      { "key": "lamp", "name": "lume sulla porta", "look": "a big lamp of this age on a bracket beside the door, as large as a bucket", "places": ["front"], "on": ["dwelling", "public"], "weight": 2 },
+      { "key": "store", "name": "provviste al muro", "look": "what the people of this land keep outside stacked against the foot of the wall, waist high and a door wide", "places": ["foot"], "on": ["dwelling"], "weight": 2 },
+      { "key": "corner-post", "name": "cantonale", "look": "the corners of the walls in another, stronger material, four voxels wide from the ground to the eaves", "places": ["corner"], "on": ["dwelling", "public"], "weight": 2 }
     ]
   },
   "furniture": {

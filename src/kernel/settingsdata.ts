@@ -1,6 +1,6 @@
 // The catalogues of the settings as data (T778, ADR-0443): the themes of the Genesis, what the people of each setting ride, the furniture of the
 // rooms, the outdoor things a universe's own list starts from (T834, worldprops.ts), the words of the kinds of its land vehicles (T833, landcraft.ts). They are
-// the seed's base module `world.settings` (no `origin`), in seven fields of its manifest. Here: why a field does not hold (rule 2:
+// the seed's base module `world.settings` (no `origin`), in eight fields of its manifest (the signs of the houses a universe's own list starts from are the eighth: T836, ornaments.ts). Here: why a field does not hold (rule 2:
 // closed values, plain words, ceilings on everything), and what a universe's copy says (`ridesOf`, `landcraftIn`, `furnishingOf`), over the seed's. The themes and
 // the environments of no age are read from the bundled seed alone (themes.ts): the kernel knows of which seed it is made.
 
@@ -19,6 +19,7 @@ import { SETTINGS_FILE } from './themes';
 import { propsByThemeErrors } from './worldprops';
 import type { FileMap } from './types';
 import { VEHICLE_MEDIA } from './vehicle';
+import { ornamentsByThemeErrors } from './ornaments';
 import { wordsErrors } from './wordlists';
 
 /** The ceilings of the catalogues: whatever a universe writes, reading it costs little and what the Forge is asked stays a sentence. `rooms` are the rules of an interior (`INTERIOR_LIMITS.rules`). */
@@ -182,6 +183,8 @@ export const SETTINGS_FIELDS = {
   props: propsByThemeErrors,
   furniture: furnitureErrors,
   rooms: roomsErrors,
+  // The signs of the houses (T836).
+  ornaments: ornamentsByThemeErrors,
 } as const satisfies Record<string, (raw: unknown, furniture?: unknown) => string[]>;
 
 // --- What a universe's copy says --------------------------------------------------------------------------------------------------------

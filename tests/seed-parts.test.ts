@@ -235,7 +235,7 @@ describe('the parts by specialty (T471)', () => {
       [r('pozzo', 'building', 'Pozzo'), ['part-leaf', 'part-window']],
       [r('barca', 'vessel', 'Barca', { taglia: 'large' }), ['part-wheel']],
       [r('quercia', 'tree', 'Quercia'), []],
-      [r('mulino', 'structure', 'Mulino', { taglia: 'large' }), ['part-cellar', 'part-door', 'part-stair', 'part-window']],
+      [r('mulino', 'structure', 'Mulino', { taglia: 'large', ornaments: [] }), ['part-cellar', 'part-door', 'part-stair', 'part-window']],
     ];
     for (const [req, want] of cases) {
       const { calls, council } = recording();

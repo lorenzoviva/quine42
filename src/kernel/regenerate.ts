@@ -667,7 +667,7 @@ export function regeneratedEntry(t: RegenTarget, r: SculptResult, vpt?: number):
     ...(vpt !== undefined ? { vpt } : {}),
     name: t.info.name ?? req.nome,
     author: r.by,
-    ...(proc ? { seeds: STRUCTURE_SEEDS } : t.info.seeds !== undefined ? { seeds: t.info.seeds } : {}),
+    ...(proc ? { seeds: STRUCTURE_SEEDS } : r.seeds !== undefined ? { seeds: r.seeds } : t.info.seeds !== undefined && !(cls?.id === 'structure') ? { seeds: t.info.seeds } : {}),
     ...(r.score !== undefined ? { score: r.score } : {}),
     ...(req.tinta ? { tint: 'C' } : {}),
     ...(r.cellar ? { cellar: r.cellar } : {}),

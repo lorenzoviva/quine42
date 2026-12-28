@@ -1203,6 +1203,36 @@
   "name": "Parte: le ante e i coperchi (da soli, la madia di prova)",
   "author": "a mano (Claude Code, T471): una parte del seme da includere con <import>, ADR-0182, ADR-0239, ADR-0241"
  },
+ "part-chimney": {
+  "class": "structure",
+  "specialty": [
+   "architect",
+   "mason"
+  ],
+  "ornament": true,
+  "name": "Parte: il comignolo col cappello (da solo, il tetto di prova)",
+  "author": "a mano (Claude Code, T836): una parte del seme da includere con <import>, ADR-0182, ADR-0459"
+ },
+ "part-pipe": {
+  "class": "structure",
+  "specialty": [
+   "architect",
+   "mason"
+  ],
+  "ornament": true,
+  "name": "Parte: il tubo con le flange (da solo, il muro di prova)",
+  "author": "a mano (Claude Code, T836): una parte del seme da includere con <import>, ADR-0182, ADR-0459"
+ },
+ "part-clock": {
+  "class": "structure",
+  "specialty": [
+   "architect",
+   "mason"
+  ],
+  "ornament": true,
+  "name": "Parte: l’orologio (da solo, il muro di prova)",
+  "author": "a mano (Claude Code, T836): una parte del seme da includere con <import>, ADR-0182, ADR-0459"
+ },
  "part-wheel": {
   "class": "furniture",
   "specialty": [

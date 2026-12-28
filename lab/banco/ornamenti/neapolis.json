@@ -1,0 +1,447 @@
+{
+ "props": [
+  {
+   "key": "tree",
+   "name": "platano del viale",
+   "description": "Un platano largo e ombroso, col tronco chiaro a chiazze, dove d'estate si parcheggia all'ombra.",
+   "look": "Plane tree: pale beige trunk with hazel patches, round wide warm-green crown, crown to trunk about 8 to 5.",
+   "class": "tree",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1.5,
+    3
+   ],
+   "weight": 5
+  },
+  {
+   "key": "bench",
+   "name": "panchina",
+   "description": "Una panchina di legno verde dove i pensionati leggono il giornale.",
+   "look": "Three-seat bench, dark green wooden slats on dark grey cast iron legs.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    3,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "lamp",
+   "name": "lampione",
+   "description": "Un lampione alto che si accende presto nelle sere di nebbia.",
+   "look": "Tall anthracite pole with a rounded hanging lamp head, warm light.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    3
+   ],
+   "weight": 4,
+   "light": true
+  },
+  {
+   "key": "bin",
+   "name": "cestino dei rifiuti",
+   "description": "Un cestino di lamiera appeso al palo, sempre pieno la domenica sera.",
+   "look": "Small rounded grey-green metal bin on a short dark post.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "dumpster",
+   "name": "cassonetto",
+   "description": "Il cassonetto verde dell'immondizia col coperchio che sbatte.",
+   "look": "Chunky dull bottle-green bin with a rounded lid and small dark wheels.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    1.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "fountain",
+   "name": "fontanella",
+   "description": "La fontanella di ghisa dove si beve d'estate tappando il beccuccio col dito.",
+   "look": "Squat dark green cast iron column with a curved spout and a small stone basin at the foot.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "garden",
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "flowers",
+   "name": "aiuola fiorita",
+   "description": "Un'aiuola curata dal custode, con fiori a ciuffi.",
+   "look": "Low bed of sage-green leaves with a few soft colour clumps, grey stone edge.",
+   "class": "bush",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1.5,
+    1,
+    0.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "bush",
+   "name": "cespuglio dei giardini",
+   "description": "Un cespuglio tondo potato alla buona.",
+   "look": "Round soft sage-green shrub.",
+   "class": "bush",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 4
+  },
+  {
+   "key": "planter",
+   "name": "vasi di piante",
+   "description": "Vasi di gerani e piante grasse messi in fila dalla signora del terzo piano.",
+   "look": "Rounded terracotta-ochre pot with a green tuft.",
+   "class": "object",
+   "places": [
+    "roof",
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "pergola",
+   "name": "pergola",
+   "description": "Una pergola con la vite dove si gioca a carte d'estate.",
+   "look": "Dark wood posts and beams under a flat warm-green vine canopy.",
+   "class": "furniture",
+   "places": [
+    "garden"
+   ],
+   "tiles": [
+    3,
+    1.5,
+    2
+   ],
+   "weight": 2
+  },
+  {
+   "key": "laundry",
+   "name": "filo dei panni stesi",
+   "description": "Lenzuola e camicie stese ad asciugare fra due pali.",
+   "look": "Two thin dark poles with a line of off-white sheets and a few muted shirts.",
+   "class": "object",
+   "places": [
+    "roof",
+    "yard"
+   ],
+   "tiles": [
+    1.5,
+    0.5,
+    1.5
+   ],
+   "weight": 4
+  },
+  {
+   "key": "antenna",
+   "name": "antenna sul tetto",
+   "description": "L'antenna della televisione, storta dopo l'ultimo temporale.",
+   "look": "Thin grey mast with a few dark horizontal rods.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 5
+  },
+  {
+   "key": "tank",
+   "name": "cisterna sul tetto",
+   "description": "Una cisterna dell'acqua sul tetto piano.",
+   "look": "Squat light-grey cylinder on short dark legs.",
+   "class": "object",
+   "places": [
+    "roof"
+   ],
+   "tiles": [
+    1,
+    1,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "phone-box",
+   "name": "cabina telefonica",
+   "description": "La cabina a gettoni e schede, con la coda la sera per chiamare la morosa.",
+   "look": "Squat glass booth, pale grey frame, muted water-blue glass, a plain dull panel band on top.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    2.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "tram-shelter",
+   "name": "pensilina del tram",
+   "description": "La pensilina della fermata, con la panca e il vetro rigato.",
+   "look": "Grey metal frame, flat roof, water-blue glass back panel, short bench inside.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    3,
+    1.5,
+    2.5
+   ],
+   "weight": 3
+  },
+  {
+   "key": "bike-rack",
+   "name": "rastrelliera",
+   "description": "La rastrelliera dove si incatenano biciclette e motorini.",
+   "look": "Low row of dark grey metal hoops on a bar.",
+   "class": "furniture",
+   "places": [
+    "yard",
+    "street"
+   ],
+   "tiles": [
+    2,
+    1,
+    1
+   ],
+   "weight": 3
+  },
+  {
+   "key": "barrier",
+   "name": "transenna del cantiere",
+   "description": "Una transenna a strisce davanti a una buca che non chiude mai.",
+   "look": "Low barrier with signal-yellow and off-white bands on two dark feet.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1.5,
+    0.5,
+    1
+   ],
+   "weight": 2
+  },
+  {
+   "key": "carpet-rack",
+   "name": "battipanni del cortile",
+   "description": "La sbarra di ferro dove si battono i tappeti la mattina.",
+   "look": "Two dark iron posts joined by a horizontal bar, a muted rug hanging over.",
+   "class": "furniture",
+   "places": [
+    "yard"
+   ],
+   "tiles": [
+    2,
+    0.5,
+    1.5
+   ],
+   "weight": 2
+  },
+  {
+   "key": "street-sign",
+   "name": "targa della via",
+   "description": "La targa all'angolo che dice il nome della via.",
+   "look": "Plain off-white rectangular plate with dark border on a slim anthracite post.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    0.5,
+    0.5,
+    2.5
+   ],
+   "weight": 4,
+   "spot": "road.sign"
+  },
+  {
+   "key": "traffic-light",
+   "name": "semaforo",
+   "description": "Il semaforo all'incrocio, che col rosso fa fermare le Vespe.",
+   "look": "Anthracite pole with a squat dark box of three round lamps.",
+   "class": "furniture",
+   "places": [
+    "street"
+   ],
+   "tiles": [
+    1,
+    1,
+    3
+   ],
+   "weight": 4,
+   "light": true,
+   "spot": "road.signal"
+  }
+ ],
+ "ornaments": [
+  {
+   "key": "aerial",
+   "name": "antenna della televisione",
+   "look": "Thin grey mast with dark rods, about as tall as a door.",
+   "places": [
+    "roof"
+   ],
+   "on": [
+    "dwelling"
+   ],
+   "weight": 5
+  },
+  {
+   "key": "chimney",
+   "name": "comignolo",
+   "look": "Squat plastered chimney with a small brick-red cap of tiles, half a door tall.",
+   "places": [
+    "roof"
+   ],
+   "on": [
+    "dwelling",
+    "public"
+   ],
+   "weight": 4,
+   "part": "part-chimney"
+  },
+  {
+   "key": "shutters",
+   "name": "persiane",
+   "look": "Large bottle-green or dark brown louvered shutters beside the windows, darker than the plaster, ajar.",
+   "places": [
+    "front",
+    "wall"
+   ],
+   "on": [
+    "dwelling"
+   ],
+   "weight": 5
+  },
+  {
+   "key": "balcony",
+   "name": "balcone con la ringhiera",
+   "look": "Concrete slab with a dark railing, as wide as two doors, with a strip of laundry or pots.",
+   "places": [
+    "front",
+    "wall"
+   ],
+   "on": [
+    "dwelling"
+   ],
+   "weight": 4
+  },
+  {
+   "key": "awning",
+   "name": "tenda da sole",
+   "look": "Sloped off-white or muted-green canvas awning over the door, wider than the door.",
+   "places": [
+    "front"
+   ],
+   "on": [
+    "dwelling",
+    "public"
+   ],
+   "weight": 4
+  },
+  {
+   "key": "shop-sign",
+   "name": "insegna",
+   "look": "Plain flat colour panel above the door, wide as two doors, no writing.",
+   "places": [
+    "front"
+   ],
+   "on": [
+    "public"
+   ],
+   "weight": 4
+  },
+  {
+   "key": "clock",
+   "name": "orologio",
+   "look": "Round off-white clock face with dark hands on a grey stone frame, about a door wide.",
+   "places": [
+    "front",
+    "corner"
+   ],
+   "on": [
+    "public"
+   ],
+   "weight": 2,
+   "part": "part-clock"
+  },
+  {
+   "key": "roll-shutter",
+   "name": "saracinesca",
+   "look": "Grey corrugated metal shutter half rolled down over a shop door, banded darker.",
+   "places": [
+    "front"
+   ],
+   "on": [
+    "public"
+   ],
+   "weight": 3
+  }
+ ]
+}

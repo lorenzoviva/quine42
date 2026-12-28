@@ -1,0 +1,86 @@
+[
+ {
+  "world": "orichalcum",
+  "house": "casa-comune",
+  "before": {
+   "world": 3,
+   "model": 4
+  },
+  "after": {
+   "world": 6,
+   "model": 6
+  },
+  "after_is": "A",
+  "why": "A reads as a soot-stained brick terrace house with its chimney, square-paned windows, dark door, lamp and courtyard washing line, though the chimney sits oddly and the roof is generic; B is a bare red box with a tiny misplaced chimney, no washing, almost no detail and nothing of steam."
+ },
+ {
+  "world": "orichalcum",
+  "house": "officina",
+  "before": {
+   "world": 2,
+   "model": 4
+  },
+  "after": {
+   "world": 3,
+   "model": 5
+  },
+  "after_is": "B",
+  "why": "Both read as generic red-wood cottages with no chimney, forge glow, bellows, pipes or brass, so nothing says smithy or steam; B at least has a gabled clock, a porch and some side details, while A is bare and has misaligned windows."
+ },
+ {
+  "world": "orichalcum",
+  "house": "cappella",
+  "before": {
+   "world": 2,
+   "model": 4
+  },
+  "after": {
+   "world": 3,
+   "model": 3
+  },
+  "after_is": "A",
+  "why": "Neither reads as a chapel with a low bell tower: A has chimneys with soot and brick, which hints at steam, but they are scattered at random and float above the roof; B is clean and coherent but a generic barn with a sloped roof, with no belfry, no cross, and no brass or soot detail."
+ },
+ {
+  "world": "orichalcum",
+  "house": "casa-operaia",
+  "before": {
+   "world": 4,
+   "model": 5
+  },
+  "after": {
+   "world": 3,
+   "model": 4
+  },
+  "after_is": "B",
+  "why": "A at least reads as a brick workers' house, with chimney pots, a string course, a canopied side entrance and a ground-floor door, but nothing at all says steam (no metal flues, brass or workshop signage). B is barer still: a flat roof slab, one blind back wall, the shop or stable reduced to a single dark door, and only some drainpipes and a vague boiler for detail. Both are generic, with oversized flat roofs that dominate the 3/4 view."
+ },
+ {
+  "world": "neapolis",
+  "house": "casa-comune",
+  "before": {
+   "world": 3,
+   "model": 3
+  },
+  "after": {
+   "world": 4,
+   "model": 4
+  },
+  "after_is": "A",
+  "why": "Both read as squat single-storey beige boxes with a huge empty flat roof, not grey concrete casermoni: A at least has shuttered window rows and an antenna, B is a bare box with scattered pipe stubs and a few lost windows, with no balconies, shutters or laundry in either."
+ },
+ {
+  "world": "neapolis",
+  "house": "trattoria",
+  "before": {
+   "world": 2,
+   "model": 4
+  },
+  "after": {
+   "world": 3,
+   "model": 6
+  },
+  "after_is": "B",
+  "why": "Both read as generic rural cottages, with nothing to say trattoria or a nineties city (no sign, awning, outdoor tables, or shopfront); B is cleaner, with a proper chimney, rhythmic windows and a gabled entrance, while A is bare, with one blind side, a tiny stub chimney, and a door and windows that feel stuck on."
+ }
+]

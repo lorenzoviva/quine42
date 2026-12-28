@@ -501,7 +501,7 @@ export class ModelDirector {
         return false;
       }
       // Its cellar (T417): the one the program holds, which the entry says, so the library runs it under the ground.
-      const added = this.k.addModel(req.id, r.xml, { class: req.classe, ...modelSize(req), name: req.nome, author: r.by, ...(cls && procedural(cls, req.taglia) ? { seeds: STRUCTURE_SEEDS } : {}), ...(r.score !== undefined ? { score: r.score } : {}), ...(req.tinta ? { tint: 'C' } : {}), ...(r.cellar ? { cellar: r.cellar } : {}), ...(req.opening ? { opening: req.opening } : {}) }, `scultore: ${req.nome}`, SCULPTED);
+      const added = this.k.addModel(req.id, r.xml, { class: req.classe, ...modelSize(req), name: req.nome, author: r.by, ...(cls && procedural(cls, req.taglia) ? { seeds: STRUCTURE_SEEDS } : r.seeds ? { seeds: r.seeds } : {}), ...(r.score !== undefined ? { score: r.score } : {}), ...(req.tinta ? { tint: 'C' } : {}), ...(r.cellar ? { cellar: r.cellar } : {}), ...(req.opening ? { opening: req.opening } : {}) }, `scultore: ${req.nome}`, SCULPTED);
       if (!added) this.lacking(req, 'invalid', this.k.lastDiscard('sculptor', 'model.sculpt'));
       // A good model of a trade that lacks its parts may give one (T472): while the cache still keeps the trade's prefix.
       else await this.part(req, r);

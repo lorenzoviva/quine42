@@ -2088,6 +2088,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «props» nei testi, «arredo urbano» (vale anche in campagna), «variante» (era la tabella del kernel, tolta), «mobile» (sta al chiuso)
 - **Fermo**: i campi di `world/props.json` (`key`, `name`, `description`, `look`, `class`, `places`, `tiles`, `weight`, `tall`, `light`, `spot`) e i valori di `places` e di `spot`.
 
+### Ornamento di una casa
+- **Inglese**: `WorldOrnament`, `ORNAMENTS_FILE`, `OrnamentPlace`, `OrnamentBearer`, `ornamentsOf`, `ownOrnaments`, `ornamentsFor`, `SEED_ORNAMENTS`, `ornamentsLine`, `ornamentPartsOf`
+- **Definizione**: uno dei pochi segni grandi da cui si dice da lontano di che mondo è una casa (la ciminiera, il tubo del vapore, l'antenna, la tenda), dell'elenco che quell'universo ha di suo e che l'Artista scrive con gli arredi all'aperto: aspetto, posto sulla casa, quali edifici lo portano, peso, la parte che lo fa (ADR-0459). La richiesta di una struttura ne nomina due o tre; nei testi inglesi della richiesta è un `sign`.
+- **Dove vive**: `world/ornaments.json`; `src/kernel/ornaments.ts`, `src/kernel/agents/ornaments.ts`
+- **Da non usare**: «decorazione» (di un oggetto, `decoration`), «insegna» (è un cartello), «ornamento di una facciata» (è dei complessi, lo dice la tipologia)
+- **Fermo**: i campi di `world/ornaments.json` (`key`, `name`, `look`, `places`, `on`, `weight`, `large`, `part`), i valori di `places` e di `on`, `ornament` nelle voci di `models/index.json`.
+
 ### Vano aperto di un complesso
 - **Inglese**: `openGround`, `OPEN_FAMILIES`, `openOut`, `PERSON_R`
 - **Definizione**: un vano del pian terreno di un complesso a cielo aperto o coperto ma pubblico, dove si entra da fuori: strada, vicolo, cortile, giardino, portico (le famiglie `street`, `yard`, `portico`). La ricucitura lo vuole raggiunto come una stanza; il collaudo del seme lo cammina a piedi col corpo di una **persona del mondo** (`PERSON_R`, 0,35 caselle, più largo del viandante), e quelli che non raggiunge (un cortile senza ingresso, un vicolo che un carretto chiude) fanno passare al seme seguente (T697, ADR-0363).

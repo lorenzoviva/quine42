@@ -40,6 +40,7 @@ import { boardsOf, bareName, signLines, signText, SIGN_WORDS, waysKnown, type La
 import { crossingArms, drawThing, endQuadrant, footBox, guessedFoot, kerbHolds, kerbPoint, kerbRow, roadEnds, streetOrigin, streetStandIn, STREET_SALTS, tilesTaken, waysideTile, type FootBox } from './streetthings';
 import { pickWeighted, placesOf } from './complexprops';
 import { ownProps, propForSpot, propModelId, PROPS_FILE, PROPS_LIMITS, propsFor, propsOf, writeWorldProps, type PropPlace, type PropSpot, type WorldProp } from './worldprops';
+import { ORNAMENTS_FILE, ornamentsOf, ownOrnaments, writeWorldOrnaments } from './ornaments';
 import { PROPS_TASK, writeProps } from './agents/props';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readBorderText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
@@ -128,7 +129,7 @@ import { InteriorDirector, MAX_INTERIORS } from './interiordirector';
 import { designRoleInterior, INTERIOR_TASK, LIBRARY_INTERIORS_TASK, ROLE_INTERIOR_TASK } from './agents/scenographer';
 import { INTERIOR_ROLES, mayDress, PLACE_KEY, readRoleInteriors, ROLE_INTERIORS_FILE, rolesToFurnish, wholeStructure, writeRoleInteriors } from './roleinteriors';
 import { pieceOf, pieceThere, type InteriorSpec } from './furnish';
-import { categoryOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty, type SculptRequest } from './agents/sculptor';
+import { categoryOf, ornamentPartsOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty, type SculptRequest } from './agents/sculptor';
 import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/parts';
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
 import { cellarOf, cellarVoxels, entryBox, measureStructureFloor, MODELS_INDEX, readFloor, vptOf, withRoot, type HabitableFloor, type ModelInfo } from './forms';
@@ -379,6 +380,7 @@ const GENESIS_PLAN_WRITERS: Readonly<Record<string, readonly string[]>> = {
   'world/bible.json': ['genesis.bible'],
   'world/style.md': ['genesis.style'],
   [PROPS_FILE]: ['genesis.style'],
+  [ORNAMENTS_FILE]: ['genesis.style'],
   'modules/world.terrain/manifest.json': ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'genesis.strata', 'genesis.style'],
   'modules/world.layouts/manifest.json': ['genesis.layouts', 'genesis.strata'],
   'modules/world.stamps/manifest.json': ['genesis.layouts'],
@@ -5262,11 +5264,15 @@ export class Kernel {
    * What the world lacks of its outdoor things (T834, ADR-0450): a list of its own, asked once and only by the deferred generation (what stands in the
    * towns one knows does not change while one plays); or the places its list has too few things for, while it has room. Nothing in a world with
    * neither complexes nor streets of its nets: nothing of the list would stand there.
+   * The signs of its houses (T836, `ornaments`), which every world has, come with that list or, where it has one, alone: asked once, the same way.
    */
   private propsLacking(): string[] {
-    if (this.mirror || (this.config.complexes !== true && !this.netsWorld())) return [];
+    if (this.mirror) return [];
+    const signs = this.deferred && !ownOrnaments(this.files) ? ['ornaments'] : [];
+    if (this.config.complexes !== true && !this.netsWorld()) return signs;
     const own = ownProps(this.files);
     if (!own) return this.deferred ? ['world'] : [];
+    if (signs.length) return signs;
     if (own.filter((t) => !t.spot).length + PROPS_LIMITS.eachPlace > PROPS_LIMITS.most) return [];
     return this.propPlaces().filter((at) => propsFor(own, [at]).length < PROPS_LIMITS.eachPlace);
   }
@@ -5279,46 +5285,52 @@ export class Kernel {
   private async enrichProps(target: string): Promise<boolean> {
     if (this.mirror || this.readOnly() !== undefined) return false;
     const own = ownProps(this.repo.working);
-    if ((target === 'world') === !!own) return false;
+    const alone = target === 'ornaments';
+    // The signs of the houses (T836) with the whole list, or alone where the world has that already.
+    const signs = (alone || !own) && !ownOrnaments(this.repo.working);
+    if (alone ? !signs : (target === 'world') === !!own) return false;
     const setting = this.config.complexes === true ? this.complexModule()?.setting : undefined;
     const prefix = propModelId(setting ?? '', '');
     const request = own ? `gli arredi all’aperto per il posto «${target}»` : 'gli arredi all’aperto di questo universo';
-    const lacking = (outcome: 'error' | 'invalid', reason: string) => void this.noteShortfall({ request, who: COMUNE, agent: 'artist', task: PROPS_TASK, outcome, reason });
-    let list: Awaited<ReturnType<typeof writeProps>>;
+    const signsRequest = 'gli ornamenti delle case di questo universo';
+    const lacking = (what: string, outcome: 'error' | 'invalid', reason: string) => void this.noteShortfall({ request: what, who: COMUNE, agent: 'artist', task: PROPS_TASK, outcome, reason });
+    let said: Awaited<ReturnType<typeof writeProps>>;
     try {
       const bible = readBible(this.repo.working);
-      list = await writeProps(
+      said = await writeProps(
         this.council,
         {
-          places: own ? [target as PropPlace] : this.propPlaces(),
+          places: own && !alone ? [target as PropPlace] : this.propPlaces(),
           start: propsOf({ ...this.repo.working, [PROPS_FILE]: '' }, setting),
           words: wordsOf(this.repo.working),
           ...(bible ? { bible } : {}),
           ...(this.repo.working['prompts/theme.md'] !== undefined ? { theme: this.repo.working['prompts/theme.md'].trim().slice(0, 3000) } : {}),
-          ...(own ? { had: own } : { sculpted: Object.entries(this.forms.models()).flatMap(([id, info]) => (setting && id.startsWith(prefix) ? [{ key: id.slice(prefix.length), name: info.name ?? id }] : [])) }),
+          ...(own && !alone ? { had: own } : { sculpted: Object.entries(this.forms.models()).flatMap(([id, info]) => (setting && id.startsWith(prefix) ? [{ key: id.slice(prefix.length), name: info.name ?? id }] : [])) }),
+          ...(signs ? { ornaments: { start: ornamentsOf(this.repo.working), parts: ornamentPartsOf(this.repo.working) } } : {}),
         },
-        { chi: COMUNE },
+        { chi: COMUNE, ...(alone ? { alone: true } : {}) },
       );
     } catch (e) {
-      lacking('error', (e as Error).message);
+      lacking(alone ? signsRequest : request, 'error', (e as Error).message);
       return false;
     }
-    if (!list) {
-      lacking('invalid', this.lastDiscard('artist', PROPS_TASK));
-      return false;
-    }
-    const text = writeWorldProps([...(own ?? []), ...list]);
-    const errors = this.validator.validateFile(PROPS_FILE, text);
-    if (errors.length) {
-      lacking('invalid', errors.join('; '));
-      return false;
-    }
-    this.repo.write(PROPS_FILE, text, PROPS_TASK);
+    if (!said.props && !alone) lacking(request, 'invalid', said.lacking.props ?? this.lastDiscard('artist', PROPS_TASK));
+    if (signs && !said.ornaments) lacking(signsRequest, 'invalid', said.lacking.ornaments ?? this.lastDiscard('artist', PROPS_TASK));
+    const writes: Array<[path: string, text: string]> = [
+      ...(said.props ? [[PROPS_FILE, writeWorldProps([...(own ?? []), ...said.props])] as [string, string]] : []),
+      ...(said.ornaments ? [[ORNAMENTS_FILE, writeWorldOrnaments(said.ornaments)] as [string, string]] : []),
+    ];
+    const errors = writes.flatMap(([path, text]) => this.validator.validateFile(path, text));
+    if (errors.length) lacking(alone ? signsRequest : request, 'invalid', errors.join('; '));
+    if (errors.length || !writes.length) return false;
+    for (const [path, text] of writes) this.repo.write(path, text, PROPS_TASK);
     this.applyFiles({ ...this.repo.working });
-    this.refurnishStreets();
-    const c = this.commitContent(`artista: ${request} (${list.map((t) => t.name).join(', ')})`, PROPS_TASK, 'artist', COMUNE);
-    this.council.say('kernel', 'approva', `arredi all’aperto: ${list.map((t) => t.name).join(', ')} (commit ${c.id})`, undefined, PROPS_TASK);
-    return true;
+    if (said.props) this.refurnishStreets();
+    const what = [...(said.props ? [`${request} (${said.props.map((t) => t.name).join(', ')})`] : []), ...(said.ornaments ? [`${signsRequest} (${said.ornaments.map((o) => o.name).join(', ')})`] : [])].join('; ');
+    const c = this.commitContent(`artista: ${what}`, PROPS_TASK, 'artist', COMUNE);
+    this.council.say('kernel', 'approva', `${what} (commit ${c.id})`, undefined, PROPS_TASK);
+    // What was asked first, the things of its towns, or its signs where they were asked alone.
+    return alone ? !!said.ornaments : !!said.props;
   }
 
   /**
@@ -32167,7 +32179,9 @@ export class Kernel {
       for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src, GENESIS_PLAN_WRITERS[p]);
       // The outdoor things of the world of before go with it (T834): this one has its own, or those its age starts from.
       if (plan.files[PROPS_FILE] === undefined && this.repo.working[PROPS_FILE] !== undefined) this.repo.write(PROPS_FILE, null);
+      if (plan.files[ORNAMENTS_FILE] === undefined && this.repo.working[ORNAMENTS_FILE] !== undefined) this.repo.write(ORNAMENTS_FILE, null);
       if (plan.propsMissing) this.noteShortfall({ request: 'gli arredi all’aperto di questo universo', who: COMUNE, agent: 'artist', task: 'genesis.style', outcome: 'invalid', reason: plan.propsMissing });
+      if (plan.ornamentsMissing) this.noteShortfall({ request: 'gli ornamenti delle case di questo universo', who: COMUNE, agent: 'artist', task: 'genesis.style', outcome: 'invalid', reason: plan.ornamentsMissing });
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
       // Example content shipped on disk makes room for the generated world; a thing the wind rolls that the Cartographer gave a terrain
       // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world. In a void world the seed's capsule
