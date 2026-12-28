@@ -78,8 +78,11 @@ export const FIRST_BUILDING_SYMBOL = 100;
 /** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof (massing.ts re-says them). */
 export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJiIpo']);
 
-/** The bounds of what a module says of its complexes (rule 7). */
-export const COMPLEX_LIMITS = { massings: 12, typologies: 16, layers: 12, program: 60_000, name: 40, concept: 80, quarters: 24 } as const;
+/**
+ * The bounds of what a module says of its complexes (rule 7). Never more than 25 typologies: a program that draws its buildings itself is known by
+ * its symbols `#1nn` (`drawsItself`, massing.ts). Sixteen until T846: the seed's, the castle's and those of two great works more go over it.
+ */
+export const COMPLEX_LIMITS = { massings: 16, typologies: 24, layers: 12, program: 60_000, name: 40, concept: 80, quarters: 24 } as const;
 
 /** A massing of the module: a program on the grid of bays of a ground (T568's, `lab/strutture-modulari/coerenti/masse.ts`). */
 export interface MassingSpec {
@@ -487,6 +490,59 @@ export interface QuarterSpec {
    * settlement ever draws it. Absent, a quarter of houses.
    */
   role?: Role;
+  /**
+   * Of a great work (T846): it stands beside what the environment of its land draws, not in its place (a harbour on its shore, with the piers of
+   * that shore round it). Absent, what the environment draws is the work itself, and gives way to it (a castle).
+   */
+  beside?: true;
+  /**
+   * Of a great work (T846): only a land led by its role has it. A promise of that role («la chiesa di San Rocco») is a building of the library as ever,
+   * never another sanctuary. Absent, what is promised by that role is the work (T795: a stronghold promised is a castle).
+   */
+  land?: true;
+}
+
+/**
+ * The author's premises for the great works of a module (T846, ADR-0462; `workPremises`): a role one of its lands may ask a whole work of, what
+ * such a work is in that setting (for the Architect, `library.work`), whether it stands beside what its land draws (`QuarterSpec.beside`) and whether only
+ * lands have it, never a promise (`QuarterSpec.land`). A role not here is asked of nobody.
+ */
+export interface WorkPremise {
+  role: Role;
+  about: string;
+  beside?: true;
+  land?: true;
+}
+/** The longest `about` of a premise of the great works. */
+export const WORK_ABOUT = 600;
+
+/** What is wrong with the premises of the great works (rule 2): a list, each role of the axis once, what it is. */
+export function workPremisesErrors(raw: unknown, at = 'workPremises'): string[] {
+  if (!Array.isArray(raw) || raw.length > ROLES.length) return [`${at}: una lista { role, about, beside?, land? }`];
+  const out: string[] = [];
+  const roles = new Set<unknown>();
+  raw.forEach((p, i) => {
+    const w = `${at}[${i}]`;
+    if (!isObj(p) || Object.keys(p).some((k) => k !== 'role' && k !== 'about' && k !== 'beside' && k !== 'land')) return void out.push(`${w}: { role, about, beside?, land? }`);
+    if (!readRole(p.role)) out.push(`${w}: role, uno tra ${ROLES.join(', ')}`);
+    else if (roles.has(p.role)) out.push(`${w}: ${String(p.role)} due volte`);
+    roles.add(p.role);
+    if (typeof p.about !== 'string' || !p.about.trim() || p.about.length > WORK_ABOUT) out.push(`${w}: about, che cos'è una grande opera così, al più ${WORK_ABOUT} caratteri`);
+    if (p.beside !== undefined && p.beside !== true) out.push(`${w}: beside, solo true (sta accanto a ciò che la sua terra disegna)`);
+    if (p.land !== undefined && p.land !== true) out.push(`${w}: land, solo true (l'ha solo una terra, mai una promessa)`);
+  });
+  return out;
+}
+
+/**
+ * The roles a land of a world may be a great work of (T837, T846): those a quarter of its module has, then those the author's premises say, with what such
+ * a work is. What an environment may declare (`EnvironmentDef.role`); none in the void.
+ */
+export function greatRoles(mod: Pick<ComplexModule, 'quarters' | 'workPremises'> | undefined): Array<{ role: Role; about?: string }> {
+  const out = new Map<Role, { role: Role; about?: string }>();
+  for (const q of mod?.quarters ?? []) if (q.role && q.band === undefined) out.set(q.role, { role: q.role });
+  for (const p of mod?.workPremises ?? []) out.set(p.role, { role: p.role, about: p.about });
+  return [...out.values()];
 }
 
 /** Where one enters a building (T837): from the court a gate leads to. */
@@ -705,6 +761,8 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
     }
     if (q.band !== undefined && !whole(q.band, 0, MAX_PLANETS)) out.push(`${at}: band, la fascia: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`);
     if (q.role !== undefined && !readRole(q.role)) out.push(`${at}: role, uno tra ${ROLES.join(', ')}`);
+    if (q.beside !== undefined && (q.beside !== true || q.role === undefined)) out.push(`${at}: beside, solo true e solo per una grande opera (role)`);
+    if (q.land !== undefined && (q.land !== true || q.role === undefined)) out.push(`${at}: land, solo true e solo per una grande opera (role)`);
     if (q.grid !== undefined && q.grid !== 'every' && q.grid !== 'sparse' && q.grid !== 'none') out.push(`${at}: grid, quanto è fitta la griglia delle vie: uno tra every, sparse, none`);
     if (q.variants !== undefined) {
       const w = q.variants;
@@ -719,8 +777,13 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
 }
 
 /** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
-export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown; under?: unknown; underPremises?: unknown }): string[] {
+export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown; under?: unknown; underPremises?: unknown; workPremises?: unknown }): string[] {
   const out: string[] = [];
+  // The author's premises for the great works (T846) stand beside the quarters they become.
+  if (m.workPremises !== undefined) {
+    if (m.massings === undefined) out.push('workPremises sta accanto a massings: le premesse delle grandi opere del modulo');
+    out.push(...workPremisesErrors(m.workPremises));
+  }
   if (m.quarters !== undefined) {
     if (m.massings === undefined) out.push('quarters sta accanto a massings: i quartieri scelgono fra le masse e le tipologie del modulo');
     else {
@@ -780,6 +843,8 @@ export interface ComplexModule {
   quarters: QuarterSpec[];
   /** The author's premises for its undergrounds (T614): the networks they may dig, the share of the cores with a cellar. */
   underPremises?: UnderPremises;
+  /** The author's premises for its great works (T846): the roles a land of it may ask one of. */
+  workPremises?: WorkPremise[];
   /**
    * The set of its underground (T611, ADR-0306), where it holds (`underSetErrors`): the massings with a program of the underground weave it
    * under their complexes (T612). One that does not hold leaves the complexes as they were.
@@ -812,7 +877,7 @@ export function complexModules(files: FileMap): ComplexModule[] {
     const under = raw.under !== undefined && !underSetErrors(raw).length ? (raw.under as unknown as BrickSetSpec) : undefined;
     // Its plans (T723): entries that do not hold leave the storeys to the kernel's rule, never the module without its complexes.
     const planned = raw.units !== undefined && !planErrors(raw).length;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}), ...(under && isObj(raw.underPremises) ? { underPremises: raw.underPremises as unknown as UnderPremises } : {}), ...(planned ? { units: raw.units as UnitTypeSpec[], ...(Array.isArray(raw.plans) ? { plans: raw.plans as StoreyPlanSpec[] } : {}) } : {}) });
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}), ...(under && isObj(raw.underPremises) ? { underPremises: raw.underPremises as unknown as UnderPremises } : {}), ...(Array.isArray(raw.workPremises) ? { workPremises: raw.workPremises as WorkPremise[] } : {}), ...(planned ? { units: raw.units as UnitTypeSpec[], ...(Array.isArray(raw.plans) ? { plans: raw.plans as StoreyPlanSpec[] } : {}) } : {}) });
   }
   return out;
 }

@@ -47,7 +47,7 @@ export const DOOR_TYPES = ['main', 'front', 'inner', 'shop', 'garage', 'terrace'
 export type DoorType = (typeof DOOR_TYPES)[number];
 
 /** The bounds of what a module says of its plans (rule 7). */
-export const PLAN_LIMITS = { units: 32, plans: 24, pool: 6, name: 200, concept: 80, need: 4, bays: 64, split: 4, tags: 6, zones: 4 } as const;
+export const PLAN_LIMITS = { units: 48, plans: 48, pool: 6, name: 200, concept: 80, need: 4, bays: 64, split: 4, tags: 6, zones: 4 } as const;
 
 /**
  * What is smaller than a bay in a room (T727, C5; catena § 4.6): the fitting rooms (two or three booths with their curtain), the till by the

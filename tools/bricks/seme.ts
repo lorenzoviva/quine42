@@ -7,7 +7,7 @@
 //   npx vite-node --script tools/bricks/scrivi.ts -- --check  says whether the seed is what the builders write (tests/bricks.test.ts does too)
 
 import { Block, C, H, KITS, LETTERS, structuralSet, type Setting, type ToolBrick } from './builders';
-import { massingsOf, OUTSIDE, PREMISES, QUARTERS, STOREYS, TYPOLOGIES, UNDER_PREMISES } from './massings';
+import { massingsOf, OUTSIDE, PREMISES, QUARTERS, STOREYS, TYPOLOGIES, UNDER_PREMISES, WORK_PREMISES } from './massings';
 import { PLANS, TYPOLOGY_PLANS, UNITS, planFilesOf } from './plans';
 import { UNDER_LETTERS_OF, UNDER_NETS_OF, underBricks } from './under';
 import { UNDER_PROGRAMS } from './undermassing';
@@ -186,6 +186,8 @@ export function seedFiles(): Record<string, string> {
       premises: PREMISES[setting],
       // The quarters (T595, M5): the concentrations of the massings and of the typologies the regions of the world choose among.
       quarters: QUARTERS[setting],
+      // The author's premises for its great works (T846): the roles a land of it may ask a whole work of.
+      workPremises: WORK_PREMISES[setting],
       // The author's premises for its undergrounds (T614, U4): the networks they dig, the share of the cores with a cellar.
       ...(under ? { underPremises: UNDER_PREMISES[setting] } : {}),
       // The plans of its complexes (T723, C1; ADR-0386): the kinds of unit and the programs of the storeys, their programs in plans/.

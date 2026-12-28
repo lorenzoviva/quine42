@@ -184,6 +184,8 @@ export const CENSUS: CensusRow[] = [
   // T795 (ADR-0454): a precinct and a delve of the world, where a land or a promise asks for one by its name, or one of its own; the seed's of its kind where no answer holds.
   { compito: 'genesis.precincts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [PRECINCTS], maxOutputTokens: 16_000 },
   { compito: 'genesis.delves', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [DELVES], maxOutputTokens: 16_000 },
+  // T846 (ADR-0462): the great work of a land led by a role its set has none of, whole (the plan, the looks, the rooms): the Architect; no answer that holds, no work.
+  { compito: 'genesis.works', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
   { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).
   { compito: 'genesis.strata', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 32_000 },
@@ -212,6 +214,8 @@ export const CENSUS: CensusRow[] = [
   // T795 (ADR-0454): the same with the world on, within «Strutture nuove all'ora» too.
   { compito: 'library.precinct', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un impianto che una terra o una promessa chiede per nome e il mondo non ha, o uno suo, fra i generi della sua ambientazione; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [PRECINCTS], maxOutputTokens: 16_000 },
   { compito: 'library.delve', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un ipogeo che una terra o una promessa chiede per nome e il mondo non ha, o uno suo, fra i generi della sua ambientazione; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [DELVES], maxOutputTokens: 16_000 },
+  // T846 (ADR-0462): the same with the world on, within «Strutture nuove all'ora» too.
+  { compito: 'library.work', agente: 'sculptor', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'la grande opera di una terra guidata da un ruolo che la sua ambientazione regge e di cui il set non ne ha una: un santuario, un porto, una fortezza; una per ruolo; conta anche fra le «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
   { compito: 'library.review', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il ruolo, il nome comune e se è unica di ogni struttura di prima che non dice il suo ruolo', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 16_000 },
   { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
@@ -591,6 +595,7 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   /** T795: the Cartographer's role, the guide of the family, the world's lists and the example (36 000 characters on the seed, 3.5 a token), the answer a program and its voice with its thinking; reckoned, no real call. */
   'library.precinct': { prompt: 10300, prefix: 8300, output: 3200 },
   'library.delve': { prompt: 9900, prefix: 8300, output: 3000 },
+  'library.work': { prompt: 12000, prefix: 8000, output: 5500 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
   /** T838 (ADR-0458), measured on a copy of neapolis with the round of the texts (`--rigenera testi`, Haiku 5.5 through the queue, 27/12): twenty glances a call. Tokens of Claude. */

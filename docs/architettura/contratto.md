@@ -960,13 +960,14 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
 | `bricks` | data | `brickSetErrors` | autore, `set.brick` | A structural set: the bricks a complex is woven of, each its program in `bricks/`; its `roles` are letters of a massing: beside the rooms, the core and the open ground, a stair that winds in one bay (`i` on the ground, `I` above, `W` its top) and the passage of a gate through a building (`p`, `o` over it). |
 | `under` | data | `underSetErrors` | autore | The structural set of the underground beside it; bricks with the tag `cell` (the cells of a dungeon) only under a typology whose `cellar` asks them. |
-| `massings` | data | `complexErrors`, `proveMassing` | autore, `genesis.massing`, `genesis.under`, `massing.write` | The massings of the complexes, each its program in `massings/`. In the seed also: `landmark` (what the houses of its universe are not: its own premises in place of those of the module), `typologies` (the ids its symbols name), `wings` (a typology → the one whose building it is a part of), `props` (`bare` the share of the places outdoors left empty, `most` how many of the same thing). |
-| `typologies` | data | `complexErrors`, `proveTypology` | autore, `typology.forms`, `typology.palette`, `typology.plan` | What a building chooses once, before the wave: its forms, its palette, the functions and the `plan` of its storeys (`ground`, `first`, `upper`, `top`). For what encloses and defends: `walk` (its terraces are one way, from stair to stair), `entry` (`court`: one enters from inside the gate), `parapet` (`merlons`), `relief` (voxels its walls stand out), `window` `slit`, `cellar` (the tag of the bricks under it). |
+| `massings` | data | `complexErrors`, `proveMassing`, `proveWorkSteps` | autore, `genesis.massing`, `genesis.under`, `massing.write`, `genesis.works`, `library.work` | The massings of the complexes, each its program in `massings/`. Those of a great work also: `landmark` (what the houses of its universe are not: its own premises in place of those of the module), `typologies` (the ids its symbols name), `wings` (a typology → the one whose building it is a part of), `props` (`bare` the share of the places outdoors left empty, `most` how many of the same thing). |
+| `typologies` | data | `complexErrors`, `proveTypology` | autore, `typology.forms`, `typology.palette`, `typology.plan`, `genesis.works`, `library.work` | What a building chooses once, before the wave: its forms, its palette, the functions and the `plan` of its storeys (`ground`, `first`, `upper`, `top`). For what encloses and defends, in a great work: `walk` (its terraces are one way, from stair to stair), `entry` (`court`: one enters from inside the gate), `parapet` (`merlons`), `relief` (voxels its walls stand out), `window` `slit`, `cellar` (the tag of the bricks under it). |
 | `premises` | data | `complexErrors` | autore | What every massing of the module keeps. |
 | `underPremises` | data | `complexErrors` | autore | The networks the undergrounds may dig. |
-| `units` | data | `planErrors`, `delveModuleErrors` | autore, `typology.plan`, `genesis.delves`, `library.delve` | The kinds of unit of the plans. |
-| `plans` | data | `planErrors`, `provePlan`, `judgeDelve` | autore, `typology.plan`, `genesis.delves`, `library.delve` | The programs of the storeys, in `plans/`. |
-| `quarters` | data | `quartersErrors` | autore, `region.quarter` | The quarters of the regions: the weights of the massings, of the typologies and of the variants. One with a `role` is no quarter of houses: the great work of a land that asks that role (an environment that says it, a distribution led by it), once in it. |
+| `units` | data | `planErrors`, `delveModuleErrors` | autore, `typology.plan`, `genesis.delves`, `library.delve`, `genesis.works`, `library.work` | The kinds of unit of the plans. |
+| `plans` | data | `planErrors`, `provePlan`, `judgeDelve`, `proveWorkSteps` | autore, `typology.plan`, `genesis.delves`, `library.delve`, `genesis.works`, `library.work` | The programs of the storeys, in `plans/`. |
+| `quarters` | data | `quartersErrors`, `proveWorkSteps` | autore, `region.quarter`, `genesis.works`, `library.work` | The quarters of the regions: the weights of the massings, of the typologies and of the variants. One with a `role` is no quarter of houses: the great work of a land that asks that role (an environment that says it, a distribution led by it), once in it; `beside`, it stands beside what that land draws, not in its place; `land`, no promise of that role is one. |
+| `workPremises` | data | `complexErrors` | autore | The roles a land of this setting may ask a great work of: `role`, `about` (what such a work is, for the Architect), `beside` and `land` as its quarter will say them. |
 | `jobs` | data | `validateJobProgram` | autore, `job.program` | The trades: the program of a day, or another name of one. |
 | `net` | data | `netErrors`, `proveNet` | `genesis.nets`, `library.net`, `net.design`, kernel | A kind of net of the world (`service.ride` names what runs on its rails, `service.vehicle`/`coach` its modules). |
 | `netPremises` | data | `netPremisesFieldErrors` | autore | What the nets of every setting keep. |
@@ -983,7 +984,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-80 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+81 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -999,6 +1000,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
 - `premises`: the premises are the author's: the Council writes within them (ADR-0301)
 - `underPremises`: the premises are the author's: the Council writes within them (ADR-0317)
+- `workPremises`: the premises are the author's: the Council writes within them (ADR-0462)
 - `netPremises`: the premises are the author's: the Council writes within them (ADR-0398)
 - `precinctPremises`: the premises are the author's: the Council writes within them (ADR-0454)
 - `delvePremises`: the premises are the author's: the Council writes within them (ADR-0454)
@@ -1118,6 +1120,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `genesis.nets` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/net.*/**` |
 | `genesis.precincts` | Cartografo | nessuna: la Genesi | — | 16000 | JSON | `modules/precinct.*/**` |
 | `genesis.delves` | Cartografo | nessuna: la Genesi | — | 16000 | JSON | `modules/delve.*/**` |
+| `genesis.works` | Scultore | nessuna: la Genesi | — | 32000 | JSON | `modules/bricks.*/**` |
 | `genesis.layouts` | Cartografo | nessuna: la Genesi | — | 64000 | JSON | `modules/world.*/manifest.json` |
 | `genesis.strata` | Cartografo | nessuna: la Genesi | — | 32000 | JSON | `modules/world.*/manifest.json` |
 | `genesis.atlas` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `world/atlas.json` |
@@ -1135,6 +1138,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/net.*/**` |
 | `library.precinct` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `modules/precinct.*/**` |
 | `library.delve` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `modules/delve.*/**` |
+| `library.work` | Scultore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 32000 | JSON | `modules/bricks.*/**` |
 | `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `models/index.json` |
 | `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
 | `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
@@ -1199,7 +1203,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-91 compiti: 81 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 70 scrivono nell'universo.
+93 compiti: 83 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 72 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto

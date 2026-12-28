@@ -559,6 +559,8 @@ export interface Manifest {
   premises?: MassingPremises;
   /** The author's premises for the undergrounds of its massings (T614, U4): the networks they may dig, the share of the cores with a cellar (`proveUnder`). */
   underPremises?: UnderPremises;
+  /** The author's premises for its great works (T846, ADR-0462): the roles a land may ask a whole work of, for the Architect who writes it (`library.work`). */
+  workPremises?: import('./complex').WorkPremise[];
   /**
    * The kinds of unit of the plans of its complexes (T723, ADR-0386; `src/kernel/complexplan.ts`): a dwelling, a whole house, a room to let,
    * a shop, a garage, the common hall…, each with the program of its rooms in the module's folder (`plans/<name>.xml`) and its minimums.
