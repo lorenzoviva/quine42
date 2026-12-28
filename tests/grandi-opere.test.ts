@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { MemoryChunks } from '../src/kernel/chunks';
-import { buildComplex, complexErrors, COMPLEX_LIMITS, complexModules, greatRoles, moduleFiles, workPremisesErrors, type ComplexModule } from '../src/kernel/complex';
+import { buildComplex, complexErrors, COMPLEX_LIMITS, complexModules, greatRoles, moduleFiles, runMassing, setFor, setOf, workPremisesErrors, type ComplexModule } from '../src/kernel/complex';
 import { DISTRIBUTIONS_MODULE } from '../src/kernel/distributions';
 import type { Kernel } from '../src/kernel/kernel';
 import { libraryDeficits } from '../src/kernel/library';
@@ -51,6 +51,18 @@ describe('le premesse dell’autore', () => {
     const man = manOf(modOf('aurora')) as { quarters: Array<Record<string, unknown>> };
     man.quarters[0].beside = true;
     expect(complexErrors(man).join()).toMatch(/beside, solo true e solo per una grande opera/);
+  });
+
+  it('i tasselli delle mura non pesano sulle case: un complesso senza le loro lettere si tesse col set senza di loro, un castello con tutti', () => {
+    for (const setting of SETTINGS) {
+      const mod = modOf(setting), files = moduleFiles(bundledFiles, mod.dir), set = setOf(mod, files);
+      const run = (name: string) => { const m = mod.massings.find((x) => x.name === name)!; return runMassing(mod, m, files[mod.dir + m.program], 1).massing; };
+      const lean = setFor(set, run('block'));
+      expect(lean.bricks.map((b) => b.name), setting).toEqual(set.bricks.map((b) => b.name).filter((n) => !/^chiocciola|^portone$/.test(n)));
+      expect(lean.patterns.length, setting).toBeLessThan(set.patterns.length);
+      expect(setFor(set, run('lot')), setting).toBe(lean);
+      if (setting === 'aurora') expect(setFor(set, run('castle-lot'))).toBe(set);
+    }
   });
 
   it('un mondo già nato, col set riscritto dal suo Concilio, le riceve coi tasselli e coi programmi che gli mancano; le sue restano', () => {

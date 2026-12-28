@@ -36,7 +36,7 @@ import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import { THEME_SETTINGS } from './themes';
 import type { FileMap } from './types';
-import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, UNDER_TAGS, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BAY, BODY_H, BRICK_VPT, brickSet, MASSING_ROLES, WALL_LETTERS, STOREY, UNDER_TAGS, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, PROP_TALL, type DressedProp, type PropLook, type PropsRun, type PropVoice } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
@@ -1066,6 +1066,22 @@ export function setOf(mod: ComplexModule, files: Record<string, string>): BrickS
 
 /** The structural set of a module of complexes, read once by the print of its files (T595: the props' fits read it); throws if it does not read. */
 export const complexSet = (mod: ComplexModule, files: Record<string, string>): BrickSet => setOf(mod, files);
+
+const wallless = new WeakMap<BrickSet, BrickSet>();
+/**
+ * The set a massing is woven with (T846): without the bricks of the walls and the towers where none of its letters is theirs. No bay could take them, so
+ * the wave draws the same without them, and every house of a town does not carry forty patterns more for the great works its set can weave.
+ */
+export function setFor(set: BrickSet, m: Pick<ComplexMassing, 'X' | 'Y' | 'Z' | 'letter'>): BrickSet {
+  for (let z = 0; z < m.Z; z++) for (let y = 0; y < m.Y; y++) for (let x = 0; x < m.X; x++) if (WALL_LETTERS.has(m.letter(x, y, z))) return set;
+  let lean = wallless.get(set);
+  if (!lean) {
+    const ofWalls = (b: Brick) => Object.values(b.roles).every((r) => [...r].every((l) => WALL_LETTERS.has(l)));
+    lean = set.bricks.some(ofWalls) ? brickSet(set.spec, [...set.bricks.filter((b) => !ofWalls(b)), ...[...set.variants.values()].flat()]) : set;
+    wallless.set(set, lean);
+  }
+  return lean;
+}
 
 // ---------------------------------------------------------------- the massing
 
@@ -2675,10 +2691,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
   const xml = files[mod.dir + m.program];
   if (xml === undefined) throw new Error(`manca ${mod.dir}${m.program}`);
   if (xml.length > COMPLEX_LIMITS.program) throw new Error(`il programma della massa ${m.name} è troppo lungo`);
-  const set = setOf(mod, files);
-  // What the set gives to dress a plan (T724), and the library of the plans of the module: a set that cannot is woven as before.
-  const kit = o.plan === false ? undefined : planKit(set);
-  const lib = kit ? libraryOf(mod, files) : undefined;
+  const full = setOf(mod, files);
+  // The library of the plans of the module (T724): a set that cannot dress a plan is woven as before.
+  const lib = o.plan !== false && planKit(full) ? libraryOf(mod, files) : undefined;
   const storey = complexStorey(mod, m);
   // Its underground (T612): the program of the massing and the module's set of it; never on a complex woven bare (the proof of a massing, of a
   // typology: what is under the ground is not theirs), nor where the joined grid would pass the world's largest form.
@@ -2718,6 +2733,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
     }
+    // The bricks its letters may take (T846), and what they give to dress a plan (T724).
+    const set = setFor(full, massing);
+    const kit = o.plan === false ? undefined : planKit(set);
     // The plan of its storeys (T724): the massing mended so that every room has a way in, then the units, the rooms and the doors of every
     // storey of every building; what follows is woven on the massing as mended.
     let plan: ComplexPlan | undefined;

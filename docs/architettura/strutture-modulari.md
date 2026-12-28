@@ -401,7 +401,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     lungo un muro fino a quello di fronte, poi la sala, la casa delle guardie e la cappella contro le mura con un vano di corte attorno. Due lettere nuove di `MASSING_ROLES` per
     parte: `i` `I` `W` la **scala a chiocciola** in un vano (terra, piano, cima col pozzo e i parapetti: tasselli `chiocciola-*`, il pianerottolo nella metà davanti, l'elicoide
     dietro), `p` `o` il **passaggio della porta** e ciò che le sta sopra (il tassello `portone`, due piani: gli archi e la grata alzata). I nuclei di un vano sono nel kit che
-    veste la planimetria (`planKit`, `WINDING`); i tasselli nuovi entrano fra i motivi dell'onda solo dove la massa ha le loro lettere, quindi i complessi di prima restano
+    veste la planimetria (`planKit`, `WINDING`); i tasselli nuovi entrano fra i motivi dell'onda solo dove la massa ha le loro lettere (`setFor`: il set senza di loro per ogni altra), quindi i complessi di prima restano
     uguali voxel per voxel (`tests/fixtures/complessi-prima-t837.json`, `lab/banco/castello/impronte.ts --confronta`; `COMPLEX_VERSION` resta la stessa).
   - **Ciò che una massa può dire in più** (`MassingSpec`; il seme e una grande opera del Concilio): `typologies`, gli id che i suoi simboli nominano (la k di `#100 + 4k + h` conta in quell'elenco, non in
     quello del modulo, che in un universo è un altro); `wings`, una tipologia → quella dell'edificio di cui è un'ala: le colonne delle due sono un edificio solo (`namedBuildings`),

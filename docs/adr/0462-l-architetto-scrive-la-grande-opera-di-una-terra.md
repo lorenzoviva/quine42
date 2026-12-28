@@ -27,7 +27,7 @@ sarebbe costato da sei a dodici chiamate per un'opera, e nessuna avrebbe visto l
    cammino del kernel sui voxel, a tre semi per un lotto e a due per un blocco. In passi: fra un seme e l'altro il mondo ha il suo turno. L'invalido torna una volta col motivo; due volte, nessuna opera e una
    mancanza: la terra resta come si compone senza.
 6. **Mura, torri e porte in ogni set.** I tasselli della scala a chiocciola e del portone erano solo di `aurora`; ora li hanno `neapolis` e lo steampunk, con due programmi di piano. Entrano nell'onda solo
-   dove una massa ha le loro lettere: i complessi di prima sono gli stessi, voxel per voxel, e `COMPLEX_VERSION` non si alza. Un mondo già nato li riceve con le premesse (`mergeWorks`).
+   dove una massa ha le loro lettere (`setFor`: quaranta motivi in più rallentavano di un quarto l'onda di ogni casa): i complessi di prima sono gli stessi, voxel per voxel, e `COMPLEX_VERSION` non si alza. Un mondo già nato li riceve con le premesse (`mergeWorks`).
 7. **Al motore una cosa sola**: `opens: 'stair'` di un tipo di unità, la porta di una sala sul suolo aperto e di sopra sulla scala. Prima ce l'aveva solo un edificio con la corte. I tetti di un modulo salgono a 24
    tipologie, 16 masse, 48 unità e 48 piani: il castello e due opere scritte passavano le 16.
 
